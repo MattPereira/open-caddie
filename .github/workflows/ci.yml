@@ -15,12 +15,31 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: Build & e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # Throwaway DB that e2e's db-setup project resets and seeds.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: open_caddie_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     env:
-      # Build validates the app without a Neon database or production secrets.
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+      # No Neon database and no real secrets: pages that need them stay out of
+      # e2e.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
+      DATABASE_DRIVER: node-postgres
+      AUTH_SECRET: e2e-throwaway-secret-not-used-anywhere-else
+      AUTH_TRUST_HOST: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -34,8 +53,25 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Uncached: Playwright advises against caching browsers, since restoring
+      # costs about as much as downloading.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
       - name: Build
         run: pnpm build
+
+      # Builds once: `pnpm test:e2e` would build again.
+      - name: E2e
+        run: pnpm exec playwright test
+
+      - name: Upload e2e report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
   checks:
     name: Checks

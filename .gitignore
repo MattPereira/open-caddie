@@ -69,3 +69,7 @@ stryker.log
 
 # `pnpm dev:agent`'s state and log, one server per checkout.
 /.dev-agent/
+
+# Playwright output
+/test-results/
+/playwright-report/

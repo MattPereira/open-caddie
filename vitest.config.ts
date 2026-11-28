@@ -26,6 +26,7 @@ const EXCLUDE = [
   ...configDefaults.exclude,
   ".claude/worktrees/**",
   ".stryker-tmp/**",
+  "e2e/**",
 ];
 
 export default defineConfig({

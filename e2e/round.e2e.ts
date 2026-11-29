@@ -1,20 +1,20 @@
-import { expect, test } from "./fixtures";
+import { expect, expectHydrated, test } from "./fixtures";
 
-test.use({ role: "roundStarter" });
+test.use({ role: "unattachedPlayer" });
 
-test("a Player starts a Round and a score they enter survives a reload", async ({
+test("a Player starts a Round and a score they enter is there when the Round is opened again", async ({
   page,
 }) => {
   // No UI link leads here, so the test opens it directly.
   await page.goto("/rounds/new");
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
   await expect(
     page.getByRole("heading", { level: 1, name: "Set up round" }),
   ).toBeVisible();
 
   await page.getByRole("radio", { name: "Casual" }).click();
   await page.getByRole("button", { name: "Date", exact: true }).click();
-  await page.locator("[data-today] button").click();
+  await page.getByRole("button", { name: /^Today, / }).click();
   await page.getByRole("button", { name: "Course", exact: true }).click();
   await page.getByRole("option", { name: /Pebble Beach Golf Links/ }).click();
   await page
@@ -23,26 +23,23 @@ test("a Player starts a Round and a score they enter survives a reload", async (
   await page.getByRole("button", { name: "Start round" }).click();
 
   await expect(page).toHaveURL(/\/rounds\/\d+\/play$/);
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
 
   // Pebble's first hole is a par 4, so the sheet has no Greenie section.
   await page
     .getByRole("button", { name: "Add score for Casey, hole 1" })
     .click();
   await page.getByRole("button", { name: /^4\s*Par/ }).click();
-  // Scores save optimistically with no saved indicator, so wait on the server
-  // action's response before reloading.
-  const playPath = new URL(page.url()).pathname;
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      new URL(response.url()).pathname === playPath,
-  );
   await page.getByRole("button", { name: "Done" }).click();
-  expect((await saved).ok()).toBe(true);
 
-  await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Edit Casey, hole 1, 4 strokes" }),
-  ).toBeVisible();
+  // The score shows at once, saved or not, and nothing on the page says when
+  // it saves. So a second tab polls until it opens the Round with the score.
+  // Reloading this page instead could abort the save in flight.
+  const again = await page.context().newPage();
+  await expect(async () => {
+    await again.goto(page.url());
+    await expect(
+      again.getByRole("button", { name: "Edit Casey, hole 1, 4 strokes" }),
+    ).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 });

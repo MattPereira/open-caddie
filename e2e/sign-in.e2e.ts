@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "./fixtures";
-import { type Role, roles } from "./roles";
+import { expect, expectHydrated, expectSignedInAs, test } from "./fixtures";
+import type { Role } from "./roles";
 
 test("a signed-out visitor to a protected page is sent to sign in", async ({
   page,
@@ -9,38 +9,36 @@ test("a signed-out visitor to a protected page is sent to sign in", async ({
   await page.goto("/rounds/new");
 
   await expect(page).toHaveURL("/login");
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
 });
 
 // Signed in, /login sends a visitor home, so landing there proves the session.
-async function expectSignedInAtHome(page: Page, role: Role) {
+async function expectSignedInAtHome(page: Page, role: Role | undefined) {
+  if (!role) throw new Error("Set a role with test.use({ role })");
   await page.goto("/login");
 
   await expect(page).toHaveURL("/");
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
   await expect(page.getByRole("button", { name: "Add match" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Toggle Sidebar" }).click();
-  await expect(page.getByText(roles[role].name)).toBeVisible();
-  await expect(page.getByText(roles[role].email)).toBeVisible();
+  await expectSignedInAs(page, role);
 }
 
 test.describe("as a Player", () => {
   test.use({ role: "player" });
 
-  test("lands on home signed in", async ({ page }) => {
-    await expectSignedInAtHome(page, "player");
+  test("lands on home signed in", async ({ page, role }) => {
+    await expectSignedInAtHome(page, role);
   });
 });
 
-test.describe("as a Scorer", () => {
-  test.use({ role: "scorer" });
+test.describe("as a Player in a live Match", () => {
+  test.use({ role: "liveMatchPlayer" });
 
   test("lands on home signed in, with their Round to score", async ({
     page,
+    role,
   }) => {
-    await expectSignedInAtHome(page, "scorer");
-    await page.keyboard.press("Escape");
+    await expectSignedInAtHome(page, role);
     await expect(page.getByRole("link", { name: "Play round" })).toBeVisible();
   });
 });
@@ -50,9 +48,9 @@ test.describe("as a Platform Admin", () => {
 
   test("lands on home signed in, able to add a Tournament", async ({
     page,
+    role,
   }) => {
-    await expectSignedInAtHome(page, "platformAdmin");
-    await page.keyboard.press("Escape");
+    await expectSignedInAtHome(page, role);
     await expect(
       page.getByRole("button", { name: "Add tournament" }),
     ).toBeVisible();

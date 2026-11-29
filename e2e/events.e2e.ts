@@ -1,10 +1,10 @@
-import { expect, test } from "./fixtures";
+import { expect, expectHydrated, test } from "./fixtures";
 import { seededPath } from "./seed-routes";
 
 test("a signed-out visitor opens a shared Tournament and sees its results", async ({
   page,
 }) => {
-  await page.goto(seededPath("Mulligan Mafia Tournament at Bethpage Black, "));
+  await page.goto(seededPath("Mulligan Mafia Tournament at Bethpage Black"));
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Tournament" }),
@@ -19,7 +19,7 @@ test("a signed-out visitor opens a shared Tournament and sees its results", asyn
     "Phil Nickelson",
   );
 
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
   await page.getByRole("tab", { name: "Winners" }).click();
   const winners = page.getByRole("tabpanel", { name: "Winners" });
   await expect(winners.getByRole("heading", { name: "Strokes" })).toBeVisible();
@@ -32,7 +32,9 @@ test("a signed-out visitor opens a shared Tournament and sees its results", asyn
 test("a signed-out visitor opens a shared Match and sees its players and status", async ({
   page,
 }) => {
-  await page.goto(seededPath("Four-Ball Match at TPC Sawgrass"));
+  await page.goto(
+    seededPath("Four-Ball Match at TPC Sawgrass — THE PLAYERS Stadium Course"),
+  );
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Match Play" }),
@@ -53,5 +55,5 @@ test("a signed-out visitor opens a shared Match and sees its players and status"
   await expect(match.getByText("Team B")).toBeVisible();
   await expect(match.getByText("Thru 6")).toHaveCount(2);
   await expect(match.getByText("AS", { exact: true })).toHaveCount(2);
-  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+  await expectHydrated(page);
 });

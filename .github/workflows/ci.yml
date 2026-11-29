@@ -79,7 +79,7 @@ jobs:
 
       # Before e2e, so a failed e2e still saves it.
       - name: Save Next build cache
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: |

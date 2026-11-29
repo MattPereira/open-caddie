@@ -1,0 +1,30 @@
+name: Warm agent-browser cache
+
+# Keeps agent-browser's Chrome cached on main for the agent workflows. Their
+# issue-triggered runs get a read-only cache (whatever the job's permissions),
+# so they can restore it but never save it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    name: Warm agent-browser cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install agent-browser
+        uses: ./.github/actions/install-agent-browser

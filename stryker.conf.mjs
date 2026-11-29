@@ -1,6 +1,6 @@
 // @ts-check
-// Basic setup; follow-ups (diff-scoped runs, db tests, thresholds) are tracked
-// in a GitHub issue. Run: pnpm test:mutation <file-or-glob>
+// `scripts/test/mutate-diff.ts` starts every run and supplies the file list.
+// Run: pnpm test:mutation
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 const config = {
   packageManager: "pnpm",
@@ -9,15 +9,27 @@ const config = {
   plugins: ["@stryker-mutator/vitest-runner"],
   vitest: {
     configFile: "vitest.mutation.config.ts",
-    // The runner's "related" search goes through Vite's import graph, which
-    // can miss tests behind the `@` alias and conclude there are none.
-    related: false,
+    // Cohort-005 had to turn this off because its path aliases hid tests from
+    // Vite's import graph. Here the `@` alias lives in vitest.config.ts, which
+    // Vite resolves, so the search works: on scoring.ts it ran 31 of 359 unit
+    // tests and gave every mutant the same status as a full run.
+    related: true,
   },
   reporters: ["clear-text", "progress", "html", "json"],
-  // "perTest"/"all" rely on the same related search. "off" runs the unit
-  // suite for every mutant: slower per mutant, but reliable.
-  coverageAnalysis: "off",
-  // Always pass the target via `--mutate`; mutating everything is too slow.
+  // Each mutant runs only the tests that reached its line in the initial run
+  // (about 2 per mutant), so a survivor no longer costs a whole suite rerun.
+  coverageAnalysis: "perTest",
+  // Each Stryker runner is a separate Vitest instance. With db tests, each one
+  // builds its own template database and every Vitest worker clones and
+  // connects to its own copy, so the default (CPU count − 1 runners) floods
+  // Postgres with connections and migrations. 4 kept a db run stable here.
+  concurrency: process.env.MUTATION_DB_TESTS ? 4 : undefined,
+  // Incremental mode narrows the `--mutate` list further; it does not replace
+  // it. After you fix one survivor, Stryker re-examines only the mutants that
+  // fix can affect. The cache is local and gitignored.
+  incremental: true,
+  incrementalFile: "reports/stryker-incremental.json",
+  // Keep empty: `scripts/test/mutate-diff.ts` passes `--mutate` every run.
   mutate: [],
   ignorePatterns: [
     // Never needed by the sandbox. .vercel holds symlinked dirs, which the

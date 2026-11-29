@@ -21,7 +21,7 @@
     "test:integration": "vitest run --project db --project db-lifecycle",
     "test:db:cleanup": "tsx scripts/test/cleanup.ts",
     "test:coverage": "vitest run --coverage",
-    "test:mutation": "stryker run --mutate",
+    "test:mutation": "tsx scripts/test/mutate-diff.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check-migrations": "tsx src/db/check-migrations.ts",

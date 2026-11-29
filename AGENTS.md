@@ -27,7 +27,7 @@ Do these checks in this order before you report a change to `src/` as complete:
 1. `pnpm typecheck`
 2. `pnpm lint:boundaries`
 3. `pnpm test`
-4. `pnpm test:mutation <changed-files>`
+4. `pnpm test:mutation`
 
 Or run the first three with `pnpm check`.
 

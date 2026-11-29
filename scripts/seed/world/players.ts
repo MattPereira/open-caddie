@@ -40,6 +40,9 @@ export const PLAYERS = {
   max: { firstName: "Max", lastName: "Bogey", skill: 3 },
   // A Club Member with no Rounds.
   adam: { firstName: "Adam", lastName: "Scotty", skill: 3 },
+  // In no Club and no Round: e2e starts Rounds as him (e2e/round.e2e.ts), so
+  // keep seed events away from him.
+  casey: { firstName: "Casey", lastName: "Divot", skill: 2 },
 } satisfies Record<string, PlayerPlan>;
 export type PlayerKey = keyof typeof PLAYERS;
 export type PlayerIds = Record<PlayerKey, string>;

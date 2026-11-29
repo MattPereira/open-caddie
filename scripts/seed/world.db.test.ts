@@ -49,10 +49,10 @@ describe("seedWorld", () => {
     );
   }
 
-  it("seeds 20 Players, six Courses and two Clubs sharing Members", async () => {
+  it("seeds 21 Players, six Courses and two Clubs sharing Members", async () => {
     await seedWorld();
 
-    expect(await getAllPlayers()).toHaveLength(20);
+    expect(await getAllPlayers()).toHaveLength(21);
     const courses = await getAllCourses();
     expect(courses).toHaveLength(6);
     expect(await getAllClubsFull()).toHaveLength(2);

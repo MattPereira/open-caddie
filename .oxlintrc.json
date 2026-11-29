@@ -2,9 +2,9 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Migrated from eslint-config-next (core-web-vitals + typescript) with
   // @oxlint/migrate. Rules it couldn't carry over are listed in the PR for #164.
-  "plugins": ["nextjs", "typescript", "react", "import", "jsx-a11y"],
+  "plugins": ["nextjs", "typescript", "react", "import", "jsx-a11y", "vitest"],
   "jsPlugins": ["./lint-rules/index.mjs"],
-  "categories": { "correctness": "off" },
+  "categories": { "correctness": "error" },
   "env": { "builtin": true, "browser": true, "node": true },
   "options": {
     "denyWarnings": true,
@@ -103,10 +103,36 @@
     "jsx-a11y/aria-unsupported-elements": "warn",
     "jsx-a11y/role-has-required-aria-props": "warn",
     "jsx-a11y/role-supports-aria-props": "warn",
+    // Focusing an input the Player just asked to edit is fine; the rule is for
+    // raw DOM elements that grab focus on page load.
+    "jsx-a11y/no-autofocus": ["error", { "ignoreNonDOM": true }],
+    // shadcn's Switch renders a button the rule can't see through.
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      { "controlComponents": ["Switch"] }
+    ],
 
-    "local/player-domain-term": "error"
+    // Only sees Vitest tests; Playwright's `forbidOnly` covers e2e in CI.
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "error",
+    // Correctness-category rules that add ceremony without catching bugs here.
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "off",
+
+    "local/player-domain-term": "error",
+    "local/no-dynamic-sql-raw": "error"
   },
   "overrides": [
+    {
+      // shadcn components are vendored as generated; fixing them here would be
+      // lost on the next `shadcn add`.
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
+      }
+    },
     {
       // Playwright fixtures hand their value to a callback named `use`, which
       // this rule mistakes for React's `use`. E2e code has no React.

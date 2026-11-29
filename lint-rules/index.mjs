@@ -1,3 +1,4 @@
+import noDynamicSqlRaw from "./no-dynamic-sql-raw.mjs";
 import playerDomainTerm from "./player-domain-term.mjs";
 import serverEntryGuard from "./server-entry-guard.mjs";
 import useServerOnlyInActions from "./use-server-only-in-actions.mjs";
@@ -5,6 +6,7 @@ import useServerOnlyInActions from "./use-server-only-in-actions.mjs";
 const plugin = {
   meta: { name: "local" },
   rules: {
+    "no-dynamic-sql-raw": noDynamicSqlRaw,
     "player-domain-term": playerDomainTerm,
     "server-entry-guard": serverEntryGuard,
     "use-server-only-in-actions": useServerOnlyInActions,

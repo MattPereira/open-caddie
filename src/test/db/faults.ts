@@ -11,6 +11,7 @@ export async function failCourseHoleInserts(courseName: string) {
   const name = courseName.replaceAll("'", "''");
   await db.execute(
     sql.raw(
+      // oxlint-disable-next-line local/no-dynamic-sql-raw -- a plpgsql body can't take bind parameters; `name` is quote-escaped above.
       `create function fail_course_holes_insert() returns trigger language plpgsql as $$ begin if exists (select 1 from courses where id = new.course_id and name = '${name}') then raise exception 'forced course_holes insert failure'; end if; return new; end; $$`,
     ),
   );

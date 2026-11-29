@@ -40,6 +40,7 @@ const { rows } = await db.execute<{ tablename: string }>(
 );
 const truncate = rows.length
   ? sql.raw(
+      // oxlint-disable-next-line local/no-dynamic-sql-raw -- identifiers can't be bind parameters; each goes through quoteIdent.
       `TRUNCATE ${rows.map((row) => `public.${quoteIdent(row.tablename)}`).join(", ")} RESTART IDENTITY CASCADE`,
     )
   : undefined;

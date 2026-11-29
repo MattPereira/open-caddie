@@ -20,6 +20,7 @@ export const PLAYER_IMAGES = {
   collin: "/seed/players/collin-mulligan.webp",
   max: "",
   adam: "",
+  casey: "",
 } satisfies Record<PlayerKey, string>;
 
 export const COURSE_IMAGES: Record<string, string> = {

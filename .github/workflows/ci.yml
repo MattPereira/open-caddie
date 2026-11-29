@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    name: Build & e2e
+  e2e:
+    name: E2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -53,12 +53,45 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Uncached: Playwright advises against caching browsers, since restoring
-      # costs about as much as downloading.
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+      # costs about as much as downloading. Backgrounded to overlap the build;
+      # processes outlive their step, so "Wait for Chromium" collects it.
+      - name: Start Chromium install
+        run: |
+          (pnpm exec playwright install --with-deps --only-shell chromium \
+            > /tmp/chromium.log 2>&1; echo $? > /tmp/chromium.tmp
+            mv /tmp/chromium.tmp /tmp/chromium.exit) &
+
+      # Saved on main only: it's ~235 MB, and PR saves would crowd the agents'
+      # caches out of the repo's 10 GB. PRs restore main's. The fetch cache is
+      # left out: it holds seed rows from an earlier run.
+      - name: Restore Next build cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .next/cache
+            !.next/cache/fetch-cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Build
         run: pnpm build
+
+      # Before e2e, so a failed e2e still saves it.
+      - name: Save Next build cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .next/cache
+            !.next/cache/fetch-cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+      - name: Wait for Chromium
+        run: |
+          until [ -f /tmp/chromium.exit ]; do sleep 1; done
+          cat /tmp/chromium.log
+          exit "$(cat /tmp/chromium.exit)"
 
       # Builds once: `pnpm test:e2e` would build again.
       - name: E2e
@@ -194,7 +227,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [build, checks]
+    needs: [e2e, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

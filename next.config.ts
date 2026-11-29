@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Experimental for builds: warm rebuilds measured ~40% faster. If a Vercel
+  // deploy looks wrong, first redeploy without the build cache.
+  experimental: { turbopackFileSystemCacheForBuild: true },
   // The agents' screenshots run in CI, where the badge covers the page.
   devIndicators: process.env.CI ? false : undefined,
   // setup-agent runs one `next start` per database from a copy of the build.

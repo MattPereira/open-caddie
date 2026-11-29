@@ -67,6 +67,12 @@ jobs:
         if: ${{ !cancelled() }}
         uses: docker://rhysd/actionlint:1.7.12
 
+      - name: Lint shell scripts
+        if: ${{ !cancelled() }}
+        run: >-
+          git ls-files -z '*.sh' | xargs -0
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0
+
       - name: Save tsc/boundaries cache
         if: *after-install
         uses: actions/cache/save@v6
@@ -146,14 +152,8 @@ jobs:
       - name: Install
         uses: ./.github/actions/setup-toolchain
 
-      # Uncached: Playwright advises against caching browsers, since restoring
-      # costs about as much as downloading. Backgrounded to overlap the build;
-      # processes outlive their step, so "Wait for Chromium" collects it.
       - name: Start Chromium install
-        run: |
-          (pnpm exec playwright install --with-deps --only-shell chromium \
-            > /tmp/chromium.log 2>&1; echo $? > /tmp/chromium.tmp
-            mv /tmp/chromium.tmp /tmp/chromium.exit) &
+        run: .github/scripts/chromium-install-start.sh
 
       # Saved on main only: it's ~235 MB, and PR saves would crowd the agents'
       # caches out of the repo's 10 GB. PRs restore main's. The fetch cache is
@@ -180,10 +180,7 @@ jobs:
           key: *next-cache-key
 
       - name: Wait for Chromium
-        run: |
-          until [ -f /tmp/chromium.exit ]; do sleep 1; done
-          cat /tmp/chromium.log
-          exit "$(cat /tmp/chromium.exit)"
+        run: .github/scripts/chromium-install-wait.sh
 
       # Not `pnpm test:e2e`: it rebuilds, and Build already ran.
       - name: E2E

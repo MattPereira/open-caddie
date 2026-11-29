@@ -177,13 +177,9 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm typecheck
 
-      - name: Unit tests
+      - name: Test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test:unit
-
-      - name: Integration tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test:integration
+        run: pnpm test
 
       - name: Breaking migrations
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

@@ -4,8 +4,8 @@ set -euo pipefail
 pnpm build
 
 start() {
-  local port=$1 database_url=$2 dist_dir=${3:-}
-  DATABASE_URL="$database_url" AUTH_URL="http://localhost:$port" \
+  local port=$1 db_url=$2 dist_dir=${3:-}
+  DATABASE_URL="$db_url" AUTH_URL="http://localhost:$port" \
     NEXT_DIST_DIR="$dist_dir" NEXT_TSCONFIG_PATH="" \
     nohup pnpm start -p "$port" >> "/tmp/app-$port.log" 2>&1 &
 }

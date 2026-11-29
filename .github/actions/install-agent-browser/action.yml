@@ -12,7 +12,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # Only ci.yml's push runs save this; see its warm-agent-browser-cache job.
+    # Only warm-agent-browser-cache.yml's runs on main save this.
     - name: Cache agent-browser's Chrome
       uses: actions/cache@v6
       with:

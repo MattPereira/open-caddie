@@ -8,18 +8,129 @@ on:
 permissions:
   contents: read
 
-# Only PR runs are cancelled by a newer push; every main commit gets a result.
+# Never cancel main runs, so every main commit gets a result.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  e2e:
-    name: E2e
+  static:
+    name: Static
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Breaking migrations diffs against origin/main's merge base.
+          fetch-depth: 0
+
+      - name: Install
+        id: install
+        uses: ./.github/actions/setup-toolchain
+
+      # Restore/save split so red runs still save (actions/cache only saves on
+      # success). Keyed per commit; restores the newest from this branch, then
+      # main. Both tools recheck changed files, so a stale cache is safe.
+      - name: Restore tsc/boundaries cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &tsc-cache-paths |
+            tsconfig.tsbuildinfo
+            node_modules/.cache/dependency-cruiser
+          key: &tsc-cache-key tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      # Each check runs even if an earlier one fails, so one push surfaces all
+      # failures. Skipped if install failed, since every check would fail anyway.
+      - name: Format
+        if: &after-install ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm format:check
+
+      - name: Lint
+        if: *after-install
+        run: pnpm lint
+
+      - name: Lint boundaries
+        if: *after-install
+        run: pnpm lint:boundaries
+
+      - name: Typecheck
+        if: *after-install
+        run: pnpm typecheck
+
+      - name: Breaking migrations
+        if: *after-install
+        run: pnpm db:check-breaking
+
+      - name: Lint workflows
+        if: ${{ !cancelled() }}
+        uses: docker://rhysd/actionlint:1.7.12
+
+      - name: Lint shell scripts
+        if: ${{ !cancelled() }}
+        run: >-
+          git ls-files -z '*.sh' | xargs -0
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0
+
+      - name: Save tsc/boundaries cache
+        if: *after-install
+        uses: actions/cache/save@v6
+        with:
+          path: *tsc-cache-paths
+          key: *tsc-cache-key
+
+  unit:
+    name: Unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No Postgres service: unit tests never connect, and skipping the container
+    # saves ~10s. .env.test supplies the DATABASE_URL modules check for.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install
+        uses: ./.github/actions/setup-toolchain
+
+      - name: Unit
+        run: pnpm test:unit
+
+  integration:
+    name: Integration
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
-      # Throwaway DB that e2e's db-setup project resets and seeds.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: open_caddie_test
+        ports:
+          - 5432:5432
+        options: &pg-health >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      # No migrate step: the db project migrates its own template database from
+      # TEST_DATABASE_URL, and points DATABASE_URL at it.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install
+        uses: ./.github/actions/setup-toolchain
+
+      - name: Integration
+        run: pnpm test:integration
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # e2e's db-setup project resets and seeds it.
       postgres:
         image: postgres:18
         env:
@@ -27,11 +138,7 @@ jobs:
           POSTGRES_DB: open_caddie_e2e
         ports:
           - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
+        options: *pg-health
     env:
       # No Neon database and no real secrets: pages that need them stay out of
       # e2e. DATABASE_URL is for the build; playwright.config.ts sets the rest
@@ -42,24 +149,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Install
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/setup-toolchain
 
-      # Uncached: Playwright advises against caching browsers, since restoring
-      # costs about as much as downloading. Backgrounded to overlap the build;
-      # processes outlive their step, so "Wait for Chromium" collects it.
       - name: Start Chromium install
-        run: |
-          (pnpm exec playwright install --with-deps --only-shell chromium \
-            > /tmp/chromium.log 2>&1; echo $? > /tmp/chromium.tmp
-            mv /tmp/chromium.tmp /tmp/chromium.exit) &
+        run: .github/scripts/chromium-install-start.sh
 
       # Saved on main only: it's ~235 MB, and PR saves would crowd the agents'
       # caches out of the repo's 10 GB. PRs restore main's. The fetch cache is
@@ -67,10 +161,10 @@ jobs:
       - name: Restore Next build cache
         uses: actions/cache/restore@v6
         with:
-          path: |
+          path: &next-cache-paths |
             .next/cache
             !.next/cache/fetch-cache
-          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: &next-cache-key next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
@@ -82,19 +176,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
-          path: |
-            .next/cache
-            !.next/cache/fetch-cache
-          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: *next-cache-paths
+          key: *next-cache-key
 
       - name: Wait for Chromium
-        run: |
-          until [ -f /tmp/chromium.exit ]; do sleep 1; done
-          cat /tmp/chromium.log
-          exit "$(cat /tmp/chromium.exit)"
+        run: .github/scripts/chromium-install-wait.sh
 
-      # Builds once: `pnpm test:e2e` would build again.
-      - name: E2e
+      # Not `pnpm test:e2e`: it rebuilds, and Build already ran.
+      - name: E2E
         run: pnpm exec playwright test
 
       - name: Upload e2e report
@@ -105,121 +194,6 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  checks:
-    name: Checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      # Throwaway DB for the DB-backed suites; discarded with the runner.
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: open_caddie_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
-    env:
-      # No migrate step: the db project migrates its own template database from
-      # TEST_DATABASE_URL. DATABASE_URL is for modules the unit project loads.
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # Breaking migrations diffs against origin/main's merge base.
-          fetch-depth: 0
-
-      # Reads the pnpm version from package.json "packageManager".
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        id: install
-        run: pnpm install --frozen-lockfile
-
-      # Restore/save split so red runs still save (actions/cache only saves on
-      # success). Keyed per commit; restores the newest from this branch, then
-      # main. Both tools recheck changed files, so a stale cache is safe.
-      - name: Restore tsc/boundaries cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            tsconfig.tsbuildinfo
-            node_modules/.cache/dependency-cruiser
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-
-      # Each check runs even if an earlier one fails, so one push surfaces all
-      # failures. Skipped if install failed, since every check would fail anyway.
-      - name: Format
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm format:check
-
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm lint
-
-      - name: Lint boundaries
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm lint:boundaries
-
-      - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm typecheck
-
-      - name: Test
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test
-
-      - name: Breaking migrations
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm db:check-breaking
-
-      - name: Lint workflows
-        if: ${{ !cancelled() }}
-        uses: docker://rhysd/actionlint:1.7.12
-
-      - name: Save tsc/boundaries cache
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            tsconfig.tsbuildinfo
-            node_modules/.cache/dependency-cruiser
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-
-  # Keeps agent-browser's Chrome cached on main for the agent workflows. Their
-  # issue-triggered runs get a read-only cache (whatever the job's
-  # permissions), so they can restore it but never save it. Not in the merge
-  # gate: a cold cache only slows the agents down.
-  warm-agent-browser-cache:
-    name: Warm agent-browser cache
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/actions
-          persist-credentials: false
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Install agent-browser
-        uses: ./.github/actions/install-agent-browser
-
   # The only check the main ruleset needs to require, so jobs can be added,
   # renamed or skipped by editing `needs` here instead of the ruleset.
   # `always()` is load-bearing: without it a failed dependency skips this job,
@@ -227,13 +201,13 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [e2e, checks]
+    needs: [static, unit, integration, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read # the checkout and the compare API
       deployments: read # the production commit
-      issues: read # the step and its blockers
+      issues: read # expand/contract step issues and their blockers
       pull-requests: read # the closing pull requests
     steps:
       - name: Fail if any job failed or was cancelled
@@ -241,8 +215,8 @@ jobs:
         run: exit 1
 
       # Backstop for docs/adr/0009: an expand/contract step's PR normally
-      # exists only once its previous step is in production. This fails one
-      # opened or merged early. Re-run the job once the deploy is in.
+      # exists only once its previous step is in production. This fails a PR
+      # opened or merged before then. Re-run the job once the deploy is in.
       - name: Checkout the step check
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v7

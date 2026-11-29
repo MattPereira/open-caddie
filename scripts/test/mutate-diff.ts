@@ -65,12 +65,15 @@ function isTested(file: string): boolean {
   return TESTED_ROOTS.some((root) => file.startsWith(root));
 }
 
-function walk(dir: string): string[] {
+function walk(
+  dir: string,
+  keep: (file: string) => boolean = isSource,
+): string[] {
   return readdirSync(resolve(repoRoot, dir), { withFileTypes: true }).flatMap(
     (entry) => {
       const child = join(dir, entry.name);
-      if (entry.isDirectory()) return walk(child);
-      return isSource(child) ? [child] : [];
+      if (entry.isDirectory()) return walk(child, keep);
+      return keep(child) ? [child] : [];
     },
   );
 }
@@ -84,6 +87,29 @@ function namedFiles(args: string[]): string[] {
     }
     return statSync(absolute).isDirectory() ? walk(arg) : [arg];
   });
+}
+
+/**
+ * The `*.db.test.ts` files of each module a target sits in. Stryker's
+ * `related` search cannot narrow db tests itself: they all import the shared
+ * fixtures, which import nearly every module, so it picks 27 of 29 files and
+ * the initial run takes ~50s instead of ~4s. Tests in other modules that also
+ * reach the code are skipped, so a survivor here can still be killed by the
+ * full `pnpm test`.
+ */
+function moduleDbTests(files: string[]): string[] {
+  const modules = new Set(
+    files.flatMap((file) => /^src\/modules\/([^/]+)\//.exec(file)?.[1] ?? []),
+  );
+  return [...modules]
+    .map((name) => `src/modules/${name}/tests`)
+    .filter((dir) => existsSync(resolve(repoRoot, dir)))
+    .flatMap((dir) => walk(dir, isDbTest))
+    .sort();
+}
+
+function isDbTest(file: string): boolean {
+  return file.endsWith(".db.test.ts");
 }
 
 /** Line ranges like "70-73"; null means every line of the file. */
@@ -150,6 +176,13 @@ console.log(`Mutation testing against ${targets.length} file(s):`);
 for (const { file, lines } of targets) {
   console.log(`  - ${file}${lines ? ` (lines ${lines.join(", ")})` : ""}`);
 }
+
+const dbTests = moduleDbTests(targets.map(({ file }) => file));
+console.log(
+  dbTests.length
+    ? `With the db tests of the changed modules:\n${dbTests.map((file) => `  - ${file}`).join("\n")}`
+    : "No changed module has db tests; running unit tests only.",
+);
 console.log();
 
 // Stryker reads `file:70-73` as lines 70 to 73 of that file.
@@ -166,6 +199,8 @@ try {
     {
       cwd: repoRoot,
       stdio: "inherit",
+      // Read by vitest.mutation.config.ts in every Stryker test runner.
+      env: { ...process.env, MUTATION_DB_TESTS: dbTests.join(",") },
     },
   );
 } catch (error) {

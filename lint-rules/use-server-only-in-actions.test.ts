@@ -39,6 +39,7 @@ describe("use-server-only-in-actions lint rule", () => {
   ] as const)("rejects a use server directive in %s", (path) => {
     expect(hits(path)).toHaveLength(1);
     expect(hits(path)[0].message).toMatch(/route actions\.ts/);
+    expect(hits(path)[0].message).toMatch(/Move the action into/);
   });
 
   it.each([

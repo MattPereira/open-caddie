@@ -29,3 +29,13 @@ describe("package.json scripts", () => {
     expect(existsSync(file)).toBe(true);
   });
 });
+
+// The default depcruise output drops each rule's comment, which is where the
+// config says how to fix a violation.
+it("lint:boundaries prints depcruise rule comments", () => {
+  const calls = scripts["lint:boundaries"]
+    .split("&&")
+    .filter((c) => c.includes("depcruise"));
+  expect(calls.length).toBeGreaterThan(0);
+  for (const call of calls) expect(call).toContain("--output-type err-long");
+});

@@ -23,9 +23,10 @@ const config = {
   ],
   "{src/**,scripts/seed/**,scripts/dev/**,e2e/**,.dependency-cruiser.cjs,tsconfig.json}":
     () =>
-      "depcruise --cache --cache-strategy content src scripts/seed scripts/dev e2e",
+      "depcruise --output-type err-long --cache --cache-strategy content src scripts/seed scripts/dev e2e",
   "{src/**,.dependency-cruiser*.cjs,scripts/checks/directive-files.cjs,tsconfig.json}":
-    () => "depcruise --config .dependency-cruiser.runtime.cjs src",
+    () =>
+      "depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src",
   "{src/modules/**,scripts/checks/check-module-tests.mjs}": () =>
     "node scripts/checks/check-module-tests.mjs",
 

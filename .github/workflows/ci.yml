@@ -24,17 +24,9 @@ jobs:
           # Breaking migrations diffs against origin/main's merge base.
           fetch-depth: 0
 
-      # Reads the pnpm version from package.json "packageManager".
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Install
         id: install
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/setup-toolchain
 
       # Restore/save split so red runs still save (actions/cache only saves on
       # success). Keyed per commit; restores the newest from this branch, then
@@ -93,15 +85,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Install
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/setup-toolchain
 
       - name: Unit
         run: pnpm test:unit
@@ -131,15 +116,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Install
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/setup-toolchain
 
       - name: Integration
         run: pnpm test:integration
@@ -172,15 +150,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Install
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/setup-toolchain
 
       # Uncached: Playwright advises against caching browsers, since restoring
       # costs about as much as downloading. Backgrounded to overlap the build;

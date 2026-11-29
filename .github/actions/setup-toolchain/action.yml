@@ -1,0 +1,21 @@
+name: Set up the toolchain
+description: >-
+  Installs pnpm, Node.js 24 and the locked dependencies. Run it after
+  checkout: a local action isn't on disk before then.
+
+runs:
+  using: composite
+  steps:
+    # Reads the pnpm version from package.json "packageManager".
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v6
+
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

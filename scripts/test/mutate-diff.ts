@@ -22,9 +22,11 @@ const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
 }).trim();
 
-// Simple filter until the allowlist question (#319) is settled. Mutants in
-// code no unit test reaches all come back NoCoverage and only cost time.
-const TESTED_ROOTS = ["src/"];
+// Code that unit and db tests reach. Most of `src/app` and `src/components` is
+// UI covered only by e2e, where every mutant survives or, with no importing
+// test, Stryker stops with "No tests were executed". A file elsewhere that has
+// its own `<name>.test.ts(x)` beside it is pure logic and counts too.
+const TESTED_ROOTS = ["src/modules/", "src/lib/"];
 
 /**
  * A failure throws: a diff git could not produce must stop the run, not read
@@ -62,7 +64,16 @@ function isSource(file: string): boolean {
 }
 
 function isTested(file: string): boolean {
-  return TESTED_ROOTS.some((root) => file.startsWith(root));
+  return (
+    TESTED_ROOTS.some((root) => file.startsWith(root)) || hasSiblingTest(file)
+  );
+}
+
+function hasSiblingTest(file: string): boolean {
+  const stem = file.replace(/\.tsx?$/, "");
+  return [".test.ts", ".test.tsx"].some((ext) =>
+    existsSync(resolve(repoRoot, stem + ext)),
+  );
 }
 
 function walk(
@@ -162,12 +173,13 @@ const targets = candidates
 if (targets.length === 0) {
   console.log(
     fromDiff
-      ? `No changed source files below ${TESTED_ROOTS.join(" or ")}. ` +
+      ? `No changed source files below ${TESTED_ROOTS.join(" or ")}, ` +
+          "or with a sibling test. " +
           "There is nothing worth mutating.\n" +
           "Name what to mutate yourself to grade whole files:\n\n" +
           "  pnpm test:mutation src/modules/matches/lib\n"
       : `Nothing to mutate. Mutation testing covers ${TESTED_ROOTS.join(" and ")} ` +
-          "only — see TESTED_ROOTS in this file.\n",
+          "and files with a sibling test only — see TESTED_ROOTS in this file.\n",
   );
   process.exit(0);
 }

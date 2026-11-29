@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   e2e:
-    name: E2e
+    name: E2E
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -94,7 +94,7 @@ jobs:
           exit "$(cat /tmp/chromium.exit)"
 
       # Builds once: `pnpm test:e2e` would build again.
-      - name: E2e
+      - name: E2E
         run: pnpm exec playwright test
 
       - name: Upload e2e report
@@ -105,8 +105,8 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  checks:
-    name: Checks
+  static-unit-integration:
+    name: Static, Unit, Integration
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -177,9 +177,13 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm typecheck
 
-      - name: Test
+      - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test
+        run: pnpm test:unit
+
+      - name: Integration tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test:integration
 
       - name: Breaking migrations
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -227,7 +231,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [e2e, checks]
+    needs: [e2e, static-unit-integration]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

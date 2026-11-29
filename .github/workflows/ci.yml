@@ -175,8 +175,30 @@ jobs:
             node_modules/.cache/dependency-cruiser
           key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
-  unit-integration:
-    name: Unit, Integration
+  unit:
+    name: Unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No Postgres service: unit tests never connect, and skipping the container
+    # saves ~10s. .env.test supplies the DATABASE_URL modules check for.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit
+        run: pnpm test:unit
+
+  integration:
+    name: Integration
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -195,8 +217,7 @@ jobs:
           --health-retries 15
     env:
       # No migrate step: the db project migrates its own template database from
-      # TEST_DATABASE_URL. DATABASE_URL is for modules the unit project loads.
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+      # TEST_DATABASE_URL, and points DATABASE_URL at it.
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
     steps:
       - uses: actions/checkout@v7
@@ -211,10 +232,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # One Vitest run, not one per project: unit tests fill workers while the
-      # slower db suites run.
-      - name: Test
-        run: pnpm test
+      - name: Integration
+        run: pnpm test:integration
 
   # The only check the main ruleset needs to require, so jobs can be added,
   # renamed or skipped by editing `needs` here instead of the ruleset.
@@ -223,7 +242,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [e2e, static, unit-integration]
+    needs: [e2e, static, unit, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

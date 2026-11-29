@@ -21,9 +21,9 @@ const config = {
     "next typegen",
     "node node_modules/typescript-7/bin/tsc --noEmit",
   ],
-  "{src/**,scripts/seed/**,scripts/dev/**,.dependency-cruiser.cjs,tsconfig.json}":
+  "{src/**,scripts/seed/**,scripts/dev/**,e2e/**,.dependency-cruiser.cjs,tsconfig.json}":
     () =>
-      "depcruise --cache --cache-strategy content src scripts/seed scripts/dev",
+      "depcruise --cache --cache-strategy content src scripts/seed scripts/dev e2e",
   "{src/**,.dependency-cruiser*.cjs,scripts/checks/directive-files.cjs,tsconfig.json}":
     () => "depcruise --config .dependency-cruiser.runtime.cjs src",
   "{src/modules/**,scripts/checks/check-module-tests.mjs}": () =>

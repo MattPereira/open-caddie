@@ -14,13 +14,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    name: Build
+  e2e:
+    name: E2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # Throwaway DB that e2e's db-setup project resets and seeds.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: open_caddie_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     env:
-      # Build validates the app without a Neon database or production secrets.
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+      # No Neon database and no real secrets: pages that need them stay out of
+      # e2e. DATABASE_URL is for the build; playwright.config.ts sets the rest
+      # of the e2e server's database env from E2E_DATABASE_URL.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
+      AUTH_SECRET: e2e-throwaway-secret-not-used-anywhere-else
     steps:
       - uses: actions/checkout@v7
 
@@ -34,8 +52,58 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Uncached: Playwright advises against caching browsers, since restoring
+      # costs about as much as downloading. Backgrounded to overlap the build;
+      # processes outlive their step, so "Wait for Chromium" collects it.
+      - name: Start Chromium install
+        run: |
+          (pnpm exec playwright install --with-deps --only-shell chromium \
+            > /tmp/chromium.log 2>&1; echo $? > /tmp/chromium.tmp
+            mv /tmp/chromium.tmp /tmp/chromium.exit) &
+
+      # Saved on main only: it's ~235 MB, and PR saves would crowd the agents'
+      # caches out of the repo's 10 GB. PRs restore main's. The fetch cache is
+      # left out: it holds seed rows from an earlier run.
+      - name: Restore Next build cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .next/cache
+            !.next/cache/fetch-cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
       - name: Build
         run: pnpm build
+
+      # Before e2e, so a failed e2e still saves it.
+      - name: Save Next build cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .next/cache
+            !.next/cache/fetch-cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+      - name: Wait for Chromium
+        run: |
+          until [ -f /tmp/chromium.exit ]; do sleep 1; done
+          cat /tmp/chromium.log
+          exit "$(cat /tmp/chromium.exit)"
+
+      # Builds once: `pnpm test:e2e` would build again.
+      - name: E2e
+        run: pnpm exec playwright test
+
+      - name: Upload e2e report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
   checks:
     name: Checks
@@ -159,7 +227,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [build, checks]
+    needs: [e2e, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

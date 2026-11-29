@@ -85,6 +85,14 @@ module.exports = {
       },
     },
     {
+      name: "e2e-is-a-black-box",
+      comment:
+        "E2e tests drive the app through URLs and the DOM only, so they survive refactors. Setup that needs app code shells out to a pnpm script.",
+      severity: "error",
+      from: { path: "^e2e/" },
+      to: { path: "^src/" },
+    },
+    {
       name: "test-support-only-from-tests",
       comment:
         "Shared test support (src/test/, e.g. fixtures every module's tests use) is reachable only from test files, modules' tests/ folders and src/test/ itself, so it never ships in app code.",

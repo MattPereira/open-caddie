@@ -108,6 +108,12 @@
   },
   "overrides": [
     {
+      // Playwright fixtures hand their value to a callback named `use`, which
+      // this rule mistakes for React's `use`. E2e code has no React.
+      "files": ["e2e/**"],
+      "rules": { "react-hooks/rules-of-hooks": "off" }
+    },
+    {
       "files": ["**/*.{ts,tsx,mts,cts}"],
       "rules": {
         "no-var": "error",

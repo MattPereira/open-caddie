@@ -20,10 +20,15 @@ export default defineConfig({
   projects: [
     { name: "db-setup", testMatch: "db.setup.ts" },
     {
+      name: "auth-setup",
+      testMatch: "auth.setup.ts",
+      dependencies: ["db-setup"],
+    },
+    {
       name: "pixel-7",
       testMatch: "**/*.e2e.ts",
       use: { ...devices["Pixel 7"] },
-      dependencies: ["db-setup"],
+      dependencies: ["auth-setup"],
     },
   ],
   webServer: {

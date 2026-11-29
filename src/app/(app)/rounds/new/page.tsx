@@ -8,7 +8,7 @@ import { RoundSetupForm } from "./_components/round-setup-form";
 
 export default async function NewRoundPage() {
   const player = await getSignedInPlayer();
-  if (!player) redirect("/");
+  if (!player) redirect("/login");
 
   const [courses, coursesWithTees, tournaments] = await Promise.all([
     getAllCourses(),

@@ -4,6 +4,7 @@ import { e2eDatabaseEnv } from "./e2e/database";
 
 const PORT = 3100;
 const CI = !!process.env.CI;
+const phone = devices["Pixel 7"];
 
 export default defineConfig({
   testDir: "e2e",
@@ -22,12 +23,14 @@ export default defineConfig({
     {
       name: "auth-setup",
       testMatch: "auth.setup.ts",
+      // Its signed-in check opens the sidebar, a dialog only on a phone.
+      use: { ...phone },
       dependencies: ["db-setup"],
     },
     {
       name: "pixel-7",
       testMatch: "**/*.e2e.ts",
-      use: { ...devices["Pixel 7"] },
+      use: { ...phone },
       dependencies: ["auth-setup"],
     },
   ],

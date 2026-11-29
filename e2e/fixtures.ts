@@ -1,6 +1,6 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
-import { type Role, storageStatePath } from "./roles";
+import { type Role, roles, storageStatePath } from "./roles";
 
 export const test = base.extend<{
   failOnPageError: void;
@@ -11,8 +11,7 @@ export const test = base.extend<{
   storageState: async ({ role, storageState }, use) => {
     await use(role ? storageStatePath(role) : storageState);
   },
-  // Automatic: every test fails on an uncaught page error, so each one also
-  // checks the page is healthy. Console errors don't count.
+  // Console errors don't count.
   failOnPageError: [
     async ({ page }, use) => {
       const errors: Error[] = [];
@@ -23,5 +22,26 @@ export const test = base.extend<{
     { auto: true },
   ],
 });
+
+/**
+ * Waits for React to hydrate. Clicks before it are lost, and a hydration
+ * mismatch only throws (failing the test via failOnPageError) once it runs.
+ */
+export async function expectHydrated(page: Page) {
+  await expect(page.locator("body[data-hydrated]")).toBeAttached();
+}
+
+/**
+ * Checks the sidebar's account footer names the role's Player, then closes
+ * the sidebar. Needs a mobile viewport, where the sidebar is a dialog.
+ */
+export async function expectSignedInAs(page: Page, role: Role) {
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+  const sidebar = page.getByRole("dialog", { name: "Sidebar" });
+  await expect(sidebar.getByText(roles[role].name)).toBeVisible();
+  await expect(sidebar.getByText(roles[role].email)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sidebar).toBeHidden();
+}
 
 export { expect };

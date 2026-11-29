@@ -34,12 +34,11 @@ jobs:
           --health-retries 15
     env:
       # No Neon database and no real secrets: pages that need them stay out of
-      # e2e.
+      # e2e. DATABASE_URL is for the build; playwright.config.ts sets the rest
+      # of the e2e server's database env from E2E_DATABASE_URL.
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
       E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_e2e
-      DATABASE_DRIVER: node-postgres
       AUTH_SECRET: e2e-throwaway-secret-not-used-anywhere-else
-      AUTH_TRUST_HOST: "true"
     steps:
       - uses: actions/checkout@v7
 

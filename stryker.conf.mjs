@@ -1,6 +1,6 @@
 // @ts-check
-// Basic setup; follow-ups (diff-scoped runs, db tests, thresholds) are tracked
-// in a GitHub issue. Run: pnpm test:mutation <file-or-glob>
+// `scripts/test/mutate-diff.ts` starts every run and supplies the file list.
+// Run: pnpm test:mutation
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 const config = {
   packageManager: "pnpm",
@@ -17,7 +17,12 @@ const config = {
   // "perTest"/"all" rely on the same related search. "off" runs the unit
   // suite for every mutant: slower per mutant, but reliable.
   coverageAnalysis: "off",
-  // Always pass the target via `--mutate`; mutating everything is too slow.
+  // Incremental mode narrows the `--mutate` list further; it does not replace
+  // it. After you fix one survivor, Stryker re-examines only the mutants that
+  // fix can affect. The cache is local and gitignored.
+  incremental: true,
+  incrementalFile: "reports/stryker-incremental.json",
+  // Keep empty: `scripts/test/mutate-diff.ts` passes `--mutate` every run.
   mutate: [],
   ignorePatterns: [
     // Never needed by the sandbox. .vercel holds symlinked dirs, which the

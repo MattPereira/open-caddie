@@ -1,16 +1,17 @@
 ---
 name: mutation-testing
-description: Reading a Stryker mutation report from JSON — list the surviving mutants and locate each one in the source. Use after `pnpm test:mutation <file-or-glob>`, or when asked which mutants survived.
+description: Reading a Stryker mutation report from JSON — list the surviving mutants and locate each one in the source. Use after `pnpm test:mutation`, or when asked which mutants survived.
 ---
 
 # Reading a mutation report
 
-`pnpm test:mutation <file-or-glob>` runs only the unit test project from `vitest.mutation.config.ts`; database tests do not run. Pass the target file or quote a glob explicitly.
+`pnpm test:mutation` runs only the unit test project from `vitest.mutation.config.ts`; database tests do not run.
 
-Each successful run writes two files below `reports/`, excluded by `.gitignore`:
+It writes three files below `reports/`, and `.gitignore` excludes all of them. Read the report, not the cache:
 
 - `reports/mutation/mutation.json` — **the report**: the result of the last run, and the file to query.
 - `reports/mutation/mutation.html` — the same data, for a human to open in a browser.
+- `reports/stryker-incremental.json` — the incremental **cache**. Same shape, but it carries results merged from earlier runs, so a mutant in it may be stale.
 
 ## The survivors
 

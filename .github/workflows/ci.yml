@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# Only PR runs are cancelled by a newer push; every main commit gets a result.
+# Never cancel main runs, so every main commit gets a result.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,33 +34,33 @@ jobs:
       - name: Restore tsc/boundaries cache
         uses: actions/cache/restore@v6
         with:
-          path: |
+          path: &tsc-cache-paths |
             tsconfig.tsbuildinfo
             node_modules/.cache/dependency-cruiser
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: &tsc-cache-key tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # Each check runs even if an earlier one fails, so one push surfaces all
       # failures. Skipped if install failed, since every check would fail anyway.
       - name: Format
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: &after-install ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
 
       - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: *after-install
         run: pnpm lint
 
       - name: Lint boundaries
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: *after-install
         run: pnpm lint:boundaries
 
       - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: *after-install
         run: pnpm typecheck
 
       - name: Breaking migrations
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: *after-install
         run: pnpm db:check-breaking
 
       - name: Lint workflows
@@ -68,13 +68,11 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
 
       - name: Save tsc/boundaries cache
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: *after-install
         uses: actions/cache/save@v6
         with:
-          path: |
-            tsconfig.tsbuildinfo
-            node_modules/.cache/dependency-cruiser
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: *tsc-cache-paths
+          key: *tsc-cache-key
 
   unit:
     name: Unit
@@ -96,7 +94,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
-      # Throwaway DB for the DB-backed suites; discarded with the runner.
       postgres:
         image: postgres:18
         env:
@@ -104,7 +101,7 @@ jobs:
           POSTGRES_DB: open_caddie_test
         ports:
           - 5432:5432
-        options: >-
+        options: &pg-health >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 2s
           --health-timeout 5s
@@ -127,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
-      # Throwaway DB that e2e's db-setup project resets and seeds.
+      # e2e's db-setup project resets and seeds it.
       postgres:
         image: postgres:18
         env:
@@ -135,11 +132,7 @@ jobs:
           POSTGRES_DB: open_caddie_e2e
         ports:
           - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
+        options: *pg-health
     env:
       # No Neon database and no real secrets: pages that need them stay out of
       # e2e. DATABASE_URL is for the build; playwright.config.ts sets the rest
@@ -168,10 +161,10 @@ jobs:
       - name: Restore Next build cache
         uses: actions/cache/restore@v6
         with:
-          path: |
+          path: &next-cache-paths |
             .next/cache
             !.next/cache/fetch-cache
-          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: &next-cache-key next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
@@ -183,10 +176,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
-          path: |
-            .next/cache
-            !.next/cache/fetch-cache
-          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: *next-cache-paths
+          key: *next-cache-key
 
       - name: Wait for Chromium
         run: |
@@ -194,7 +185,7 @@ jobs:
           cat /tmp/chromium.log
           exit "$(cat /tmp/chromium.exit)"
 
-      # Builds once: `pnpm test:e2e` would build again.
+      # Not `pnpm test:e2e`: it rebuilds, and Build already ran.
       - name: E2E
         run: pnpm exec playwright test
 
@@ -219,7 +210,7 @@ jobs:
     permissions:
       contents: read # the checkout and the compare API
       deployments: read # the production commit
-      issues: read # the step and its blockers
+      issues: read # expand/contract step issues and their blockers
       pull-requests: read # the closing pull requests
     steps:
       - name: Fail if any job failed or was cancelled
@@ -227,8 +218,8 @@ jobs:
         run: exit 1
 
       # Backstop for docs/adr/0009: an expand/contract step's PR normally
-      # exists only once its previous step is in production. This fails one
-      # opened or merged early. Re-run the job once the deploy is in.
+      # exists only once its previous step is in production. This fails a PR
+      # opened or merged before then. Re-run the job once the deploy is in.
       - name: Checkout the step check
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v7

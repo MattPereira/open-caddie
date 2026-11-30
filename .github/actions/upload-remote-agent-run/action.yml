@@ -1,0 +1,66 @@
+name: Upload a Remote Agent Run
+description: >-
+  Uploads every Claude Code session the job's agent produced (subagents
+  included), with a manifest.json, as the artifact
+  `remote-agent-run.<workflow>.<job>.<attempt>`, kept 30 days. `pnpm remote-agent-runs:retro`
+  downloads these for a retro. Run it after the agent step with `if: always()`
+  and `continue-on-error: true`, so failed runs are kept and a failed upload
+  never fails the run.
+
+inputs:
+  subject:
+    description: What the run worked on, e.g. `issue 176`, `pr 312`, `issues 12 14`.
+    required: true
+  status:
+    description: Pass `job.status`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Collect the sessions
+      id: collect
+      shell: bash
+      env:
+        SUBJECT: ${{ inputs.subject }}
+        STATUS: ${{ inputs.status }}
+        WORKFLOW: ${{ github.workflow }}
+        JOB: ${{ github.job }}
+        RUN_ID: ${{ github.run_id }}
+        RUN_ATTEMPT: ${{ github.run_attempt }}
+        RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        # agent-implement-spec.yml@refs/heads/main → implement-spec
+        workflow_file="${GITHUB_WORKFLOW_REF%@*}"
+        workflow_file="${workflow_file##*/}"
+        workflow_file="${workflow_file%.yml}"
+        name="remote-agent-run.${workflow_file#agent-}.${JOB}.${RUN_ATTEMPT}"
+        out="$RUNNER_TEMP/remote-agent-run"
+        mkdir -p "$out/sessions"
+        if [ -d "$HOME/.claude/projects" ]; then
+          cp -r "$HOME/.claude/projects/." "$out/sessions/"
+        fi
+        sessions=$(find "$out/sessions" -maxdepth 2 -name '*.jsonl' -printf '%f\n' \
+          | sed 's/\.jsonl$//' | jq -Rsc 'split("\n") | map(select(. != ""))')
+        jq -n \
+          --arg workflow "$WORKFLOW" --arg job "$JOB" \
+          --arg runId "$RUN_ID" --arg attempt "$RUN_ATTEMPT" --arg runUrl "$RUN_URL" \
+          --arg subject "$SUBJECT" --arg status "$STATUS" --arg sha "$SHA" \
+          --arg finishedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+          --argjson sessions "$sessions" \
+          '{workflow: $workflow, job: $job, runId: $runId, attempt: ($attempt | tonumber),
+            runUrl: $runUrl, subject: $subject, status: $status, sha: $sha,
+            finishedAt: $finishedAt, sessions: $sessions}' > "$out/manifest.json"
+        cat "$out/manifest.json"
+        echo "dir=$out" >> "$GITHUB_OUTPUT"
+        echo "name=$name" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the Remote Agent Run
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.collect.outputs.name }}
+        path: ${{ steps.collect.outputs.dir }}
+        retention-days: 30
+        if-no-files-found: ignore

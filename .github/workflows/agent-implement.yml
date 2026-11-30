@@ -348,6 +348,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
 
+      - name: Upload the Remote Agent Run
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/upload-remote-agent-run
+        with:
+          subject: issue ${{ env.ISSUE_NUMBER }}
+          status: ${{ job.status }}
+
       - name: Save the dev servers' cache
         if: always()
         uses: ./.github/actions/save-dev-cache

@@ -256,6 +256,14 @@ jobs:
           path: /tmp/evidence/*.png
           if-no-files-found: ignore
 
+      - name: Upload the Remote Agent Run
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/upload-remote-agent-run
+        with:
+          subject: issues ${{ join(fromJSON(needs.claim.outputs.batch), ' ') }}
+          status: ${{ job.status }}
+
   apply:
     needs: [claim, explore]
     runs-on: ubuntu-latest

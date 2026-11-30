@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Experimental for builds: warm rebuilds measured ~40% faster. If a Vercel
-  // deploy looks wrong, first redeploy without the build cache.
-  experimental: { turbopackFileSystemCacheForBuild: true },
+  // The Next.js note in AGENTS.md is kept by hand instead.
+  agentRules: false,
+  experimental: {
+    // Without GC the Turbopack cache never drops stale entries: the dev cache
+    // reached 9.9 GB. Default from Next 16.5, so drop this then. GC also
+    // runs on builds: if a Vercel deploy looks wrong, first redeploy without
+    // the build cache.
+    turbopackGc: true,
+  },
   // The agents' screenshots run in CI, where the badge covers the page.
   devIndicators: process.env.CI ? false : undefined,
   // setup-agent runs one `next start` per database from a copy of the build.

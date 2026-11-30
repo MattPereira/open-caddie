@@ -5,8 +5,6 @@ description: Running the app on the human's machine. Use when starting the dev s
 
 # Local dev
 
-If `$SERVER_MODE` is set, you're in an agent workflow and setup already started the servers: use `docs/agents/agent-browser.md` instead.
-
 The app runs on a local Postgres, never on Neon. Two databases, one per dev server command:
 
 | Database           | Holds              | Server                  | Sign-in link                    |

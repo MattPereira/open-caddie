@@ -28,6 +28,10 @@ for, what you built, what you deliberately left out. When the change shows in
 the UI, its Evidence section holds two dropdowns, `Before` and `After`, each
 laid out as below.
 
+## The app
+
+{{ENVIRONMENT}}
+
 ## Screenshots
 
 {{SCREENSHOTS}}

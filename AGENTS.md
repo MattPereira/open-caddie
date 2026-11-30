@@ -35,11 +35,7 @@ Or run the first three with `pnpm check`.
 
 ### About agent-browser
 
-agent-browser lets you drive a real browser through the app from the
-terminal: open a page, click, and read the DOM back. Use it to check a change
-that `typecheck` and `test` cannot see, and to answer a question about the
-page yourself rather than asking the person you are working for. See
-`docs/agents/agent-browser.md`.
+Drive the app in a real browser to check a change tests can't see, or to answer a question about a page yourself rather than asking: `docs/agents/agent-browser.md`.
 
 ## This is NOT the Next.js you know
 

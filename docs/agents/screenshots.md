@@ -1,9 +1,6 @@
 Screenshots are evidence for a change that shows in the UI. Drive the app with
 agent-browser (docs/agents/agent-browser.md).
 
-A Bug Report has a prod snapshot holding the reporter's rows: see
-docs/agents/live-bug-report.md.
-
 ### What to shoot
 
 | Shot                                                | When                                |
@@ -30,7 +27,8 @@ when the change spans the whole page: a full-page phone shot is very tall.
 
 ### Where to save them
 
-Save every PNG in `/tmp/evidence/`, by absolute path:
+Save every PNG in `/tmp/evidence/`, by absolute path (a relative one resolves
+against agent-browser's daemon, not your directory):
 
 ```bash
 agent-browser screenshot /tmp/evidence/rounds-after-phone.png

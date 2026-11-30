@@ -42,7 +42,6 @@ runs:
       # (scripts/seed/world.ts) for the agent to render and screenshot, so it
       # never writes its own rows. Each Bug Report's database gets the
       # branch's migrations on top of prod's, as a deploy would apply them.
-      # See docs/agents/agent-browser.md and docs/agents/live-bug-report.md.
       shell: bash
       env:
         BUG_REPORTS: ${{ inputs.bug-reports }}
@@ -98,4 +97,7 @@ runs:
           *) echo "::error::server-mode must be build or dev, not '$SERVER_MODE'."; exit 1 ;;
         esac
         echo "SERVER_MODE=$SERVER_MODE" >> "$GITHUB_ENV"
+        # Both render the agent's {{ENVIRONMENT}} block
+        # (.sandcastle/agent-workflows/shared/environment.ts).
+        echo "BUG_REPORTS=$BUG_REPORTS" >> "$GITHUB_ENV"
         bash "$GITHUB_ACTION_PATH/start-$SERVER_MODE.sh"

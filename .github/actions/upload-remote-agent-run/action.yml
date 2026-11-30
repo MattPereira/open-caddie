@@ -15,10 +15,13 @@ description: >-
 # Report's prod rows. Only the holder of recipients.txt's private key can read
 # the sessions; CI can encrypt but never decrypt.
 #
-# Why from main: a branch's checkout could rewrite this action to upload
-# plaintext, or swap recipients.txt for its own key.
+# Why from main: the agent can edit the job's checkout before this runs, so
+# taken from there it could rewrite this action to upload plaintext, or swap
+# recipients.txt for another key.
 #
-# Fails closed: if encryption fails, the upload step never runs.
+# Fails closed: if encryption fails, the upload step never runs. Callers'
+# continue-on-error keeps the job green, so a run with no artifact shows the
+# failure only as an annotation.
 
 inputs:
   subject:

@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -78,7 +85,9 @@ const download = (runId: string): string[] => {
 
 const identity = ageIdentityPath(process.env, homedir());
 
-// The artifact holds sessions.tar.gz.age; see .github/actions/upload-remote-agent-run.
+// Encrypted by .github/actions/upload-remote-agent-run. Extracts to a temp
+// directory first, so an interrupted run never leaves a partial sessions/
+// that later runs would take as complete.
 const decrypt = (dir: string): void => {
   const encrypted = join(dir, "sessions.tar.gz.age");
   if (existsSync(join(dir, "sessions")) || !existsSync(encrypted)) return;
@@ -87,23 +96,31 @@ const decrypt = (dir: string): void => {
       `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see docs/agents/remote-agent-runs.md.`,
     );
   }
-  const result = spawnSync(
-    "bash",
-    [
-      "-o",
-      "pipefail",
-      "-c",
-      'age -d -i "$1" "$2" | tar -xzf - -C "$3"',
-      "decrypt",
-      identity,
-      encrypted,
-      dir,
-    ],
-    { stdio: "inherit" },
-  );
-  if (result.status !== 0) {
-    rmSync(join(dir, "sessions"), { recursive: true, force: true });
-    throw new Error(`Could not decrypt ${encrypted}.`);
+  if (spawnSync("age", ["--version"]).error) {
+    throw new Error(
+      "age is not installed: https://github.com/FiloSottile/age#installation",
+    );
+  }
+  const temp = mkdtempSync(join(dir, ".decrypting-"));
+  try {
+    const result = spawnSync(
+      "bash",
+      [
+        "-o",
+        "pipefail",
+        "-c",
+        'age -d -i "$1" "$2" | tar -xzf - -C "$3"',
+        "decrypt",
+        identity,
+        encrypted,
+        temp,
+      ],
+      { stdio: "inherit" },
+    );
+    if (result.status !== 0) throw new Error(`Could not decrypt ${encrypted}.`);
+    renameSync(join(temp, "sessions"), join(dir, "sessions"));
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
   }
 };
 

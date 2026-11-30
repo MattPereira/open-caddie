@@ -458,10 +458,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
 
-      - name: Upload the Agent Run
+      - name: Upload the Remote Agent Run
         if: always()
         continue-on-error: true
-        uses: ./.github/actions/upload-agent-run
+        uses: ./.github/actions/upload-remote-agent-run
         with:
           subject: pr ${{ env.PR_NUMBER }}
           status: ${{ job.status }}

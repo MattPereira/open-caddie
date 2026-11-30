@@ -3,15 +3,15 @@ import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-  AGENT_RUNS_DIR,
-  type AgentRunArtifact,
-  type AgentRunManifest,
+  REMOTE_AGENT_RUNS_DIR,
+  type RemoteAgentRunArtifact,
+  type RemoteAgentRunManifest,
   USAGE,
-  parseAgentRunsArgs,
+  parseRemoteAgentRunsArgs,
   parseArtifactName,
   retroPrompt,
   selectRunIds,
-} from "./agent-runs";
+} from "./remote-agent-runs";
 
 const gh = (args: string[]): string => {
   const result = spawnSync("gh", args, {
@@ -24,19 +24,19 @@ const gh = (args: string[]): string => {
   return result.stdout;
 };
 
-const listArtifacts = (): AgentRunArtifact[] =>
+const listArtifacts = (): RemoteAgentRunArtifact[] =>
   gh([
     "api",
     "--paginate",
     "repos/{owner}/{repo}/actions/artifacts?per_page=100",
     "--jq",
-    '.artifacts[] | select(.expired | not) | select(.name | startswith("agent-run.")) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at}',
+    '.artifacts[] | select(.expired | not) | select(.name | startswith("remote-agent-run.")) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at}',
   ])
     .split("\n")
     .filter(Boolean)
     .flatMap((line) => {
       const artifact = JSON.parse(line) as Omit<
-        AgentRunArtifact,
+        RemoteAgentRunArtifact,
         "workflow" | "job"
       >;
       const parsed = parseArtifactName(artifact.name);
@@ -44,19 +44,27 @@ const listArtifacts = (): AgentRunArtifact[] =>
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-// One directory per artifact: .agent-runs/<run-id>/agent-run.<workflow>.<job>.<attempt>/
+// One directory per artifact: .remote-agent-runs/<run-id>/remote-agent-run.<workflow>.<job>.<attempt>/
 const download = (runId: string): string[] => {
-  const runDir = join(AGENT_RUNS_DIR, runId);
+  const runDir = join(REMOTE_AGENT_RUNS_DIR, runId);
   if (!existsSync(runDir)) {
     const result = spawnSync(
       "gh",
-      ["run", "download", runId, "--pattern", "agent-run.*", "--dir", runDir],
+      [
+        "run",
+        "download",
+        runId,
+        "--pattern",
+        "remote-agent-run.*",
+        "--dir",
+        runDir,
+      ],
       { stdio: "inherit" },
     );
     if (result.status !== 0) {
       rmSync(runDir, { recursive: true, force: true });
       console.error(
-        `Skipping run ${runId}: no Agent Run artifact to download.`,
+        `Skipping run ${runId}: no Remote Agent Run artifact to download.`,
       );
       return [];
     }
@@ -68,7 +76,7 @@ const download = (runId: string): string[] => {
 
 let options;
 try {
-  options = parseAgentRunsArgs(process.argv.slice(2), new Date());
+  options = parseRemoteAgentRunsArgs(process.argv.slice(2), new Date());
 } catch (error) {
   console.error(`${(error as Error).message}\n\n${USAGE}`);
   process.exit(1);
@@ -79,7 +87,7 @@ const runIds = selectRunIds(
   options,
 );
 if (runIds.length === 0) {
-  console.error("No Agent Runs match.");
+  console.error("No Remote Agent Runs match.");
   process.exit(1);
 }
 
@@ -87,9 +95,9 @@ const runs = runIds.flatMap(download).map((dir) => ({
   dir,
   manifest: JSON.parse(
     readFileSync(join(dir, "manifest.json"), "utf8"),
-  ) as AgentRunManifest,
+  ) as RemoteAgentRunManifest,
 }));
-console.log(`${runs.length} Agent Run(s) in ${AGENT_RUNS_DIR}/:`);
+console.log(`${runs.length} Remote Agent Run(s) in ${REMOTE_AGENT_RUNS_DIR}/:`);
 for (const { dir } of runs) console.log(`  ${dir}`);
 
 if (!options.pullOnly && runs.length > 0) {

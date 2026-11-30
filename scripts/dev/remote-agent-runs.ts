@@ -1,16 +1,16 @@
 import { parseArgs } from "node:util";
 
-export const AGENT_RUNS_DIR = ".agent-runs";
+export const REMOTE_AGENT_RUNS_DIR = ".remote-agent-runs";
 
-export const USAGE = `Usage: pnpm agent-runs:retro [run-id ...] [options]
+export const USAGE = `Usage: pnpm remote-agent-runs:retro [run-id ...] [options]
 
-  --last N           the N most recent Agent Runs (default 10; ignored with run ids)
+  --last N           the N most recent Remote Agent Runs (default 10; ignored with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
   --workflow NAME    explore, implement, implement-spec or review (repeatable)
   --prompt TEXT      open the session with TEXT instead of /retro
   --pull-only        download, don't start claude`;
 
-export type AgentRunsOptions = {
+export type RemoteAgentRunsOptions = {
   runIds: string[];
   last: number;
   since?: Date;
@@ -32,10 +32,10 @@ export const parseSince = (value: string, now: Date): Date => {
   return date;
 };
 
-export const parseAgentRunsArgs = (
+export const parseRemoteAgentRunsArgs = (
   argv: string[],
   now: Date,
-): AgentRunsOptions => {
+): RemoteAgentRunsOptions => {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -66,7 +66,7 @@ export const parseAgentRunsArgs = (
   };
 };
 
-export type AgentRunArtifact = {
+export type RemoteAgentRunArtifact = {
   name: string;
   runId: string;
   workflow: string;
@@ -74,18 +74,18 @@ export type AgentRunArtifact = {
   createdAt: string;
 };
 
-// Names come from .github/actions/upload-agent-run: agent-run.<workflow>.<job>.<attempt>
+// Names come from .github/actions/upload-remote-agent-run: remote-agent-run.<workflow>.<job>.<attempt>
 export const parseArtifactName = (
   name: string,
 ): { workflow: string; job: string } | undefined => {
-  const match = /^agent-run\.([^.]+)\.([^.]+)\.\d+$/.exec(name);
+  const match = /^remote-agent-run\.([^.]+)\.([^.]+)\.\d+$/.exec(name);
   return match ? { workflow: match[1], job: match[2] } : undefined;
 };
 
 /** Run ids to fetch, newest first. Artifacts are expected newest first. */
 export const selectRunIds = (
-  artifacts: AgentRunArtifact[],
-  options: AgentRunsOptions,
+  artifacts: RemoteAgentRunArtifact[],
+  options: RemoteAgentRunsOptions,
 ): string[] => {
   if (options.runIds.length > 0) return options.runIds;
   const ids: string[] = [];
@@ -102,7 +102,7 @@ export const selectRunIds = (
   return ids;
 };
 
-export type AgentRunManifest = {
+export type RemoteAgentRunManifest = {
   workflow: string;
   job: string;
   runId: string;
@@ -115,7 +115,7 @@ export type AgentRunManifest = {
 };
 
 export const retroPrompt = (
-  runs: { dir: string; manifest: AgentRunManifest }[],
+  runs: { dir: string; manifest: RemoteAgentRunManifest }[],
   custom?: string,
 ): string => {
   const listing = runs
@@ -127,6 +127,6 @@ export const retroPrompt = (
   const layout = `Each directory holds a manifest.json and sessions/<project>/<session-id>.jsonl: the Claude Code transcripts of that CI job, with subagents' under sessions/<project>/<session-id>/subagents/. Paths in them start /home/runner/work/open-caddie/open-caddie, which is this checkout.`;
   const opening =
     custom ??
-    `/mattpocock-skills:retro Retro these ${runs.length} Agent Runs from the CI software factory, not this session. Look across the batch: rank each finding by how many runs show it, and treat a quirk of one run as noise unless it is severe.`;
-  return `${opening}\n\n${layout}\n\nAgent Runs:\n${listing}`;
+    `/mattpocock-skills:retro Retro these ${runs.length} Remote Agent Runs from the CI software factory, not this session. Look across the batch: rank each finding by how many runs show it, and treat a quirk of one run as noise unless it is severe.`;
+  return `${opening}\n\n${layout}\n\nRemote Agent Runs:\n${listing}`;
 };

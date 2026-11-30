@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  type AgentRunArtifact,
-  type AgentRunManifest,
-  parseAgentRunsArgs,
+  type RemoteAgentRunArtifact,
+  type RemoteAgentRunManifest,
+  parseRemoteAgentRunsArgs,
   parseArtifactName,
   parseSince,
   retroPrompt,
   selectRunIds,
-} from "./agent-runs";
+} from "./remote-agent-runs";
 
 const now = new Date("2026-11-29T12:00:00Z");
 
@@ -30,9 +30,9 @@ describe("parseSince", () => {
   });
 });
 
-describe("parseAgentRunsArgs", () => {
+describe("parseRemoteAgentRunsArgs", () => {
   it("defaults to the last 10 runs of every workflow, then a retro", () => {
-    expect(parseAgentRunsArgs([], now)).toEqual({
+    expect(parseRemoteAgentRunsArgs([], now)).toEqual({
       runIds: [],
       last: 10,
       since: undefined,
@@ -44,7 +44,7 @@ describe("parseAgentRunsArgs", () => {
 
   it("reads every option", () => {
     expect(
-      parseAgentRunsArgs(
+      parseRemoteAgentRunsArgs(
         [
           "--last",
           "3",
@@ -72,26 +72,32 @@ describe("parseAgentRunsArgs", () => {
 
   it("takes run ids as positionals", () => {
     expect(
-      parseAgentRunsArgs(["46075484519", "46075484520"], now).runIds,
+      parseRemoteAgentRunsArgs(["46075484519", "46075484520"], now).runIds,
     ).toEqual(["46075484519", "46075484520"]);
   });
 
   it("rejects a bad --last or run id", () => {
-    expect(() => parseAgentRunsArgs(["--last", "0"], now)).toThrow(/--last/);
-    expect(() => parseAgentRunsArgs(["--last", "x"], now)).toThrow(/--last/);
-    expect(() => parseAgentRunsArgs(["abc"], now)).toThrow(/run id/);
-    expect(() => parseAgentRunsArgs(["x123"], now)).toThrow(/run id/);
-    expect(() => parseAgentRunsArgs(["123x"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAgentRunsArgs(["--last", "0"], now)).toThrow(
+      /--last/,
+    );
+    expect(() => parseRemoteAgentRunsArgs(["--last", "x"], now)).toThrow(
+      /--last/,
+    );
+    expect(() => parseRemoteAgentRunsArgs(["abc"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAgentRunsArgs(["x123"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAgentRunsArgs(["123x"], now)).toThrow(/run id/);
   });
 
   it("accepts --last 1", () => {
-    expect(parseAgentRunsArgs(["--last", "1"], now).last).toBe(1);
+    expect(parseRemoteAgentRunsArgs(["--last", "1"], now).last).toBe(1);
   });
 });
 
 describe("parseArtifactName", () => {
   it("reads the workflow and job, hyphens and all", () => {
-    expect(parseArtifactName("agent-run.implement-spec.decompose.2")).toEqual({
+    expect(
+      parseArtifactName("remote-agent-run.implement-spec.decompose.2"),
+    ).toEqual({
       workflow: "implement-spec",
       job: "decompose",
     });
@@ -99,13 +105,19 @@ describe("parseArtifactName", () => {
 
   it("ignores other artifacts", () => {
     expect(parseArtifactName("explore-evidence")).toBeUndefined();
-    expect(parseArtifactName("agent-run.review.review")).toBeUndefined();
-    expect(parseArtifactName("old-agent-run.review.review.1")).toBeUndefined();
-    expect(parseArtifactName("agent-run.review.review.1.zip")).toBeUndefined();
+    expect(parseArtifactName("remote-agent-run.review.review")).toBeUndefined();
+    expect(
+      parseArtifactName("old-remote-agent-run.review.review.1"),
+    ).toBeUndefined();
+    expect(
+      parseArtifactName("remote-agent-run.review.review.1.zip"),
+    ).toBeUndefined();
   });
 
   it("reads attempts past 9", () => {
-    expect(parseArtifactName("agent-run.review.review.12")?.job).toBe("review");
+    expect(parseArtifactName("remote-agent-run.review.review.12")?.job).toBe(
+      "review",
+    );
   });
 });
 
@@ -113,8 +125,8 @@ const artifact = (
   runId: string,
   workflow: string,
   createdAt: string,
-): AgentRunArtifact => ({
-  name: `agent-run.${workflow}.${workflow}.1`,
+): RemoteAgentRunArtifact => ({
+  name: `remote-agent-run.${workflow}.${workflow}.1`,
   runId,
   workflow,
   job: workflow,
@@ -129,7 +141,7 @@ describe("selectRunIds", () => {
     artifact("3", "explore", "2026-11-25T10:00:00Z"),
     artifact("2", "review", "2026-11-20T10:00:00Z"),
   ];
-  const options = parseAgentRunsArgs([], now);
+  const options = parseRemoteAgentRunsArgs([], now);
 
   it("takes the newest runs, once each, up to --last", () => {
     expect(selectRunIds(artifacts, { ...options, last: 3 })).toEqual([
@@ -165,7 +177,7 @@ describe("selectRunIds", () => {
 });
 
 describe("retroPrompt", () => {
-  const manifest: AgentRunManifest = {
+  const manifest: RemoteAgentRunManifest = {
     workflow: "Agent — Implement A Ticket",
     job: "implement",
     runId: "4",
@@ -177,18 +189,21 @@ describe("retroPrompt", () => {
     sessions: ["abc"],
   };
   const runs = [
-    { dir: ".agent-runs/4/agent-run.implement.implement.1", manifest },
+    {
+      dir: ".remote-agent-runs/4/remote-agent-run.implement.implement.1",
+      manifest,
+    },
   ];
 
   it("opens with /retro across the batch, then lists each run", () => {
     const prompt = retroPrompt(runs);
     expect(prompt).toMatch(
-      /^\/mattpocock-skills:retro Retro these 1 Agent Runs/,
+      /^\/mattpocock-skills:retro Retro these 1 Remote Agent Runs/,
     );
     expect(prompt).toContain("how many runs show it");
     expect(prompt).toContain("sessions/<project>/<session-id>.jsonl");
     expect(prompt).toContain(
-      "- Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4 → .agent-runs/4/agent-run.implement.implement.1",
+      "- Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4 → .remote-agent-runs/4/remote-agent-run.implement.implement.1",
     );
   });
 
@@ -201,6 +216,8 @@ describe("retroPrompt", () => {
       /^Find every time an agent restarted the dev server\.\n/,
     );
     expect(prompt).not.toContain("/mattpocock-skills:retro");
-    expect(prompt).toContain(".agent-runs/4/agent-run.implement.implement.1");
+    expect(prompt).toContain(
+      ".remote-agent-runs/4/remote-agent-run.implement.implement.1",
+    );
   });
 });

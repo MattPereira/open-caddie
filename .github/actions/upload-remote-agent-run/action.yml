@@ -1,8 +1,8 @@
-name: Upload an Agent Run
+name: Upload a Remote Agent Run
 description: >-
   Uploads every Claude Code session the job's agent produced (subagents
   included), with a manifest.json, as the artifact
-  `agent-run.<workflow>.<job>.<attempt>`, kept 30 days. `pnpm agent-runs:retro`
+  `remote-agent-run.<workflow>.<job>.<attempt>`, kept 30 days. `pnpm remote-agent-runs:retro`
   downloads these for a retro. Run it after the agent step with `if: always()`
   and `continue-on-error: true`, so failed runs are kept and a failed upload
   never fails the run.
@@ -36,7 +36,7 @@ runs:
         workflow_file="${GITHUB_WORKFLOW_REF%@*}"
         workflow_file="${workflow_file##*/}"
         workflow_file="${workflow_file%.yml}"
-        name="agent-run.${workflow_file#agent-}.${JOB}.${RUN_ATTEMPT}"
+        name="remote-agent-run.${workflow_file#agent-}.${JOB}.${RUN_ATTEMPT}"
         out="$RUNNER_TEMP/agent-run"
         mkdir -p "$out/sessions"
         if [ -d "$HOME/.claude/projects" ]; then
@@ -57,7 +57,7 @@ runs:
         echo "dir=$out" >> "$GITHUB_OUTPUT"
         echo "name=$name" >> "$GITHUB_OUTPUT"
 
-    - name: Upload the Agent Run
+    - name: Upload the Remote Agent Run
       uses: actions/upload-artifact@v7
       with:
         name: ${{ steps.collect.outputs.name }}

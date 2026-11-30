@@ -374,10 +374,10 @@ jobs:
           gh issue comment "$SPEC" --body \
             "Decomposed into ${total} tickets, labelled \`spec:${SPEC}\`. The chain takes it from here. <!-- factory:status -->"
 
-      - name: Upload the Agent Run
+      - name: Upload the Remote Agent Run
         if: always()
         continue-on-error: true
-        uses: ./.github/actions/upload-agent-run
+        uses: ./.github/actions/upload-remote-agent-run
         with:
           subject: spec ${{ env.SPEC }}
           status: ${{ job.status }}
@@ -610,10 +610,10 @@ jobs:
               --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi
 
-      - name: Upload the Agent Run
+      - name: Upload the Remote Agent Run
         if: always()
         continue-on-error: true
-        uses: ./.github/actions/upload-agent-run
+        uses: ./.github/actions/upload-remote-agent-run
         with:
           subject: ticket ${{ env.TICKET }}
           status: ${{ job.status }}

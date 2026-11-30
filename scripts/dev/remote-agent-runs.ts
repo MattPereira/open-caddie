@@ -1,6 +1,15 @@
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 export const REMOTE_AGENT_RUNS_DIR = ".remote-agent-runs";
+
+// The private key matching .github/actions/upload-remote-agent-run/recipients.txt
+export const ageIdentityPath = (
+  env: Record<string, string | undefined>,
+  home: string,
+): string =>
+  env.REMOTE_AGENT_RUNS_AGE_KEY ||
+  join(home, ".config", "age", "remote-agent-runs.txt");
 
 export const USAGE = `Usage: pnpm remote-agent-runs:retro [run-id ...] [options]
 

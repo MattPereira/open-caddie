@@ -377,7 +377,7 @@ jobs:
       - name: Upload the Remote Agent Run
         if: always()
         continue-on-error: true
-        uses: ./.github/actions/upload-remote-agent-run
+        uses: MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main
         with:
           subject: spec ${{ env.SPEC }}
           status: ${{ job.status }}
@@ -613,7 +613,7 @@ jobs:
       - name: Upload the Remote Agent Run
         if: always()
         continue-on-error: true
-        uses: ./.github/actions/upload-remote-agent-run
+        uses: MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main
         with:
           subject: ticket ${{ env.TICKET }}
           status: ${{ job.status }}

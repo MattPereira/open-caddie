@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 import {
@@ -7,6 +8,7 @@ import {
   type RemoteAgentRunArtifact,
   type RemoteAgentRunManifest,
   USAGE,
+  ageIdentityPath,
   parseRemoteAgentRunsArgs,
   parseArtifactName,
   retroPrompt,
@@ -74,6 +76,37 @@ const download = (runId: string): string[] => {
     .map((name) => join(runDir, name));
 };
 
+const identity = ageIdentityPath(process.env, homedir());
+
+// The artifact holds sessions.tar.gz.age; see .github/actions/upload-remote-agent-run.
+const decrypt = (dir: string): void => {
+  const encrypted = join(dir, "sessions.tar.gz.age");
+  if (existsSync(join(dir, "sessions")) || !existsSync(encrypted)) return;
+  if (!existsSync(identity)) {
+    throw new Error(
+      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see docs/agents/remote-agent-runs.md.`,
+    );
+  }
+  const result = spawnSync(
+    "bash",
+    [
+      "-o",
+      "pipefail",
+      "-c",
+      'age -d -i "$1" "$2" | tar -xzf - -C "$3"',
+      "decrypt",
+      identity,
+      encrypted,
+      dir,
+    ],
+    { stdio: "inherit" },
+  );
+  if (result.status !== 0) {
+    rmSync(join(dir, "sessions"), { recursive: true, force: true });
+    throw new Error(`Could not decrypt ${encrypted}.`);
+  }
+};
+
 let options;
 try {
   options = parseRemoteAgentRunsArgs(process.argv.slice(2), new Date());
@@ -91,7 +124,15 @@ if (runIds.length === 0) {
   process.exit(1);
 }
 
-const runs = runIds.flatMap(download).map((dir) => ({
+const dirs = runIds.flatMap(download);
+try {
+  for (const dir of dirs) decrypt(dir);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}
+
+const runs = dirs.map((dir) => ({
   dir,
   manifest: JSON.parse(
     readFileSync(join(dir, "manifest.json"), "utf8"),

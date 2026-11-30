@@ -77,7 +77,9 @@ project's lines, such as `[vite]`. Pass `--session <name>` to every command,
 or run `console --clear` before the action you are checking.
 
 `screenshot` needs an absolute path: a relative one resolves against the
-agent-browser daemon's directory, not yours.
+agent-browser daemon's directory, not yours. For screenshots that go in a
+PR, `docs/agents/screenshots.md` says what to shoot, where to save it and how
+to lay it out.
 
 **Ask the page, do not ask the person.** A change you have not looked at is a
 change you are reporting on trust.

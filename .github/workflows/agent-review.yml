@@ -458,6 +458,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
 
+      - name: Upload the Agent Run
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/upload-agent-run
+        with:
+          subject: pr ${{ env.PR_NUMBER }}
+          status: ${{ job.status }}
+
       - name: Save the dev servers' cache
         if: always()
         uses: ./.github/actions/save-dev-cache

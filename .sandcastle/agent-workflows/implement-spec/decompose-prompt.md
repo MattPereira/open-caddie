@@ -19,9 +19,12 @@ Cut the spec into tickets on these lines:
   `depends_on` entries what to run at once, so make them honest.
 
 When a ticket changes something in the UI, drive the app with agent-browser
-(docs/agents/agent-browser.md) and save a screenshot of it as it is now, as
-/tmp/evidence/<position>-<name>.png. The database is migrated and seeded
-already. Reference it in that ticket's body by its absolute path, e.g.
+(docs/agents/agent-browser.md; _The app_ below says where it runs) and save a
+screenshot of it as it is now, as /tmp/evidence/<position>-<name>.png. Reference it in that ticket's body by its absolute path, e.g.
 `![now](/tmp/evidence/3-notes.png)`. The workflow uploads them.
 
 You will be asked for the queue as structured output.
+
+## The app
+
+{{ENVIRONMENT}}

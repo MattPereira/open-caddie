@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
+import { environment } from "./environment";
 
 export const outputDir = (): string => process.env.OUTPUT_DIR ?? "/tmp";
 
@@ -25,6 +26,21 @@ export const writeJson = (filename: string, value: unknown): void => {
 // follow a pointer to find the rules.
 export const screenshotRules = (): string =>
   fs.readFileSync("docs/agents/screenshots.md", "utf8");
+
+// Injected as {{ENVIRONMENT}}: the servers and Bug Report snapshots that
+// setup-agent started, read from the SERVER_MODE and BUG_REPORTS it exports.
+export const environmentRules = (): string => {
+  const serverMode = required("SERVER_MODE");
+  if (serverMode !== "dev" && serverMode !== "build") {
+    console.error(`SERVER_MODE must be dev or build, not '${serverMode}'`);
+    process.exit(1);
+  }
+  const bugReports = (process.env.BUG_REPORTS ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(Number);
+  return environment({ serverMode, bugReports });
+};
 
 // The one agent every factory workflow runs. It authenticates with a Claude
 // subscription. To bill the API instead, pass ANTHROPIC_API_KEY here and in

@@ -7,6 +7,7 @@ import type { z } from "zod/v4";
 import {
   claudeAgent,
   required,
+  environmentRules,
   screenshotRules,
   writeJson,
 } from "../shared/common";
@@ -35,6 +36,7 @@ const result = await runWithExtraction({
     PR_NUMBER: required("PR_NUMBER"),
     BRANCH: required("BRANCH"),
     BASE_REF,
+    ENVIRONMENT: environmentRules(),
     SCREENSHOTS: screenshotRules(),
   },
   output: sandcastle.Output.object({ tag: "findings", schema: reviewSchema }),

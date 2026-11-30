@@ -56,6 +56,10 @@ decision a person should make. Otherwise call `needs-a-human` and say what the
 person should look at. The call alone merges nothing: the workflow acts on it
 only for an expand/contract step, and checks the rest itself.
 
+## The app
+
+{{ENVIRONMENT}}
+
 ## Evidence
 
 When the PR changes the UI, check its after state in the browser as part of

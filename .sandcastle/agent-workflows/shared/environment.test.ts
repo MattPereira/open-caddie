@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { environment } from "./environment";
+
+describe("environment", () => {
+  it("tells a dev role its edits show on the seed's server, with no Bug Report text", () => {
+    const text = environment({ serverMode: "dev", bugReports: [] });
+
+    expect(text).toContain("http://localhost:3000");
+    expect(text).toContain("`next dev`");
+    expect(text).toContain("/tmp/app-3000.log");
+    expect(text).not.toContain("Bug Report");
+  });
+
+  it("tells a build role the server shows the code as the job started, not its edits", () => {
+    const text = environment({ serverMode: "build", bugReports: [] });
+
+    expect(text).toContain("http://localhost:3000");
+    expect(text).toContain("not your edits");
+    expect(text).not.toContain("`next dev`");
+    expect(text).not.toContain("db:migrate");
+  });
+
+  it("renders a dev role's block with one Bug Report, line by line", () => {
+    expect(environment({ serverMode: "dev", bugReports: [12] })).toBe(
+      [
+        "The app is already running on the seed at http://localhost:3000, as `next dev`: your edits show without a restart. A route's first visit can take seconds to compile.",
+        "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
+        "After adding a migration, run `pnpm db:migrate`; the server picks it up without a restart.",
+        "",
+        "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
+        '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',
+        '- After adding a migration: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" pnpm db:migrate`.',
+        "- A row the report points at that is missing was gone when it was filed: say so.",
+        "- Sign-in sessions and linked accounts are not copied. `pnpm check` runs on the seed, not the snapshot.",
+      ].join("\n"),
+    );
+  });
+
+  it("renders a build role's block with one Bug Report, line by line", () => {
+    expect(environment({ serverMode: "build", bugReports: [12] })).toBe(
+      [
+        "The app is already running on the seed at http://localhost:3000, as a build of the code as it was when the job started, not your edits.",
+        "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
+        "",
+        "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
+        '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',
+        "- A row the report points at that is missing was gone when it was filed: say so.",
+        "- Sign-in sessions and linked accounts are not copied. `pnpm check` runs on the seed, not the snapshot.",
+      ].join("\n"),
+    );
+  });
+
+  it("gives each Bug Report its snapshot's address and the commands aimed at it", () => {
+    const text = environment({ serverMode: "dev", bugReports: [12, 7] });
+
+    expect(text).toContain("Bug Report #12");
+    expect(text).toContain("http://localhost:3012");
+    expect(text).toContain(
+      'DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin',
+    );
+    expect(text).toContain(
+      'DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" pnpm db:migrate',
+    );
+    expect(text).toContain("Bug Report #7");
+    expect(text).toContain("http://localhost:3007");
+  });
+
+  it("gives a build role no migrate command for a Bug Report", () => {
+    const text = environment({ serverMode: "build", bugReports: [12] });
+
+    expect(text).toContain("http://localhost:3012");
+    expect(text).not.toContain("db:migrate");
+  });
+});

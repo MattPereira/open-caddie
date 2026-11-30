@@ -35,7 +35,7 @@ Or run the first three with `pnpm check`.
 
 ### About agent-browser
 
-Drive the app in a real browser to check UI changes: `docs/agents/agent-browser.md`.
+Drive the app in a real browser to check a change tests can't see, or to answer a question about a page yourself rather than asking: `docs/agents/agent-browser.md`.
 
 ## This is NOT the Next.js you know
 

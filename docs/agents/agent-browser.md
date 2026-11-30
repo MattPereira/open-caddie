@@ -26,13 +26,22 @@ agent-browser get text main
 agent-browser errors
 ```
 
+The console buffer is shared across sessions, so `console` and `errors` can
+show another project's lines. Run `console --clear` and `errors --clear`
+before the action you are checking.
+
+Icon buttons have no text, so `find label` misses them. Use their
+`aria-label`: `click '[aria-label="Add match"]'`.
+
 ## Sign in
 
 ```bash
 agent-browser open "$(pnpm -s db:sign-in admin)"   # a Platform Admin
 ```
 
-Any other argument is an email. Each link works once.
+Any other argument is an email: `panther@example.com` is an ordinary Player.
+Seeded Players are `<key>@example.com`, keyed as in `PLAYERS` in
+`scripts/seed/world/players.ts`. Each link works once.
 
 ## Data
 

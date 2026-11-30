@@ -29,10 +29,12 @@ export function agentServerPort(checkoutPath: string) {
   return PORT_BASE + (hash.readUInt32BE(0) % PORT_RANGE);
 }
 
-// One cold-starting `next dev` peaks at ~3.0 GB and settles at ~2.0 GB,
-// then grows as routes compile. 5G leaves room for a session's routes, and
-// five capped servers (25 GB) still fit in the machine's 30 GB.
-const DEFAULT_MEMORY_MAX = "5G";
+// A ceiling for a runaway server (one reached 23 GB and froze the machine),
+// not a working budget: compiling a route Turbopack hasn't cached peaks near
+// 10 GB once its cache write lands, while cached routes settle near 3 GB. A
+// tighter cap kills that compile before the cache is saved, so every restart
+// compiles it again and is killed again.
+const DEFAULT_MEMORY_MAX = "16G";
 const DEFAULT_IDLE_MINUTES = 10;
 
 export function agentServerSettings(env: Record<string, string | undefined>) {

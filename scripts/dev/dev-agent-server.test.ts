@@ -34,9 +34,9 @@ describe("agentServerPort", () => {
 });
 
 describe("agentServerSettings", () => {
-  it("defaults to a 5G cap and 10 idle minutes", () => {
+  it("defaults to a 16G cap and 10 idle minutes", () => {
     expect(agentServerSettings({})).toEqual({
-      memoryMax: "5G",
+      memoryMax: "16G",
       idleMs: 600_000,
     });
   });
@@ -62,7 +62,7 @@ describe("agentServerSettings", () => {
         DEV_AGENT_MEMORY_MAX: "",
         DEV_AGENT_IDLE_MINUTES: "",
       }),
-    ).toEqual({ memoryMax: "5G", idleMs: 600_000 });
+    ).toEqual({ memoryMax: "16G", idleMs: 600_000 });
   });
 
   it.each(["5 G", "5GB", "G", "-1G", "5G "])(

@@ -1,11 +1,27 @@
 name: Upload a Remote Agent Run
 description: >-
   Uploads every Claude Code session the job's agent produced (subagents
-  included), with a manifest.json, as the artifact
+  included), age-encrypted to recipients.txt as sessions.tar.gz.age, with a
+  plaintext manifest.json, as the artifact
   `remote-agent-run.<workflow>.<job>.<attempt>`, kept 30 days. `pnpm remote-agent-runs:retro`
-  downloads these for a retro. Run it after the agent step with `if: always()`
-  and `continue-on-error: true`, so failed runs are kept and a failed upload
-  never fails the run.
+  downloads and decrypts these for a retro. Run it from main
+  (MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main), after
+  the agent step, with `if: always()` and `continue-on-error: true`, so failed
+  runs are kept and a failed upload never fails the run.
+
+# Why encrypted: this repository is public, so any GitHub user can download
+# its artifacts, and GitHub masks secrets in logs but not in artifacts. A
+# transcript holds every tool result: a secret the agent printed, or a Bug
+# Report's prod rows. Only the holder of recipients.txt's private key can read
+# the sessions; CI can encrypt but never decrypt.
+#
+# Why from main: the agent can edit the job's checkout before this runs, so
+# taken from there it could rewrite this action to upload plaintext, or swap
+# recipients.txt for another key.
+#
+# Fails closed: if encryption fails, the upload step never runs. Callers'
+# continue-on-error keeps the job green, so a run with no artifact shows the
+# failure only as an annotation.
 
 inputs:
   subject:
@@ -56,6 +72,20 @@ runs:
         cat "$out/manifest.json"
         echo "dir=$out" >> "$GITHUB_OUTPUT"
         echo "name=$name" >> "$GITHUB_OUTPUT"
+
+    - name: Encrypt the sessions
+      shell: bash
+      env:
+        DIR: ${{ steps.collect.outputs.dir }}
+        RECIPIENTS: ${{ github.action_path }}/recipients.txt
+      run: |
+        set -euo pipefail
+        command -v age >/dev/null || {
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+        }
+        tar -C "$DIR" -czf - sessions | age -R "$RECIPIENTS" -o "$DIR/sessions.tar.gz.age"
+        rm -rf "$DIR/sessions"
 
     - name: Upload the Remote Agent Run
       uses: actions/upload-artifact@v7

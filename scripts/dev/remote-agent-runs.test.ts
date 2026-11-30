@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type RemoteAgentRunArtifact,
   type RemoteAgentRunManifest,
+  ageIdentityPath,
   parseRemoteAgentRunsArgs,
   parseArtifactName,
   parseSince,
@@ -218,6 +219,26 @@ describe("retroPrompt", () => {
     expect(prompt).not.toContain("/mattpocock-skills:retro");
     expect(prompt).toContain(
       ".remote-agent-runs/4/remote-agent-run.implement.implement.1",
+    );
+  });
+});
+
+describe("ageIdentityPath", () => {
+  it("defaults to the key under ~/.config/age", () => {
+    expect(ageIdentityPath({}, "/home/me")).toBe(
+      "/home/me/.config/age/remote-agent-runs.txt",
+    );
+  });
+
+  it("takes REMOTE_AGENT_RUNS_AGE_KEY over the default", () => {
+    expect(
+      ageIdentityPath({ REMOTE_AGENT_RUNS_AGE_KEY: "/keys/k.txt" }, "/home/me"),
+    ).toBe("/keys/k.txt");
+  });
+
+  it("ignores an empty REMOTE_AGENT_RUNS_AGE_KEY", () => {
+    expect(ageIdentityPath({ REMOTE_AGENT_RUNS_AGE_KEY: "" }, "/home/me")).toBe(
+      "/home/me/.config/age/remote-agent-runs.txt",
     );
   });
 });

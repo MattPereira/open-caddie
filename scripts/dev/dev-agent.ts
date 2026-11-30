@@ -200,7 +200,7 @@ async function supervise(port: number, database: string | undefined) {
     const oom = capped && unitResult(unit) === "oom-kill";
     console.log(
       oom
-        ? `[dev-agent] The server hit MemoryMax=${memoryMax} and was killed. Raise DEV_AGENT_MEMORY_MAX if a normal session needs more.`
+        ? `[dev-agent] The server hit MemoryMax=${memoryMax} and was killed. A first compile of a route can reach ~10 GB, so retrying at the same cap fails the same way: raise DEV_AGENT_MEMORY_MAX instead.`
         : `[dev-agent] next dev exited with ${code ?? signal}.`,
     );
     if (capped) resetUnit(unit);

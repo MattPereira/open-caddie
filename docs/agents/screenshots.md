@@ -39,13 +39,7 @@ agent-browser screenshot /tmp/evidence/rounds-after-phone.png
 Name them `<slug>-<state>[-<variant>]-<phone|desktop|width>.png`, e.g.
 `rounds-after-dark-phone.png` or `rounds-after-1023.png`.
 
-Reference each image by its `/tmp/evidence/` path. How it gets uploaded
-depends on where you run:
-
-- In an agent workflow you hold no GitHub token, so do not upload them. The
-  workflow uploads every PNG there and swaps each path for its URL.
-- Locally, pass each one to `gh pr create`, `gh pr edit` or `gh pr comment`
-  with `--attach /tmp/evidence/<name>.png`, which does the same swap.
+Reference each image by its `/tmp/evidence/` path.
 
 ### Laying them out
 

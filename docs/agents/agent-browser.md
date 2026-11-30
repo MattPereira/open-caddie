@@ -38,7 +38,8 @@ Any other argument is an email. Each link works once.
 
 The seed is a fixed, fictional world (`scripts/seed/world.ts`).
 `/tmp/seed-routes.txt` lists every seeded page and what it shows: read it
-before looking for a page.
+before looking for a page. Play pages 404 until you sign in as a Scorer of
+that Round, e.g. `admin`.
 
 Never write rows with SQL. When a page needs data the seed lacks, add it to
 `scripts/seed/world.ts` in the same change, then `pnpm db:reset`.

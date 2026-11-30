@@ -16,16 +16,17 @@ const bugReport = (n: number, serverMode: ServerMode): string[] => {
     `Bug Report #${n} has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at ${url} the same way. A URL from the report maps onto it: \`https://<prod host>/players/7\` is \`${url}/players/7\`.`,
     `- Sign in: \`${db} AUTH_URL=${url} pnpm -s db:sign-in admin\`. For a Player, pass their email from the \`user\` table instead of \`admin\`.`,
     ...(serverMode === "dev"
-      ? [`- After adding a migration: \`${db} pnpm db:migrate\`.`]
+      ? [
+          "- Its server starts cold, so its first visits are the slow ones.",
+          `- After adding a migration: \`${db} pnpm db:migrate\`.`,
+        ]
       : []),
     "- A row the report points at that is missing was gone when it was filed: say so.",
     "- Sign-in sessions and linked accounts are not copied. `pnpm check` runs on the seed, not the snapshot.",
   ];
 };
 
-// Rendered into each agent workflow's prompt as {{ENVIRONMENT}}, from what
-// setup-agent started.
-export const environment = ({
+export const environmentPrompt = ({
   serverMode,
   bugReports,
 }: {

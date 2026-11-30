@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
-import { environment } from "./environment";
+import { environmentPrompt } from "./environment";
 
 export const outputDir = (): string => process.env.OUTPUT_DIR ?? "/tmp";
 
@@ -39,7 +39,13 @@ export const environmentRules = (): string => {
     .split(/\s+/)
     .filter(Boolean)
     .map(Number);
-  return environment({ serverMode, bugReports });
+  if (!bugReports.every(Number.isInteger)) {
+    console.error(
+      `BUG_REPORTS must be issue numbers, not '${process.env.BUG_REPORTS}'`,
+    );
+    process.exit(1);
+  }
+  return environmentPrompt({ serverMode, bugReports });
 };
 
 // The one agent every factory workflow runs. It authenticates with a Claude

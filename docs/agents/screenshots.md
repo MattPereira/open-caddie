@@ -39,10 +39,7 @@ agent-browser screenshot /tmp/evidence/rounds-after-phone.png
 Name them `<slug>-<state>[-<variant>]-<phone|desktop|width>.png`, e.g.
 `rounds-after-dark-phone.png` or `rounds-after-1023.png`.
 
-You hold no GitHub token, so do not upload them, and leave
-`scripts/pr-screenshots.sh` and `screenshots/` alone. Reference each image by
-its `/tmp/evidence/` path; the workflow uploads every PNG there and swaps each
-path for its URL.
+Reference each image by its `/tmp/evidence/` path.
 
 ### Laying them out
 

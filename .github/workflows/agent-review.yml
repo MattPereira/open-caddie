@@ -380,7 +380,7 @@ jobs:
             echo "Reviewed by the review workflow — [logs](${RUN_URL})."
           } >> /tmp/review-verdict.md
           # The agent holds no GitHub token, so it can't upload screenshots
-          # itself (scripts/pr-screenshots.sh); it leaves them in /tmp/evidence.
+          # itself; it leaves them in /tmp/evidence.
           # Uploads the agent's screenshots and swaps each /tmp/evidence path
           # in the body for its URL. nullglob: none means no --attach.
           shopt -s nullglob

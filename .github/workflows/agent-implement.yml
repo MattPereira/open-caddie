@@ -286,7 +286,7 @@ jobs:
           } >> "$body_file"
 
           # The agent holds no GitHub token, so it can't upload screenshots
-          # itself (scripts/pr-screenshots.sh); it leaves them in /tmp/evidence.
+          # itself; it leaves them in /tmp/evidence.
           # nullglob: no screenshots means no --attach, and the PR still opens.
           shopt -s nullglob
           attach=()

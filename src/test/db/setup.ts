@@ -39,10 +39,13 @@ const { rows } = await db.execute<{ tablename: string }>(
   sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
 );
 const truncate = rows.length
-  ? sql.raw(
-      // oxlint-disable-next-line local/no-dynamic-sql-raw -- identifiers can't be bind parameters; each goes through quoteIdent.
-      `TRUNCATE ${rows.map((row) => `public.${quoteIdent(row.tablename)}`).join(", ")} RESTART IDENTITY CASCADE`,
-    )
+  ? sql`TRUNCATE ${sql.join(
+      rows.map(
+        (row) =>
+          sql`${sql.identifier("public")}.${sql.identifier(row.tablename)}`,
+      ),
+      sql`, `,
+    )} RESTART IDENTITY CASCADE`
   : undefined;
 
 beforeEach(async () => {

@@ -37,7 +37,7 @@ runs:
         workflow_file="${workflow_file##*/}"
         workflow_file="${workflow_file%.yml}"
         name="remote-agent-run.${workflow_file#agent-}.${JOB}.${RUN_ATTEMPT}"
-        out="$RUNNER_TEMP/agent-run"
+        out="$RUNNER_TEMP/remote-agent-run"
         mkdir -p "$out/sessions"
         if [ -d "$HOME/.claude/projects" ]; then
           cp -r "$HOME/.claude/projects/." "$out/sessions/"

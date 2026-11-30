@@ -29,7 +29,7 @@ module.exports = {
     {
       name: "entrypoint-boundary-from-app",
       comment:
-        "App/root code may import a module's entry points (its root files), but nothing inside its subfolders. Import from the module's index.ts, server.ts or client.ts instead; if what you need isn't exported there, export it from the entry point.",
+        "App/root code may import a module's entry points (its root files), but nothing inside its subfolders. Import from the module's server.ts if the code needs the server, otherwise its index.ts; if what you need isn't exported there, export just that from the entry point.",
       severity: "error",
       from: { pathNot: `^${R}/` }, // importer is NOT inside any module
       to: { path: MODULE_INTERNALS },
@@ -37,7 +37,7 @@ module.exports = {
     {
       name: "entrypoint-boundary-across-modules",
       comment:
-        "A module's own files import each other freely, but may reach OTHER modules only through their entry points, never their internals. Import from the other module's index.ts, server.ts or client.ts; if what you need isn't exported there, export it from that entry point.",
+        "A module's own files import each other freely, but may reach OTHER modules only through their entry points, never their internals. Import from the other module's server.ts if the code needs the server, otherwise its index.ts; if what you need isn't exported there, export just that from the entry point.",
       severity: "error",
       // importer is inside a module ($1), but is not a test file
       from: { path: `^${R}/([^/]+)/`, pathNot: `^${R}/[^/]+/tests/` },
@@ -49,7 +49,7 @@ module.exports = {
     {
       name: "tests-through-entrypoints",
       comment:
-        "A module's tests exercise it through its entry points like everyone else: they may import any module's entry points and their own tests/ fixtures, but never any module's internals, not even their own. Test the behaviour through the entry point that exposes it; if no entry point does, the code is untestable from outside, so expose it or test it through its caller.",
+        "A module's tests exercise it through its entry points like everyone else: they may import any module's entry points and their own tests/ fixtures, but never any module's internals, not even their own. Test the behaviour through the entry point function that uses it.",
       severity: "error",
       from: { path: `^${R}/([^/]+)/tests/` }, // a test file, in module $1
       to: {
@@ -95,7 +95,7 @@ module.exports = {
     {
       name: "test-support-only-from-tests",
       comment:
-        "Shared test support (src/test/, e.g. fixtures every module's tests use) is reachable only from test files, modules' tests/ folders and src/test/ itself, so it never ships in app code. If app code needs it, move it out of src/test/ into the module that owns it.",
+        "Shared test support (src/test/, e.g. fixtures every module's tests use) is reachable only from test files, modules' tests/ folders and src/test/ itself, so it never ships in app code. If app code needs it, move it out of src/test/ into the module that owns it, or src/lib/ if no module does.",
       severity: "error",
       from: {
         pathNot: ["\\.test\\.tsx?$", `^${R}/[^/]+/tests/`, "^src/test/"],

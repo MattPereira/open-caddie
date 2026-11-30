@@ -37,7 +37,7 @@ module.exports = {
     {
       name: "client-runs-in-browser",
       comment:
-        'A "use client" file is bundled into the browser, with everything it imports at runtime: no runtime path from it may reach the db, server-only, or any module\'s server.ts, not even through a shared helper. Do the server work in a server component or a route actions.ts and pass the result in as props, or make the import type-only if it only carries types.',
+        "A \"use client\" file is bundled into the browser, with everything it imports at runtime: no runtime path from it may reach the db, server-only, or any module's server.ts, not even through a shared helper. Load the data in a server component and pass it in as props, or call a Server Action from the route's actions.ts. If the import only carries types, make it type-only.",
       severity: "error",
       from: { path: filesMarked("use client") },
       to: { path: SERVER_ONLY_CODE, reachable: true },

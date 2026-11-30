@@ -83,7 +83,7 @@ const rule = {
     },
     messages: {
       domainTerm:
-        "'{{name}}' says User; domain code says Player (ADR 0007). Rename it with Player (userId -> playerId, users -> players). If the name is a third-party shape you can't rename, such as the Auth.js session, add `// oxlint-disable-next-line local/player-domain-term -- <reason>`.",
+        "'{{name}}' says User; domain code says Player (ADR 0007). Rename User to Player (userId -> playerId, users -> players). If it's a name you don't own, such as the Auth.js session or a Postgres role, add `// oxlint-disable-next-line local/player-domain-term -- <reason>`.",
     },
     schema: [],
   },

@@ -33,7 +33,7 @@ describe("no-dynamic-sql-raw lint rule", () => {
     "src/no-argument.ts",
   ] as const)("rejects %s", (path) => {
     expect(hits(path)).toHaveLength(1);
-    expect(hits(path)[0].message).toMatch(/sql`` template tag/);
+    expect(hits(path)[0].message).toMatch(/sql`` tag.*sql\.identifier/);
   });
 
   it.each([

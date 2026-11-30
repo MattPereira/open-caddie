@@ -19,7 +19,7 @@ const rule = {
     docs: { description: "Allow only static strings in sql.raw()." },
     messages: {
       dynamic:
-        "sql.raw() sends its argument unescaped. Pass a static string, or put dynamic values in the sql`` template tag, which parameterizes them: sql`... ${value}`.",
+        "sql.raw() sends its argument unescaped. Pass a static string. Put dynamic values in the sql`` tag (sql`... ${value}`) and dynamic table or column names in sql.identifier(name).",
     },
     schema: [],
   },

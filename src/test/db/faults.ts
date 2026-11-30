@@ -8,10 +8,19 @@ import { db } from "@/db";
  * course writes keep working.
  */
 export async function failCourseHoleInserts(courseName: string) {
-  const name = courseName.replaceAll("'", "''");
+  // The name lives in a table, not the function body: a plpgsql body can't
+  // take bind parameters.
   await db.execute(
     sql.raw(
-      `create function fail_course_holes_insert() returns trigger language plpgsql as $$ begin if exists (select 1 from courses where id = new.course_id and name = '${name}') then raise exception 'forced course_holes insert failure'; end if; return new; end; $$`,
+      "create table fault_course_hole_inserts (course_name text primary key)",
+    ),
+  );
+  await db.execute(
+    sql`insert into fault_course_hole_inserts (course_name) values (${courseName})`,
+  );
+  await db.execute(
+    sql.raw(
+      "create function fail_course_holes_insert() returns trigger language plpgsql as $$ begin if exists (select 1 from courses c join fault_course_hole_inserts f on f.course_name = c.name where c.id = new.course_id) then raise exception 'forced course_holes insert failure'; end if; return new; end; $$",
     ),
   );
   await db.execute(
@@ -28,5 +37,6 @@ export async function failCourseHoleInserts(courseName: string) {
     await db.execute(
       sql.raw("drop function if exists fail_course_holes_insert()"),
     );
+    await db.execute(sql.raw("drop table if exists fault_course_hole_inserts"));
   };
 }

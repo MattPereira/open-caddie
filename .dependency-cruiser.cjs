@@ -29,7 +29,7 @@ module.exports = {
     {
       name: "entrypoint-boundary-from-app",
       comment:
-        "App/root code may import a module's entry points (its root files), but nothing inside its subfolders.",
+        "App/root code may import a module's entry points (its root files), but nothing inside its subfolders. Import from the module's server.ts if the code needs the server, otherwise its index.ts; if what you need isn't exported there, export just that from the entry point.",
       severity: "error",
       from: { pathNot: `^${R}/` }, // importer is NOT inside any module
       to: { path: MODULE_INTERNALS },
@@ -37,7 +37,7 @@ module.exports = {
     {
       name: "entrypoint-boundary-across-modules",
       comment:
-        "A module's own files import each other freely, but may reach OTHER modules only through their entry points, never their internals.",
+        "A module's own files import each other freely, but may reach OTHER modules only through their entry points, never their internals. Import from the other module's server.ts if the code needs the server, otherwise its index.ts; if what you need isn't exported there, export just that from the entry point.",
       severity: "error",
       // importer is inside a module ($1), but is not a test file
       from: { path: `^${R}/([^/]+)/`, pathNot: `^${R}/[^/]+/tests/` },
@@ -49,7 +49,7 @@ module.exports = {
     {
       name: "tests-through-entrypoints",
       comment:
-        "A module's tests exercise it through its entry points like everyone else: they may import any module's entry points and their own tests/ fixtures, but never any module's internals, not even their own.",
+        "A module's tests exercise it through its entry points like everyone else: they may import any module's entry points and their own tests/ fixtures, but never any module's internals, not even their own. Test the behaviour through the entry point function that uses it.",
       severity: "error",
       from: { path: `^${R}/([^/]+)/tests/` }, // a test file, in module $1
       to: {
@@ -60,7 +60,7 @@ module.exports = {
     {
       name: "tests-folder-is-private",
       comment:
-        "A module's tests/ folder is reachable only from tests: nothing else may import fixtures.",
+        "A module's tests/ folder is reachable only from tests: nothing else may import fixtures. If app code needs it, it isn't a fixture: move it into the module's lib/ and export it from an entry point.",
       severity: "error",
       from: { pathNot: `^${R}/[^/]+/tests/` }, // importer is not itself a test
       to: { path: `^${R}/[^/]+/tests/` },
@@ -95,7 +95,7 @@ module.exports = {
     {
       name: "test-support-only-from-tests",
       comment:
-        "Shared test support (src/test/, e.g. fixtures every module's tests use) is reachable only from test files, modules' tests/ folders and src/test/ itself, so it never ships in app code.",
+        "Shared test support (src/test/, e.g. fixtures every module's tests use) is reachable only from test files, modules' tests/ folders and src/test/ itself, so it never ships in app code. If app code needs it, move it out of src/test/ into the module that owns it, or src/lib/ if no module does.",
       severity: "error",
       from: {
         pathNot: ["\\.test\\.tsx?$", `^${R}/[^/]+/tests/`, "^src/test/"],
@@ -113,7 +113,7 @@ module.exports = {
     {
       name: "no-circular",
       comment:
-        "No runtime dependency cycles (type-only edges are ignored). Scope to `^${R}/` if you want to allow cycles outside modules.",
+        "No runtime dependency cycles (type-only edges are ignored). Break the cycle: move the piece both files need into a third file they both import, or make the edge type-only if it only carries types.",
       severity: "error",
       from: {},
       // Type-only edges are erased at runtime, so cycles through them are harmless.

@@ -119,6 +119,17 @@ describe("player-domain-term lint rule (ADR 0007)", () => {
     },
   );
 
+  it("tells the agent how to fix it: rename, or disable for third-party shapes", () => {
+    const [diagnostic] = required(
+      results.get(domainFile("rejected", 0)),
+      "rejected fixture",
+    ).filter((d) => d.rule === RULE);
+    expect(diagnostic?.message).toContain("playerId");
+    expect(diagnostic?.message).toContain(
+      "oxlint-disable-next-line local/player-domain-term -- <reason>",
+    );
+  });
+
   it("rejects a User-named JSX prop", () => {
     expect(violations(JSX_FILE)).toEqual(["user"]);
   });

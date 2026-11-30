@@ -9,7 +9,7 @@ const rule = {
     docs: { description: 'Allow "use server" only in route actions.ts files.' },
     messages: {
       useServer:
-        '"use server" belongs only in a route actions.ts that reads the session: every export here would be a public endpoint.',
+        '"use server" belongs only in a route actions.ts that reads the session: every export here would be a public endpoint. Move the action into the route\'s actions.ts, read the signed-in Player there with getSignedInPlayer(), and pass their id to the module.',
     },
     schema: [],
   },

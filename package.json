@@ -14,7 +14,7 @@
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint:boundaries": "depcruise --cache --cache-strategy content src scripts/seed scripts/dev e2e && depcruise --config .dependency-cruiser.runtime.cjs src && node scripts/checks/check-module-tests.mjs",
+    "lint:boundaries": "depcruise --output-type err-long --cache --cache-strategy content src scripts/seed scripts/dev e2e && depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src && node scripts/checks/check-module-tests.mjs",
     "typecheck": "next typegen && node node_modules/typescript-7/bin/tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "next build && playwright test",

@@ -16,25 +16,25 @@ export type ScoringHole = { hole: number; handicap: number | null };
 
 export type ScoringTeam = { id: number; rounds: ScoringRound[] };
 
-/** Who a contest side is, so views can label it without re-deriving format. */
-type MatchPlaySide =
+/** Who a Side is, so views can label it without re-deriving format. */
+type SideIdentity =
   | { kind: "team"; matchTeamId: number }
   | { kind: "player"; playerId: string };
 
-type ScoredMatchPlayTeam = {
+type ScoredSide = {
   id: string;
-  side: MatchPlaySide;
+  identity: SideIdentity;
   roundIds: number[];
   receivedStrokes: number;
   holesWon: number;
 };
 
 export type ScoredContest = {
-  teams: ScoredMatchPlayTeam[];
+  sides: ScoredSide[];
   holes: (MatchPlayHoleResult & {
     playerScores: {
       roundId: number;
-      teamId: string;
+      sideId: string;
       netScore: number | null;
       receivedStrokes: number;
       wonHole: boolean;
@@ -63,20 +63,20 @@ export function scoreMatchPlay({
 }): MatchPlayScoringResult {
   const policy = matchFormatPolicy(format);
   if (format === "four_ball_match_play") {
-    const eligibleTeams = teams.map((team) => ({
+    const eligibleSides = teams.map((team) => ({
       id: String(team.id),
-      side: { kind: "team" as const, matchTeamId: team.id },
+      identity: { kind: "team" as const, matchTeamId: team.id },
       rounds: team.rounds.filter(isMatchPlayRound),
     }));
     if (
-      eligibleTeams.length !== policy.teamCount ||
-      eligibleTeams.some((team) => team.rounds.length !== policy.teamSize)
+      eligibleSides.length !== policy.teamCount ||
+      eligibleSides.some((side) => side.rounds.length !== policy.teamSize)
     ) {
       return { status: "unavailable", reason: "teams" };
     }
     return {
       status: "ready",
-      contests: [scoreContest(eligibleTeams, policy.allowance, holes)],
+      contests: [scoreContest(eligibleSides, policy.allowance, holes)],
     };
   }
 
@@ -84,9 +84,9 @@ export function scoreMatchPlay({
   if (eligibleRounds.length !== policy.playerCount) {
     return { status: "unavailable", reason: "round_count" };
   }
-  const individualTeams = eligibleRounds.map((round) => ({
+  const individualSides = eligibleRounds.map((round) => ({
     id: round.playerId,
-    side: { kind: "player" as const, playerId: round.playerId },
+    identity: { kind: "player" as const, playerId: round.playerId },
     rounds: [round],
   }));
   if (format === "three_ball_match_play") {
@@ -94,17 +94,17 @@ export function scoreMatchPlay({
       status: "ready",
       contests: [
         scoreContest(
-          [individualTeams[0], individualTeams[1]],
+          [individualSides[0], individualSides[1]],
           policy.allowance,
           holes,
         ),
         scoreContest(
-          [individualTeams[0], individualTeams[2]],
+          [individualSides[0], individualSides[2]],
           policy.allowance,
           holes,
         ),
         scoreContest(
-          [individualTeams[1], individualTeams[2]],
+          [individualSides[1], individualSides[2]],
           policy.allowance,
           holes,
         ),
@@ -113,7 +113,7 @@ export function scoreMatchPlay({
   }
   return {
     status: "ready",
-    contests: [scoreContest(individualTeams, policy.allowance, holes)],
+    contests: [scoreContest(individualSides, policy.allowance, holes)],
   };
 }
 
@@ -169,26 +169,26 @@ export function scoreMatchSkins(
   let pendingSkins = 1;
 
   for (const hole of result.holes) {
-    const isCompleteHole = hole.teams.every((team) => team.netScore != null);
+    const isCompleteHole = hole.sides.every((side) => side.netScore != null);
     const winningPlayer =
-      hole.winningTeamId == null
+      hole.winningSideId == null
         ? undefined
-        : playersById.get(Number(hole.winningTeamId));
+        : playersById.get(Number(hole.winningSideId));
     holeResults.push({
       hole: hole.hole,
       holeHandicap: hole.holeHandicap,
       winningRoundId:
-        hole.winningTeamId == null ? null : Number(hole.winningTeamId),
+        hole.winningSideId == null ? null : Number(hole.winningSideId),
       skinsAwarded: winningPlayer == null ? 0 : pendingSkins,
-      players: hole.teams.map((team) => ({
-        roundId: Number(team.teamId),
-        netScore: team.netScore,
-        receivedStrokes: team.receivedStrokes,
+      players: hole.sides.map((side) => ({
+        roundId: Number(side.sideId),
+        netScore: side.netScore,
+        receivedStrokes: side.receivedStrokes,
       })),
     });
-    for (const team of hole.teams) {
-      const player = playersById.get(Number(team.teamId));
-      if (player) player.receivedStrokes += team.receivedStrokes;
+    for (const side of hole.sides) {
+      const player = playersById.get(Number(side.sideId));
+      if (player) player.receivedStrokes += side.receivedStrokes;
     }
     if (winningPlayer == null) {
       if (isCompleteHole) pendingSkins += 1;
@@ -220,38 +220,38 @@ function toPlayer(round: ScoringRound, holes: ScoringHole[]): MatchPlayPlayer {
 }
 
 function scoreContest(
-  teams: { id: string; side: MatchPlaySide; rounds: ScoringRound[] }[],
+  sides: { id: string; identity: SideIdentity; rounds: ScoringRound[] }[],
   allowance: number,
   courseHoles: ScoringHole[],
 ): ScoredContest {
   const result = evaluateMatchPlay(
-    teams.map((team) => ({
-      id: team.id,
-      players: team.rounds.map((round) => toPlayer(round, courseHoles)),
+    sides.map((side) => ({
+      id: side.id,
+      players: side.rounds.map((round) => toPlayer(round, courseHoles)),
     })),
     { allowance },
   );
   const holes = result.holes.map((hole) => ({
     ...hole,
-    playerScores: teams.flatMap((team) => {
-      const teamResult = hole.teams.find(
-        (candidate) => candidate.teamId === team.id,
+    playerScores: sides.flatMap((side) => {
+      const sideResult = hole.sides.find(
+        (candidate) => candidate.sideId === side.id,
       );
       const winningRoundId =
-        hole.winningTeamId === team.id
-          ? (teamResult?.players.find(
+        hole.winningSideId === side.id
+          ? (sideResult?.players.find(
               (player) =>
                 player.netScore != null &&
-                player.netScore === teamResult.netScore,
+                player.netScore === sideResult.netScore,
             )?.playerId ?? null)
           : null;
-      return team.rounds.map((round) => {
-        const player = teamResult?.players.find(
+      return side.rounds.map((round) => {
+        const player = sideResult?.players.find(
           (candidate) => candidate.playerId === round.id,
         );
         return {
           roundId: round.id,
-          teamId: team.id,
+          sideId: side.id,
           netScore: player?.netScore ?? null,
           receivedStrokes: player?.receivedStrokes ?? 0,
           wonHole: round.id === winningRoundId,
@@ -260,22 +260,22 @@ function scoreContest(
     }),
   }));
   const holesCompleted = holes.filter((hole) =>
-    hole.teams.every((team) => team.netScore != null),
+    hole.sides.every((side) => side.netScore != null),
   ).length;
   const holesRemaining = HOLE_COUNT - holesCompleted;
   return {
-    teams: teams.map((team) => ({
-      id: team.id,
-      side: team.side,
-      roundIds: team.rounds.map((round) => round.id),
+    sides: sides.map((side) => ({
+      id: side.id,
+      identity: side.identity,
+      roundIds: side.rounds.map((round) => round.id),
       receivedStrokes: holes.reduce(
         (sum, hole) =>
           sum +
-          (hole.teams.find((candidate) => candidate.teamId === team.id)
+          (hole.sides.find((candidate) => candidate.sideId === side.id)
             ?.receivedStrokes ?? 0),
         0,
       ),
-      holesWon: holes.filter((hole) => hole.winningTeamId === team.id).length,
+      holesWon: holes.filter((hole) => hole.winningSideId === side.id).length,
     })),
     holes,
     finalStatus: result.finalStatus,
@@ -303,13 +303,13 @@ type MatchPlayPlayer = {
   }[];
 };
 
-type MatchPlayTeam = {
+type MatchPlaySide = {
   id: string | number;
   players: MatchPlayPlayer[];
 };
 
-type MatchPlayTeamHoleResult = {
-  teamId: MatchPlayTeam["id"];
+type MatchPlaySideHoleResult = {
+  sideId: MatchPlaySide["id"];
   grossScore: number | null;
   receivedStrokes: number;
   netScore: number | null;
@@ -326,13 +326,13 @@ type MatchPlayPlayerHoleResult = {
 type MatchPlayHoleResult = {
   hole: number;
   holeHandicap: number | null;
-  teams: MatchPlayTeamHoleResult[];
-  winningTeamId: MatchPlayTeam["id"] | null;
+  sides: MatchPlaySideHoleResult[];
+  winningSideId: MatchPlaySide["id"] | null;
   status: MatchPlayStatus | null;
 };
 
 export type MatchPlayStatus = {
-  leadingTeamId: MatchPlayTeam["id"] | null;
+  leadingSideId: MatchPlaySide["id"] | null;
   holesUp: number;
 };
 
@@ -346,58 +346,58 @@ type MatchPlayOptions = {
 };
 
 function evaluateMatchPlay(
-  teams: MatchPlayTeam[],
+  sides: MatchPlaySide[],
   { allowance = 1 }: MatchPlayOptions = {},
 ): MatchPlayResult {
-  const playerAllowances = getPlayerAllowances(teams, allowance);
+  const playerAllowances = getPlayerAllowances(sides, allowance);
   const results: MatchPlayHoleResult[] = [];
-  const teamWins = new Map<MatchPlayTeam["id"], number>();
+  const sideWins = new Map<MatchPlaySide["id"], number>();
 
-  for (const team of teams) {
-    teamWins.set(team.id, 0);
+  for (const side of sides) {
+    sideWins.set(side.id, 0);
   }
 
   for (const hole of HOLE_NUMBERS) {
-    const teamResults = teams.map((team) => {
-      return getTeamHoleResult(team, hole, playerAllowances);
+    const sideResults = sides.map((side) => {
+      return getSideHoleResult(side, hole, playerAllowances);
     });
-    const winningTeamId = getWinningTeamId(teamResults);
+    const winningSideId = getWinningSideId(sideResults);
 
-    if (winningTeamId != null) {
-      teamWins.set(winningTeamId, (teamWins.get(winningTeamId) ?? 0) + 1);
+    if (winningSideId != null) {
+      sideWins.set(winningSideId, (sideWins.get(winningSideId) ?? 0) + 1);
     }
 
     results.push({
       hole,
       holeHandicap:
-        teamResults.find((result) => result.holeHandicap != null)
+        sideResults.find((result) => result.holeHandicap != null)
           ?.holeHandicap ?? null,
-      teams: teamResults.map((result) => {
+      sides: sideResults.map((result) => {
         return {
-          teamId: result.teamId,
+          sideId: result.sideId,
           grossScore: result.grossScore,
           receivedStrokes: result.receivedStrokes,
           netScore: result.netScore,
           players: result.players,
         };
       }),
-      winningTeamId,
+      winningSideId,
       status:
-        teamResults.every((result) => result.netScore != null) &&
-        teams.length === 2
-          ? getStatus(teams, teamWins)
+        sideResults.every((result) => result.netScore != null) &&
+        sides.length === 2
+          ? getStatus(sides, sideWins)
           : null,
     });
   }
 
   return {
     holes: results,
-    finalStatus: getStatus(teams, teamWins),
+    finalStatus: getStatus(sides, sideWins),
   };
 }
 
-function getPlayerAllowances(teams: MatchPlayTeam[], allowance: number) {
-  const players = teams.flatMap((team) => team.players);
+function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
+  const players = sides.flatMap((side) => side.players);
   if (players.length === 0) return new Map<MatchPlayPlayer["id"], number>();
 
   const lowestHandicap = Math.min(
@@ -417,12 +417,12 @@ function getPlayerAllowances(teams: MatchPlayTeam[], allowance: number) {
   );
 }
 
-function getTeamHoleResult(
-  team: MatchPlayTeam,
+function getSideHoleResult(
+  side: MatchPlaySide,
   hole: number,
   playerAllowances: Map<MatchPlayPlayer["id"], number>,
 ) {
-  const playerResults = team.players.map((player) => {
+  const playerResults = side.players.map((player) => {
     const score = player.scores.find((candidate) => candidate.hole === hole);
     const grossScore = score?.strokes ?? null;
     const receivedStrokes = getReceivedStrokesOnHole({
@@ -451,7 +451,7 @@ function getTeamHoleResult(
         });
 
   return {
-    teamId: team.id,
+    sideId: side.id,
     holeHandicap: playerResults[0]?.holeHandicap ?? null,
     grossScore: bestResult?.grossScore ?? null,
     receivedStrokes: bestResult?.receivedStrokes ?? 0,
@@ -482,40 +482,40 @@ function getReceivedStrokesOnHole({
   );
 }
 
-function getWinningTeamId(results: MatchPlayTeamHoleResult[]) {
+function getWinningSideId(results: MatchPlaySideHoleResult[]) {
   if (results.some((result) => result.netScore == null)) return null;
 
   const lowestScore = Math.min(
     ...results.map((result) => result.netScore ?? 0),
   );
-  const lowTeams = results.filter((result) => result.netScore === lowestScore);
+  const lowSides = results.filter((result) => result.netScore === lowestScore);
 
-  return lowTeams.length === 1 ? lowTeams[0].teamId : null;
+  return lowSides.length === 1 ? lowSides[0].sideId : null;
 }
 
 function getStatus(
-  teams: MatchPlayTeam[],
-  wins: Map<MatchPlayTeam["id"], number>,
+  sides: MatchPlaySide[],
+  wins: Map<MatchPlaySide["id"], number>,
 ) {
-  if (teams.length !== 2) {
+  if (sides.length !== 2) {
     return {
-      leadingTeamId: null,
+      leadingSideId: null,
       holesUp: 0,
     };
   }
 
-  const [firstTeam, secondTeam] = teams;
-  const firstTeamWins = wins.get(firstTeam.id) ?? 0;
-  const secondTeamWins = wins.get(secondTeam.id) ?? 0;
-  const holesUp = Math.abs(firstTeamWins - secondTeamWins);
+  const [firstSide, secondSide] = sides;
+  const firstSideWins = wins.get(firstSide.id) ?? 0;
+  const secondSideWins = wins.get(secondSide.id) ?? 0;
+  const holesUp = Math.abs(firstSideWins - secondSideWins);
 
   return {
-    leadingTeamId:
+    leadingSideId:
       holesUp === 0
         ? null
-        : firstTeamWins > secondTeamWins
-          ? firstTeam.id
-          : secondTeam.id,
+        : firstSideWins > secondSideWins
+          ? firstSide.id
+          : secondSide.id,
     holesUp,
   };
 }

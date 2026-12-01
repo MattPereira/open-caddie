@@ -18,10 +18,10 @@ export function SinglesMatchPlayContent({
         player gets no strokes. The other player gets their handicap difference,
         applied one stroke at a time on the hardest handicap holes.
       </MatchPlayRules>
-      <MatchPlaySection title="Head-to-Head">
+      <MatchPlaySection title="Match Play">
         <MatchPlayCardRow matchPlay={matchPlay} />
       </MatchPlaySection>
-      <MatchPlayTable holes={matchPlay.holes} teams={matchPlay.teams} />
+      <MatchPlayTable holes={matchPlay.holes} sides={matchPlay.sides} />
     </>
   );
 }

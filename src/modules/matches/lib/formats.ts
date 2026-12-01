@@ -2,7 +2,7 @@ import type { MatchFormat } from "@/db/schema";
 
 const FORMATS = {
   singles_match_play: {
-    label: "Head-to-Head",
+    label: "Singles",
     playerCount: 2,
     allowance: 1,
     teamCount: 2,

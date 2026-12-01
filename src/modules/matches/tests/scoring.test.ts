@@ -44,8 +44,8 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes[4]).toMatchObject({
-      winningTeamId: "20",
-      teams: [
+      winningSideId: "20",
+      sides: [
         {
           netScore: 4,
           players: [
@@ -85,7 +85,7 @@ describe("scoreMatchPlay", () => {
     },
   );
 
-  it("identifies each contest side as a Match team or a player", () => {
+  it("identifies each Side as a Match Team or a Player", () => {
     const fourBall = scoreMatchPlay({
       holes,
       format: "four_ball_match_play",
@@ -102,11 +102,11 @@ describe("scoreMatchPlay", () => {
     });
     if (fourBall.status !== "ready" || singles.status !== "ready")
       throw new Error("Expected ready Match Play");
-    expect(fourBall.contests[0].teams.map((team) => team.side)).toEqual([
+    expect(fourBall.contests[0].sides.map((side) => side.identity)).toEqual([
       { kind: "team", matchTeamId: 10 },
       { kind: "team", matchTeamId: 20 },
     ]);
-    expect(singles.contests[0].teams.map((team) => team.side)).toEqual([
+    expect(singles.contests[0].sides.map((side) => side.identity)).toEqual([
       { kind: "player", playerId: "player-1" },
       { kind: "player", playerId: "player-2" },
     ]);
@@ -151,7 +151,7 @@ describe("scoreMatchPlay", () => {
       holesRemaining: 18,
     });
     expect(result.contests[0].holes[0]).toMatchObject({
-      winningTeamId: null,
+      winningSideId: null,
       status: null,
     });
   });
@@ -171,7 +171,7 @@ describe("scoreMatchPlay", () => {
       state: "closed",
       holesCompleted: 16,
       holesRemaining: 2,
-      finalStatus: { leadingTeamId: "player-1", holesUp: 3 },
+      finalStatus: { leadingSideId: "player-1", holesUp: 3 },
     });
   });
 
@@ -189,7 +189,7 @@ describe("scoreMatchPlay", () => {
       state: "complete",
       holesCompleted: 18,
       holesRemaining: 0,
-      finalStatus: { leadingTeamId: null, holesUp: 0 },
+      finalStatus: { leadingSideId: null, holesUp: 0 },
     });
   });
 
@@ -203,7 +203,7 @@ describe("scoreMatchPlay", () => {
       rounds: [round(1, 4.2, scores), round(2, 23.7, scores)],
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
-    expect(result.contests[0].teams[1].receivedStrokes).toBe(20);
+    expect(result.contests[0].sides[1].receivedStrokes).toBe(20);
     expect(result.contests[0].holes[0].playerScores[1]).toMatchObject({
       receivedStrokes: 2,
       netScore: 3,
@@ -220,7 +220,7 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes[0]).toMatchObject({
-      winningTeamId: null,
+      winningSideId: null,
       playerScores: [
         { netScore: 4, receivedStrokes: 0 },
         { netScore: 4, receivedStrokes: 0 },
@@ -240,14 +240,14 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(
-      result.contests.map((contest) => contest.teams.map((team) => team.id)),
+      result.contests.map((contest) => contest.sides.map((side) => side.id)),
     ).toEqual([
       ["player-1", "player-2"],
       ["player-1", "player-3"],
       ["player-2", "player-3"],
     ]);
     expect(
-      result.contests.map((contest) => contest.holes[1].winningTeamId),
+      result.contests.map((contest) => contest.holes[1].winningSideId),
     ).toEqual([null, "player-3", null]);
   });
 
@@ -322,14 +322,14 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     const contest = result.contests[0];
-    expect(contest.teams.map((team) => team.roundIds)).toEqual([
+    expect(contest.sides.map((side) => side.roundIds)).toEqual([
       [1, 2],
       [3, 4],
     ]);
     for (const hole of contest.holes.slice(0, 2)) {
       expect(hole).toMatchObject({
-        winningTeamId: "10",
-        teams: [
+        winningSideId: "10",
+        sides: [
           { grossScore: 4, netScore: 4 },
           { grossScore: 5, netScore: 5 },
         ],
@@ -338,28 +338,28 @@ describe("scoreMatchPlay", () => {
     expect(contest.holes[0].playerScores).toEqual([
       {
         roundId: 1,
-        teamId: "10",
+        sideId: "10",
         netScore: 5,
         receivedStrokes: 0,
         wonHole: false,
       },
       {
         roundId: 2,
-        teamId: "10",
+        sideId: "10",
         netScore: 4,
         receivedStrokes: 0,
         wonHole: true,
       },
       {
         roundId: 3,
-        teamId: "20",
+        sideId: "20",
         netScore: 5,
         receivedStrokes: 0,
         wonHole: false,
       },
       {
         roundId: 4,
-        teamId: "20",
+        sideId: "20",
         netScore: 5,
         receivedStrokes: 0,
         wonHole: false,
@@ -398,9 +398,9 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes.slice(0, 2)).toMatchObject([
-      { winningTeamId: "player-1" },
+      { winningSideId: "player-1" },
       {
-        winningTeamId: null,
+        winningSideId: null,
         playerScores: [{ netScore: null }, { netScore: 5 }],
       },
     ]);
@@ -419,7 +419,7 @@ describe("scoreMatchPlay", () => {
     expect(result.contests[0]).toMatchObject({
       state: "in_progress",
       holesRemaining: 2,
-      finalStatus: { leadingTeamId: "player-1", holesUp: 2 },
+      finalStatus: { leadingSideId: "player-1", holesUp: 2 },
     });
   });
 
@@ -435,17 +435,17 @@ describe("scoreMatchPlay", () => {
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     const contest = result.contests[0];
     expect(contest.holes.slice(0, 5).map((hole) => hole.status)).toEqual([
-      { leadingTeamId: "player-1", holesUp: 1 },
-      { leadingTeamId: "player-1", holesUp: 2 },
-      { leadingTeamId: "player-1", holesUp: 3 },
-      { leadingTeamId: "player-1", holesUp: 2 },
+      { leadingSideId: "player-1", holesUp: 1 },
+      { leadingSideId: "player-1", holesUp: 2 },
+      { leadingSideId: "player-1", holesUp: 3 },
+      { leadingSideId: "player-1", holesUp: 2 },
       null,
     ]);
     expect(contest.finalStatus).toEqual({
-      leadingTeamId: "player-1",
+      leadingSideId: "player-1",
       holesUp: 2,
     });
-    expect(contest.teams.map((team) => team.holesWon)).toEqual([3, 1]);
+    expect(contest.sides.map((side) => side.holesWon)).toEqual([3, 1]);
   });
 
   it("does not decide a hole until both sides score, even on a net score of zero or below", () => {
@@ -457,8 +457,8 @@ describe("scoreMatchPlay", () => {
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes.slice(0, 2)).toMatchObject([
-      { winningTeamId: null, playerScores: [{}, { netScore: -1 }] },
-      { winningTeamId: null, playerScores: [{}, { netScore: 0 }] },
+      { winningSideId: null, playerScores: [{}, { netScore: -1 }] },
+      { winningSideId: null, playerScores: [{}, { netScore: 0 }] },
     ]);
   });
 
@@ -471,7 +471,7 @@ describe("scoreMatchPlay", () => {
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes[0]).toMatchObject({
-      winningTeamId: "player-2",
+      winningSideId: "player-2",
       playerScores: [
         { roundId: 1, netScore: 4, receivedStrokes: 0, wonHole: false },
         { roundId: 2, netScore: 3, receivedStrokes: 1, wonHole: true },
@@ -481,8 +481,8 @@ describe("scoreMatchPlay", () => {
       holesCompleted: 1,
       holesRemaining: 17,
       state: "in_progress",
-      finalStatus: { leadingTeamId: "player-2", holesUp: 1 },
-      teams: [{ holesWon: 0 }, { holesWon: 1 }],
+      finalStatus: { leadingSideId: "player-2", holesUp: 1 },
+      sides: [{ holesWon: 0 }, { holesWon: 1 }],
     });
   });
 });

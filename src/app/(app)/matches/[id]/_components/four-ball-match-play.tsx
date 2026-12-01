@@ -7,8 +7,8 @@ import {
   MatchPlayRules,
   MatchPlaySection,
   MatchPlayTable,
-  type MatchPlayTeamCardProps,
-  type MatchPlayTeamView,
+  type MatchPlaySideCardProps,
+  type MatchPlaySideView,
   type MatchPlayView,
 } from "./match-play-shared";
 
@@ -28,24 +28,24 @@ export function FourBallMatchPlayContent({
       <MatchPlaySection title="Four-Ball">
         <MatchPlayCardRow
           matchPlay={matchPlay}
-          renderTeamCard={(props) => (
-            <FourBallTeamCard key={props.team.id} {...props} />
+          renderSideCard={(props) => (
+            <FourBallTeamCard key={props.side.id} {...props} />
           )}
         />
       </MatchPlaySection>
-      <MatchPlayTable holes={matchPlay.holes} teams={matchPlay.teams} />
+      <MatchPlayTable holes={matchPlay.holes} sides={matchPlay.sides} />
     </>
   );
 }
 
 function FourBallTeamCard({
-  team,
+  side: team,
   label,
   secondary,
   primaryValue,
   primaryLabel,
   tone,
-}: MatchPlayTeamCardProps) {
+}: MatchPlaySideCardProps) {
   return (
     <Card className="overflow-hidden py-0">
       <CardContent className="flex min-h-20 items-center gap-3 px-0">
@@ -78,7 +78,7 @@ function FourBallTeamCard({
   );
 }
 
-function FourBallTeamAvatarPair({ team }: { team: MatchPlayTeamView }) {
+function FourBallTeamAvatarPair({ team }: { team: MatchPlaySideView }) {
   return (
     <div className="flex h-20 shrink-0">
       {team.rounds.slice(0, 2).map((round, i, arr) => {

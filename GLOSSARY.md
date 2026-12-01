@@ -2,7 +2,9 @@
 
 Open Caddie records golf courses, rounds, matches, tournaments, and club standings.
 
-## People
+## Language
+
+### People
 
 **Player**:
 A person known to Open Caddie, whether or not they have ever signed in. They play Rounds, belong to Clubs, and carry a Player Index in each Club.
@@ -16,7 +18,7 @@ _Avoid_: User as a synonym for Player, account (for the person itself)
 A Player permitted to manage anything in Open Caddie, not tied to any Club.
 _Avoid_: Admin (alone), site admin, superuser
 
-## Courses
+### Courses
 
 **Course**:
 An 18-hole golf course, shared across all Clubs, with a par and a handicap for each hole.
@@ -29,7 +31,7 @@ _Avoid_: tee box (for the whole set)
 A Course's best result in one category: lowest gross strokes, fewest putts, or closest Greenie on each par 3.
 _Avoid_: Leaderboard
 
-## Rounds
+### Rounds
 
 **Event**:
 A Tournament or a Match: it fixes the course, date and starting Tee of the Rounds played in it. A Round with no Event is a casual Round.
@@ -49,7 +51,7 @@ _Avoid_: Closie, CTP
 Someone permitted to enter a Round's per-hole scores and Greenies.
 _Avoid_: peer scorer, scorekeeper
 
-## Clubs
+### Clubs
 
 **Club**:
 A golf group whose Club Members compete in its Tournaments, grouped into its Seasons.
@@ -91,7 +93,7 @@ A Season's points table, built from its Tournaments' results.
 One of a Player's highest-scoring Tournament Rounds in a Season, up to a fixed number. Only Counted Rounds add to the Player's Standings total.
 _Avoid_: best rounds, scoring rounds
 
-## Matches
+### Matches
 
 **Match**:
 An Event created by one Player, holding the Rounds of its Players in one format: Singles, Three-Ball or Four-Ball.
@@ -116,7 +118,7 @@ _Avoid_: team (for a single Player), contestant, opponent
 A Match's per-hole game in which tied holes carry their skins forward to the next unique low net score.
 _Avoid_: Skins (alone)
 
-## Handicap
+### Handicap
 
 **Score Differential**:
 A single round's score adjusted for course difficulty. The raw input to a Player Index.

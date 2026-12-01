@@ -55,13 +55,14 @@ export function SkinsContent({
         <Accordion type="single" collapsible className="rounded-lg border px-4">
           <AccordionItem value="rules">
             <AccordionTrigger className="text-base">
-              How skins game works
+              How Match Skins work
             </AccordionTrigger>
             <AccordionContent className="text-base text-muted-foreground">
-              The skins game uses relative handicaps. The lowest handicap player
-              serves as the baseline and other players receive the diff on the
-              hardest handicap holes. Tied holes carry over, and the next unique
-              low hole score wins the accumulated skins.
+              Match Skins use relative Playing Handicaps. The player with the
+              lowest Playing Handicap serves as the baseline and other players
+              receive the diff on the hardest handicap holes. Tied holes carry
+              over, and the next unique low hole score wins the accumulated
+              skins.
             </AccordionContent>
           </AccordionItem>
         </Accordion>

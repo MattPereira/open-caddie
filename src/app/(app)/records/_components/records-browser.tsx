@@ -47,7 +47,7 @@ export function RecordsBrowser({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold tracking-normal">Best Rounds</h2>
+        <h2 className="text-lg font-semibold tracking-normal">Lowest Gross</h2>
 
         {rounds.length === 0 ? (
           <EmptyGreeniesState message="No complete rounds have been recorded yet." />

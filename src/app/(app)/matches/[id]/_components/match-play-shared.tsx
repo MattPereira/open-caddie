@@ -23,7 +23,7 @@ import type { MatchPlayStatus, ScoredContest } from "@/modules/matches";
 import { cn } from "@/lib/utils";
 import { required } from "@/lib/required";
 
-export type MatchPlayTeamView = {
+export type MatchPlaySideView = {
   id: string;
   name: string;
   label: string;
@@ -41,19 +41,19 @@ export type StoredMatchPlayTeam = {
 };
 
 type MatchPlayHoleView = ScoredContest["holes"][number];
-export type MatchPlayView = Omit<ScoredContest, "teams"> & {
-  teams: MatchPlayTeamView[];
+export type MatchPlayView = Omit<ScoredContest, "sides"> & {
+  sides: MatchPlaySideView[];
 };
 
-export type TeamTone = "winning" | "losing" | "neutral";
+export type SideTone = "winning" | "losing" | "neutral";
 
-export type MatchPlayTeamCardProps = {
-  team: MatchPlayTeamView;
-  label: string;
+export type MatchPlaySideCardProps = {
+  side: MatchPlaySideView;
+  sideIndex: number;
   secondary: ReactNode;
   primaryValue: string;
   primaryLabel?: string;
-  tone: TeamTone;
+  tone: SideTone;
 };
 
 export function MatchPlayRules({ children }: { children: ReactNode }) {
@@ -75,24 +75,24 @@ export function MatchPlayRules({ children }: { children: ReactNode }) {
 
 export function MatchPlayCardRow({
   matchPlay,
-  renderTeamCard,
+  renderSideCard,
 }: {
   matchPlay: MatchPlayView;
-  renderTeamCard?: (props: MatchPlayTeamCardProps) => ReactNode;
+  renderSideCard?: (props: MatchPlaySideCardProps) => ReactNode;
 }) {
-  const teamCards = matchPlay.teams.map((team, teamIndex) => {
-    const primaryValue = formatTeamMatchStatus(team, matchPlay.finalStatus);
+  const sideCards = matchPlay.sides.map((side, sideIndex) => {
+    const primaryValue = formatSideMatchStatus(side, matchPlay.finalStatus);
     const primaryLabel = formatMatchStatusSubtext({
-      team,
+      side,
       matchPlay,
     });
-    const secondary = formatTeamSecondary(team);
-    const tone = getTeamTone(team, matchPlay.finalStatus);
+    const secondary = formatSideSecondary(side);
+    const tone = getSideTone(side, matchPlay.finalStatus);
 
-    if (renderTeamCard) {
-      return renderTeamCard({
-        team,
-        label: `Team ${String.fromCharCode(65 + teamIndex)}`,
+    if (renderSideCard) {
+      return renderSideCard({
+        side,
+        sideIndex,
         secondary,
         primaryValue,
         primaryLabel,
@@ -102,10 +102,10 @@ export function MatchPlayCardRow({
 
     return (
       <WinnerCard
-        key={team.id}
-        playerName={team.name}
-        initials={team.initials}
-        image={team.image}
+        key={side.id}
+        playerName={side.name}
+        initials={side.initials}
+        image={side.image}
         secondary={secondary}
         primaryValue={primaryValue}
         primaryLabel={primaryLabel}
@@ -117,11 +117,11 @@ export function MatchPlayCardRow({
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <div className="grid w-full grid-cols-1 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-3">
-        {teamCards[0]}
+        {sideCards[0]}
         <div className="flex items-center justify-center text-sm font-semibold text-muted-foreground">
           VS
         </div>
-        {teamCards[1]}
+        {sideCards[1]}
       </div>
     </div>
   );
@@ -144,10 +144,10 @@ export function MatchPlaySection({
 
 export function MatchPlayTable({
   holes,
-  teams,
+  sides,
 }: {
   holes: MatchPlayHoleView[];
-  teams: MatchPlayTeamView[];
+  sides: MatchPlaySideView[];
 }) {
   const frontNine = holes.slice(0, 9);
   const backNine = holes.slice(9);
@@ -155,7 +155,7 @@ export function MatchPlayTable({
   return (
     <>
       <div className="hidden lg:block">
-        <MatchPlayFullTable holes={holes} teams={teams} />
+        <MatchPlayFullTable holes={holes} sides={sides} />
       </div>
       <div className="lg:hidden">
         <Tabs defaultValue="front" className="w-full gap-5 sm:w-fit">
@@ -168,10 +168,10 @@ export function MatchPlayTable({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="front">
-            <MatchPlayNineTable label="Out" holes={frontNine} teams={teams} />
+            <MatchPlayNineTable label="Out" holes={frontNine} sides={sides} />
           </TabsContent>
           <TabsContent value="back">
-            <MatchPlayNineTable label="In" holes={backNine} teams={teams} />
+            <MatchPlayNineTable label="In" holes={backNine} sides={sides} />
           </TabsContent>
         </Tabs>
       </div>
@@ -181,14 +181,14 @@ export function MatchPlayTable({
 
 function MatchPlayFullTable({
   holes,
-  teams,
+  sides,
 }: {
   holes: MatchPlayHoleView[];
-  teams: MatchPlayTeamView[];
+  sides: MatchPlaySideView[];
 }) {
   const frontNine = holes.slice(0, 9);
   const backNine = holes.slice(9);
-  const allRounds = teams.flatMap((team) => team.rounds);
+  const allRounds = sides.flatMap((side) => side.rounds);
 
   const outTotals = new Map<number, number>();
   const inTotals = new Map<number, number>();
@@ -239,23 +239,23 @@ function MatchPlayFullTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {teams.flatMap((team, teamIndex) => {
-            const teamOut = team.rounds.reduce(
+          {sides.flatMap((side, sideIndex) => {
+            const sideOut = side.rounds.reduce(
               (sum, round) => sum + (outTotals.get(round.id) ?? 0),
               0,
             );
-            const teamIn = team.rounds.reduce(
+            const sideIn = side.rounds.reduce(
               (sum, round) => sum + (inTotals.get(round.id) ?? 0),
               0,
             );
-            const teamTotal = teamOut + teamIn;
-            const isTeamDivider = teamIndex < teams.length - 1;
-            return team.rounds.map((round, roundIndex) => (
+            const sideTotal = sideOut + sideIn;
+            const isSideDivider = sideIndex < sides.length - 1;
+            return side.rounds.map((round, roundIndex) => (
               <TableRow
                 key={round.id}
                 className={cn(
-                  isTeamDivider &&
-                    roundIndex === team.rounds.length - 1 &&
+                  isSideDivider &&
+                    roundIndex === side.rounds.length - 1 &&
                     "[&>td]:border-b [&>td]:border-b-foreground/20",
                 )}
               >
@@ -281,13 +281,13 @@ function MatchPlayFullTable({
                 })}
                 {roundIndex === 0 ? (
                   <TableCell
-                    rowSpan={team.rounds.length}
+                    rowSpan={side.rounds.length}
                     className={cn(
                       "w-12 border-x bg-muted/20 px-1 py-2 text-center font-medium tabular-nums",
-                      isTeamDivider && "border-b border-b-foreground/20",
+                      isSideDivider && "border-b border-b-foreground/20",
                     )}
                   >
-                    {`+${teamOut}`}
+                    {`+${sideOut}`}
                   </TableCell>
                 ) : null}
                 {backNine.map((hole) => {
@@ -309,24 +309,24 @@ function MatchPlayFullTable({
                 })}
                 {roundIndex === 0 ? (
                   <TableCell
-                    rowSpan={team.rounds.length}
+                    rowSpan={side.rounds.length}
                     className={cn(
                       "w-12 border-x bg-muted/20 px-1 py-2 text-center font-medium tabular-nums",
-                      isTeamDivider && "border-b border-b-foreground/20",
+                      isSideDivider && "border-b border-b-foreground/20",
                     )}
                   >
-                    {`+${teamIn}`}
+                    {`+${sideIn}`}
                   </TableCell>
                 ) : null}
                 {roundIndex === 0 ? (
                   <TableCell
-                    rowSpan={team.rounds.length}
+                    rowSpan={side.rounds.length}
                     className={cn(
                       "w-12 border-x bg-muted/30 px-1 py-2 text-center font-semibold tabular-nums",
-                      isTeamDivider && "border-b border-b-foreground/20",
+                      isSideDivider && "border-b border-b-foreground/20",
                     )}
                   >
-                    {`+${teamTotal}`}
+                    {`+${sideTotal}`}
                   </TableCell>
                 ) : null}
               </TableRow>
@@ -341,15 +341,15 @@ function MatchPlayFullTable({
 function MatchPlayNineTable({
   label,
   holes,
-  teams,
+  sides,
 }: {
   label: string;
   holes: MatchPlayHoleView[];
-  teams: MatchPlayTeamView[];
+  sides: MatchPlaySideView[];
 }) {
   const roundTotals = new Map<number, number>();
-  teams.forEach((team) =>
-    team.rounds.forEach((round) => {
+  sides.forEach((side) =>
+    side.rounds.forEach((round) => {
       const total = holes.reduce((count, hole) => {
         const result = hole.playerScores.find(
           (playerScore) => playerScore.roundId === round.id,
@@ -369,13 +369,13 @@ function MatchPlayNineTable({
               <TableHead className="w-12 border-r bg-muted/60 px-2 text-center">
                 Hole
               </TableHead>
-              {teams.flatMap((team, teamIndex) =>
-                team.rounds.map((round, roundIndex) => (
+              {sides.flatMap((side, sideIndex) =>
+                side.rounds.map((round, roundIndex) => (
                   <TableHead
                     key={round.id}
                     className={cn(
                       "w-14 px-1 text-center sm:w-16",
-                      teamIndex > 0 &&
+                      sideIndex > 0 &&
                         roundIndex === 0 &&
                         "border-l border-l-foreground/20",
                     )}
@@ -394,8 +394,8 @@ function MatchPlayNineTable({
                 <TableCell className="border-r bg-muted/40 px-2 text-center text-base font-medium tabular-nums">
                   {hole.hole}
                 </TableCell>
-                {teams.flatMap((team, teamIndex) =>
-                  team.rounds.map((round, roundIndex) => {
+                {sides.flatMap((side, sideIndex) =>
+                  side.rounds.map((round, roundIndex) => {
                     const result = hole.playerScores.find(
                       (playerScore) => playerScore.roundId === round.id,
                     );
@@ -405,7 +405,7 @@ function MatchPlayNineTable({
                         key={round.id}
                         className={cn(
                           "px-1 text-center text-base tabular-nums",
-                          teamIndex > 0 &&
+                          sideIndex > 0 &&
                             roundIndex === 0 &&
                             "border-l border-l-foreground/20",
                         )}
@@ -430,21 +430,21 @@ function MatchPlayNineTable({
               >
                 {label}
               </TableCell>
-              {teams.map((team, teamIndex) => {
-                const teamTotal = team.rounds.reduce(
+              {sides.map((side, sideIndex) => {
+                const sideTotal = side.rounds.reduce(
                   (sum, round) => sum + (roundTotals.get(round.id) ?? 0),
                   0,
                 );
                 return (
                   <TableCell
-                    key={team.id}
-                    colSpan={team.rounds.length}
+                    key={side.id}
+                    colSpan={side.rounds.length}
                     className={cn(
                       "px-1 text-center text-base font-medium tabular-nums",
-                      teamIndex > 0 && "border-l border-l-foreground/20",
+                      sideIndex > 0 && "border-l border-l-foreground/20",
                     )}
                   >
-                    {`+${teamTotal}`}
+                    {`+${sideTotal}`}
                   </TableCell>
                 );
               })}
@@ -493,75 +493,75 @@ export function toMatchPlayView(
   const storedTeamsById = new Map(storedTeams.map((team) => [team.id, team]));
   return {
     ...contest,
-    teams: contest.teams.map((team) => {
-      const teamRounds = team.roundIds.map((id) =>
+    sides: contest.sides.map((side) => {
+      const sideRounds = side.roundIds.map((id) =>
         required(roundsById.get(id), `Round ${id}`),
       );
-      if (team.side.kind === "team") {
+      if (side.identity.kind === "team") {
         const stored = required(
-          storedTeamsById.get(team.side.matchTeamId),
-          `Match Team ${team.side.matchTeamId}`,
+          storedTeamsById.get(side.identity.matchTeamId),
+          `Match Team ${side.identity.matchTeamId}`,
         );
-        const initials = formatTeamPlayerInitials({ rounds: teamRounds });
+        const initials = formatTeamPlayerInitials({ rounds: sideRounds });
         return {
-          ...team,
+          ...side,
           name: initials,
           label: formatStoredTeamName(stored.name),
           initials,
-          image: teamRounds.find((round) => round.image)?.image ?? null,
-          rounds: teamRounds,
+          image: sideRounds.find((round) => round.image)?.image ?? null,
+          rounds: sideRounds,
         };
       }
-      const round = teamRounds[0];
+      const round = sideRounds[0];
       const name = displayName({ ...round, email: null });
       return {
-        ...team,
+        ...side,
         name,
         label: round.firstName || name.split(" ")[0] || name,
         initials: getInitials({ ...round, email: null }),
         image: round.image,
-        rounds: teamRounds,
+        rounds: sideRounds,
       };
     }),
   };
 }
 
-function getTeamTone(
-  team: MatchPlayTeamView,
+function getSideTone(
+  side: MatchPlaySideView,
   status: MatchPlayStatus,
-): TeamTone {
-  if (status.leadingTeamId == null || status.holesUp === 0) return "neutral";
-  return status.leadingTeamId === team.id ? "winning" : "losing";
+): SideTone {
+  if (status.leadingSideId == null || status.holesUp === 0) return "neutral";
+  return status.leadingSideId === side.id ? "winning" : "losing";
 }
 
 function formatMatchStatusSubtext({
-  team,
+  side,
   matchPlay,
 }: {
-  team: MatchPlayTeamView;
+  side: MatchPlaySideView;
   matchPlay: MatchPlayView;
 }) {
   if (matchPlay.state === "unstarted") return undefined;
   if (matchPlay.state === "complete") return "Final";
   if (
     matchPlay.state === "closed" &&
-    team.id === matchPlay.finalStatus.leadingTeamId
+    side.id === matchPlay.finalStatus.leadingSideId
   ) {
     return `${matchPlay.finalStatus.holesUp} & ${matchPlay.holesRemaining}`;
   }
   return `Thru ${matchPlay.holesCompleted}`;
 }
 
-function formatTeamMatchStatus(
-  team: MatchPlayTeamView,
+function formatSideMatchStatus(
+  side: MatchPlaySideView,
   status: MatchPlayStatus,
 ) {
-  if (status.leadingTeamId == null || status.holesUp === 0) return "AS";
-  return `${status.holesUp} ${status.leadingTeamId === team.id ? "UP" : "DN"}`;
+  if (status.leadingSideId == null || status.holesUp === 0) return "AS";
+  return `${status.holesUp} ${status.leadingSideId === side.id ? "UP" : "DN"}`;
 }
 
-function formatTeamSecondary(team: MatchPlayTeamView) {
-  return `${team.holesWon} ${team.holesWon === 1 ? "hole" : "holes"} won`;
+function formatSideSecondary(side: MatchPlaySideView) {
+  return `${side.holesWon} ${side.holesWon === 1 ? "hole" : "holes"} won`;
 }
 
 function formatRoundLabel(round: NetScoringRound) {

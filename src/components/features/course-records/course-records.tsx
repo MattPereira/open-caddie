@@ -111,7 +111,7 @@ export async function CourseRecords({
   return (
     <div className="@container flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-medium">Best Rounds</h3>
+        <h3 className="text-lg font-medium">Lowest Gross</h3>
         {rounds}
       </div>
 

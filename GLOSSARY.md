@@ -95,6 +95,10 @@ The order of a Tournament's Complete Rounds, either by Strokes (net) or by Putts
 A Tournament's per-hole game across its Complete Rounds. Each Player gets one stroke on holes whose handicap is at most half their Playing Handicap, rounded down. A unique low net score wins the hole; ties are dead, with no carry-over. Tournament Skins earn no Standings points.
 _Avoid_: Skins (alone), Field Skins
 
+**Tournament Leaderboard**:
+The live order of a Tournament's Rounds during play, including Rounds not yet complete. It earns no Standings points; Tournament Ranking does that once Rounds are complete.
+_Avoid_: Tournament Ranking (for the live view)
+
 **Point Rules**:
 A Club's setting for how many Standings points each result earns: participation, pars, birdies, eagles, aces, each Tournament Ranking position for strokes and putts, and each Greenie distance tier. One set per Club, applied to all of its Seasons.
 _Avoid_: scoring rules, points config
@@ -113,15 +117,19 @@ An Event created by one Player, its creator, holding the Rounds of the Players i
 _Avoid_: Head-to-Head (for Singles)
 
 **Match Team**:
-One of the two sides in a Four-Ball Match, each holding two of its Rounds.
-_Avoid_: pair, side
+One of the two Sides in a Four-Ball Match, each holding two of its Rounds.
+_Avoid_: pair
 
 **Match Play**:
-A per-hole game in which the unique lowest net team score wins the hole. Singles and Three-Ball use 100% relative Playing Handicaps; Four-Ball uses 90% relative Playing Handicaps.
+A per-hole game in which the Side with the unique lowest net score wins the hole. Singles and Three-Ball use 100% relative Playing Handicaps; Four-Ball uses 90% relative Playing Handicaps.
 
 **Match Play Contest**:
-One Match Play between two Players or two Match Teams of a Match. Singles and Four-Ball have one; Three-Ball has three, one per pair of Players.
+One Match Play between two Sides of a Match. Singles and Four-Ball have one; Three-Ball has three, one per pair of Players.
 _Avoid_: Head-to-Head
+
+**Side**:
+One of the two parties in a Match Play Contest: a single Player in Singles and Three-Ball, a Match Team in Four-Ball.
+_Avoid_: team (for a single Player), contestant, opponent
 
 **Match Skins**:
 A Match's per-hole game using relative Playing Handicaps. A unique low net score wins the hole; tied completed holes carry their skins forward until a later unique low net score wins them.

@@ -7,8 +7,8 @@ import {
   MatchPlayRules,
   MatchPlaySection,
   MatchPlayTable,
-  type MatchPlayTeamCardProps,
-  type MatchPlayTeamView,
+  type MatchPlaySideCardProps,
+  type MatchPlaySideView,
   type MatchPlayView,
 } from "./match-play-shared";
 
@@ -28,30 +28,30 @@ export function FourBallMatchPlayContent({
       <MatchPlaySection title="Four-Ball">
         <MatchPlayCardRow
           matchPlay={matchPlay}
-          renderTeamCard={(props) => (
-            <FourBallTeamCard key={props.team.id} {...props} />
+          renderSideCard={(props) => (
+            <FourBallTeamCard key={props.side.id} {...props} />
           )}
         />
       </MatchPlaySection>
-      <MatchPlayTable holes={matchPlay.holes} teams={matchPlay.teams} />
+      <MatchPlayTable holes={matchPlay.holes} sides={matchPlay.sides} />
     </>
   );
 }
 
 function FourBallTeamCard({
-  team,
-  label,
+  side: team,
+  sideIndex,
   secondary,
   primaryValue,
   primaryLabel,
   tone,
-}: MatchPlayTeamCardProps) {
+}: MatchPlaySideCardProps) {
   return (
     <Card className="overflow-hidden py-0">
       <CardContent className="flex min-h-20 items-center gap-3 px-0">
         <FourBallTeamAvatarPair team={team} />
         <div className="flex min-w-0 flex-1 flex-col justify-center">
-          <div className="truncate text-base font-medium">{label}</div>
+          <div className="truncate text-base font-medium">{`Team ${String.fromCharCode(65 + sideIndex)}`}</div>
           <div className="truncate text-sm leading-snug text-muted-foreground">
             {secondary}
           </div>
@@ -78,7 +78,7 @@ function FourBallTeamCard({
   );
 }
 
-function FourBallTeamAvatarPair({ team }: { team: MatchPlayTeamView }) {
+function FourBallTeamAvatarPair({ team }: { team: MatchPlaySideView }) {
   return (
     <div className="flex h-20 shrink-0">
       {team.rounds.slice(0, 2).map((round, i, arr) => {

@@ -49,7 +49,7 @@ export type SideTone = "winning" | "losing" | "neutral";
 
 export type MatchPlaySideCardProps = {
   side: MatchPlaySideView;
-  label: string;
+  sideIndex: number;
   secondary: ReactNode;
   primaryValue: string;
   primaryLabel?: string;
@@ -92,7 +92,7 @@ export function MatchPlayCardRow({
     if (renderSideCard) {
       return renderSideCard({
         side,
-        label: `Team ${String.fromCharCode(65 + sideIndex)}`,
+        sideIndex,
         secondary,
         primaryValue,
         primaryLabel,

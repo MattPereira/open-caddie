@@ -40,7 +40,7 @@ export function FourBallMatchPlayContent({
 
 function FourBallTeamCard({
   side: team,
-  label,
+  sideIndex,
   secondary,
   primaryValue,
   primaryLabel,
@@ -51,7 +51,7 @@ function FourBallTeamCard({
       <CardContent className="flex min-h-20 items-center gap-3 px-0">
         <FourBallTeamAvatarPair team={team} />
         <div className="flex min-w-0 flex-1 flex-col justify-center">
-          <div className="truncate text-base font-medium">{label}</div>
+          <div className="truncate text-base font-medium">{`Team ${String.fromCharCode(65 + sideIndex)}`}</div>
           <div className="truncate text-sm leading-snug text-muted-foreground">
             {secondary}
           </div>

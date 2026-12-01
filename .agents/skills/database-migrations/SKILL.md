@@ -41,7 +41,7 @@ contract=$(issue_number --parent "$parent" --blocked-by "$switch" --label expand
 
 A two-step chain drops `switch` and blocks its second step on `$expand`.
 
-Show the human the filed chain: the parent and every step, with its blocker. Once they confirm it, label the first step only: `gh issue edit <first step> --add-label agent:implement`. `expand-contract.yml` starts each later step once its blockers' PRs are in production, and the review merges a clean step's PR ([ADR 0009](../../../docs/adr/0009-expand-contract-starts-on-deploy.md)).
+Show the human the filed chain: the parent and every step, with its blocker. Once they confirm it, label the first step only: `gh issue edit <first step> --add-label agent:implement`. `expand-contract.yml` starts each later step once its blockers' PRs are in production, and the review merges a clean step's PR (see the `expand-contract.yml` header).
 
 Done when every step is filed under the parent with its blocker and `expand-contract` label, and the first step carries `agent:implement` after the human's confirmation.
 

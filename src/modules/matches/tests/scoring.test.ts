@@ -590,7 +590,7 @@ describe("scoreMatchSkins", () => {
     ]);
   });
 
-  it("uses 100% individual relative handicaps independently of Match Play teams", () => {
+  it("uses 100% individual relative handicaps independently of Match Play Sides", () => {
     const result = scoreMatchSkins(
       [
         round(1, 0, { 10: 4 }),

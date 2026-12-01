@@ -92,7 +92,7 @@ export function MatchPlayCardRow({
     if (renderSideCard) {
       return renderSideCard({
         side,
-        label: `Side ${String.fromCharCode(65 + sideIndex)}`,
+        label: `Team ${String.fromCharCode(65 + sideIndex)}`,
         secondary,
         primaryValue,
         primaryLabel,
@@ -485,12 +485,12 @@ export function toMatchPlayView(
   storedTeams: StoredMatchPlayTeam[],
 ): MatchPlayView {
   const roundsById = new Map(
-    [...rounds, ...storedTeams.flatMap((side) => side.rounds)].map((round) => [
+    [...rounds, ...storedTeams.flatMap((team) => team.rounds)].map((round) => [
       round.id,
       round,
     ]),
   );
-  const storedTeamsById = new Map(storedTeams.map((side) => [side.id, side]));
+  const storedTeamsById = new Map(storedTeams.map((team) => [team.id, team]));
   return {
     ...contest,
     sides: contest.sides.map((side) => {
@@ -500,7 +500,7 @@ export function toMatchPlayView(
       if (side.identity.kind === "team") {
         const stored = required(
           storedTeamsById.get(side.identity.matchTeamId),
-          `Match Side ${side.identity.matchTeamId}`,
+          `Match Team ${side.identity.matchTeamId}`,
         );
         const initials = formatTeamPlayerInitials({ rounds: sideRounds });
         return {
@@ -573,15 +573,15 @@ function formatRoundInitials(round: NetScoringRound) {
   return getInitials({ ...round, email: null });
 }
 
-function formatTeamPlayerInitials(side: { rounds: NetScoringRound[] }) {
-  return side.rounds
+function formatTeamPlayerInitials(team: { rounds: NetScoringRound[] }) {
+  return team.rounds
     .map((round) => getInitials({ ...round, email: null }))
     .join(" · ");
 }
 
 function formatStoredTeamName(name: string) {
-  if (name === "Side 1") return "Side A";
-  if (name === "Side 2") return "Side B";
+  if (name === "Team 1") return "Team A";
+  if (name === "Team 2") return "Team B";
   return name;
 }
 

@@ -168,8 +168,10 @@ export function scoreMatchSkins(
   const holeResults: MatchSkinHoleResult[] = [];
   let pendingSkins = 1;
 
+  // Reuses the Match Play evaluator with each Round as its own Side, so Side ids
+  // here are Round ids.
   for (const hole of result.holes) {
-    const isCompleteHole = hole.sides.every((side) => side.netScore != null);
+    const isCompleteHole = hole.sides.every((round) => round.netScore != null);
     const winningPlayer =
       hole.winningSideId == null
         ? undefined
@@ -180,15 +182,15 @@ export function scoreMatchSkins(
       winningRoundId:
         hole.winningSideId == null ? null : Number(hole.winningSideId),
       skinsAwarded: winningPlayer == null ? 0 : pendingSkins,
-      players: hole.sides.map((side) => ({
-        roundId: Number(side.sideId),
-        netScore: side.netScore,
-        receivedStrokes: side.receivedStrokes,
+      players: hole.sides.map((round) => ({
+        roundId: Number(round.sideId),
+        netScore: round.netScore,
+        receivedStrokes: round.receivedStrokes,
       })),
     });
-    for (const side of hole.sides) {
-      const player = playersById.get(Number(side.sideId));
-      if (player) player.receivedStrokes += side.receivedStrokes;
+    for (const round of hole.sides) {
+      const player = playersById.get(Number(round.sideId));
+      if (player) player.receivedStrokes += round.receivedStrokes;
     }
     if (winningPlayer == null) {
       if (isCompleteHole) pendingSkins += 1;

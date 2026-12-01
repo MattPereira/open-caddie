@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-export const REMOTE_AGENT_RUNS_DIR = ".remote-agent-runs";
+const REMOTE_AGENT_RUNS_DIR = ".remote-agent-runs";
 
 // The private key matching .github/actions/upload-remote-agent-run/recipients.txt
 export const ageIdentityPath = (
@@ -28,7 +28,7 @@ export const ageIdentityPath = (
   env.REMOTE_AGENT_RUNS_AGE_KEY ||
   join(home, ".config", "age", "remote-agent-runs.txt");
 
-export const USAGE = `Usage: node .agents/skills/remote-agent-runs/pull.ts [run-id ...] [options]
+const USAGE = `Usage: node .agents/skills/remote-agent-runs/pull.ts [run-id ...] [options]
 
   --last N           the N most recent Remote Agent Runs (default 10; ignored with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
@@ -100,7 +100,7 @@ export const parseArtifactName = (
   return match ? { workflow: match[1], job: match[2] } : undefined;
 };
 
-/** Run ids to fetch, newest first. Artifacts are expected newest first. */
+/** Newest first. Expects artifacts newest first. */
 export const selectRunIds = (
   artifacts: RemoteAgentRunArtifact[],
   options: RemoteAgentRunsOptions,
@@ -122,14 +122,14 @@ export const selectRunIds = (
 
 /**
  * A run's artifacts still to fetch. Decided per artifact, not per run, so a
- * re-run's new attempt is fetched, and by manifest.json, which lands last, so
- * an interrupted download is fetched again.
+ * re-run's new attempt is fetched, and an artifact whose download was cut
+ * short is fetched again.
  */
 export const artifactsToDownload = (
   names: string[],
-  hasManifest: (name: string) => boolean,
+  isComplete: (name: string) => boolean,
 ): string[] =>
-  names.filter((name) => parseArtifactName(name) && !hasManifest(name));
+  names.filter((name) => parseArtifactName(name) && !isComplete(name));
 
 export type RemoteAgentRunManifest = {
   workflow: string;
@@ -143,8 +143,11 @@ export type RemoteAgentRunManifest = {
   sessions: string[];
 };
 
-export const runSummary = (dir: string, m: RemoteAgentRunManifest): string =>
-  `${dir}\n  ${m.workflow} / ${m.job}, ${m.subject}: ${m.status}, ${m.finishedAt}. ${m.runUrl}`;
+export const runSummary = (
+  dir: string,
+  manifest: RemoteAgentRunManifest,
+): string =>
+  `${dir}\n  ${manifest.workflow} / ${manifest.job}, ${manifest.subject}: ${manifest.status}, ${manifest.finishedAt}. ${manifest.runUrl}`;
 
 type Block = {
   type: string;
@@ -251,12 +254,23 @@ const listRunArtifactNames = (runId: string): string[] =>
     .split("\n")
     .filter(Boolean);
 
-// One directory per artifact: .remote-agent-runs/<run-id>/remote-agent-run.<workflow>.<job>.<attempt>/
-const download = (runId: string): string[] => {
+// Complete once both files are in: gh extracts the zip in no set order.
+const isComplete = (dir: string): boolean =>
+  existsSync(join(dir, "manifest.json")) &&
+  (existsSync(join(dir, "sessions.tar.gz.age")) ||
+    existsSync(join(dir, "sessions")));
+
+const pullRun = (runId: string): string[] => {
   const runDir = join(REMOTE_AGENT_RUNS_DIR, runId);
-  const names = listRunArtifactNames(runId);
+  let names;
+  try {
+    names = listRunArtifactNames(runId);
+  } catch (error) {
+    console.error(`Skipping run ${runId}: ${(error as Error).message}`);
+    return [];
+  }
   for (const name of artifactsToDownload(names, (n) =>
-    existsSync(join(runDir, n, "manifest.json")),
+    isComplete(join(runDir, n)),
   )) {
     const dir = join(runDir, name);
     rmSync(dir, { recursive: true, force: true });
@@ -275,11 +289,9 @@ const download = (runId: string): string[] => {
     return [];
   }
   return readdirSync(runDir)
-    .filter((name) => existsSync(join(runDir, name, "manifest.json")))
-    .map((name) => join(runDir, name));
+    .map((name) => join(runDir, name))
+    .filter(isComplete);
 };
-
-const identity = ageIdentityPath(process.env, homedir());
 
 // Encrypted by .github/actions/upload-remote-agent-run. Extracts to a temp
 // directory first, so an interrupted run never leaves a partial sessions/
@@ -287,6 +299,7 @@ const identity = ageIdentityPath(process.env, homedir());
 const decrypt = (dir: string): void => {
   const encrypted = join(dir, "sessions.tar.gz.age");
   if (existsSync(join(dir, "sessions")) || !existsSync(encrypted)) return;
+  const identity = ageIdentityPath(process.env, homedir());
   if (!existsSync(identity)) {
     throw new Error(
       `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/remote-agent-runs/KEY.md.`,
@@ -375,7 +388,7 @@ function main() {
     process.exit(1);
   }
 
-  const dirs = runIds.flatMap(download);
+  const dirs = runIds.flatMap(pullRun);
   try {
     for (const dir of dirs) {
       decrypt(dir);

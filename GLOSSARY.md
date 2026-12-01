@@ -64,6 +64,19 @@ _Avoid_: Club Player, Club Membership, member (alone)
 A numbered, Club-owned collection of Tournaments feeding one Standings table, with no calendar meaning. The highest-numbered is the Club's Current Season; the rest are Past Seasons.
 _Avoid_: Tournament group, date range, Archived Season
 
+**Point Rules**:
+A Club's setting for how many Standings points each result earns.
+_Avoid_: scoring rules, points config
+
+**Standings**:
+A Season's points table, built from its Tournaments' results.
+
+**Counted Round**:
+One of a Player's highest-scoring Tournament Rounds in a Season, up to a fixed number. Only Counted Rounds add to the Player's Standings total.
+_Avoid_: best rounds, scoring rounds
+
+### Tournaments
+
 **Tournament**:
 A Club-owned Event belonging to exactly one Season.
 
@@ -81,17 +94,6 @@ _Avoid_: Tournament Ranking (for the live view)
 **Tournament Skins**:
 A Tournament's per-hole game across its Complete Rounds, in which tied holes are dead, with no carry-over.
 _Avoid_: Skins (alone), Field Skins
-
-**Point Rules**:
-A Club's setting for how many Standings points each result earns.
-_Avoid_: scoring rules, points config
-
-**Standings**:
-A Season's points table, built from its Tournaments' results.
-
-**Counted Round**:
-One of a Player's highest-scoring Tournament Rounds in a Season, up to a fixed number. Only Counted Rounds add to the Player's Standings total.
-_Avoid_: best rounds, scoring rounds
 
 ### Matches
 

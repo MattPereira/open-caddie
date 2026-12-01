@@ -214,7 +214,7 @@ jobs:
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
-      # Backstop for docs/adr/0009: an expand/contract step's PR normally
+      # Backstop for expand-contract.yml: an expand/contract step's PR normally
       # exists only once its previous step is in production. This fails a PR
       # opened or merged before then. Re-run the job once the deploy is in.
       - name: Checkout the step check

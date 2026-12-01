@@ -3,8 +3,8 @@ description: >-
   Uploads every Claude Code session the job's agent produced (subagents
   included), age-encrypted to recipients.txt as sessions.tar.gz.age, with a
   plaintext manifest.json, as the artifact
-  `remote-agent-run.<workflow>.<job>.<attempt>`, kept 30 days. `pnpm remote-agent-runs:retro`
-  downloads and decrypts these for a retro. Run it from main
+  `remote-agent-run.<workflow>.<job>.<attempt>`, kept 30 days. The remote-agent-runs skill
+  downloads and decrypts these. Run it from main
   (MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main), after
   the agent step, with `if: always()` and `continue-on-error: true`, so failed
   runs are kept and a failed upload never fails the run.

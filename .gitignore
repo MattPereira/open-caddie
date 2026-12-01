@@ -70,5 +70,5 @@ stryker.log
 /playwright-report/
 /e2e/.auth/
 
-# Remote Agent Runs downloaded by pnpm remote-agent-runs:retro
+# Remote Agent Runs downloaded by .agents/skills/remote-agent-runs/pull.ts
 /.remote-agent-runs/

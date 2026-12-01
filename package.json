@@ -7,7 +7,6 @@
     "dev": "next dev",
     "dev:prod": "tsx scripts/seed/prod-copy.ts dev",
     "dev:agent": "tsx scripts/dev/dev-agent.ts",
-    "remote-agent-runs:retro": "tsx scripts/dev/remote-agent-runs-retro.ts",
     "build": "next build",
     "start": "next start",
     "check": "pnpm run format:check && pnpm run lint && pnpm run lint:boundaries && pnpm run typecheck && pnpm run test",

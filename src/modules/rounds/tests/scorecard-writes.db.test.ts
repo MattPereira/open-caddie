@@ -1,9 +1,7 @@
-import { revalidatePath, updateTag } from "next/cache";
 import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { createFixtures, PAR_THREE_HOLES } from "@/test/fixtures";
-import { invalidatedPaths, roundChangedPaths } from "@/test/round-changed";
 import * as rounds from "../server";
 
 describe("Scorecard writes", () => {
@@ -113,7 +111,6 @@ describe("Scorecard writes", () => {
         strokes: null,
         putts: null,
       });
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -185,6 +182,16 @@ describe("Scorecard writes", () => {
       });
     });
 
+    it("reports not found for a Round that doesn't exist", async () => {
+      const player = await fixtures.player();
+
+      expect(
+        await rounds.recordScorecardChanges(player.id, {
+          scores: [{ roundId: 999_999, hole: PAR_FOUR, strokes: 5 }],
+        }),
+      ).toMatchObject({ ok: false, error: "Round not found." });
+    });
+
     it("writes nothing in a multi-Round write when one Round isn't scoreable", async () => {
       const t = await fixtures.tournament();
       const marker = await fixtures.tournamentPlayer(t);
@@ -207,40 +214,6 @@ describe("Scorecard writes", () => {
           putts: null,
         });
       }
-      expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    it("invalidates the Round changed pages, including course records", async () => {
-      const t = await fixtures.tournament();
-      const player = await fixtures.tournamentPlayer(t);
-
-      await rounds.recordScorecardChanges(player.player.id, {
-        scores: [{ roundId: player.round.id, hole: PAR_FOUR, strokes: 4 }],
-      });
-
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths(player.round),
-      );
-    });
-
-    it("invalidates the union of every Round's pages in a multi-Round write", async () => {
-      const { players } = await fixtures.match(2);
-      const [a, b] = players;
-
-      await rounds.recordScorecardChanges(a.player.id, {
-        scores: [{ roundId: a.round.id, hole: PAR_FOUR, strokes: 4 }],
-        greenies: [
-          {
-            roundId: b.round.id,
-            hole: PAR_THREE,
-            distance: { feet: 8, inches: 0 },
-          },
-        ],
-      });
-
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths(a.round, b.round),
-      );
     });
   });
 
@@ -361,21 +334,6 @@ describe("Scorecard writes", () => {
           teeId: t.tee.id,
         }),
       ).toMatchObject({ ok: false, error: "Round not found." });
-    });
-
-    it("invalidates the Round changed pages but not the home events cache", async () => {
-      const t = await fixtures.tournament();
-      const player = await fixtures.tournamentPlayer(t);
-      const white = await fixtures.tee(t.course.handle);
-
-      await rounds.changeRoundSettings(player.player.id, player.round.id, {
-        teeId: white.id,
-      });
-
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths(player.round),
-      );
-      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 });

@@ -141,7 +141,6 @@ export function SettingsDialog({
         return;
       }
       setOpen(false);
-      router.refresh();
     });
   };
 

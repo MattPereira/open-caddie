@@ -50,8 +50,6 @@ type PlayerSheetProps = (
   open: boolean;
   onOpenChange: (open: boolean) => void;
   canManagePlayers?: boolean;
-  onSaved?: () => void;
-  onDeleted?: () => void;
 };
 
 const emptyDefaults: PlayerFormValues = {
@@ -88,8 +86,6 @@ export function PlayerSheet({
   mode,
   player,
   canManagePlayers = true,
-  onSaved,
-  onDeleted,
 }: PlayerSheetProps) {
   const [isPending, startTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
@@ -149,7 +145,6 @@ export function PlayerSheet({
       }
       setConfirmingDelete(false);
       closeSheet();
-      onDeleted?.();
     });
   };
 
@@ -176,7 +171,6 @@ export function PlayerSheet({
         return;
       }
       closeSheet();
-      onSaved?.();
     });
   };
 

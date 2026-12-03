@@ -3,6 +3,7 @@
 import * as clubs from "@/modules/clubs/server";
 import { getSignedInPlayer } from "@/modules/players/server";
 import { ClubFormSchema, type ClubFormValues } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 const SIGNED_OUT = { ok: false, error: "You must be signed in." } as const;
 
@@ -17,7 +18,7 @@ export async function createClub(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return clubs.createClub(actor.id, parsed.data);
+  return refreshIfOk(await clubs.createClub(actor.id, parsed.data));
 }
 
 export async function updateClub(
@@ -31,5 +32,5 @@ export async function updateClub(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return clubs.updateClub(actor.id, parsed.data);
+  return refreshIfOk(await clubs.updateClub(actor.id, parsed.data));
 }

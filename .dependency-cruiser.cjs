@@ -111,6 +111,14 @@ module.exports = {
       to: { path: ["^src/db/", "(^|/)node_modules/drizzle-orm/"] },
     },
     {
+      name: "modules-do-not-refresh",
+      comment:
+        "Modules (and the src/lib/ code they share) never import next/cache. The server action that called the write refreshes the page with refreshIfOk (ADR 0009). refresh() only works inside a server action, and module writes also run from route handlers and crons.",
+      severity: "error",
+      from: { path: [`^${R}/`, "^src/lib/"] },
+      to: { path: "(^|/)node_modules/next/cache(\\.js)?$" },
+    },
+    {
       name: "no-circular",
       comment:
         "No runtime dependency cycles (type-only edges are ignored). Break the cycle: move the piece both files need into a third file they both import, or make the edge type-only if it only carries types.",

@@ -1,10 +1,8 @@
-import { revalidatePath, updateTag } from "next/cache";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { getRoundById } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
-import { clearCacheMocks } from "@/test/cache-mocks";
 import { warmConnections } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 
@@ -417,31 +415,5 @@ describe("Pairing writes", () => {
     expect(
       await tournaments.getUnassignedRoundsForTournament(f.tournament.id),
     ).toMatchObject([{ roundId: round.id }]);
-  });
-
-  it("revalidates only the Tournament edit page after each Pairing write", async () => {
-    const f = await tournamentFixture();
-    const { round } = await playerFixture(f);
-    const pairingId = await createPairing(f.tournament.id);
-    const expectedPath = `/tournaments/${f.tournament.id}/edit`;
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([[expectedPath]]);
-    expect(updateTag).not.toHaveBeenCalled();
-
-    const operations = [
-      () => tournaments.renamePairing(adminId, { pairingId, name: "Flight A" }),
-      () =>
-        tournaments.assignRoundToPairing(adminId, {
-          pairingId,
-          roundId: round.id,
-        }),
-      () => tournaments.removeRoundFromPairing(adminId, { roundId: round.id }),
-      () => tournaments.deletePairing(adminId, { pairingId }),
-    ];
-    for (const write of operations) {
-      clearCacheMocks();
-      expect(await write()).toMatchObject({ ok: true });
-      expect(vi.mocked(revalidatePath).mock.calls).toEqual([[expectedPath]]);
-      expect(updateTag).not.toHaveBeenCalled();
-    }
   });
 });

@@ -1,18 +1,11 @@
-import { revalidatePath } from "next/cache";
 import { count, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
 import { clubs, rounds, tournaments, users } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
-import { invalidateHomeEventsCache } from "@/lib/cache-tags";
 import { pgCode } from "@/lib/pg-errors";
-import {
-  insertEventRounds,
-  invalidateRoundChanged,
-  syncEventRounds,
-  type ChangedRound,
-} from "@/modules/rounds/server";
+import { insertEventRounds, syncEventRounds } from "@/modules/rounds/server";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import {
   getOrCreateCurrentSeason,
@@ -81,7 +74,6 @@ export async function createTournament(
       return created;
     });
 
-    invalidateTournamentChanged(tournament.id);
     return { ok: true, id: tournament.id };
   } catch (e: unknown) {
     return writeFailure(e, "Could not create Tournament.");
@@ -100,9 +92,8 @@ export async function updateTournament(
   if (!resolved.ok) return resolved;
   const { clubId, courseId } = resolved;
 
-  let synced: ChangedRound[];
   try {
-    const result = await db.transaction(async (tx) => {
+    const found = await db.transaction(async (tx) => {
       const [previous] = await tx
         .select({
           courseId: tournaments.courseId,
@@ -124,16 +115,14 @@ export async function updateTournament(
           teeId: values.teeId,
         })
         .where(eq(tournaments.id, id));
-      return syncEventRounds(tx, { tournamentId: id }, previous);
+      await syncEventRounds(tx, { tournamentId: id }, previous);
+      return true;
     });
-    if (!result) return { ok: false, error: "Tournament not found." };
-    synced = result;
+    if (!found) return { ok: false, error: "Tournament not found." };
   } catch (e: unknown) {
     return writeFailure(e, "Could not update Tournament.");
   }
 
-  if (synced.length > 0) invalidateRoundChanged(synced);
-  invalidateTournamentChanged(id);
   return { ok: true };
 }
 
@@ -158,7 +147,6 @@ export async function deleteTournament(
   }
 
   await db.delete(tournaments).where(eq(tournaments.id, id));
-  invalidateTournamentChanged(id);
   return { ok: true };
 }
 
@@ -199,22 +187,7 @@ export async function addPlayersToTournament(
     insertEventRounds(tx, { tournamentId }, playerIds),
   );
 
-  // Home events and the Tournament page refresh even when no one was added.
-  invalidateRoundChanged(inserted);
-  invalidateHomeEventsCache();
-  revalidatePath(`/tournaments/${tournamentId}`);
-  revalidatePath(`/tournaments/${tournamentId}/edit`);
   return { ok: true, added: inserted.length };
-}
-
-// The "Tournament changed" page set, separate from "Round changed".
-function invalidateTournamentChanged(id: number) {
-  invalidateHomeEventsCache();
-  revalidatePath("/");
-  revalidatePath("/tournaments");
-  revalidatePath(`/tournaments/${id}`);
-  revalidatePath(`/tournaments/${id}/edit`);
-  revalidatePath("/clubs/[handle]", "page");
 }
 
 function writeFailure(e: unknown, fallback: string) {

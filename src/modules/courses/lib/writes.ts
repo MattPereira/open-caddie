@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { and, count, eq, inArray } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
@@ -10,7 +9,6 @@ import {
   teeYardages,
   tournaments,
 } from "@/db/schema";
-import { invalidateHomeEventsCache } from "@/lib/cache-tags";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
@@ -90,7 +88,6 @@ export async function createCourse(
     throw e;
   }
 
-  revalidateCoursePaths([handle]);
   return { ok: true, id, handle };
 }
 
@@ -159,8 +156,6 @@ export async function updateCourse(
     await safeDeleteBlob(current.imgUrl);
   }
   const renamed = current.handle !== handle;
-  invalidateHomeEventsCache();
-  revalidateCoursePaths(renamed ? [current.handle, handle] : [handle]);
   return { ok: true, handle, renamed };
 }
 
@@ -210,7 +205,6 @@ export async function deleteCourse(
     await safeDeleteBlob(deleted.imgUrl);
     await safeDeleteBlob(deleted.scorecardImgUrl);
   }
-  revalidateCoursePaths(deleted ? [deleted.handle] : []);
   return { ok: true };
 }
 
@@ -297,15 +291,6 @@ async function writeTeesAndHoles(
       handicap: hole.handicap,
     })),
   );
-}
-
-function revalidateCoursePaths(handles: string[]) {
-  revalidatePath("/courses");
-  revalidatePath("/clubs/[handle]", "page");
-  for (const handle of handles) {
-    revalidatePath(`/courses/${handle}`);
-    revalidatePath(`/courses/${handle}/edit`);
-  }
 }
 
 function yardageRows(

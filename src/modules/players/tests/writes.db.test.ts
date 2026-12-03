@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
@@ -67,11 +66,6 @@ describe("Player writes", () => {
     expect(
       await players.updatePlayer(admin.id, editOf(target, { username })),
     ).toEqual({ ok: true });
-  }
-
-  function refreshed() {
-    const calls = vi.mocked(revalidatePath).mock.calls;
-    return [...new Set(calls.map((call) => call.join(" ")))].sort();
   }
 
   beforeEach(async () => {
@@ -144,7 +138,6 @@ describe("Player writes", () => {
         isPlatformAdmin: true,
         name: "Ann",
       });
-      expect(refreshed()).toEqual(["/players"]);
     });
 
     it("stores the full name, username and image", async () => {
@@ -334,15 +327,6 @@ describe("Player writes", () => {
       expect(del).toHaveBeenLastCalledWith(`${BLOB}/new.png`);
       expect((await stored(player.id)).image).toBeNull();
     });
-
-    it("refreshes the Players list, the Player's profile and Club pages", async () => {
-      await players.updatePlayer(player.id, editOf(player));
-      expect(refreshed()).toEqual([
-        "/clubs/[handle] page",
-        "/players",
-        `/players/${player.id}`,
-      ]);
-    });
   });
 
   describe("deletePlayer", () => {
@@ -351,7 +335,6 @@ describe("Player writes", () => {
         ok: true,
       });
       expect(await players.getPlayerById(player.id)).toBeNull();
-      expect(refreshed()).toEqual(["/players", `/players/${player.id}`]);
     });
 
     it("refuses a Player who isn't a Platform Admin", async () => {
@@ -378,7 +361,6 @@ describe("Player writes", () => {
         error: "Cannot delete: player has 1 round(s).",
       });
       expect(await players.getPlayerById(entrant.id)).not.toBeNull();
-      expect(refreshed()).toEqual([]);
     });
   });
 });

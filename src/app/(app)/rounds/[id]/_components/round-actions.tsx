@@ -43,10 +43,7 @@ export function RoundActions({
           initialTab={initialTab}
           open={sheetOpen}
           onOpenChange={setSheetOpen}
-          onDeleted={() => {
-            router.push(`/players/${round.playerId}`);
-            router.refresh();
-          }}
+          onDeleted={() => router.push(`/players/${round.playerId}`)}
           round={round}
           course={course}
         />

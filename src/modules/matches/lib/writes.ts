@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { eq, inArray } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
@@ -12,15 +11,12 @@ import {
 } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
-import { invalidateHomeEventsCache } from "@/lib/cache-tags";
 import { pgCode } from "@/lib/pg-errors";
 import {
   deleteEventRounds,
   EventCourseLockedError,
   insertEventRounds,
-  invalidateRoundChanged,
   syncEventRounds,
-  type ChangedRound,
 } from "@/modules/rounds/server";
 import { isPlatformAdmin } from "@/modules/players/server";
 import { matchFormatPolicy } from "./formats";
@@ -80,7 +76,7 @@ export async function createMatch(
   }
 
   try {
-    const created = await db.transaction(async (tx) => {
+    const matchId = await db.transaction(async (tx) => {
       const [match] = await tx
         .insert(matches)
         .values({
@@ -106,12 +102,10 @@ export async function createMatch(
           roundIdsFor([teamOnePlayerIds, teamTwoPlayerIds], roundIdByPlayerId),
         );
       }
-      return { matchId: match.id, inserted };
+      return match.id;
     });
 
-    invalidateRoundChanged(created.inserted);
-    invalidateMatchChanged(created.matchId);
-    return { ok: true, id: created.matchId };
+    return { ok: true, id: matchId };
   } catch (e: unknown) {
     if (pgCode(e) === "23503") {
       return { ok: false, error: "Selected player or course does not exist." };
@@ -152,7 +146,6 @@ export async function updateMatch(
     }
   }
 
-  const changed: ChangedRound[] = [];
   try {
     const refused = await db.transaction(async (tx) => {
       const [previous] = await tx
@@ -195,22 +188,18 @@ export async function updateMatch(
         .where(eq(matches.id, id));
       // Before the refill, so refilled Rounds share the existing Rounds'
       // course.
-      changed.push(
-        ...(await syncEventRounds(tx, { matchId: id, teeId }, previous)),
-      );
+      await syncEventRounds(tx, { matchId: id, teeId }, previous);
       await tx.delete(matchTeams).where(eq(matchTeams.matchId, id));
       if (!plan) return null;
 
       let teamRoundIds: [number[], number[]];
       if ("refillPlayerIds" in plan) {
-        const refilled = await refillFourBallRoster(
+        teamRoundIds = await refillFourBallRoster(
           tx,
           { matchId: id, teeId },
           matchRounds,
           plan,
         );
-        changed.push(...refilled.inserted);
-        teamRoundIds = refilled.teamRoundIds;
       } else {
         teamRoundIds = plan.teamRoundIds;
       }
@@ -228,8 +217,6 @@ export async function updateMatch(
     throw e;
   }
 
-  if (changed.length > 0) invalidateRoundChanged(changed);
-  invalidateMatchChanged(id);
   return { ok: true };
 }
 
@@ -240,13 +227,10 @@ export async function deleteMatch(
   const manage = await canManageMatch(playerId, id);
   if (!manage.ok) return manage;
 
-  const deleted = await db.transaction(async (tx) => {
-    const removed = await deleteEventRounds(tx, { matchId: id });
+  await db.transaction(async (tx) => {
+    await deleteEventRounds(tx, { matchId: id });
     await tx.delete(matches).where(eq(matches.id, id));
-    return removed;
   });
-  invalidateRoundChanged(deleted);
-  invalidateMatchChanged(id);
   return { ok: true };
 }
 
@@ -341,10 +325,7 @@ async function refillFourBallRoster(
   const roundIdByPlayerId = new Map(
     [...matchRounds, ...inserted].map((r) => [r.playerId, r.id]),
   );
-  return {
-    inserted,
-    teamRoundIds: roundIdsFor(plan.teamPlayerIds, roundIdByPlayerId),
-  };
+  return roundIdsFor(plan.teamPlayerIds, roundIdByPlayerId);
 }
 
 function roundIdsFor(
@@ -382,12 +363,4 @@ async function insertMatchTeams(
       return roundIds.map((roundId) => ({ matchTeamId, roundId }));
     }),
   );
-}
-
-// The "Match changed" page set, separate from "Round changed". The Match's
-// date, course and format show in the home page's event list.
-function invalidateMatchChanged(id: number) {
-  invalidateHomeEventsCache();
-  revalidatePath("/matches");
-  revalidatePath(`/matches/${id}`);
 }

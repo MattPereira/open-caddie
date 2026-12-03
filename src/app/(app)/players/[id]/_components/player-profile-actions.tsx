@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -19,12 +18,7 @@ export function PlayerProfileActions({
   player: EditablePlayer;
   canManagePlayers: boolean;
 }) {
-  const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  const refreshPage = () => {
-    router.refresh();
-  };
 
   return (
     <div className="relative flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -44,8 +38,6 @@ export function PlayerProfileActions({
         mode="edit"
         player={player}
         canManagePlayers={canManagePlayers}
-        onSaved={refreshPage}
-        onDeleted={refreshPage}
       />
     </div>
   );

@@ -1,9 +1,7 @@
-import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { clubMembers, clubs } from "@/db/schema";
-import { invalidateHomeEventsCache } from "@/lib/cache-tags";
 import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import type { PointRules } from "./point-rules";
@@ -48,7 +46,6 @@ export async function createClub(
     throw e;
   }
 
-  revalidateClubPages();
   return { ok: true, id };
 }
 
@@ -70,8 +67,6 @@ export async function updateClub(
     .returning({ id: clubs.id });
   if (updated.length === 0) return { ok: false, error: "Club not found." };
 
-  invalidateHomeEventsCache();
-  revalidateClubPages();
   return { ok: true };
 }
 
@@ -95,15 +90,9 @@ export async function addClubMember(
     throw e;
   }
 
-  revalidateClubPages();
   return { ok: true };
 }
 
 function normalize(values: ClubWriteInput) {
   return { ...values, logo: values.logo.length > 0 ? values.logo : null };
-}
-
-function revalidateClubPages() {
-  revalidatePath("/clubs");
-  revalidatePath("/clubs/[handle]", "page");
 }

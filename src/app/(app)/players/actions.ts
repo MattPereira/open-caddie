@@ -10,6 +10,7 @@ import {
   type PlayerCreateValues,
   type PlayerUpdateValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -34,7 +35,7 @@ export async function createPlayer(
     redirect: false,
     redirectTo: "/",
   });
-  return { ok: true };
+  return refreshIfOk({ ok: true });
 }
 
 export async function updatePlayer(
@@ -48,14 +49,14 @@ export async function updatePlayer(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return players.updatePlayer(actor.id, parsed.data);
+  return refreshIfOk(await players.updatePlayer(actor.id, parsed.data));
 }
 
 export async function deletePlayer(id: string): Promise<ActionResult> {
   const actor = await players.getSignedInPlayer();
   if (!actor) return SIGNED_OUT;
 
-  return players.deletePlayer(actor.id, id);
+  return refreshIfOk(await players.deletePlayer(actor.id, id));
 }
 
 export async function createPlayerSignInLink(

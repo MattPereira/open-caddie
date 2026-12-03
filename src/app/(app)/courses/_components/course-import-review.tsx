@@ -151,13 +151,9 @@ export function CourseImportReview({
       });
       if (result.outcome === "published") {
         router.push(`/courses/${result.handle}`);
-        router.refresh();
         return;
       }
-      if (result.outcome === "paused") {
-        router.refresh();
-        return;
-      }
+      if (result.outcome === "paused") return;
       setError(
         result.outcome === "rejected" ? result.error : "Import was cancelled.",
       );
@@ -190,10 +186,7 @@ export function CourseImportReview({
         router.push(`/courses/${result.handle}`);
         return;
       }
-      if (result.outcome === "paused") {
-        router.refresh();
-        return;
-      }
+      if (result.outcome === "paused") return;
       setError(
         result.outcome === "rejected"
           ? result.error
@@ -214,10 +207,7 @@ export function CourseImportReview({
         router.push(`/courses/${result.handle}`);
         return;
       }
-      if (result.outcome === "paused") {
-        router.refresh();
-        return;
-      }
+      if (result.outcome === "paused") return;
       setError(
         result.outcome === "rejected"
           ? result.error

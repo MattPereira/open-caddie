@@ -11,7 +11,8 @@ first time the code changes.
 
 A route's `actions.ts` reads the session, parses input with zod, does
 request-only work (headers, sign-in email), calls one module write, then
-`redirect`s.
+either `redirect`s or returns the result through `refreshIfOk` so the page
+shows the write (ADR 0009).
 
 ## Style with the theme you have
 

@@ -16,6 +16,7 @@ import {
   type RoundScoreValues,
   type RoundSettingsValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -32,7 +33,7 @@ export async function createRound(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return rounds.createRound(actor.id, parsed.data);
+  return refreshIfOk(await rounds.createRound(actor.id, parsed.data));
 }
 
 export async function deleteRound(roundId: number): Promise<ActionResult> {
@@ -41,7 +42,7 @@ export async function deleteRound(roundId: number): Promise<ActionResult> {
     return { ok: false, error: "You must be signed in." };
   }
 
-  return rounds.deleteRound(actor.id, roundId);
+  return refreshIfOk(await rounds.deleteRound(actor.id, roundId));
 }
 
 export async function changeRoundSettings(
@@ -58,11 +59,13 @@ export async function changeRoundSettings(
   }
 
   const { roundId, teeId, playerIndexOverride } = parsed.data;
-  return rounds.changeRoundSettings(actor.id, roundId, {
-    teeId,
-    playerIndexOverride:
-      playerIndexOverride === "" ? null : playerIndexOverride,
-  });
+  return refreshIfOk(
+    await rounds.changeRoundSettings(actor.id, roundId, {
+      teeId,
+      playerIndexOverride:
+        playerIndexOverride === "" ? null : playerIndexOverride,
+    }),
+  );
 }
 
 export async function recordRoundScorecardChanges(
@@ -79,10 +82,12 @@ export async function recordRoundScorecardChanges(
   }
 
   const { roundId, scores, greenies } = parsed.data;
-  return rounds.recordScorecardChanges(actor.id, {
-    scores: scores.map((score) => ({ roundId, ...score })),
-    greenies: greenies.map((greenie) => ({ roundId, ...greenie })),
-  });
+  return refreshIfOk(
+    await rounds.recordScorecardChanges(actor.id, {
+      scores: scores.map((score) => ({ roundId, ...score })),
+      greenies: greenies.map((greenie) => ({ roundId, ...greenie })),
+    }),
+  );
 }
 
 export async function upsertRoundScore(
@@ -98,9 +103,11 @@ export async function upsertRoundScore(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return rounds.recordScorecardChanges(actor.id, {
-    scores: [parsed.data],
-  });
+  return refreshIfOk(
+    await rounds.recordScorecardChanges(actor.id, {
+      scores: [parsed.data],
+    }),
+  );
 }
 
 export async function upsertRoundGreenie(
@@ -117,9 +124,11 @@ export async function upsertRoundGreenie(
   }
 
   const { roundId, hole, feet, inches } = parsed.data;
-  return rounds.recordScorecardChanges(actor.id, {
-    greenies: [{ roundId, hole, distance: { feet, inches } }],
-  });
+  return refreshIfOk(
+    await rounds.recordScorecardChanges(actor.id, {
+      greenies: [{ roundId, hole, distance: { feet, inches } }],
+    }),
+  );
 }
 
 export async function deleteRoundGreenie(
@@ -136,7 +145,9 @@ export async function deleteRoundGreenie(
   }
 
   const { roundId, hole } = parsed.data;
-  return rounds.recordScorecardChanges(actor.id, {
-    greenies: [{ roundId, hole, distance: null }],
-  });
+  return refreshIfOk(
+    await rounds.recordScorecardChanges(actor.id, {
+      greenies: [{ roundId, hole, distance: null }],
+    }),
+  );
 }

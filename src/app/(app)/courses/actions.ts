@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import * as courses from "@/modules/courses/server";
 import {
   courseScorecardImports,
@@ -15,6 +16,7 @@ import {
   type CourseCreateInputValues,
   type CourseUpdateValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 export type CourseScorecardImportResult =
   | { outcome: "published"; handle: string }
@@ -26,6 +28,7 @@ export type CourseScorecardImportResult =
 const SIGNED_OUT = { ok: false, error: "You must be signed in." } as const;
 
 function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
+  if (result.outcome === "published" || result.outcome === "paused") refresh();
   if (result.outcome === "published")
     return { outcome: "published", handle: result.handle };
   if (result.outcome === "paused" || result.outcome === "cancelled")
@@ -176,7 +179,7 @@ export async function updateCourse(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return courses.updateCourse(actor.id, parsed.data);
+  return refreshIfOk(await courses.updateCourse(actor.id, parsed.data));
 }
 
 export async function deleteCourse(
@@ -185,5 +188,5 @@ export async function deleteCourse(
   const actor = await getSignedInPlayer();
   if (!actor) return SIGNED_OUT;
 
-  return courses.deleteCourse(actor.id, id);
+  return refreshIfOk(await courses.deleteCourse(actor.id, id));
 }

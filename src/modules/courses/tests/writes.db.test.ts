@@ -1,4 +1,3 @@
-import { revalidatePath, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
@@ -52,22 +51,6 @@ describe("Course writes", () => {
       })),
       ...overrides,
     };
-  }
-
-  function refreshed() {
-    const calls = vi.mocked(revalidatePath).mock.calls as unknown as string[][];
-    return [...new Set(calls.map((call) => call.join(" ")))].sort();
-  }
-
-  function coursePaths(...handles: string[]) {
-    return [
-      "/clubs/[handle] page",
-      "/courses",
-      ...handles.flatMap((handle) => [
-        `/courses/${handle}`,
-        `/courses/${handle}/edit`,
-      ]),
-    ].sort();
   }
 
   beforeEach(async () => {
@@ -139,7 +122,6 @@ describe("Course writes", () => {
         error: expect.stringMatching(/Platform Admin/),
       });
       expect(await stored(input.handle)).toBeUndefined();
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("saves the course, its tees in order, yardages and holes", async () => {
@@ -175,7 +157,6 @@ describe("Course writes", () => {
       ]);
       expect(saved?.tees[0].yardages).toEqual([410, ...Array(17).fill(null)]);
       expect(saved?.tees[1].yardages).toEqual(Array(18).fill(300));
-      expect(refreshed()).toEqual(coursePaths(input.handle));
     });
 
     it("saves a supplied local scorecard image", async () => {
@@ -206,7 +187,6 @@ describe("Course writes", () => {
         error: "A course or tee with that name already exists.",
       });
       expect((await stored(course.handle))?.name).toBe(course.name);
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("refuses two tees with one name, saving nothing", async () => {
@@ -233,7 +213,6 @@ describe("Course writes", () => {
         error: expect.stringMatching(/Platform Admin/),
       });
       expect((await stored(course.handle))?.name).toBe(course.name);
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("saves the course, its tees, yardages and holes", async () => {
@@ -281,8 +260,6 @@ describe("Course writes", () => {
       expect(saved?.tees[0].yardages).toEqual([420, ...Array(17).fill(null)]);
       expect(saved?.tees[1].yardages).toEqual(Array(18).fill(300));
       expect(saved?.holes).toEqual(input.holes);
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(refreshed()).toEqual(coursePaths(course.handle));
     });
 
     it("removes a tee nobody has used", async () => {
@@ -326,7 +303,6 @@ describe("Course writes", () => {
       expect(result.error).toContain("Blue: 1 round(s)");
       expect(result.error).toContain("Casual: 2 round(s)");
       expect(await storedTees(t.course.handle)).toHaveLength(3);
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("refuses a handle another course already has", async () => {
@@ -364,7 +340,7 @@ describe("Course writes", () => {
       expect(result).toEqual({ ok: false, error: "Course not found." });
     });
 
-    it("on rename, reports it and refreshes both handles' pages", async () => {
+    it("on rename, reports it", async () => {
       const { course, tee } = await fixtures.course();
       const handle = `renamed-${crypto.randomUUID()}`;
       const result = await courses.updateCourse(
@@ -374,7 +350,6 @@ describe("Course writes", () => {
       expect(result).toEqual({ ok: true, handle, renamed: true });
       expect((await stored(handle))?.id).toBe(course.id);
       expect(await stored(course.handle)).toBeUndefined();
-      expect(refreshed()).toEqual(coursePaths(course.handle, handle));
     });
 
     it("deletes a replaced image", async () => {
@@ -443,7 +418,7 @@ describe("Course writes", () => {
       expect(await stored(course.handle)).toBeDefined();
     });
 
-    it("deletes the course and both images, and refreshes its pages", async () => {
+    it("deletes the course and both images", async () => {
       const img = `${BLOB}/img-${crypto.randomUUID()}.webp`;
       const scorecard = `${BLOB}/card-${crypto.randomUUID()}.webp`;
       const course = await importedCourse(fixtures, { course: img, scorecard });
@@ -455,8 +430,6 @@ describe("Course writes", () => {
       expect(del.mock.calls.map(([url]) => url).sort()).toEqual(
         [scorecard, img].sort(),
       );
-      expect(refreshed()).toEqual(coursePaths(course.handle));
-      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 });

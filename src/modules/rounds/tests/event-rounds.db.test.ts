@@ -1,5 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { getMatchById, updateMatch } from "@/modules/matches/server";
@@ -14,7 +13,6 @@ import {
 } from "@/test/db/locks";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
-import { invalidatedPaths, roundChangedPaths } from "@/test/round-changed";
 import * as eventRounds from "../server";
 import { changeRoundSettings, recordScorecardChanges } from "../server";
 
@@ -23,21 +21,6 @@ describe("Event Rounds", () => {
 
   async function roundRow(id: number) {
     return (await eventRounds.getRoundById(id)) ?? null;
-  }
-
-  // Ids of the Rounds whose pages were refreshed, which are the Rounds a
-  // write changed.
-  function refreshedRoundIds() {
-    return vi
-      .mocked(revalidatePath)
-      .mock.calls.map(([path]) => /^\/rounds\/(\d+)$/.exec(path)?.[1])
-      .filter((id) => id !== undefined)
-      .map(Number)
-      .sort((a, b) => a - b);
-  }
-
-  function sortedIds(...ids: number[]) {
-    return ids.sort((a, b) => a - b);
   }
 
   describe("event Round helpers", () => {
@@ -106,30 +89,14 @@ describe("Event Rounds", () => {
       });
     });
 
-    it("deletes a Match's Rounds and returns them", async () => {
+    it("deletes a Match's Rounds", async () => {
       const { match, players } = await fixtures.match(2);
 
-      const deleted = await withTransaction((tx) =>
+      await withTransaction((tx) =>
         eventRounds.deleteEventRounds(tx, { matchId: match.id }),
       );
 
-      expect(deleted.map((round) => round.id).sort()).toEqual(
-        players.map((p) => p.round.id).sort(),
-      );
       for (const p of players) expect(await roundRow(p.round.id)).toBeNull();
-    });
-
-    it("refreshes the Round changed pages of the Rounds it's given, leaving home events to the caller", async () => {
-      const { players } = await fixtures.match(1);
-      const t = await fixtures.tournament();
-      const entrant = await fixtures.tournamentPlayer(t);
-
-      eventRounds.invalidateRoundChanged([players[0].round, entrant.round]);
-
-      expect(updateTag).not.toHaveBeenCalled();
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths(players[0].round, entrant.round),
-      );
     });
   });
 
@@ -173,7 +140,6 @@ describe("Event Rounds", () => {
         }),
       ).toEqual({ ok: true });
 
-      expect(refreshedRoundIds()).toEqual(sortedIds(a.round.id, b.round.id));
       for (const p of [a, b]) {
         expect(await roundRow(p.round.id)).toMatchObject({
           courseId: next.course.id,
@@ -282,9 +248,6 @@ describe("Event Rounds", () => {
         ok: true,
       });
 
-      expect(refreshedRoundIds()).toEqual(
-        sortedIds(scored.round.id, unscored.round.id),
-      );
       for (const p of [scored, unscored]) {
         expect(await roundRow(p.round.id)).toMatchObject({
           date,
@@ -311,7 +274,6 @@ describe("Event Rounds", () => {
         ok: true,
       });
 
-      expect(refreshedRoundIds()).toEqual([onEventTee.round.id]);
       expect((await roundRow(onEventTee.round.id))?.teeId).toBe(white.id);
       expect((await roundRow(chosen.round.id))?.teeId).toBe(red.id);
       expect((await roundRow(scored.round.id))?.teeId).toBe(t.tee.id);
@@ -361,9 +323,6 @@ describe("Event Rounds", () => {
           "match",
         ).rounds;
         expect(matchRounds).toHaveLength(4);
-        expect(refreshedRoundIds()).toEqual(
-          sortedIds(...matchRounds.map((round) => round.id)),
-        );
         for (const round of matchRounds) {
           expect(round).toMatchObject({
             courseId: next.course.id,
@@ -404,9 +363,6 @@ describe("Event Rounds", () => {
           await editMatch(m, { date: "2026-03-01", teeId: other.id }),
         ).toEqual({ ok: true });
 
-        expect(refreshedRoundIds()).toEqual(
-          sortedIds(...m.players.map((p) => p.round.id)),
-        );
         for (const p of m.players) {
           expect(await roundRow(p.round.id)).toMatchObject({
             date,

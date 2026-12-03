@@ -1,4 +1,3 @@
-import { revalidatePath, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
@@ -9,9 +8,7 @@ import {
 } from "@/modules/rounds/server";
 import * as seasons from "@/modules/seasons/server";
 import * as tournaments from "@/modules/tournaments/server";
-import { clearCacheMocks } from "@/test/cache-mocks";
 import { createFixtures } from "@/test/fixtures";
-import { invalidatedPaths, roundChangedPaths } from "@/test/round-changed";
 
 describe("Tournament Season mutations", () => {
   const fixtures = createFixtures();
@@ -161,41 +158,20 @@ describe("Tournament Season mutations", () => {
     });
   });
 
-  it("refreshes the Tournament pages and home events on create and update", async () => {
+  it("reports a Tournament that doesn't exist on update", async () => {
     const f = await fixture();
     const tournament = await create(f);
-    expect(updateTag).toHaveBeenCalledWith("home-events");
-    expect(invalidatedPaths(revalidatePath)).toEqual(
-      [
-        "/",
-        "/clubs/[handle] page",
-        "/tournaments",
-        `/tournaments/${tournament.id}`,
-        `/tournaments/${tournament.id}/edit`,
-      ].sort(),
-    );
 
-    clearCacheMocks();
     expect(
       await tournaments.updateTournament(admin.id, {
-        id: tournament.id,
+        id: 999_999,
         clubHandle: f.club.handle,
         seasonId: tournament.seasonId,
         date: "2026-02-02",
         courseHandle: f.course.handle,
         teeId: f.tee.id,
       }),
-    ).toEqual({ ok: true });
-    expect(updateTag).toHaveBeenCalledWith("home-events");
-    expect(invalidatedPaths(revalidatePath)).toEqual(
-      [
-        "/",
-        "/clubs/[handle] page",
-        "/tournaments",
-        `/tournaments/${tournament.id}`,
-        `/tournaments/${tournament.id}/edit`,
-      ].sort(),
-    );
+    ).toEqual({ ok: false, error: "Tournament not found." });
   });
 
   it("refuses every Tournament write from a non-admin", async () => {
@@ -206,7 +182,6 @@ describe("Tournament Season mutations", () => {
       ok: false,
       error: "Only admins can manage Tournaments.",
     };
-    clearCacheMocks();
 
     expect(
       await tournaments.createTournament(player.id, {
@@ -240,7 +215,6 @@ describe("Tournament Season mutations", () => {
 
     expect(await stored(tournament.id)).toEqual(tournament);
     expect(await tournamentRounds(tournament.id)).toEqual([]);
-    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   describe("update syncs the Tournament's Rounds", () => {
@@ -250,7 +224,6 @@ describe("Tournament Season mutations", () => {
       t: TournamentFixture,
       next: { courseHandle?: string; teeId?: number; date?: string },
     ) {
-      clearCacheMocks();
       return tournaments.updateTournament(admin.id, {
         id: t.tournament.id,
         clubHandle: t.club.handle,
@@ -261,18 +234,10 @@ describe("Tournament Season mutations", () => {
       });
     }
 
-    const tournamentChanged = (id: number) => [
-      "/",
-      "/clubs/[handle] page",
-      "/tournaments",
-      `/tournaments/${id}`,
-      `/tournaments/${id}/edit`,
-    ];
-
-    it("moves unscored Rounds to the new course and tee, refreshing their pages", async () => {
+    it("moves unscored Rounds to the new course and tee", async () => {
       const t = await fixtures.tournament();
-      const a = await fixtures.tournamentPlayer(t);
-      const b = await fixtures.tournamentPlayer(t);
+      await fixtures.tournamentPlayer(t);
+      await fixtures.tournamentPlayer(t);
       const next = await fixtures.course();
 
       expect(
@@ -288,13 +253,6 @@ describe("Tournament Season mutations", () => {
           teeId: next.tee.id,
         });
       }
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          ...tournamentChanged(t.tournament.id),
-          ...roundChangedPaths(a.round, b.round),
-        ].sort(),
-      );
     });
 
     it("refuses a course change while a Round has scores, naming the player and changing nothing", async () => {
@@ -323,7 +281,6 @@ describe("Tournament Season mutations", () => {
           date: t.tournament.date,
         });
       }
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("carries a date change to scored Rounds", async () => {
@@ -335,9 +292,6 @@ describe("Tournament Season mutations", () => {
 
       const [round] = await tournamentRounds(t.tournament.id);
       expect(round.date).toEqual(new Date("2026-04-04T00:00:00.000Z"));
-      expect(invalidatedPaths(revalidatePath)).toContain(
-        `/rounds/${scored.round.id}`,
-      );
     });
 
     it("moves Rounds on the old Tournament tee on a tee-only change, leaving player-chosen tees", async () => {
@@ -362,12 +316,6 @@ describe("Tournament Season mutations", () => {
       );
       expect(byId.get(onEventTee.round.id)?.teeId).toBe(white.id);
       expect(byId.get(chosen.round.id)?.teeId).toBe(red.id);
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          ...tournamentChanged(t.tournament.id),
-          ...roundChangedPaths(onEventTee.round),
-        ].sort(),
-      );
     });
   });
 
@@ -395,14 +343,6 @@ describe("Tournament Season mutations", () => {
           date: t.tournament.date,
         });
       }
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          ...roundChangedPaths(...added),
-          `/tournaments/${t.tournament.id}`,
-          `/tournaments/${t.tournament.id}/edit`,
-        ].sort(),
-      );
     });
 
     it("counts only players who were not already in the Tournament", async () => {
@@ -449,7 +389,6 @@ describe("Tournament Season mutations", () => {
       expect(
         await tournaments.getTournamentById(t.tournament.id),
       ).toBeDefined();
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("deletes a Tournament without Rounds", async () => {
@@ -461,16 +400,6 @@ describe("Tournament Season mutations", () => {
       expect(
         await tournaments.getTournamentById(t.tournament.id),
       ).toBeUndefined();
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          "/",
-          "/clubs/[handle] page",
-          "/tournaments",
-          `/tournaments/${t.tournament.id}`,
-          `/tournaments/${t.tournament.id}/edit`,
-        ].sort(),
-      );
     });
   });
 });

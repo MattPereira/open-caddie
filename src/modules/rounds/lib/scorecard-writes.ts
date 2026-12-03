@@ -7,10 +7,8 @@ import {
   CANNOT_MANAGE_ROUND as CANNOT_MANAGE,
   ROUND_NOT_FOUND as NOT_FOUND,
   readRoundAccess,
-  type AccessedRound,
   type RoundManageFailure,
 } from "./access";
-import { invalidateRoundChanged } from "./writes";
 import { HOLE_COUNT } from "@/modules/courses";
 import { required } from "@/lib/required";
 
@@ -115,11 +113,7 @@ export async function recordScorecardChanges(
   const accesses = await Promise.all(
     roundIds.map((roundId) => readRoundAccess(playerId, roundId)),
   );
-  const touchedRounds: AccessedRound[] = [];
-  for (const access of accesses) {
-    if (!access?.canScore) return NOT_FOUND;
-    touchedRounds.push(access.round);
-  }
+  if (!accesses.every((access) => access?.canScore)) return NOT_FOUND;
 
   if (!scores.every(isScoreInRange)) return SCORE_OUT_OF_RANGE;
   if (!greenieChanges.every(isGreenieInRange)) return GREENIE_OUT_OF_RANGE;
@@ -214,7 +208,6 @@ export async function recordScorecardChanges(
   });
   if (!written.ok) return written;
 
-  invalidateRoundChanged(touchedRounds);
   return { ok: true };
 }
 
@@ -264,7 +257,6 @@ export async function changeRoundSettings(
   });
   if (!written.ok) return written;
 
-  invalidateRoundChanged([round]);
   return { ok: true };
 }
 

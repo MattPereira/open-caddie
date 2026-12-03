@@ -1,21 +1,15 @@
-import { revalidatePath, updateTag } from "next/cache";
 import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
 import { deleteRound, getMatchRounds } from "@/modules/rounds/server";
 import { createFixtures } from "@/test/fixtures";
-import { invalidatedPaths, roundChangedPaths } from "@/test/round-changed";
 
 describe("Match mutations", () => {
   const fixtures = createFixtures();
 
   type MatchFormat = matches.MatchCreateInput["format"];
   type Course = Awaited<ReturnType<typeof fixtures.course>>;
-
-  function matchChanged(matchId: number) {
-    return ["/matches", `/matches/${matchId}`];
-  }
 
   async function players(count: number) {
     const list = [];
@@ -84,7 +78,7 @@ describe("Match mutations", () => {
   }
 
   describe("create Match", () => {
-    it("creates the Match and its Rounds on the tee, refreshing Match and Round pages", async () => {
+    it("creates the Match and its Rounds on the tee", async () => {
       const c = await fixtures.course();
       const [a, b] = await players(2);
 
@@ -99,10 +93,6 @@ describe("Match mutations", () => {
       const rounds = await matchRounds(result.id);
       expect(rounds.map((r) => r.playerId).sort()).toEqual([a.id, b.id].sort());
       for (const r of rounds) expect(r.teeId).toBe(c.tee.id);
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [...matchChanged(result.id), ...roundChangedPaths(...rounds)].sort(),
-      );
     });
 
     it("creates Four-Ball teams from the chosen players", async () => {
@@ -167,13 +157,6 @@ describe("Match mutations", () => {
       ).toEqual({ ok: true });
       expect((await matchRow(m.match.id))?.date).toEqual(
         new Date("2026-03-01T00:00:00.000Z"),
-      );
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          ...matchChanged(m.match.id),
-          ...roundChangedPaths(...(await matchRounds(m.match.id))),
-        ].sort(),
       );
     });
 
@@ -276,10 +259,6 @@ describe("Match mutations", () => {
         "Team A": [a, fourth.id].sort(),
         "Team B": [b, d].sort(),
       });
-      const added = rounds.filter((r) => r.playerId === fourth.id);
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [...matchChanged(m.match.id), ...roundChangedPaths(...added)].sort(),
-      );
     });
 
     it("refuses a refill that drops a current player", async () => {
@@ -358,7 +337,6 @@ describe("Match mutations", () => {
       expect(result).toMatchObject({ ok: false });
       expect(!result.ok && result.error).toMatch(/Can't change the course/);
       expect((await matchRow(m.match.id))?.courseId).toBe(m.match.courseId);
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 
@@ -375,7 +353,7 @@ describe("Match mutations", () => {
       expect(await matchRow(m.match.id)).not.toBeNull();
     });
 
-    it("deletes the Match and its Rounds, refreshing Match and Round pages", async () => {
+    it("deletes the Match and its Rounds", async () => {
       const m = await fixtures.match(2);
 
       expect(await matches.deleteMatch(m.creator.id, m.match.id)).toEqual({
@@ -384,13 +362,6 @@ describe("Match mutations", () => {
 
       expect(await matchRow(m.match.id)).toBeNull();
       expect(await matchRounds(m.match.id)).toHaveLength(0);
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        [
-          ...matchChanged(m.match.id),
-          ...roundChangedPaths(...m.players.map((p) => p.round)),
-        ].sort(),
-      );
     });
   });
 });

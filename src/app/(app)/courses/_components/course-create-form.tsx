@@ -48,7 +48,6 @@ export function CourseCreateForm() {
 
   const finalizeAndRedirect = (handle: string) => {
     router.push(`/courses/${handle}`);
-    router.refresh();
   };
 
   const onSubmit = (values: CourseCreateInputValues) => {

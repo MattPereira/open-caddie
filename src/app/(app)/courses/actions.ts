@@ -28,13 +28,20 @@ export type CourseScorecardImportResult =
 const SIGNED_OUT = { ok: false, error: "You must be signed in." } as const;
 
 function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
-  if (result.outcome === "published" || result.outcome === "paused") refresh();
   if (result.outcome === "published")
     return { outcome: "published", handle: result.handle };
   if (result.outcome === "paused" || result.outcome === "cancelled")
     return result;
   if (result.outcome === "stale") return result;
   return { outcome: "rejected", error: result.reason };
+}
+
+/** An import write that published or paused changed what the page shows. */
+function refreshIfProgressed(
+  result: ImportOutcome,
+): CourseScorecardImportResult {
+  if (result.outcome === "published" || result.outcome === "paused") refresh();
+  return toActionResult(result);
 }
 
 export async function startCourseScorecardImport(
@@ -52,7 +59,7 @@ export async function startCourseScorecardImport(
     stagedCourseImageHandle: parsed.data.imgUrl,
     stagedScorecardImageHandle: parsed.data.scorecardImgUrl,
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function startExistingCourseScorecardImport(input: {
@@ -66,7 +73,7 @@ export async function startExistingCourseScorecardImport(input: {
     target: { kind: "existing", courseId: input.courseId },
     stagedScorecardImageHandle: input.stagedScorecardImageHandle,
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function cancelCourseScorecardImport(input: {
@@ -119,7 +126,7 @@ export async function continueCourseScorecardImport(input: {
       placeholderResolutions: input.placeholderResolutions,
     },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function retryCourseScorecardImport(input: {
@@ -134,7 +141,7 @@ export async function retryCourseScorecardImport(input: {
     expectedRevision: input.expectedRevision,
     intent: { kind: "retry_parsing" },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function replaceCourseScorecardImport(input: {
@@ -153,7 +160,7 @@ export async function replaceCourseScorecardImport(input: {
       stagedScorecardImageHandle: input.stagedScorecardImageHandle,
     },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function inspectCourseScorecardImport(

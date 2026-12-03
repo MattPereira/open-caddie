@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { signIn } from "@/auth";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
@@ -35,7 +36,8 @@ export async function createPlayer(
     redirect: false,
     redirectTo: "/",
   });
-  return refreshIfOk({ ok: true });
+  refresh();
+  return { ok: true };
 }
 
 export async function updatePlayer(

@@ -24,7 +24,7 @@ import {
 // here. The event helpers expect an already-authorized caller and take a
 // transaction.
 
-export type InsertedRound = { id: number; playerId: string };
+type InsertedRound = { id: number; playerId: string };
 
 /** Matches have no tee column, so the caller supplies their starting tee. */
 export type EventRef =

@@ -38,7 +38,6 @@ export {
   insertEventRounds,
   syncEventRounds,
   type EventRef,
-  type InsertedRound,
 } from "./lib/writes";
 export { roundScorecardImports } from "./lib/scorecard-import/production";
 export {

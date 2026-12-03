@@ -4,10 +4,10 @@ export {
   getActiveRoundForPlayer,
   getClosestGreenies,
   getLowestRounds,
-  getRoundById,
 } from "./lib/reads";
 export {
   getMatchRounds,
+  getRoundById,
   getSeasonRounds,
   getTournamentRounds,
   type CourseHole,

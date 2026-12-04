@@ -21,7 +21,11 @@ _Avoid_: Admin (alone), site admin, superuser
 ### Courses
 
 **Course**:
-An 18-hole golf course, shared across all Clubs, with a par and a handicap for each hole.
+An 18-hole golf course, shared across all Clubs, with a par and a Stroke Index for each hole.
+
+**Stroke Index**:
+A hole's difficulty rank on its Course, from 1 (hardest) to 18. Handicap strokes go to holes in Stroke Index order, wrapping round for a second stroke past 18.
+_Avoid_: hole handicap
 
 **Tee**:
 One set of tee boxes on a Course, with its own rating, slope and hole yardages.
@@ -95,6 +99,10 @@ _Avoid_: Tournament Ranking (for the live view)
 A Tournament's per-hole game across its Complete Rounds, in which tied holes are dead, with no carry-over.
 _Avoid_: Skins (alone), Field Skins
 
+**Skins Strokes**:
+The strokes a Player receives in Tournament Skins: half their Playing Handicap, rounded down, at most one on any hole.
+_Avoid_: Match Allowance (for Tournament Skins)
+
 ### Matches
 
 **Match**:
@@ -115,6 +123,10 @@ _Avoid_: Head-to-Head
 **Side**:
 One of the two parties in a Match Play Contest: a single Player, or a Match Team in Four-Ball.
 _Avoid_: team (for a single Player), contestant, opponent
+
+**Match Allowance**:
+The strokes a Player receives in Match Play or Match Skins: a share of the gap between their Playing Handicap and the lowest among the Players they are compared with, given by Stroke Index.
+_Avoid_: Skins Strokes (for a Match)
 
 **Match Skins**:
 A Match's per-hole game in which tied holes carry their skins forward to the next unique low net score.

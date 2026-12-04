@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { CourseRecordsDialog } from "@/components/features/course-records/course-records-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { isComplete as isRoundComplete } from "@/modules/rounds";
 import { HOLE_COUNT } from "@/modules/courses";
 import {
   type MatchScoreboard,
@@ -145,7 +144,7 @@ export function RoundScoresForm({
     highlightHole != null && highlightHole > 9 ? "in" : "out",
   );
 
-  const isComplete = isRoundComplete(round);
+  const isComplete = round.isComplete;
   const backLink = eventPage(serverRound);
 
   const getGreeniesForRound = (targetRoundId: number): GreenieEntry[] =>

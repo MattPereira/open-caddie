@@ -13,7 +13,7 @@ const strokeIndexByHole = [
 ];
 const courseHoles = strokeIndexByHole.map((strokeIndex, index) => ({
   hole: index + 1,
-  handicap: strokeIndex,
+  strokeIndex,
 }));
 
 // Strokes are only reported on scored holes, so every hole gets a score.

@@ -12,7 +12,7 @@ export type ScoringRound = {
   scores: { hole: number; strokes: number | null }[];
 };
 
-export type ScoringHole = { hole: number; handicap: number | null };
+export type ScoringHole = { hole: number; strokeIndex: number | null };
 
 export type ScoringTeam = { id: number; rounds: ScoringRound[] };
 
@@ -119,7 +119,7 @@ export function scoreMatchPlay({
 
 export type MatchSkinHoleResult = {
   hole: number;
-  holeHandicap: number | null;
+  strokeIndex: number | null;
   winningRoundId: number | null;
   skinsAwarded: number;
   players: {
@@ -180,7 +180,7 @@ export function scoreMatchSkins(
         : playersById.get(Number(hole.winningSideId));
     holeResults.push({
       hole: hole.hole,
-      holeHandicap: hole.holeHandicap,
+      strokeIndex: hole.strokeIndex,
       winningRoundId:
         hole.winningSideId == null ? null : Number(hole.winningSideId),
       skinsAwarded: winningPlayer == null ? 0 : pendingSkins,
@@ -217,7 +217,7 @@ function toPlayer(round: ScoringRound, holes: ScoringHole[]): MatchPlayPlayer {
     playingHandicap: round.playingHandicap,
     scores: holes.map((hole) => ({
       hole: hole.hole,
-      handicap: hole.handicap ?? null,
+      strokeIndex: hole.strokeIndex ?? null,
       strokes: scoresByHole.get(hole.hole)?.strokes ?? null,
     })),
   };
@@ -302,7 +302,7 @@ type MatchPlayPlayer = {
   playingHandicap: number | null;
   scores: {
     hole: number;
-    handicap: number | null;
+    strokeIndex: number | null;
     strokes: number | null;
   }[];
 };
@@ -329,7 +329,7 @@ type MatchPlayPlayerHoleResult = {
 
 type MatchPlayHoleResult = {
   hole: number;
-  holeHandicap: number | null;
+  strokeIndex: number | null;
   sides: MatchPlaySideHoleResult[];
   winningSideId: MatchPlaySide["id"] | null;
   status: MatchPlayStatus | null;
@@ -373,9 +373,9 @@ function evaluateMatchPlay(
 
     results.push({
       hole,
-      holeHandicap:
-        sideResults.find((result) => result.holeHandicap != null)
-          ?.holeHandicap ?? null,
+      strokeIndex:
+        sideResults.find((result) => result.strokeIndex != null)?.strokeIndex ??
+        null,
       sides: sideResults.map((result) => {
         return {
           sideId: result.sideId,
@@ -431,12 +431,12 @@ function getSideHoleResult(
     const grossScore = score?.strokes ?? null;
     const receivedStrokes = getReceivedStrokesOnHole({
       totalReceivedStrokes: playerAllowances.get(player.id) ?? 0,
-      holeHandicap: score?.handicap ?? null,
+      strokeIndex: score?.strokeIndex ?? null,
     });
 
     return {
       playerId: player.id,
-      holeHandicap: score?.handicap ?? null,
+      strokeIndex: score?.strokeIndex ?? null,
       grossScore,
       receivedStrokes,
       netScore: grossScore == null ? null : grossScore - receivedStrokes,
@@ -456,7 +456,7 @@ function getSideHoleResult(
 
   return {
     sideId: side.id,
-    holeHandicap: playerResults[0]?.holeHandicap ?? null,
+    strokeIndex: playerResults[0]?.strokeIndex ?? null,
     grossScore: bestResult?.grossScore ?? null,
     receivedStrokes: bestResult?.receivedStrokes ?? 0,
     netScore: bestResult?.netScore ?? null,
@@ -473,16 +473,16 @@ function getSideHoleResult(
 
 function getReceivedStrokesOnHole({
   totalReceivedStrokes,
-  holeHandicap,
+  strokeIndex,
 }: {
   totalReceivedStrokes: number;
-  holeHandicap: number | null;
+  strokeIndex: number | null;
 }) {
-  if (holeHandicap == null || totalReceivedStrokes <= 0) return 0;
+  if (strokeIndex == null || totalReceivedStrokes <= 0) return 0;
 
   return (
     Math.floor(totalReceivedStrokes / HOLE_COUNT) +
-    (holeHandicap <= totalReceivedStrokes % HOLE_COUNT ? 1 : 0)
+    (strokeIndex <= totalReceivedStrokes % HOLE_COUNT ? 1 : 0)
   );
 }
 

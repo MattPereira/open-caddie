@@ -28,7 +28,7 @@ function round(
     netStrokes: number | null;
     totalStrokes: number;
     totalPutts: number;
-    recordedPuttsCount: number;
+    hasAllPutts: boolean;
   }> = {},
 ) {
   return {
@@ -37,7 +37,7 @@ function round(
     netStrokes: 72,
     totalStrokes: 80,
     totalPutts: 32,
-    recordedPuttsCount: 18,
+    hasAllPutts: true,
     ...overrides,
   };
 }
@@ -111,7 +111,7 @@ describe("tournamentRankingByPutts", () => {
 
   it("requires a complete Round with putts on all 18 holes", () => {
     const ranked = tournamentRankingByPutts([
-      round("a", { recordedPuttsCount: 17, totalPutts: 20 }),
+      round("a", { hasAllPutts: false, totalPutts: 20 }),
       round("b", { isComplete: false, totalPutts: 20 }),
       round("c"),
     ]);
@@ -158,7 +158,7 @@ describe("tournamentSkins", () => {
       playingHandicap,
       scores: Array.from({ length: 18 }, (_, index) => ({
         hole: index + 1,
-        handicap: index + 1,
+        strokeIndex: index + 1,
         strokes:
           index + 1 in strokesByHole ? (strokesByHole[index + 1] ?? null) : 4,
       })),
@@ -251,7 +251,7 @@ describe("Skins Strokes scenarios", () => {
       playingHandicap,
       scores: strokeIndexByHole.map((strokeIndex, index) => ({
         hole: index + 1,
-        handicap: strokeIndex,
+        strokeIndex,
         strokes: 4,
       })),
     };

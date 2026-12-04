@@ -4,7 +4,7 @@ import type {
   DisplayRound,
   RoundHoleScore,
 } from "@/modules/rounds/server";
-import { calculateNetStrokes, isComplete } from "@/modules/rounds";
+import { scoreRound } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
 // Converts server Round snapshots into per-hole score entries for the live
@@ -102,15 +102,21 @@ function toScoreEntries(
   });
 }
 
-// Totals mirror the round_summaries view: sums over recorded holes.
+// Rescored like the server's Round: same totals, completeness and net. The
+// Playing Handicap doesn't depend on scores, so the server's carries over.
 function projectLiveRound<R extends LiveRound>(
   round: R,
   scores: ScoreEntry[],
 ): R {
-  const totalStrokes = scores.reduce((s, x) => s + (x.strokes ?? 0), 0);
-  const totalPutts = scores.reduce((s, x) => s + (x.putts ?? 0), 0);
-  const recordedStrokesCount = scores.filter((s) => s.strokes != null).length;
-  const recordedPuttsCount = scores.filter((s) => s.putts != null).length;
+  const {
+    totalStrokes,
+    totalPutts,
+    recordedStrokesCount,
+    recordedPuttsCount,
+    isComplete,
+    hasAllPutts,
+    netStrokes,
+  } = scoreRound({ scores, playingHandicap: round.playingHandicap });
 
   return {
     ...round,
@@ -118,11 +124,9 @@ function projectLiveRound<R extends LiveRound>(
     totalPutts,
     recordedStrokesCount,
     recordedPuttsCount,
-    netStrokes: calculateNetStrokes({
-      totalStrokes,
-      isComplete: isComplete({ recordedStrokesCount }),
-      playingHandicap: round.playingHandicap,
-    }),
+    isComplete,
+    hasAllPutts,
+    netStrokes,
     scores: scores.map(({ hole, par, strokes, putts }) => ({
       hole,
       par,

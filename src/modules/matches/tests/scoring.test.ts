@@ -8,7 +8,7 @@ import {
 
 const holes = Array.from({ length: 18 }, (_, index) => ({
   hole: index + 1,
-  handicap: index + 1,
+  strokeIndex: index + 1,
 }));
 
 function round(
@@ -210,13 +210,13 @@ describe("scoreMatchPlay", () => {
     });
   });
 
-  it("uses scratch for an absent Playing Handicap and no strokes for null hole handicap", () => {
+  it("uses scratch for an absent Playing Handicap and no strokes for a null Stroke Index", () => {
     const high = round(2, 1, { 1: 4 });
 
     const result = scoreMatchPlay({
       format: "singles_match_play",
       rounds: [round(1, null, { 1: 4 }), high],
-      holes: [{ hole: 1, handicap: null }],
+      holes: [{ hole: 1, strokeIndex: null }],
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
     expect(result.contests[0].holes[0]).toMatchObject({
@@ -297,7 +297,7 @@ describe("scoreMatchPlay", () => {
     const strokesForRound3 = result.contests[0].holes.map(
       (hole) => hole.playerScores.find((s) => s.roundId === 3)?.receivedStrokes,
     );
-    // 10 × 90% = 9 strokes, on handicap holes 1–9.
+    // 10 × 90% = 9 strokes, on Stroke Index 1–9.
     expect(strokesForRound3).toEqual([
       ...Array(9).fill(1),
       ...Array(9).fill(0),
@@ -563,7 +563,7 @@ describe("scoreMatchSkins", () => {
     });
   });
 
-  it("totals each player's received strokes and reports each hole's handicap", () => {
+  it("totals each player's received strokes and reports each hole's Stroke Index", () => {
     const fullRound = Object.fromEntries(holes.map(({ hole }) => [hole, 5]));
     const result = scoreMatchSkins(
       [round(1, 0, fullRound), round(2, 20, fullRound)],
@@ -573,8 +573,8 @@ describe("scoreMatchSkins", () => {
     expect(result.players.map((player) => player.receivedStrokes)).toEqual([
       0, 20,
     ]);
-    expect(result.holes.map((hole) => hole.holeHandicap)).toEqual(
-      holes.map((hole) => hole.handicap),
+    expect(result.holes.map((hole) => hole.strokeIndex)).toEqual(
+      holes.map((hole) => hole.strokeIndex),
     );
   });
 

@@ -16,6 +16,7 @@ import {
 
 import { db } from "@/db";
 import {
+  clubs,
   courseHoles,
   courseTees,
   courses,
@@ -538,31 +539,48 @@ export const getSeasonRounds = cache(
   },
 );
 
-export type SingleRoundRead = RoundsRead<DisplayRound> & {
-  handicapDetails: HandicapDetails | null;
-};
+// The fields a Round's own page shows above its scorecard: where it was
+// played and, for a Tournament Round, its Club and Season.
+function readRoundDetails(roundId: number) {
+  return db
+    .select({
+      clubId: seasons.clubId,
+      clubName: clubs.name,
+      tournamentSeason: seasons.number,
+      courseHandle: courses.handle,
+      courseName: courses.name,
+      courseImgUrl: courses.imgUrl,
+    })
+    .from(rounds)
+    .innerJoin(courses, eq(rounds.courseId, courses.id))
+    .leftJoin(tournaments, eq(rounds.tournamentId, tournaments.id))
+    .leftJoin(seasons, eq(tournaments.seasonId, seasons.id))
+    .leftJoin(clubs, eq(seasons.clubId, clubs.id))
+    .where(eq(rounds.id, roundId))
+    .limit(1);
+}
 
 /**
- * One Round, or null when it doesn't exist. With handicap details, a
- * Tournament Round's read carries the prior Rounds behind its Player Index,
- * each marked as used or not. Otherwise, and for Match and casual Rounds,
- * `handicapDetails` is null.
+ * One Round with its course, Club and Season, or undefined when it doesn't
+ * exist. With handicap details, a Tournament Round's read carries the prior
+ * Rounds behind its Player Index, each marked as used or not. Otherwise, and
+ * for Match and casual Rounds, `handicapDetails` is null.
  */
-export const readRound = cache(
-  async (
-    roundId: number,
-    withHandicapDetails = false,
-  ): Promise<SingleRoundRead | null> => {
-    const { course, rounds, handicapDetails } = await readRounds({
-      by: "round",
-      id: roundId,
-    });
-    if (rounds.length === 0) return null;
+export const getRoundById = cache(
+  async (roundId: number, withHandicapDetails = false) => {
+    const [[details], read] = await Promise.all([
+      readRoundDetails(roundId),
+      readRounds({ by: "round", id: roundId }),
+    ]);
+    const [round] = read.rounds;
+    if (!details || !round) return undefined;
+
     return {
-      course,
-      rounds,
+      ...round,
+      ...details,
+      course: read.course,
       handicapDetails: withHandicapDetails
-        ? (handicapDetails.get(roundId) ?? null)
+        ? (read.handicapDetails.get(roundId) ?? null)
         : null,
     };
   },

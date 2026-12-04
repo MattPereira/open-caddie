@@ -76,6 +76,51 @@ describe("Display Round reads", () => {
     });
   });
 
+  describe("details", () => {
+    it("gives a Tournament Round its course, Club and Season", async () => {
+      const club = await fixtures.club();
+      const t = await fixtures.tournament({ club });
+      const { round } = await fixtures.tournamentPlayer(t);
+
+      expect(await getRoundById(round.id)).toMatchObject({
+        clubId: club.id,
+        clubName: club.name,
+        tournamentSeason: 1,
+        courseHandle: t.course.handle,
+        courseName: t.course.name,
+        courseImgUrl: t.course.imgUrl,
+      });
+    });
+
+    it("gives Match and casual Rounds their course, with no Club or Season", async () => {
+      const { course, players } = await fixtures.match(1);
+      const courseOnly = await fixtures.course();
+      const casual = await fixtures.casualRound({
+        courseHandle: courseOnly.course.handle,
+        teeId: courseOnly.tee.id,
+      });
+
+      const [match, single] = await Promise.all([
+        getRoundById(players[0].round.id),
+        getRoundById(casual.id),
+      ]);
+
+      const noClub = { clubId: null, clubName: null, tournamentSeason: null };
+      expect(match).toMatchObject({
+        ...noClub,
+        courseHandle: course.handle,
+        courseName: course.name,
+        courseImgUrl: course.imgUrl,
+      });
+      expect(single).toMatchObject({
+        ...noClub,
+        courseHandle: courseOnly.course.handle,
+        courseName: courseOnly.course.name,
+        courseImgUrl: courseOnly.course.imgUrl,
+      });
+    });
+  });
+
   describe("Tournament Playing Handicap", () => {
     it("plays scratch with fewer than 2 prior Rounds", async () => {
       const t = await fixtures.tournament();

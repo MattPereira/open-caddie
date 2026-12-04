@@ -1,12 +1,15 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 
-import { requireLocalDatabase } from "./local";
+import {
+  ensureWorktreeSeed,
+  migrateLocalDatabase,
+  requireLocalDatabase,
+} from "./local";
 
 // Migrates here rather than through `pnpm db:migrate`: drizzle-kit connects
 // with DATABASE_URL alone, which can differ from the socket connection the
 // guard checked.
+await ensureWorktreeSeed();
 const client = new Client(requireLocalDatabase());
 await client.connect();
 try {
@@ -17,8 +20,8 @@ try {
     drop schema if exists public cascade;
     create schema public;
   `);
-  await migrate(drizzle({ client }), { migrationsFolder: "src/db/migrations" });
 } finally {
   await client.end();
 }
+await migrateLocalDatabase();
 console.log("Emptied and migrated the database.");

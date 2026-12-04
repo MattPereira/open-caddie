@@ -1,5 +1,14 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { Client } from "pg";
+
 import { assertLocalConnection, nodePostgresConfig } from "@/db/connection";
-import { loadDatabaseUrl } from "@/db/env";
+import {
+  currentCheckout,
+  loadDatabaseUrl,
+  worktreeDatabaseName,
+} from "@/db/env";
+import { ensureWorktreeDatabase } from "@/db/local-databases";
 
 import { prodCopyUrl } from "./prod-copy-url";
 
@@ -38,4 +47,34 @@ export function requireProdCopyUrl() {
   const copyUrl = prodCopyUrl(process.env.DATABASE_URL ?? "");
   assertLocalConnection({ connectionString: copyUrl }, process.env);
   return copyUrl;
+}
+
+// In a linked worktree, creates its own seed database the first time a command
+// needs it.
+export async function ensureWorktreeSeed() {
+  requireLocalDatabase();
+  const url = process.env.DATABASE_URL ?? "";
+  const checkout = currentCheckout();
+  const isWorktreeSeed =
+    checkout.linked &&
+    new URL(url).pathname === `/${worktreeDatabaseName(checkout.path)}`;
+  if (!isWorktreeSeed) return { worktree: false, created: false };
+  const { created } = await ensureWorktreeDatabase(
+    url,
+    checkout.path,
+    process.env,
+  );
+  return { worktree: true, created };
+}
+
+export async function migrateLocalDatabase() {
+  const client = new Client(requireLocalDatabase());
+  await client.connect();
+  try {
+    await migrate(drizzle({ client }), {
+      migrationsFolder: "src/db/migrations",
+    });
+  } finally {
+    await client.end();
+  }
 }

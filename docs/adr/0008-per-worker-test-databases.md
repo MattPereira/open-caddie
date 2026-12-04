@@ -15,6 +15,6 @@ DB-backed suites (`*.db.test.ts`) each run in a database of their own vitest wor
 
 ## Consequences
 
-- Each Vitest run's databases are isolated from other runs and worktrees; a killed run's leftovers need manual cleanup.
+- Each Vitest run's databases are isolated from other runs and worktrees. Each is stamped with the process that owns its run, so `pnpm db:prune` drops a killed run's leftovers once that process is gone.
 - Test databases must be local (localhost or a Unix socket) and the role needs `CREATEDB`. `db/index.ts` refuses any other URL under vitest, so a test can never reach Neon.
 - Revisit if the suite becomes slow enough that rollback's speed matters, or if tests have to run against a hosted database without `CREATEDB`.

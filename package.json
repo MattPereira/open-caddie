@@ -34,6 +34,8 @@
     "db:copy-prod": "tsx scripts/seed/prod-copy.ts copy",
     "db:sign-in": "tsx --import ./scripts/seed/register.mjs scripts/seed/sign-in.ts",
     "db:sign-in:prod": "tsx scripts/seed/prod-copy.ts sign-in",
+    "db:prune": "tsx scripts/db/prune.ts",
+    "db:drop-worktree": "tsx scripts/db/drop-worktree.ts",
     "spike:scorecard": "tsx evals/scorecard-import/spike.ts",
     "neon": "neon --config-dir .neon-local --no-analytics",
     "prepare": "husky",

@@ -9,18 +9,20 @@ The app runs on a local Postgres, never on Neon. Two databases, one per dev serv
 
 | Database           | Holds              | Server                  | Sign-in link                    |
 | ------------------ | ------------------ | ----------------------- | ------------------------------- |
-| `open_caddie`      | the seed (default) | `pnpm dev:agent`        | `pnpm -s db:sign-in <who>`      |
+| the seed (below)   | the seed (default) | `pnpm dev:agent`        | `pnpm -s db:sign-in <who>`      |
 | `open_caddie_prod` | a copy of prod     | `pnpm dev:agent --prod` | `pnpm -s db:sign-in:prod <who>` |
 
-`pnpm dev` and `pnpm dev:prod` are the human's.
+The seed is `open_caddie` in the main checkout. A linked worktree (an Orca workspace) has a seed of its own, `oc_dev_<hash of its path>`. `pnpm dev:agent` creates, migrates and seeds it on first start, and migrates it on every start after. The `db:*` commands use it too. The prod copy is shared by every checkout.
+
+`pnpm dev` and `pnpm dev:prod` are the human's. In a linked worktree, `pnpm dev` still reads `open_caddie`.
 
 "Prod", "real data" or "prod db" means the copy. Everything else means the seed.
 
 ## Steps
 
 1. **Fill the database.**
-   - Seed: `pnpm db:reset` when it's empty, or pages fail on a missing column or table (another branch migrated it; every worktree shares `open_caddie`).
-   - Copy: `pnpm db:copy-prod` when `open_caddie_prod` doesn't exist or the human wants it fresh. It reads prod through a read-only login and applies this branch's migrations to the copy.
+   - Seed: nothing to do in a worktree; `pnpm dev:agent` fills it. `pnpm db:reset` starts it over, and is the fix when `dev:agent` says the migrations don't match (a rebase rewrote them).
+   - Copy: `pnpm db:copy-prod` from this branch before `pnpm dev:agent --prod`, unless this branch made the current copy. Every checkout shares it, and it carries the migrations of whichever branch copied it last.
 2. **Start the server** with the row's command, in the foreground, and read the address it prints. It returns once the server is ready, so it needs no `nohup` or `&`; run it again to get the address back. It runs in a memory-capped scope on a port of its own per worktree, and stops itself after 10 idle minutes. Its log is `.dev-agent/server.log`. Switching between seed and copy means `pnpm dev:agent stop` first. `Another next dev server is already running` is the human's `pnpm dev`: ask them about it.
 3. **Sign in.** Mint the link with the row's command. It picks up the address of the running `dev:agent` server:
 
@@ -33,6 +35,10 @@ The app runs on a local Postgres, never on Neon. Two databases, one per dev serv
 4. **Stop the server** with `pnpm dev:agent stop` when you're done checking, unless the human is still using it.
 
 Done when the server answers at its address and the human has a fresh link minted for that address.
+
+## Cleanup
+
+Orca's archive hook (`orca.yaml`) drops a worktree's seed when Orca deletes the worktree. `pnpm db:prune` drops the rest: seeds whose worktree is gone, and test databases whose run was killed. Orca's setup hook runs it for every new worktree. It drops only databases named `oc_*`, and none with a connection.
 
 ## Setup, once per machine
 

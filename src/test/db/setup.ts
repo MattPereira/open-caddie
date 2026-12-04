@@ -5,6 +5,7 @@ import {
   databaseUrl,
   quoteIdent,
   runDatabaseName,
+  stampRunDatabase,
   templateName,
   withMaintenanceClient,
   workerName,
@@ -25,6 +26,7 @@ await withMaintenanceClient(process.env, async (client) => {
     await client.query(
       `CREATE DATABASE ${quoteIdent(database)} TEMPLATE ${quoteIdent(templateName(base))}`,
     );
+    await stampRunDatabase(process.env, client, database);
   }
 });
 

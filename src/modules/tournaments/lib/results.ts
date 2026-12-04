@@ -1,9 +1,5 @@
 import { comparePlayers, type SortablePlayer } from "@/modules/players";
-import {
-  compareNullableNumbers,
-  compareRoundsByScore,
-  hasAllPutts,
-} from "@/modules/rounds";
+import { compareNullableNumbers, compareRoundsByScore } from "@/modules/rounds";
 import { HOLE_COUNT, HOLE_NUMBERS } from "@/modules/courses";
 
 type ResultsPlayer = SortablePlayer;
@@ -16,7 +12,8 @@ export type StrokesRankingRound = ResultsPlayer & {
 
 export type PuttsRankingRound = StrokesRankingRound & {
   totalPutts: number;
-  recordedPuttsCount: number;
+  /** From scoreRound: putts recorded on all 18 holes. */
+  hasAllPutts: boolean;
 };
 
 export type GreenieResult = ResultsPlayer & {
@@ -30,7 +27,7 @@ export type TournamentSkinsRound = ResultsPlayer & {
   playingHandicap: number;
   scores: readonly {
     hole: number;
-    handicap: number | null;
+    strokeIndex: number | null;
     strokes: number | null;
   }[];
 };
@@ -54,7 +51,7 @@ export function tournamentRankingByPutts<T extends PuttsRankingRound>(
   rounds: readonly T[],
 ) {
   return rounds
-    .filter((round) => round.isComplete && hasAllPutts(round))
+    .filter((round) => round.isComplete && round.hasAllPutts)
     .sort(
       (a, b) =>
         a.totalPutts - b.totalPutts ||
@@ -88,7 +85,7 @@ export function tournamentSkins<T extends TournamentSkinsRound>(
   for (const hole of HOLE_NUMBERS) {
     const holeScores = completeRounds.flatMap((round) => {
       const score = round.scores.find((s) => s.hole === hole);
-      if (score?.strokes == null || score.handicap == null) return [];
+      if (score?.strokes == null || score.strokeIndex == null) return [];
 
       return [
         {
@@ -96,7 +93,7 @@ export function tournamentSkins<T extends TournamentSkinsRound>(
           round,
           strokes: score.strokes,
           netStrokes:
-            score.handicap <= strokedHoleCount(round.playingHandicap)
+            score.strokeIndex <= strokedHoleCount(round.playingHandicap)
               ? score.strokes - 1
               : score.strokes,
         },

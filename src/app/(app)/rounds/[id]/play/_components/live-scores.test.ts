@@ -8,7 +8,7 @@ import {
   type ScoreEntry,
 } from "./live-scores";
 
-const holes = HOLE_NUMBERS.map((hole) => ({ hole, par: 4, handicap: hole }));
+const holes = HOLE_NUMBERS.map((hole) => ({ hole, par: 4, strokeIndex: hole }));
 
 function serverRound(
   id: number,

@@ -313,8 +313,8 @@ describe("Display Round reads", () => {
       const { course } = await getTournamentRounds(t.tournament.id);
 
       expect(course.holes).toHaveLength(18);
-      expect(course.holes[0]).toEqual({ hole: 1, par: 4, handicap: 1 });
-      expect(course.holes[2]).toEqual({ hole: 3, par: 3, handicap: 3 });
+      expect(course.holes[0]).toEqual({ hole: 1, par: 4, strokeIndex: 1 });
+      expect(course.holes[2]).toEqual({ hole: 3, par: 3, strokeIndex: 3 });
       // 400 + 401 + ... + 417.
       expect(course.tees).toMatchObject([
         { id: t.tee.id, name: "Blue", totalYards: 7353 },

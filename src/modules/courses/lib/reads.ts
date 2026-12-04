@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, asc, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   courseHoles,
@@ -378,8 +378,7 @@ export const getFewestPuttsRoundsByCourseId = cache(
         and(
           eq(roundSummaries.courseId, courseId),
           eq(roundSummaries.isComplete, true),
-          // Mirrors hasAllPutts in modules/rounds/lib/completeness.ts.
-          gte(roundSummaries.recordedPuttsCount, HOLE_COUNT),
+          eq(roundSummaries.hasAllPutts, true),
         ),
       )
       .orderBy(asc(roundSummaries.totalPutts))

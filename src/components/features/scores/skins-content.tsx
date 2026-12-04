@@ -1,4 +1,4 @@
-import type { HandicapHole, NetScoringRound } from "@/modules/rounds/server";
+import type { StrokeIndexHole, NetScoringRound } from "@/modules/rounds/server";
 import { TableFrame } from "@/components/shared/responsive-table";
 import {
   toSkinsView,
@@ -30,7 +30,7 @@ export function SkinsContent({
   holes,
 }: {
   rounds: NetScoringRound[];
-  holes: HandicapHole[];
+  holes: StrokeIndexHole[];
 }) {
   const result = scoreMatchSkins(rounds, holes);
 

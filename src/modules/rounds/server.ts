@@ -13,12 +13,12 @@ export {
   type CourseHole,
   type CourseTee,
   type DisplayRound,
-  type HandicapHole,
   type MatchRound,
   type NetScoringRound,
   type RoundEvent,
   type RoundHoleGreenie,
   type RoundHoleScore,
+  type StrokeIndexHole,
   type TournamentRound,
 } from "./lib/display-round-reads";
 export {

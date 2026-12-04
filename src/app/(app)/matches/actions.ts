@@ -14,6 +14,7 @@ import {
   type MatchCreateValues,
   type MatchUpdateValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 type ActionResult = { ok: true; id?: number } | { ok: false; error: string };
 
@@ -30,7 +31,7 @@ export async function createMatch(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return matches.createMatch(actor.id, parsed.data);
+  return refreshIfOk(await matches.createMatch(actor.id, parsed.data));
 }
 
 export async function updateMatch(
@@ -46,7 +47,7 @@ export async function updateMatch(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return matches.updateMatch(actor.id, parsed.data);
+  return refreshIfOk(await matches.updateMatch(actor.id, parsed.data));
 }
 
 export async function deleteMatch(id: number): Promise<ActionResult> {
@@ -55,7 +56,7 @@ export async function deleteMatch(id: number): Promise<ActionResult> {
     return { ok: false, error: "You must be signed in." };
   }
 
-  return matches.deleteMatch(actor.id, id);
+  return refreshIfOk(await matches.deleteMatch(actor.id, id));
 }
 
 export async function uploadMatchRoundScorecard(

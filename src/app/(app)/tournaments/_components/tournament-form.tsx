@@ -284,10 +284,8 @@ export function TournamentForm({
       }
 
       if (surface === "page") {
-        // Stay on the tab; re-seed the form so it is no longer dirty and let the
-        // server components around it pick the new details up.
+        // Stay on the tab; re-seed the form so it is no longer dirty.
         form.reset(form.getValues());
-        router.refresh();
         return;
       }
 

@@ -1,10 +1,8 @@
-import { revalidatePath, updateTag } from "next/cache";
 import { describe, expect, it } from "vitest";
 
 import { updateTournament } from "@/modules/tournaments/server";
 import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
-import { invalidatedPaths, roundChangedPaths } from "@/test/round-changed";
 import * as rounds from "../server";
 
 describe("Round writes", () => {
@@ -15,7 +13,7 @@ describe("Round writes", () => {
   }
 
   describe("create Round", () => {
-    it("creates a casual Round on the chosen tee without touching home events", async () => {
+    it("creates a casual Round on the chosen tee", async () => {
       const { course, tee } = await fixtures.course();
       const player = await fixtures.player();
 
@@ -34,10 +32,6 @@ describe("Round writes", () => {
         kind: "casual",
         date: new Date("2026-03-04T00:00:00.000Z"),
       });
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths({ id: result.roundId, playerId: player.id }),
-      );
-      expect(updateTag).not.toHaveBeenCalled();
     });
 
     it("refuses a casual Round on a tee from another course", async () => {
@@ -56,7 +50,6 @@ describe("Round writes", () => {
         ok: false,
         error: "Selected tees do not belong to this course.",
       });
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("refuses a casual Round without tees", async () => {
@@ -73,7 +66,7 @@ describe("Round writes", () => {
       ).toEqual({ ok: false, error: "Tees are required." });
     });
 
-    it("joins a Tournament on its tee and refreshes home events", async () => {
+    it("joins a Tournament on its tee", async () => {
       const t = await fixtures.tournament();
       const player = await fixtures.player();
 
@@ -91,14 +84,6 @@ describe("Round writes", () => {
         courseId: t.course.id,
         teeId: t.tee.id,
       });
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths({
-          id: result.roundId,
-          playerId: player.id,
-          tournamentId: t.tournament.id,
-        }),
-      );
     });
 
     it("joins a Tournament on its date and course whatever the form says", async () => {
@@ -182,7 +167,7 @@ describe("Round writes", () => {
   });
 
   describe("delete Round", () => {
-    it("lets the Round's player delete it, refreshing the home events cache", async () => {
+    it("lets the Round's player delete it", async () => {
       const { players } = await fixtures.match(2);
       const [a] = players;
 
@@ -191,10 +176,6 @@ describe("Round writes", () => {
       });
 
       expect(await roundRow(a.round.id)).toBeNull();
-      expect(updateTag).toHaveBeenCalledWith("home-events");
-      expect(invalidatedPaths(revalidatePath)).toEqual(
-        roundChangedPaths(a.round),
-      );
     });
 
     it("lets an admin delete someone else's Round", async () => {
@@ -217,7 +198,6 @@ describe("Round writes", () => {
         error: "You can't delete this Round.",
       });
       expect(await roundRow(a.round.id)).not.toBeNull();
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("waits for an edit of the Round's Match before deleting", async () => {

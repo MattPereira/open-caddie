@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -287,7 +286,6 @@ function RoundScoresCardEditAction({
   course: EditableCourse;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const router = useRouter();
 
   return (
     <>
@@ -312,7 +310,6 @@ function RoundScoresCardEditAction({
           canManage={canManage}
           open={sheetOpen}
           onOpenChange={setSheetOpen}
-          onDeleted={() => router.refresh()}
           round={round}
           course={course}
         />

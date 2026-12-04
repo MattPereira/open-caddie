@@ -1,5 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
 import * as clubs from "../server";
@@ -44,11 +43,10 @@ describe("Club writes", () => {
   beforeEach(async () => {
     admin = await fixtures.player({ isPlatformAdmin: true });
     player = await fixtures.player();
-    vi.mocked(revalidatePath).mockClear();
   });
 
   describe("createClub", () => {
-    it("creates a Club and refreshes the Clubs pages", async () => {
+    it("creates a Club", async () => {
       const values = input();
       expect(await clubs.createClub(admin.id, values)).toEqual({
         ok: true,
@@ -60,8 +58,6 @@ describe("Club writes", () => {
         logo: LOGO,
         pointRules: POINT_RULES,
       });
-      expect(revalidatePath).toHaveBeenCalled();
-      expect(updateTag).not.toHaveBeenCalled();
     });
 
     it("refuses a Player who isn't a Platform Admin", async () => {
@@ -72,7 +68,6 @@ describe("Club writes", () => {
         error: expect.stringMatching(/Platform Admin/),
       });
       expect(await clubs.getClubByHandle(values.handle)).toBeNull();
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("stores a blank logo as none", async () => {
@@ -84,7 +79,6 @@ describe("Club writes", () => {
     it("refuses a handle already in use", async () => {
       const values = input();
       await clubs.createClub(admin.id, values);
-      vi.mocked(revalidatePath).mockClear();
       const result = await clubs.createClub(admin.id, {
         ...values,
         name: "Other",
@@ -96,7 +90,6 @@ describe("Club writes", () => {
       expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
         values.name,
       );
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 
@@ -104,11 +97,10 @@ describe("Club writes", () => {
     async function existing() {
       const values = input();
       await clubs.createClub(admin.id, values);
-      vi.mocked(revalidatePath).mockClear();
       return values;
     }
 
-    it("changes name, logo and Point Rules, and refreshes Clubs pages and home Events", async () => {
+    it("changes name, logo and Point Rules", async () => {
       const values = await existing();
       const pointRules = { ...POINT_RULES, participation: 9 };
       const result = await clubs.updateClub(admin.id, {
@@ -123,8 +115,6 @@ describe("Club writes", () => {
         logo: null,
         pointRules,
       });
-      expect(revalidatePath).toHaveBeenCalled();
-      expect(updateTag).toHaveBeenCalledWith("home-events");
     });
 
     it("refuses a Player who isn't a Platform Admin", async () => {
@@ -140,15 +130,11 @@ describe("Club writes", () => {
       expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
         values.name,
       );
-      expect(revalidatePath).not.toHaveBeenCalled();
-      expect(updateTag).not.toHaveBeenCalled();
     });
 
     it("refuses an unknown handle", async () => {
       const result = await clubs.updateClub(admin.id, input());
       expect(result).toEqual({ ok: false, error: "Club not found." });
-      expect(revalidatePath).not.toHaveBeenCalled();
-      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 
@@ -157,14 +143,13 @@ describe("Club writes", () => {
       const values = input();
       const created = await clubs.createClub(admin.id, values);
       if (!created.ok) throw new Error(created.error);
-      vi.mocked(revalidatePath).mockClear();
       return { id: created.id, handle: values.handle };
     }
 
     const memberIds = async (handle: string) =>
       (await clubs.getClubMembersByHandle(handle)).map((m) => m.id);
 
-    it("adds the Player to the Club and refreshes Clubs pages", async () => {
+    it("adds the Player to the Club", async () => {
       const club = await existing();
       expect(
         await clubs.addClubMember(admin.id, {
@@ -173,7 +158,6 @@ describe("Club writes", () => {
         }),
       ).toEqual({ ok: true });
       expect(await memberIds(club.handle)).toEqual([player.id]);
-      expect(revalidatePath).toHaveBeenCalled();
     });
 
     it("is a no-op for a Player already in the Club", async () => {
@@ -195,7 +179,6 @@ describe("Club writes", () => {
         error: expect.stringMatching(/Platform Admin/),
       });
       expect(await memberIds(club.handle)).toEqual([]);
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
 
     it("refuses an unknown Club or Player", async () => {
@@ -212,7 +195,6 @@ describe("Club writes", () => {
           playerId: player.id,
         }),
       ).toEqual({ ok: false, error: "Club or Player not found." });
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 });

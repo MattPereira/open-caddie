@@ -2,7 +2,6 @@ import { beforeEach } from "vitest";
 
 import { required } from "@/lib/required";
 import { HOLE_COUNT } from "@/modules/courses";
-import { clearCacheMocks } from "@/test/cache-mocks";
 import type { FixtureCourse, Fixtures } from "@/test/fixtures";
 import { createCourseScorecardImport, getCourseForEdit } from "../server";
 
@@ -81,7 +80,6 @@ export async function importedCourse(
     await getCourseForEdit(outcome.handle),
     "imported course",
   );
-  clearCacheMocks();
   return {
     id: stored.id,
     handle: stored.handle,

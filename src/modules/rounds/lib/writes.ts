@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
@@ -12,7 +11,6 @@ import {
 } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
-import { invalidateHomeEventsCache } from "@/lib/cache-tags";
 import { pgCode } from "@/lib/pg-errors";
 import { displayName } from "@/modules/players";
 import {
@@ -23,17 +21,10 @@ import {
 } from "./access";
 
 // Owns whether a Round exists: every Round insert and delete goes through
-// here. The event helpers expect an already-authorized caller, take a
-// transaction, and return the Rounds they changed so the caller can refresh
-// after commit.
+// here. The event helpers expect an already-authorized caller and take a
+// transaction.
 
-/** A Round as the "Round changed" refresh needs it. */
-export type ChangedRound = {
-  id: number;
-  playerId: string;
-  tournamentId: number | null;
-  matchId: number | null;
-};
+type InsertedRound = { id: number; playerId: string };
 
 /** Matches have no tee column, so the caller supplies their starting tee. */
 export type EventRef =
@@ -58,13 +49,6 @@ const CANNOT_DELETE_ROUND = {
   ...CANNOT_MANAGE_ROUND,
   error: "You can't delete this Round.",
 } as const;
-
-const changedRoundColumns = {
-  id: rounds.id,
-  playerId: rounds.playerId,
-  tournamentId: rounds.tournamentId,
-  matchId: rounds.matchId,
-};
 
 /**
  * Creates the Player's own Round: casual, or joining a Tournament. A Tournament
@@ -101,7 +85,7 @@ export async function createRound(
     source = { kind: "tournament", tournamentId };
   }
 
-  let created: ChangedRound | null;
+  let created: { id: number } | null;
   try {
     created = await db.transaction(async (tx) => {
       let roundValues: typeof rounds.$inferInsert;
@@ -117,7 +101,7 @@ export async function createRound(
       const [row] = await tx
         .insert(rounds)
         .values(roundValues)
-        .returning(changedRoundColumns);
+        .returning({ id: rounds.id });
       return row;
     });
   } catch (e: unknown) {
@@ -133,7 +117,6 @@ export async function createRound(
     return { ok: false, error: "Tournament not found." };
   }
 
-  invalidateRoundsAddedOrRemoved([created]);
   return { ok: true, roundId: created.id };
 }
 
@@ -170,11 +153,10 @@ export async function deleteRound(
     return tx
       .delete(rounds)
       .where(eq(rounds.id, roundId))
-      .returning(changedRoundColumns);
+      .returning({ id: rounds.id });
   });
   if (deleted.length === 0) return ROUND_NOT_FOUND;
 
-  invalidateRoundsAddedOrRemoved(deleted);
   return { ok: true };
 }
 
@@ -186,7 +168,7 @@ export async function insertEventRounds(
   tx: Transaction,
   event: EventRef,
   playerIds: string[],
-): Promise<ChangedRound[]> {
+): Promise<InsertedRound[]> {
   if (playerIds.length === 0) return [];
 
   const values = await readEventRoundValues(tx, event);
@@ -196,7 +178,7 @@ export async function insertEventRounds(
     .insert(rounds)
     .values(playerIds.map((playerId) => ({ ...values, playerId })))
     .onConflictDoNothing()
-    .returning(changedRoundColumns);
+    .returning({ id: rounds.id, playerId: rounds.playerId });
 }
 
 /** Thrown inside the caller's transaction so the event edit rolls back. */
@@ -213,7 +195,7 @@ export async function syncEventRounds(
   tx: Transaction,
   event: EventRef,
   previous: { courseId: number; date: Date; teeId?: number },
-): Promise<ChangedRound[]> {
+): Promise<void> {
   const values = await readEventRoundValues(tx, event);
   if (!values) throw new Error("Event not found.");
 
@@ -221,10 +203,6 @@ export async function syncEventRounds(
     "tournamentId" in event
       ? eq(rounds.tournamentId, event.tournamentId)
       : eq(rounds.matchId, event.matchId);
-  const changed = new Map<number, ChangedRound>();
-  const record = (list: ChangedRound[]) => {
-    for (const round of list) changed.set(round.id, round);
-  };
 
   if (values.courseId !== previous.courseId) {
     // Scorecard writes hold their Rounds FOR SHARE, so this waits out any in
@@ -240,7 +218,7 @@ export async function syncEventRounds(
       .update(rounds)
       .set({ courseId: values.courseId, teeId: values.teeId })
       .where(and(inEvent, not(hasScoresOrGreenies(tx))))
-      .returning(changedRoundColumns);
+      .returning({ id: rounds.id });
     if (moved.length !== locked.length) {
       const blocking = await tx
         .select({
@@ -259,34 +237,22 @@ export async function syncEventRounds(
           : `Can't change the course: ${blocking.map(displayName).join(", ")} already ${blocking.length === 1 ? "has" : "have"} scores or Greenies.`,
       );
     }
-    record(moved);
   } else if (previous.teeId != null && values.teeId !== previous.teeId) {
-    record(
-      await tx
-        .update(rounds)
-        .set({ teeId: values.teeId })
-        .where(
-          and(
-            inEvent,
-            eq(rounds.teeId, previous.teeId),
-            not(hasScoresOrGreenies(tx)),
-          ),
-        )
-        .returning(changedRoundColumns),
-    );
+    await tx
+      .update(rounds)
+      .set({ teeId: values.teeId })
+      .where(
+        and(
+          inEvent,
+          eq(rounds.teeId, previous.teeId),
+          not(hasScoresOrGreenies(tx)),
+        ),
+      );
   }
 
   if (values.date.getTime() !== previous.date.getTime()) {
-    record(
-      await tx
-        .update(rounds)
-        .set({ date: values.date })
-        .where(inEvent)
-        .returning(changedRoundColumns),
-    );
+    await tx.update(rounds).set({ date: values.date }).where(inEvent);
   }
-
-  return [...changed.values()];
 }
 
 function hasScoresOrGreenies(tx: Transaction) {
@@ -314,11 +280,8 @@ function hasScoresOrGreenies(tx: Transaction) {
 export async function deleteEventRounds(
   tx: Transaction,
   event: { matchId: number },
-): Promise<ChangedRound[]> {
-  return tx
-    .delete(rounds)
-    .where(eq(rounds.matchId, event.matchId))
-    .returning(changedRoundColumns);
+): Promise<void> {
+  await tx.delete(rounds).where(eq(rounds.matchId, event.matchId));
 }
 
 // FOR SHARE waits out an edit of the event (which locks its row FOR UPDATE),
@@ -347,33 +310,4 @@ async function readEventRoundValues(tx: Transaction, event: EventRef) {
   return match
     ? { ...match, teeId: event.teeId, matchId: event.matchId }
     : null;
-}
-
-/** The "Round changed" refresh plus the home events cache for event Rounds. */
-export function invalidateRoundsAddedOrRemoved(changed: ChangedRound[]) {
-  // Event Rounds appear in the home page's event list (ADR 0005).
-  if (changed.some((r) => r.tournamentId != null || r.matchId != null)) {
-    invalidateHomeEventsCache();
-  }
-  invalidateRoundChanged(changed);
-}
-
-// The fixed "Round changed" page set. The home events cache is left to Round
-// creation and deletion: the home page shows no scores, and invalidating it on
-// every hole entry would wake the database for anonymous traffic (ADR 0005).
-export function invalidateRoundChanged(changed: ChangedRound[]) {
-  const paths = new Set<string>();
-  for (const round of changed) {
-    paths.add(`/players/${round.playerId}`);
-    paths.add(`/rounds/${round.id}`);
-    if (round.tournamentId != null) {
-      paths.add(`/tournaments/${round.tournamentId}`);
-    }
-    if (round.matchId != null) paths.add(`/matches/${round.matchId}`);
-  }
-
-  revalidatePath("/");
-  revalidatePath("/records");
-  revalidatePath("/clubs/[handle]", "page");
-  for (const path of paths) revalidatePath(path);
 }

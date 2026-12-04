@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { count, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -7,8 +6,6 @@ import { requirePlatformAdmin } from "@/modules/players/server";
 import { PAIRING_MAX_MEMBERS } from "./pairings";
 
 // Plain module: only route actions authenticate and parse untrusted input.
-// Pairings do not appear in home events, and play pages are force-dynamic, so
-// every Pairing write revalidates the Tournament edit page and nothing else.
 
 type PairingWriteResult =
   | { ok: true; id?: number }
@@ -55,7 +52,6 @@ export async function createPairing(
     return pairing;
   });
 
-  revalidatePath(`/tournaments/${tournamentId}/edit`);
   return { ok: true, id: created.id };
 }
 
@@ -85,7 +81,6 @@ export async function renamePairing(
   }
 
   await db.update(pairings).set({ name }).where(eq(pairings.id, pairingId));
-  revalidatePath(`/tournaments/${tournamentId}/edit`);
   return { ok: true, id: pairingId };
 }
 
@@ -104,7 +99,6 @@ export async function deletePairing(
 
   // Membership rows cascade; the Rounds themselves stay in the Tournament.
   await db.delete(pairings).where(eq(pairings.id, pairingId));
-  revalidatePath(`/tournaments/${tournamentId}/edit`);
   return { ok: true, id: pairingId };
 }
 
@@ -179,7 +173,6 @@ export async function assignRoundToPairing(
   });
 
   if (!assigned.ok) return assigned;
-  revalidatePath(`/tournaments/${assigned.tournamentId}/edit`);
   return { ok: true, id: roundId };
 }
 
@@ -202,6 +195,5 @@ export async function removeRoundFromPairing(
   }
 
   await db.delete(pairingMembers).where(eq(pairingMembers.roundId, roundId));
-  revalidatePath(`/tournaments/${member.tournamentId}/edit`);
   return { ok: true, id: roundId };
 }

@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -57,7 +56,6 @@ export async function createPlayer(
     throw e;
   }
 
-  revalidatePath("/players");
   return { ok: true, id, email: fields.email };
 }
 
@@ -103,7 +101,6 @@ export async function createFirstPlatformAdmin(
     return { ok: false, error: "A Platform Admin already exists." };
   }
 
-  revalidatePath("/players");
   return { ok: true, id: created, email: fields.email };
 }
 
@@ -152,9 +149,6 @@ export async function updatePlayer(
     await safeDeleteBlob(current.image);
   }
 
-  revalidatePath("/players");
-  revalidatePath("/clubs/[handle]", "page");
-  revalidatePath(`/players/${id}`);
   return { ok: true };
 }
 
@@ -186,8 +180,6 @@ export async function deletePlayer(
   }
 
   await db.delete(users).where(eq(users.id, id));
-  revalidatePath("/players");
-  revalidatePath(`/players/${id}`);
   return { ok: true };
 }
 

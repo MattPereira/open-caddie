@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   DndContext,
@@ -77,7 +76,6 @@ export function PairingBoard({
   pairings,
   unassigned,
 }: PairingBoardProps) {
-  const router = useRouter();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +116,6 @@ export function PairingBoard({
       }
       setEditingId(null);
       setDeletingId(null);
-      router.refresh();
     });
   };
 

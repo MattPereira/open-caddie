@@ -31,15 +31,12 @@ export {
   recordScorecardChanges,
 } from "./lib/scorecard-writes";
 export { createRound, deleteRound } from "./lib/writes";
-// Tournament and Match writes call these inside their own transaction, then
-// invalidateRoundChanged after commit.
+// Tournament and Match writes call these inside their own transaction.
 export {
   deleteEventRounds,
   EventCourseLockedError,
   insertEventRounds,
-  invalidateRoundChanged,
   syncEventRounds,
-  type ChangedRound,
   type EventRef,
 } from "./lib/writes";
 export { roundScorecardImports } from "./lib/scorecard-import/production";

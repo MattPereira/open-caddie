@@ -15,6 +15,7 @@ import {
   type TournamentCreateValues,
   type TournamentUpdateValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 export type ActionResult =
   | { ok: true; id?: number }
@@ -34,10 +35,12 @@ export async function createTournament(
   }
 
   const { seasonId, ...rest } = parsed.data;
-  return tournaments.createTournament(actor.id, {
-    ...rest,
-    seasonId: seasonId === "" ? null : seasonId,
-  });
+  return refreshIfOk(
+    await tournaments.createTournament(actor.id, {
+      ...rest,
+      seasonId: seasonId === "" ? null : seasonId,
+    }),
+  );
 }
 
 export async function updateTournament(
@@ -53,7 +56,7 @@ export async function updateTournament(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.updateTournament(actor.id, parsed.data);
+  return refreshIfOk(await tournaments.updateTournament(actor.id, parsed.data));
 }
 
 export async function deleteTournament(id: number): Promise<ActionResult> {
@@ -62,7 +65,7 @@ export async function deleteTournament(id: number): Promise<ActionResult> {
     return { ok: false, error: "You must be signed in." };
   }
 
-  return tournaments.deleteTournament(actor.id, id);
+  return refreshIfOk(await tournaments.deleteTournament(actor.id, id));
 }
 
 const AddPlayersSchema = z.object({
@@ -85,7 +88,9 @@ export async function addPlayersToTournament(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.addPlayersToTournament(actor.id, parsed.data);
+  return refreshIfOk(
+    await tournaments.addPlayersToTournament(actor.id, parsed.data),
+  );
 }
 
 const PairingCreateSchema = z.object({
@@ -129,7 +134,7 @@ export async function createPairing(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.createPairing(actor.id, parsed.data);
+  return refreshIfOk(await tournaments.createPairing(actor.id, parsed.data));
 }
 
 export async function renamePairing(
@@ -145,7 +150,7 @@ export async function renamePairing(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.renamePairing(actor.id, parsed.data);
+  return refreshIfOk(await tournaments.renamePairing(actor.id, parsed.data));
 }
 
 export async function deletePairing(
@@ -161,7 +166,7 @@ export async function deletePairing(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.deletePairing(actor.id, parsed.data);
+  return refreshIfOk(await tournaments.deletePairing(actor.id, parsed.data));
 }
 
 export async function assignRoundToPairing(
@@ -177,7 +182,9 @@ export async function assignRoundToPairing(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.assignRoundToPairing(actor.id, parsed.data);
+  return refreshIfOk(
+    await tournaments.assignRoundToPairing(actor.id, parsed.data),
+  );
 }
 
 export async function removeRoundFromPairing(
@@ -193,7 +200,9 @@ export async function removeRoundFromPairing(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return tournaments.removeRoundFromPairing(actor.id, parsed.data);
+  return refreshIfOk(
+    await tournaments.removeRoundFromPairing(actor.id, parsed.data),
+  );
 }
 
 export async function uploadTournamentRoundScorecard(

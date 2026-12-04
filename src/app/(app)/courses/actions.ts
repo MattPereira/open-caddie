@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import * as courses from "@/modules/courses/server";
 import {
   courseScorecardImports,
@@ -15,6 +16,7 @@ import {
   type CourseCreateInputValues,
   type CourseUpdateValues,
 } from "./schema";
+import { refreshIfOk } from "../_lib/refresh";
 
 export type CourseScorecardImportResult =
   | { outcome: "published"; handle: string }
@@ -34,6 +36,14 @@ function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
   return { outcome: "rejected", error: result.reason };
 }
 
+/** An import write that published or paused changed what the page shows. */
+function refreshIfProgressed(
+  result: ImportOutcome,
+): CourseScorecardImportResult {
+  if (result.outcome === "published" || result.outcome === "paused") refresh();
+  return toActionResult(result);
+}
+
 export async function startCourseScorecardImport(
   values: CourseCreateInputValues,
 ): Promise<CourseScorecardImportResult> {
@@ -49,7 +59,7 @@ export async function startCourseScorecardImport(
     stagedCourseImageHandle: parsed.data.imgUrl,
     stagedScorecardImageHandle: parsed.data.scorecardImgUrl,
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function startExistingCourseScorecardImport(input: {
@@ -63,7 +73,7 @@ export async function startExistingCourseScorecardImport(input: {
     target: { kind: "existing", courseId: input.courseId },
     stagedScorecardImageHandle: input.stagedScorecardImageHandle,
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function cancelCourseScorecardImport(input: {
@@ -116,7 +126,7 @@ export async function continueCourseScorecardImport(input: {
       placeholderResolutions: input.placeholderResolutions,
     },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function retryCourseScorecardImport(input: {
@@ -131,7 +141,7 @@ export async function retryCourseScorecardImport(input: {
     expectedRevision: input.expectedRevision,
     intent: { kind: "retry_parsing" },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function replaceCourseScorecardImport(input: {
@@ -150,7 +160,7 @@ export async function replaceCourseScorecardImport(input: {
       stagedScorecardImageHandle: input.stagedScorecardImageHandle,
     },
   });
-  return toActionResult(result);
+  return refreshIfProgressed(result);
 }
 
 export async function inspectCourseScorecardImport(
@@ -176,7 +186,7 @@ export async function updateCourse(
     return { ok: false, error: parsed.error.issues[0].message };
   }
 
-  return courses.updateCourse(actor.id, parsed.data);
+  return refreshIfOk(await courses.updateCourse(actor.id, parsed.data));
 }
 
 export async function deleteCourse(
@@ -185,5 +195,5 @@ export async function deleteCourse(
   const actor = await getSignedInPlayer();
   if (!actor) return SIGNED_OUT;
 
-  return courses.deleteCourse(actor.id, id);
+  return refreshIfOk(await courses.deleteCourse(actor.id, id));
 }

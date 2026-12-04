@@ -11,6 +11,7 @@ import {
   dropRunDatabases,
   quoteIdent,
   runDatabaseName,
+  stampRunDatabase,
   templateName,
   withMaintenanceClient,
   workerName,
@@ -37,9 +38,10 @@ it("starting and finishing another invocation preserves an active worker", async
   let finishSecond: (() => Promise<void>) | undefined;
   let worker: Client | undefined;
 
-  await withMaintenanceClient(process.env, (client) =>
-    client.query(`CREATE DATABASE ${quoteIdent(maintenance)}`),
-  );
+  await withMaintenanceClient(process.env, async (client) => {
+    await client.query(`CREATE DATABASE ${quoteIdent(maintenance)}`);
+    await stampRunDatabase(process.env, client, maintenance);
+  });
   try {
     finishFirst = await setup({
       config: { env: first },
@@ -50,11 +52,12 @@ it("starting and finishing another invocation preserves an active worker", async
       ]),
     );
     expect(rowCount).toBe(1);
-    await withMaintenanceClient(env, (client) =>
-      client.query(
+    await withMaintenanceClient(env, async (client) => {
+      await client.query(
         `CREATE DATABASE ${quoteIdent(workerName(firstName, "1"))} TEMPLATE ${quoteIdent(templateName(firstName))}`,
-      ),
-    );
+      );
+      await stampRunDatabase(env, client, workerName(firstName, "1"));
+    });
     worker = new Client(connectionConfig(env, workerName(firstName, "1")));
     await worker.connect();
     await worker.query("CREATE TABLE isolation_marker (value text)");
@@ -63,11 +66,12 @@ it("starting and finishing another invocation preserves an active worker", async
     finishSecond = await setup({
       config: { env: second },
     } as unknown as TestProject);
-    await withMaintenanceClient(env, (client) =>
-      client.query(
+    await withMaintenanceClient(env, async (client) => {
+      await client.query(
         `CREATE DATABASE ${quoteIdent(workerName(secondName, "1"))} TEMPLATE ${quoteIdent(templateName(secondName))}`,
-      ),
-    );
+      );
+      await stampRunDatabase(env, client, workerName(secondName, "1"));
+    });
     await finishSecond();
     finishSecond = undefined;
 
@@ -112,8 +116,10 @@ it("explicit cleanup removes only the selected run", async () => {
   );
   try {
     await withMaintenanceClient(process.env, async (client) => {
-      for (const name of names)
+      for (const name of names) {
         await client.query(`CREATE DATABASE ${quoteIdent(name)}`);
+        await stampRunDatabase(process.env, client, name);
+      }
     });
     await survivor.connect();
     const { stdout } = await promisify(execFile)(

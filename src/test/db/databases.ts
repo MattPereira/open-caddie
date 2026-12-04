@@ -1,6 +1,11 @@
 import { Client, type ClientConfig } from "pg";
 
 import {
+  currentOwner,
+  ownerComment,
+  stampDatabase,
+} from "@/db/local-databases";
+import {
   assertLocalConnection,
   nodePostgresConfig,
   type ConnectionEnv,
@@ -85,6 +90,13 @@ export async function dropRunDatabases(env: TestEnv) {
       }
     }
   });
+}
+
+// Stamps a run's database with the process that owns the run, so `pnpm
+// db:prune` can drop it once a killed run never reaches its teardown.
+export function stampRunDatabase(env: TestEnv, client: Client, name: string) {
+  const pid = Number(env.TEST_DATABASE_OWNER_PID) || process.pid;
+  return stampDatabase(client, name, ownerComment(currentOwner(pid)));
 }
 
 export function quoteIdent(name: string) {

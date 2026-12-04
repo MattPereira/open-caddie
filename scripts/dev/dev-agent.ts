@@ -23,7 +23,13 @@ import {
   readAgentServer,
   stateFile,
 } from "./dev-agent-server";
-import { requireProdCopyUrl } from "../seed/local";
+import { currentCheckout } from "@/db/env";
+
+import {
+  ensureWorktreeSeed,
+  migrateLocalDatabase,
+  requireProdCopyUrl,
+} from "../seed/local";
 
 const USAGE = "Usage: pnpm dev:agent [--prod] | pnpm dev:agent stop";
 const root = process.cwd();
@@ -50,7 +56,7 @@ async function start(database: AgentServerDatabase) {
   const env =
     database === "prod"
       ? { ...process.env, DATABASE_URL: requireProdCopyUrl() }
-      : process.env;
+      : await seedEnv();
   const port = await freePort(agentServerPort(realpathSync(root)));
   mkdirSync(join(root, AGENT_SERVER_DIR), { recursive: true });
   const log = openSync(logFile(root), "w");
@@ -71,6 +77,30 @@ async function start(database: AgentServerDatabase) {
   let exited = false;
   supervisor.on("exit", () => (exited = true));
   report(await waitUntilReady(() => exited), idleMs);
+}
+
+// A linked worktree runs on a seed database of its own (`loadDatabaseUrl`),
+// created and seeded on first start. It's private, so migrating it on every
+// start is safe and saves a `db:reset` after each new migration.
+async function seedEnv() {
+  if (!currentCheckout(root).linked) return process.env;
+  const { worktree, created } = await ensureWorktreeSeed();
+  if (!worktree) return process.env;
+  // drizzle skips a migration a rebase rewrote instead of failing, so check
+  // first. A new database has no journal to check.
+  if (!created && !run("pnpm", ["-s", "db:check-migrations"])) {
+    throw new Error(
+      "This worktree's database has migrations this branch doesn't: run `pnpm db:reset`.",
+    );
+  }
+  await migrateLocalDatabase();
+  if (created) {
+    console.log("Seeding this worktree's new database.");
+    if (!run("pnpm", ["-s", "db:seed"])) {
+      throw new Error("Seeding failed. Fix it, then run `pnpm db:reset`.");
+    }
+  }
+  return process.env;
 }
 
 async function waitUntilReady(supervisorExited = () => false) {
@@ -207,6 +237,13 @@ async function supervise(port: number, database: string | undefined) {
     rmSync(stateFile(root), { force: true });
     process.exit(0);
   });
+}
+
+function run(command: string, args: string[]) {
+  return (
+    spawnSync(command, args, { stdio: "inherit", env: process.env }).status ===
+    0
+  );
 }
 
 function killGroup(pid: number | undefined, signal: NodeJS.Signals) {

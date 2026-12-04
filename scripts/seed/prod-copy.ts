@@ -14,7 +14,10 @@ class ExitError extends Error {
 }
 
 const copyUrl = requireProdCopyUrl();
-const localUrl = process.env.DATABASE_URL ?? "";
+// A worktree's own seed may not exist yet, so drop and create the copy from the
+// server's `postgres` database.
+const serverUrl = new URL(copyUrl);
+serverUrl.pathname = "/postgres";
 
 const [command, ...rest] = process.argv.slice(2);
 if (command === "copy") await copy();
@@ -37,7 +40,7 @@ async function copy() {
     "-q",
     "-v",
     "ON_ERROR_STOP=1",
-    localUrl,
+    serverUrl.toString(),
     "-c",
     `drop database if exists ${PROD_COPY_DATABASE} with (force)`,
     "-c",

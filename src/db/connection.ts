@@ -24,12 +24,18 @@ export function assertLocalConnection(
   config: ClientConfig,
   env: ConnectionEnv,
 ) {
-  const host = connectionHost(config, env);
-  const isLocal =
-    host.startsWith("/") || ["localhost", "127.0.0.1", "::1"].includes(host);
-  if (!isLocal) {
-    throw new Error(`Refusing to connect to non-local database host "${host}"`);
+  if (!isLocalConnection(config, env)) {
+    throw new Error(
+      `Refusing to connect to non-local database host "${connectionHost(config, env)}"`,
+    );
   }
+}
+
+export function isLocalConnection(config: ClientConfig, env: ConnectionEnv) {
+  const host = connectionHost(config, env);
+  return (
+    host.startsWith("/") || ["localhost", "127.0.0.1", "::1"].includes(host)
+  );
 }
 
 function connectionHost(config: ClientConfig, env: ConnectionEnv) {

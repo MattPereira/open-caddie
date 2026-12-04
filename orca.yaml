@@ -1,0 +1,8 @@
+# Runs from the main checkout, which always has node_modules. Both are
+# best-effort: a down Postgres must never block creating or deleting a worktree,
+# and `pnpm db:prune` catches anything they miss.
+scripts:
+  setup: |
+    (cd "$ORCA_ROOT_PATH" && pnpm -s db:prune) || echo "WARNING: pnpm db:prune failed; stale local databases remain." >&2
+  archive: |
+    (cd "$ORCA_ROOT_PATH" && pnpm -s db:drop-worktree "$ORCA_WORKTREE_PATH") || echo "WARNING: couldn't drop this worktree's database; pnpm db:prune will." >&2

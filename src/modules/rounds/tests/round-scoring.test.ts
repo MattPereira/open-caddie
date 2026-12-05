@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HOLE_NUMBERS } from "@/modules/courses";
-import { scoreRound } from "../index";
+import { scoreRound, scoreSummary } from "../index";
 
 function priorRound(id: number, date: string, scoreDifferential: number) {
   return { id, date: new Date(date), scoreDifferential };
@@ -309,5 +309,26 @@ describe("scoreRound — already-assessed Playing Handicap", () => {
     const result = scoreRound({ scores: holes(), playingHandicap: null });
 
     expect(result.netStrokes).toBeNull();
+  });
+});
+
+describe("scoreSummary", () => {
+  it("drops the handicap's workings", () => {
+    const score = scoreRound({
+      scores: holes(),
+      slope: 113,
+      source: { kind: "tournament", priorRounds: twoPriors },
+    });
+
+    expect(scoreSummary(score)).toEqual({
+      totalStrokes: 90,
+      totalPutts: 36,
+      recordedStrokesCount: 18,
+      recordedPuttsCount: 18,
+      isComplete: true,
+      hasAllPutts: true,
+      playingHandicap: 10,
+      netStrokes: 80,
+    });
   });
 });

@@ -31,7 +31,8 @@ import {
 import {
   PLAYER_INDEX_ROUND_LIMIT,
   scoreRound,
-  type RoundScore,
+  scoreSummary,
+  type HandicapSource,
 } from "./round-scoring";
 import { compareRoundsByScore } from "./ranking";
 import {
@@ -366,29 +367,20 @@ function scorecardsByRound({
 
 type Scorecard = ReturnType<ReturnType<typeof scorecardsByRound>>;
 
-// The parts of a scored Round a display Round carries.
-function scoreFields<S extends RoundScore>(
-  score: S,
-): Pick<
-  S,
-  | "totalStrokes"
-  | "totalPutts"
-  | "recordedStrokesCount"
-  | "recordedPuttsCount"
-  | "isComplete"
-  | "hasAllPutts"
-  | "playingHandicap"
-  | "netStrokes"
-> {
+// A display Round's row and scorecard with its score; only the source varies
+// by event.
+function scoreDisplayRound<
+  Row extends { courseSlope: number },
+  Source extends HandicapSource,
+>(row: Row, scorecard: Scorecard, source: Source) {
+  const score = scoreRound({
+    scores: scorecard.scores,
+    slope: row.courseSlope,
+    source,
+  });
   return {
-    totalStrokes: score.totalStrokes,
-    totalPutts: score.totalPutts,
-    recordedStrokesCount: score.recordedStrokesCount,
-    recordedPuttsCount: score.recordedPuttsCount,
-    isComplete: score.isComplete,
-    hasAllPutts: score.hasAllPutts,
-    playingHandicap: score.playingHandicap,
-    netStrokes: score.netStrokes,
+    round: { ...row, ...scorecard, ...scoreSummary(score) },
+    score,
   };
 }
 
@@ -406,11 +398,11 @@ function buildTournamentRound<Row extends { id: number; courseSlope: number }>(
   const priorRounds = (priorByRoundId.get(row.id) ?? []).map(
     ({ prior }) => prior,
   );
-  const score = scoreRound({
-    scores: scorecard.scores,
-    slope: row.courseSlope,
-    source: { kind: "tournament", priorRounds },
-  });
+  const { round, score } = scoreDisplayRound(
+    { ...row, tournamentId },
+    scorecard,
+    { kind: "tournament", priorRounds },
+  );
   const used = new Set(score.usedPriorRoundIds);
   const handicapDetails: HandicapDetails = {
     priorRounds: priorRounds.map((prior) => ({
@@ -420,11 +412,7 @@ function buildTournamentRound<Row extends { id: number; courseSlope: number }>(
     playerIndex: score.playerIndex,
     courseHandicap: score.courseHandicap,
   };
-  return {
-    round: { ...row, tournamentId, ...scorecard, ...scoreFields(score) },
-    playerIndex: score.playerIndex,
-    handicapDetails,
-  };
+  return { round, playerIndex: score.playerIndex, handicapDetails };
 }
 
 async function readRounds({ by, id }: Scope) {
@@ -465,15 +453,12 @@ async function readRounds({ by, id }: Scope) {
     if (matchId != null) {
       const override =
         playerIndexOverride == null ? null : Number(playerIndexOverride);
-      const score = scoreRound({
-        scores: scorecard.scores,
-        slope: row.courseSlope,
-        source: { kind: "match", playerIndexOverride: override },
+      const { round } = scoreDisplayRound(fields, scorecard, {
+        kind: "match",
+        playerIndexOverride: override,
       });
       return {
-        ...fields,
-        ...scorecard,
-        ...scoreFields(score),
+        ...round,
         kind: "match",
         matchId,
         playerIndexOverride: override,
@@ -481,20 +466,8 @@ async function readRounds({ by, id }: Scope) {
       };
     }
 
-    const score = scoreRound({
-      scores: scorecard.scores,
-      slope: row.courseSlope,
-      source: { kind: "casual" },
-    });
-    return {
-      ...fields,
-      ...scorecard,
-      ...scoreFields(score),
-      kind: "casual",
-      playingHandicap: null,
-      netStrokes: null,
-      yards,
-    };
+    const { round } = scoreDisplayRound(fields, scorecard, { kind: "casual" });
+    return { ...round, kind: "casual", yards };
   });
 
   return {

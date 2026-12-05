@@ -4,7 +4,7 @@ import type {
   DisplayRound,
   RoundHoleScore,
 } from "@/modules/rounds/server";
-import { scoreRound } from "@/modules/rounds";
+import { scoreRound, scoreSummary } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
 // Converts server Round snapshots into per-hole score entries for the live
@@ -108,25 +108,11 @@ function projectLiveRound<R extends LiveRound>(
   round: R,
   scores: ScoreEntry[],
 ): R {
-  const {
-    totalStrokes,
-    totalPutts,
-    recordedStrokesCount,
-    recordedPuttsCount,
-    isComplete,
-    hasAllPutts,
-    netStrokes,
-  } = scoreRound({ scores, playingHandicap: round.playingHandicap });
-
   return {
     ...round,
-    totalStrokes,
-    totalPutts,
-    recordedStrokesCount,
-    recordedPuttsCount,
-    isComplete,
-    hasAllPutts,
-    netStrokes,
+    ...scoreSummary(
+      scoreRound({ scores, playingHandicap: round.playingHandicap }),
+    ),
     scores: scores.map(({ hole, par, strokes, putts }) => ({
       hole,
       par,

@@ -275,6 +275,11 @@ describe("Skins Strokes scenarios", () => {
       strokeIndexes: [1, 2, 3, 4, 5, 6],
     },
     { scenario: "S5", playingHandicap: 5.1, strokeIndexes: [1, 2] },
+    {
+      scenario: "S6",
+      playingHandicap: 40.0,
+      strokeIndexes: Array.from({ length: 18 }, (_, i) => i + 1),
+    },
     { scenario: "S7", playingHandicap: 1.9, strokeIndexes: [] },
     {
       scenario: "S8",

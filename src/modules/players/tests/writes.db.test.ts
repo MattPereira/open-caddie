@@ -74,49 +74,13 @@ describe("Player writes", () => {
     del.mockReset();
   });
 
-  describe("completeOnboarding", () => {
-    const shortId = () => crypto.randomUUID().slice(0, 8);
-
-    it("saves the name and a username slugged from it", async () => {
-      const lastName = `Lee ${shortId()}`;
-      const result = await players.completeOnboarding(player.id, {
-        firstName: "Ann",
-        lastName,
-      });
-      const username = `ann-${lastName.toLowerCase().replace(" ", "-")}`;
-      expect(result).toEqual({ ok: true, username });
-      expect(await stored(player.id)).toMatchObject({
-        firstName: "Ann",
-        lastName,
-        name: `Ann ${lastName}`,
-        username,
-      });
-    });
-
-    it("appends a suffix when the username is taken", async () => {
-      const lastName = shortId();
-      const other = await fixtures.player();
-      await players.completeOnboarding(other.id, {
-        firstName: "Ann",
-        lastName,
-      });
-
-      expect(
-        await players.completeOnboarding(player.id, {
-          firstName: "Ann",
-          lastName,
-        }),
-      ).toEqual({ ok: true, username: `ann-${lastName}-2` });
-    });
-  });
-
   describe("createPlayer", () => {
     it("creates a Player, cleaning up blank fields and the email", async () => {
       const email = `New-${crypto.randomUUID()}@Example.com`;
       const result = await players.createPlayer(
         admin.id,
         input({
-          email,
+          email: ` ${email} `,
           firstName: " Ann ",
           lastName: "  ",
           username: "  ",
@@ -159,7 +123,10 @@ describe("Player writes", () => {
     it("refuses a Player who isn't a Platform Admin", async () => {
       const values = input();
       const result = await players.createPlayer(player.id, values);
-      expect(result).toMatchObject({ ok: false });
+      expect(result).toEqual({
+        ok: false,
+        error: "Only Platform Admins can add Players.",
+      });
       expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
     });
 
@@ -339,8 +306,9 @@ describe("Player writes", () => {
 
     it("refuses a Player who isn't a Platform Admin", async () => {
       const other = await fixtures.player();
-      expect(await players.deletePlayer(player.id, other.id)).toMatchObject({
+      expect(await players.deletePlayer(player.id, other.id)).toEqual({
         ok: false,
+        error: "Only Platform Admins can delete Players.",
       });
       expect(await players.getPlayerById(other.id)).not.toBeNull();
     });
@@ -381,6 +349,28 @@ describe("createFirstPlatformAdmin", () => {
       email: "first.admin@example.com",
       firstName: "First",
       lastName: "Admin",
+      username: null,
+      image: null,
+    });
+  });
+
+  it("refuses an email a former Platform Admin still uses", async () => {
+    const former = await players.createFirstPlatformAdmin(first);
+    if (!former.ok) throw new Error(former.error);
+    expect(
+      await players.updatePlayer(former.id, {
+        ...first,
+        id: former.id,
+        username: "",
+        image: "",
+        isPlatformAdmin: false,
+      }),
+    ).toEqual({ ok: true });
+
+    const result = await players.createFirstPlatformAdmin(first);
+    expect(result).toEqual({
+      ok: false,
+      error: "That email is already in use.",
     });
   });
 

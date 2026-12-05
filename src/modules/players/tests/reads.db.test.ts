@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
+
+const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
+vi.mock("@/auth", () => ({ auth }));
 
 describe("Player reads", () => {
   const fixtures = createFixtures();
@@ -63,6 +66,60 @@ describe("Player reads", () => {
       expect(
         await players.hasPlayerWithEmail(`nobody-${crypto.randomUUID()}@x.com`),
       ).toBe(false);
+    });
+  });
+
+  describe("getCurrentPlayer", () => {
+    it("is the signed-in Player's stored row, or null when signed out", async () => {
+      const player = await fixtures.player();
+      // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
+      auth.mockResolvedValue({ user: { id: player.id, firstName: "Stale" } });
+      expect(await players.getCurrentPlayer()).toMatchObject({
+        id: player.id,
+        firstName: player.firstName,
+      });
+
+      auth.mockResolvedValue(null);
+      expect(await players.getCurrentPlayer()).toBeNull();
+    });
+  });
+
+  describe("getPlayerRoundsById", () => {
+    it("lists the Player's Rounds newest first, with course and Club", async () => {
+      const player = await fixtures.player();
+      const t = await fixtures.tournament();
+      const { round: tournamentRound } = await fixtures.tournamentPlayer(
+        t,
+        player,
+      );
+      const casual = await fixtures.casualRound({
+        playerId: player.id,
+        date: "2026-02-01",
+      });
+      await card(tournamentRound.id, { strokes: 4, putts: 2 });
+      await fixtures.casualRound(); // someone else's
+
+      expect(await players.getPlayerRoundsById(player.id)).toEqual([
+        expect.objectContaining({
+          id: casual.id,
+          tournamentId: null,
+          tournamentSeason: null,
+          clubName: null,
+          totalStrokes: 0,
+          totalPutts: 0,
+        }),
+        {
+          id: tournamentRound.id,
+          date: tournamentRound.date,
+          courseName: t.course.name,
+          courseImgUrl: t.course.imgUrl,
+          tournamentId: t.tournament.id,
+          tournamentSeason: 1,
+          clubName: t.club.handle,
+          totalStrokes: 72,
+          totalPutts: 36,
+        },
+      ]);
     });
   });
 

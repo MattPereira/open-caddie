@@ -342,7 +342,7 @@ describe("Pairing writes", () => {
         pairingId,
         roundId: round.id,
       }),
-    ).toMatchObject({ ok: false });
+    ).toEqual({ ok: false, error: "That player is not in this Tournament." });
     expect(
       await tournaments.getPairingsForTournament(f.tournament.id),
     ).toMatchObject([{ members: [] }]);

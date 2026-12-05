@@ -14,8 +14,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 
-// The Round sheet's per-hole score and Greenie inputs.
-
 export function toNumberInputValue(value: number | "") {
   return value === "" ? "" : value;
 }

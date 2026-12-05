@@ -61,6 +61,38 @@ export type RoundScore = {
   usedPriorRoundIds: number[];
 };
 
+type ScoreSummaryField =
+  | "totalStrokes"
+  | "totalPutts"
+  | "recordedStrokesCount"
+  | "recordedPuttsCount"
+  | "isComplete"
+  | "hasAllPutts"
+  | "playingHandicap"
+  | "netStrokes";
+
+/**
+ * The parts of a RoundScore a display Round carries, and live play rescores:
+ * everything but the handicap's workings.
+ */
+export type ScoreSummary<S extends RoundScore = RoundScore> = Pick<
+  S,
+  ScoreSummaryField
+>;
+
+export function scoreSummary<S extends RoundScore>(score: S): ScoreSummary<S> {
+  return {
+    totalStrokes: score.totalStrokes,
+    totalPutts: score.totalPutts,
+    recordedStrokesCount: score.recordedStrokesCount,
+    recordedPuttsCount: score.recordedPuttsCount,
+    isComplete: score.isComplete,
+    hasAllPutts: score.hasAllPutts,
+    playingHandicap: score.playingHandicap,
+    netStrokes: score.netStrokes,
+  };
+}
+
 type EventRoundScore = RoundScore & {
   courseHandicap: number;
   playingHandicap: number;
@@ -68,7 +100,22 @@ type EventRoundScore = RoundScore & {
 
 type MatchRoundScore = EventRoundScore & { playerIndex: number };
 
-type EventSource = Exclude<HandicapSource, { kind: "casual" }>;
+type CasualRoundScore = RoundScore & {
+  playingHandicap: null;
+  netStrokes: null;
+};
+
+// A conditional rather than overloads so a caller generic over its source
+// still gets the narrowed score once the source is known.
+type ScoreFor<I extends ScoreRoundInput> = I extends {
+  source: { kind: "match" };
+}
+  ? MatchRoundScore
+  : I extends { source: { kind: "tournament" } }
+    ? EventRoundScore
+    : I extends { source: { kind: "casual" } }
+      ? CasualRoundScore
+      : RoundScore;
 
 type Handicap = Pick<
   RoundScore,
@@ -81,13 +128,7 @@ type Handicap = Pick<
  * scale it by the Tee's slope to a Course Handicap -> apply it as the Playing
  * Handicap -> subtract from a Complete Round's strokes for net.
  */
-export function scoreRound(
-  input: ScoreRoundInput & { source: { kind: "match" } },
-): MatchRoundScore;
-export function scoreRound(
-  input: ScoreRoundInput & { source: EventSource },
-): EventRoundScore;
-export function scoreRound(input: ScoreRoundInput): RoundScore;
+export function scoreRound<I extends ScoreRoundInput>(input: I): ScoreFor<I>;
 export function scoreRound(input: ScoreRoundInput): RoundScore {
   const totals = sumScores(input.scores);
   const isComplete = totals.recordedStrokesCount === HOLE_COUNT;

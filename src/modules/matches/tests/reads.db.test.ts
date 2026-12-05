@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
+import { deleteRound } from "@/modules/rounds/server";
 import { createFixtures } from "@/test/fixtures";
 
 describe("Match reads", () => {
@@ -67,6 +68,29 @@ describe("Match reads", () => {
       ).toEqual([
         { name: "Team A", rounds: [a, c].sort() },
         { name: "Team B", rounds: [b, d].sort() },
+      ]);
+    });
+
+    it("lists a team whose Rounds were all deleted with no Rounds", async () => {
+      const m = await fixtures.match(4, {
+        format: "four_ball_match_play",
+        teams: [
+          [0, 2],
+          [1, 3],
+        ],
+      });
+      for (const i of [0, 2]) {
+        const { player, round } = m.players[i];
+        expect(await deleteRound(player.id, round.id)).toEqual({ ok: true });
+      }
+
+      const match = await matches.getMatchById(m.match.id);
+
+      expect(
+        match?.teams.map((t) => ({ name: t.name, rounds: t.rounds.length })),
+      ).toEqual([
+        { name: "Team A", rounds: 0 },
+        { name: "Team B", rounds: 2 },
       ]);
     });
   });

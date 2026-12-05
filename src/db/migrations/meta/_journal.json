@@ -190,6 +190,13 @@
       "when": 1795579847392,
       "tag": "0026_drop_is_admin_column",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796424365838,
+      "tag": "0027_round_summaries_has_all_putts",
+      "breakpoints": true
     }
   ]
 }

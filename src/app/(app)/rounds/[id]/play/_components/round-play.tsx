@@ -17,7 +17,7 @@ import { useDelegateRoundIds } from "./use-delegate-round-id";
 
 /** A Round on the play page: a column, a leaderboard row or a scoreboard player. */
 export type PlayRound = RoundScoresTableRound &
-  Pick<DisplayRound, "playerId" | "teeId" | "yards"> &
+  Pick<DisplayRound, "playerId" | "teeId" | "yards" | "isComplete"> &
   RoundEvent;
 
 export type PlayCourse = {

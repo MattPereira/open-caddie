@@ -28,7 +28,7 @@ function round(
     netStrokes: number | null;
     totalStrokes: number;
     totalPutts: number;
-    recordedPuttsCount: number;
+    hasAllPutts: boolean;
   }> = {},
 ) {
   return {
@@ -37,7 +37,7 @@ function round(
     netStrokes: 72,
     totalStrokes: 80,
     totalPutts: 32,
-    recordedPuttsCount: 18,
+    hasAllPutts: true,
     ...overrides,
   };
 }
@@ -111,7 +111,7 @@ describe("tournamentRankingByPutts", () => {
 
   it("requires a complete Round with putts on all 18 holes", () => {
     const ranked = tournamentRankingByPutts([
-      round("a", { recordedPuttsCount: 17, totalPutts: 20 }),
+      round("a", { hasAllPutts: false, totalPutts: 20 }),
       round("b", { isComplete: false, totalPutts: 20 }),
       round("c"),
     ]);
@@ -158,7 +158,7 @@ describe("tournamentSkins", () => {
       playingHandicap,
       scores: Array.from({ length: 18 }, (_, index) => ({
         hole: index + 1,
-        handicap: index + 1,
+        strokeIndex: index + 1,
         strokes:
           index + 1 in strokesByHole ? (strokesByHole[index + 1] ?? null) : 4,
       })),
@@ -236,4 +236,60 @@ describe("tournamentSkins", () => {
       expect.objectContaining({ hole: 18, netStrokes: 2 }),
     );
   });
+});
+
+describe("Skins Strokes scenarios", () => {
+  // Out of hole order, so a stroke on the wrong hole can't pass as the right Stroke Index.
+  const strokeIndexByHole = [
+    7, 3, 15, 1, 11, 17, 5, 13, 9, 8, 16, 2, 12, 18, 4, 10, 6, 14,
+  ];
+
+  function evenRound(playerId: string, playingHandicap: number) {
+    return {
+      ...player(playerId),
+      isComplete: true,
+      playingHandicap,
+      scores: strokeIndexByHole.map((strokeIndex, index) => ({
+        hole: index + 1,
+        strokeIndex,
+        strokes: 4,
+      })),
+    };
+  }
+
+  // Level on gross with a scratch Player, a Player wins exactly the holes
+  // where they get a Skins Stroke.
+  function strokedStrokeIndexes(playingHandicap: number) {
+    return tournamentSkins([
+      evenRound("player", playingHandicap),
+      evenRound("scratch", 0),
+    ])
+      .map((skin) => strokeIndexByHole[skin.hole - 1])
+      .sort((a, b) => a - b);
+  }
+
+  it.each([
+    {
+      scenario: "S5",
+      playingHandicap: 12.4,
+      strokeIndexes: [1, 2, 3, 4, 5, 6],
+    },
+    { scenario: "S5", playingHandicap: 5.1, strokeIndexes: [1, 2] },
+    {
+      scenario: "S6",
+      playingHandicap: 40.0,
+      strokeIndexes: Array.from({ length: 18 }, (_, i) => i + 1),
+    },
+    { scenario: "S7", playingHandicap: 1.9, strokeIndexes: [] },
+    {
+      scenario: "S8",
+      playingHandicap: 13.9,
+      strokeIndexes: [1, 2, 3, 4, 5, 6],
+    },
+  ])(
+    "$scenario: a Playing Handicap of $playingHandicap gets Skins Strokes on Stroke Index $strokeIndexes",
+    ({ playingHandicap, strokeIndexes }) => {
+      expect(strokedStrokeIndexes(playingHandicap)).toEqual(strokeIndexes);
+    },
+  );
 });

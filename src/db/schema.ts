@@ -512,7 +512,9 @@ export const roundSummaries = pgView("round_summaries").as((qb) =>
       totalPutts: sql<number>`coalesce(sum(${roundScores.putts}), 0)::int`
         .mapWith(Number)
         .as("total_putts"),
-      // Mirrors isComplete in modules/rounds/lib/completeness.ts.
+      // isComplete and hasAllPutts mirror scoreRound in
+      // modules/rounds/lib/round-scoring.ts; round-summaries.db.test.ts checks
+      // they agree.
       isComplete: sql<boolean>`count(${roundScores.strokes}) = 18`.as(
         "is_complete",
       ),
@@ -522,6 +524,11 @@ export const roundSummaries = pgView("round_summaries").as((qb) =>
       >`case when count(${roundScores.strokes}) = 18 then ((113.0 / ${courseTees.slope}) * (sum(${roundScores.strokes}) - ${courseTees.rating}))::double precision else null end`
         .mapWith((value) => (value == null ? null : Number(value)))
         .as("score_differential"),
+      // Last so the migration can CREATE OR REPLACE the view: Postgres only
+      // lets a replaced view append columns.
+      hasAllPutts: sql<boolean>`count(${roundScores.putts}) = 18`.as(
+        "has_all_putts",
+      ),
     })
     .from(rounds)
     .innerJoin(courseTees, eq(rounds.teeId, courseTees.id))

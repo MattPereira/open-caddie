@@ -151,6 +151,12 @@ describe("Pairing writes", () => {
         name: "x".repeat(61),
       }),
     ).toEqual({ ok: false, error: "Name is too long" });
+    expect(
+      await tournaments.renamePairing(adminId, {
+        pairingId,
+        name: "x".repeat(60),
+      }),
+    ).toEqual({ ok: true, id: pairingId });
   });
 
   it("deletes a Pairing and leaves the Tournament's other Pairings ordered", async () => {

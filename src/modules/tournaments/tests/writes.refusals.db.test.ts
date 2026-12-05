@@ -6,6 +6,7 @@ import { createFixtures } from "@/test/fixtures";
 
 describe("Tournament writes refuse", () => {
   const fixtures = createFixtures();
+  const missingId = 2_000_000_000;
   let adminId: string;
 
   type Tournament = Awaited<ReturnType<typeof fixtures.tournament>>;
@@ -98,7 +99,7 @@ describe("Tournament writes refuse", () => {
 
     expect(
       await tournaments.addPlayersToTournament(adminId, {
-        tournamentId: 2_000_000_000,
+        tournamentId: missingId,
         playerIds: [player.id],
       }),
     ).toEqual({ ok: false, error: "Tournament not found." });

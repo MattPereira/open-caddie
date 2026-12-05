@@ -67,17 +67,4 @@ describe("Pairing writes refuse", () => {
       await tournaments.removeRoundFromPairing(adminId, { roundId: round.id }),
     ).toEqual({ ok: false, error: "That player is not in a Pairing." });
   });
-
-  it("a name over 60 characters, but not one of exactly 60", async () => {
-    const t = await fixtures.tournament();
-    const pairingId = await createPairing(t.tournament.id);
-    const name = "x".repeat(60);
-
-    expect(
-      await tournaments.renamePairing(adminId, { pairingId, name }),
-    ).toEqual({ ok: true, id: pairingId });
-    expect(
-      await tournaments.getPairingsForTournament(t.tournament.id),
-    ).toMatchObject([{ id: pairingId, name }]);
-  });
 });

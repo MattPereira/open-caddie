@@ -1,76 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
-import { createRoundScorecardImport, getRoundById } from "../server";
+import { getScorecardImportPlayers } from "../server";
+import { scorecardImportHarness, strokesOf } from "./scorecard-import-fixtures";
 
 describe("Round Scorecard Import", () => {
   const fixtures = createFixtures();
-
-  // The AI parser stays out of the test: it reads back every selected Round
-  // with a 4 on each hole, as if the card were filled in that way.
-  const imports = createRoundScorecardImport({
-    async parseImage(_image, _mediaType, context) {
-      return {
-        parsed: {
-          rounds: context.rounds.map(({ roundId }) => ({
-            roundId,
-            holes: Array.from({ length: 18 }, (_, index) => ({
-              hole: index + 1,
-              strokes: 4,
-            })),
-          })),
-        },
-        sumChecks: [],
-      };
-    },
-  });
-
-  const IMAGE_URL =
-    "https://example.public.blob.vercel-storage.com/round-scorecards/card.jpg";
-
-  function cardFor(roundIds: number[]) {
-    const formData = new FormData();
-    formData.set("scorecardImgUrl", IMAGE_URL);
-    for (const roundId of roundIds) {
-      formData.append("roundId", String(roundId));
-    }
-    return formData;
-  }
-
-  async function importAs(
-    playerId: string,
-    event: { kind: "tournament" | "match"; id: number },
-    roundIds: number[],
-  ) {
-    return imports.importRoundScorecard({
-      playerId,
-      eventKind: event.kind,
-      eventId: event.id,
-      formData: cardFor(roundIds),
-    });
-  }
-
-  async function strokesOf(roundId: number) {
-    const round = await getRoundById(roundId);
-    return (round?.scores ?? []).filter((score) => score.strokes != null)
-      .length;
-  }
-
-  beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(new Uint8Array([1, 2, 3]), {
-            headers: { "content-type": "image/jpeg" },
-          }),
-      ),
-    );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  const { importAs, parseImage } = scorecardImportHarness();
 
   it("lets a Pairing mate import their Pairing's Rounds", async () => {
     const t = await fixtures.tournament();
@@ -103,7 +39,7 @@ describe("Round Scorecard Import", () => {
     ).toEqual({ ok: false, error: "Match not found." });
   });
 
-  it("writes nothing and reports not found when a Round is outside the uploader's Pairing", async () => {
+  it("refuses before parsing, writing nothing, when a Round is outside the uploader's Pairing", async () => {
     const t = await fixtures.tournament();
     const marker = await fixtures.tournamentPlayer(t);
     const mate = await fixtures.tournamentPlayer(t);
@@ -118,6 +54,7 @@ describe("Round Scorecard Import", () => {
     );
 
     expect(result).toEqual({ ok: false, error: "Round not found." });
+    expect(parseImage).not.toHaveBeenCalled();
     expect(await strokesOf(marker.round.id)).toBe(0);
     expect(await strokesOf(mate.round.id)).toBe(0);
     expect(await strokesOf(outsider.round.id)).toBe(0);
@@ -142,5 +79,108 @@ describe("Round Scorecard Import", () => {
     for (const roundId of roundIds) {
       expect(await strokesOf(roundId)).toBe(18);
     }
+  });
+
+  it.each([
+    ["tournament", "Tournament not found."],
+    ["match", "Match not found."],
+  ] as const)("reports a missing %s", async (kind, error) => {
+    const t = await fixtures.tournament();
+    const entrant = await fixtures.tournamentPlayer(t);
+
+    const result = await importAs(
+      entrant.player.id,
+      { kind, id: 2 ** 31 - 1 },
+      [entrant.round.id],
+    );
+
+    expect(result).toEqual({ ok: false, error });
+  });
+
+  it("refuses a Round from another Tournament", async () => {
+    const t = await fixtures.tournament();
+    const other = await fixtures.tournament();
+    const marker = await fixtures.tournamentPlayer(t);
+    const stranger = await fixtures.tournamentPlayer(other);
+
+    const result = await importAs(
+      marker.player.id,
+      { kind: "tournament", id: t.tournament.id },
+      [marker.round.id, stranger.round.id],
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Selected players do not belong to this event.",
+    });
+    expect(await strokesOf(stranger.round.id)).toBe(0);
+  });
+
+  it("refuses a Round from another Match", async () => {
+    const { match, creator, players } = await fixtures.match(2);
+    const other = await fixtures.match(2);
+
+    const result = await importAs(creator.id, { kind: "match", id: match.id }, [
+      players[0].round.id,
+      other.players[1].round.id,
+    ]);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Selected players do not belong to this event.",
+    });
+    expect(await strokesOf(other.players[1].round.id)).toBe(0);
+  });
+
+  describe("players offered", () => {
+    async function pairedTournament() {
+      const t = await fixtures.tournament();
+      const entrants = [
+        await fixtures.tournamentPlayer(t),
+        await fixtures.tournamentPlayer(t),
+        await fixtures.tournamentPlayer(t),
+      ];
+      const eventRounds = entrants.map(({ player, round }) => ({
+        id: round.id,
+        playerId: player.id,
+        firstName: player.firstName,
+        lastName: player.lastName,
+        username: `user-${round.id}`,
+        image: `https://example.com/${round.id}.png`,
+      }));
+      return { t, entrants, eventRounds };
+    }
+
+    it("offers a Pairing mate their Pairing's Rounds only", async () => {
+      const { t, entrants, eventRounds } = await pairedTournament();
+      const [marker, mate] = entrants;
+      await fixtures.pairing(t.tournament.id, [marker.round.id, mate.round.id]);
+
+      expect(
+        await getScorecardImportPlayers(
+          marker.player.id,
+          "tournament",
+          t.tournament.id,
+          eventRounds,
+        ),
+      ).toEqual(
+        eventRounds
+          .slice(0, 2)
+          .map(({ id, ...player }) => ({ roundId: id, ...player })),
+      );
+    });
+
+    it("offers a player in no Pairing nothing", async () => {
+      const { t, entrants, eventRounds } = await pairedTournament();
+
+      expect(
+        await getScorecardImportPlayers(
+          entrants[0].player.id,
+          "tournament",
+          t.tournament.id,
+          eventRounds,
+        ),
+      ).toBeNull();
+    });
   });
 });

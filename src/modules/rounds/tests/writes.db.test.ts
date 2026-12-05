@@ -52,6 +52,20 @@ describe("Round writes", () => {
       });
     });
 
+    it("refuses a casual Round on a course that doesn't exist", async () => {
+      const { tee } = await fixtures.course();
+      const player = await fixtures.player();
+
+      expect(
+        await rounds.createRound(player.id, {
+          courseHandle: "no-such-course",
+          date: "2026-03-04",
+          tournamentId: null,
+          teeId: tee.id,
+        }),
+      ).toEqual({ ok: false, error: "Course not found." });
+    });
+
     it("refuses a casual Round without tees", async () => {
       const { course } = await fixtures.course();
       const player = await fixtures.player();
@@ -232,6 +246,35 @@ describe("Round writes", () => {
 
       expect(await deletion).toEqual({ ok: true });
       expect(await roundRow(a.round.id)).toBeNull();
+    });
+
+    it("waits for an edit of the Round's Tournament before deleting", async () => {
+      const t = await fixtures.tournament();
+      const player = await fixtures.tournamentPlayer(t);
+      const edit = await holdTransaction((tx) =>
+        lockRow(tx, "tournaments", t.tournament.id),
+      );
+
+      const deletion = rounds.deleteRound(player.player.id, player.round.id);
+      try {
+        await waitForLockWaits("tournaments", 1);
+        expect(await roundRow(player.round.id)).not.toBeNull();
+      } finally {
+        edit.release();
+        await edit.done;
+      }
+
+      expect(await deletion).toEqual({ ok: true });
+      expect(await roundRow(player.round.id)).toBeNull();
+    });
+
+    it("reports a Round that doesn't exist", async () => {
+      const player = await fixtures.player();
+
+      expect(await rounds.deleteRound(player.id, 2_147_483_000)).toMatchObject({
+        ok: false,
+        error: "Round not found.",
+      });
     });
 
     it("reports not found to someone who can't score the Round", async () => {

@@ -152,6 +152,48 @@ describe("Scorecard writes", () => {
       },
     );
 
+    it("rejects a Greenie on a course with no par 3s", async () => {
+      const allFours = await fixtures.course({
+        holes: Array.from({ length: 18 }, (_, index) => ({
+          hole: index + 1,
+          par: 4,
+          handicap: index + 1,
+        })),
+      });
+      const round = await fixtures.casualRound({
+        courseHandle: allFours.course.handle,
+        teeId: allFours.tee.id,
+      });
+
+      expect(
+        await rounds.recordScorecardChanges(round.playerId, {
+          greenies: [
+            { roundId: round.id, hole: 3, distance: { feet: 4, inches: 0 } },
+          ],
+        }),
+      ).toMatchObject({
+        ok: false,
+        error: "Greenies can only be recorded on par 3 holes.",
+      });
+      expect(await greenieOf(round.id, 3)).toBeNull();
+    });
+
+    it("keeps a hole as it was when a change names neither strokes nor putts", async () => {
+      const t = await fixtures.tournament();
+      const player = await fixtures.tournamentPlayer(t);
+      const roundId = player.round.id;
+      await fixtures.scores(roundId, [
+        { hole: PAR_FOUR, strokes: 5, putts: 2 },
+      ]);
+
+      expect(
+        await rounds.recordScorecardChanges(player.player.id, {
+          scores: [{ roundId, hole: PAR_FOUR }],
+        }),
+      ).toEqual({ ok: true });
+      expect(await holeOf(roundId, PAR_FOUR)).toEqual({ strokes: 5, putts: 2 });
+    });
+
     it("lets a Match creator who isn't playing record scores", async () => {
       const { creator, players } = await fixtures.match(2, {
         creatorPlays: false,
@@ -309,6 +351,51 @@ describe("Scorecard writes", () => {
         playerIndexOverride: null,
       });
       expect((await settingsOf(a.round.id)).playerIndexOverride).toBeNull();
+    });
+
+    it("keeps the Player Index Override when only the tee changes", async () => {
+      const { players, match } = await fixtures.match(1);
+      const [a] = players;
+      const white = await fixtures.tee(match.courseHandle);
+      await rounds.changeRoundSettings(a.player.id, a.round.id, {
+        playerIndexOverride: 12.3,
+      });
+
+      expect(
+        await rounds.changeRoundSettings(a.player.id, a.round.id, {
+          teeId: white.id,
+        }),
+      ).toEqual({ ok: true });
+      expect(await settingsOf(a.round.id)).toEqual({
+        teeId: white.id,
+        playerIndexOverride: 12.3,
+      });
+    });
+
+    it("accepts a change of nothing, changing nothing", async () => {
+      const { players } = await fixtures.match(1);
+      const [a] = players;
+      await rounds.changeRoundSettings(a.player.id, a.round.id, {
+        playerIndexOverride: 12.3,
+      });
+
+      expect(
+        await rounds.changeRoundSettings(a.player.id, a.round.id, {}),
+      ).toEqual({ ok: true });
+      expect(await settingsOf(a.round.id)).toEqual({
+        teeId: a.round.teeId,
+        playerIndexOverride: 12.3,
+      });
+    });
+
+    it("reports a Round that doesn't exist", async () => {
+      const player = await fixtures.player();
+
+      expect(
+        await rounds.changeRoundSettings(player.id, 2_147_483_000, {
+          teeId: 1,
+        }),
+      ).toMatchObject({ ok: false, error: "Round not found." });
     });
 
     it("gives a Scorer who can't manage the Round a distinct error", async () => {

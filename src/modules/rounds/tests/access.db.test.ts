@@ -152,6 +152,35 @@ describe("Round access", () => {
     expect(await accessOf(stranger.id, players[1].round.id)).toEqual(NO_ACCESS);
   });
 
+  it("lists other Rounds by player name", async () => {
+    const t = await fixtures.tournament();
+    const named = async (lastName: string) =>
+      fixtures.tournamentPlayer(t, await fixtures.player({ lastName }));
+    const viewer = await named("Mid");
+    const zed = await named("Zed");
+    const abe = await named("Abe");
+    await fixtures.pairing(t.tournament.id, [
+      viewer.round.id,
+      zed.round.id,
+      abe.round.id,
+    ]);
+
+    expect(
+      (await getRoundAccess(viewer.player.id, viewer.round.id))
+        ?.otherScorableRoundIds,
+    ).toEqual([abe.round.id, zed.round.id]);
+  });
+
+  it("lets a casual Round's player score and manage it alone", async () => {
+    const round = await fixtures.casualRound();
+
+    expect(await accessOf(round.playerId, round.id)).toEqual({
+      canScore: true,
+      canManage: true,
+      others: [],
+    });
+  });
+
   it("returns null for a Round that doesn't exist", async () => {
     const viewer = await fixtures.player();
 
@@ -204,6 +233,8 @@ describe("Event Round access", () => {
 
   it("leaves a Tournament player in no Pairing their own Round and no import", async () => {
     const t = await fixtures.tournament();
+    // Two players in no Pairing are still not in a group together.
+    await fixtures.tournamentPlayer(t);
     const ungrouped = await fixtures.tournamentPlayer(t);
     const paired = await fixtures.tournamentPlayer(t);
     await fixtures.pairing(t.tournament.id, [paired.round.id]);
@@ -237,7 +268,8 @@ describe("Event Round access", () => {
 
   it("lets a Match player score and import every Match Round, managing only their own", async () => {
     const { match, players } = await fixtures.match(2);
-    const [self, other] = players;
+    // Not the creator, whose own rule would grant every Round.
+    const [other, self] = players;
 
     expect(
       await eventAccessOf(self.player.id, { kind: "match", id: match.id }),

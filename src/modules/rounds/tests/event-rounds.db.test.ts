@@ -89,6 +89,32 @@ describe("Event Rounds", () => {
       });
     });
 
+    it("inserts nothing for no players", async () => {
+      const t = await fixtures.tournament();
+
+      expect(
+        await withTransaction((tx) =>
+          eventRounds.insertEventRounds(
+            tx,
+            { tournamentId: t.tournament.id },
+            [],
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it("throws for an event that doesn't exist", async () => {
+      const player = await fixtures.player();
+
+      await expect(
+        withTransaction((tx) =>
+          eventRounds.insertEventRounds(tx, { tournamentId: 2_147_483_000 }, [
+            player.id,
+          ]),
+        ),
+      ).rejects.toThrow("Event not found.");
+    });
+
     it("deletes a Match's Rounds", async () => {
       const { match, players } = await fixtures.match(2);
 
@@ -166,6 +192,9 @@ describe("Event Rounds", () => {
 
       if (result.ok) throw new Error("course change was allowed");
       const message = result.error;
+      expect(message).toMatch(
+        /^Can't change the course: Player [\w-]+, Player [\w-]+ already have scores or Greenies\.$/,
+      );
       expect(message).toContain(`Player ${scored.player.lastName}`);
       expect(message).toContain(`Player ${greenieOnly.player.lastName}`);
       expect(message).not.toContain(unscored.player.lastName);

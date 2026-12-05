@@ -292,6 +292,16 @@ describe("Display Round reads", () => {
     });
   });
 
+  it("gives a Round with no scores, Greenies or yards empty lists", async () => {
+    const { match, players } = await fixtures.match(1);
+
+    const { rounds } = await getMatchRounds(match.id);
+
+    expect(rounds).toMatchObject([
+      { id: players[0].round.id, scores: [], greenies: [], yards: [] },
+    ]);
+  });
+
   describe("course data", () => {
     async function yardage(
       t: Tournament,

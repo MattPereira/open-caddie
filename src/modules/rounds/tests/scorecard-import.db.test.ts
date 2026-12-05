@@ -143,4 +143,55 @@ describe("Round Scorecard Import", () => {
       expect(await strokesOf(roundId)).toBe(18);
     }
   });
+
+  it.each([
+    ["tournament", "Tournament not found."],
+    ["match", "Match not found."],
+  ] as const)("reports a missing %s", async (kind, error) => {
+    const t = await fixtures.tournament();
+    const entrant = await fixtures.tournamentPlayer(t);
+
+    const result = await importAs(
+      entrant.player.id,
+      { kind, id: 2 ** 31 - 1 },
+      [entrant.round.id],
+    );
+
+    expect(result).toEqual({ ok: false, error });
+  });
+
+  it("refuses a Round from another Tournament", async () => {
+    const t = await fixtures.tournament();
+    const other = await fixtures.tournament();
+    const marker = await fixtures.tournamentPlayer(t);
+    const stranger = await fixtures.tournamentPlayer(other);
+
+    const result = await importAs(
+      marker.player.id,
+      { kind: "tournament", id: t.tournament.id },
+      [marker.round.id, stranger.round.id],
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Selected players do not belong to this event.",
+    });
+    expect(await strokesOf(stranger.round.id)).toBe(0);
+  });
+
+  it("refuses a Round from another Match", async () => {
+    const { match, creator, players } = await fixtures.match(2);
+    const other = await fixtures.match(2);
+
+    const result = await importAs(creator.id, { kind: "match", id: match.id }, [
+      players[0].round.id,
+      other.players[1].round.id,
+    ]);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Selected players do not belong to this event.",
+    });
+    expect(await strokesOf(other.players[1].round.id)).toBe(0);
+  });
 });

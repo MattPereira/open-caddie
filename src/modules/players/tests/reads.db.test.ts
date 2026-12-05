@@ -85,7 +85,7 @@ describe("Player reads", () => {
   });
 
   describe("getPlayerRoundsById", () => {
-    it("lists the Player's Rounds newest first, with course and Club", async () => {
+    it("lists the Player's Rounds newest first, with Course and Club", async () => {
       const player = await fixtures.player();
       const t = await fixtures.tournament();
       const { round: tournamentRound } = await fixtures.tournamentPlayer(

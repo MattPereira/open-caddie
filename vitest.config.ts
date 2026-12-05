@@ -64,6 +64,7 @@ export default defineConfig({
           env: {
             ...env,
             TEST_DATABASE_RUN_ID: randomBytes(16).toString("hex"),
+            TEST_DATABASE_OWNER_PID: String(process.pid),
             ...(env.TEST_DATABASE_URL && {
               DATABASE_URL: env.TEST_DATABASE_URL,
             }),
@@ -78,7 +79,7 @@ export default defineConfig({
         test: {
           name: "db-lifecycle",
           include: [DB_LIFECYCLE_TESTS],
-          env,
+          env: { ...env, TEST_DATABASE_OWNER_PID: String(process.pid) },
           // These checks create/drop databases while preserving another live
           // connection. Keep their DDL out of ordinary suites' write load.
           sequence: { groupOrder: 1 },

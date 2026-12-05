@@ -8,6 +8,7 @@ import {
   dropRunDatabases,
   quoteIdent,
   runDatabaseName,
+  stampRunDatabase,
   templateName,
   withMaintenanceClient,
 } from "./databases";
@@ -26,9 +27,10 @@ export default async function setup(project: TestProject) {
     `[db] Test run ${env.TEST_DATABASE_RUN_ID}; cleanup: pnpm test:db:cleanup ${env.TEST_DATABASE_RUN_ID}`,
   );
 
-  await withMaintenanceClient(env, (client) =>
-    client.query(`CREATE DATABASE ${quoteIdent(template)}`),
-  );
+  await withMaintenanceClient(env, async (client) => {
+    await client.query(`CREATE DATABASE ${quoteIdent(template)}`);
+    await stampRunDatabase(env, client, template);
+  });
 
   const templateClient = new Client(connectionConfig(env, template));
   await templateClient.connect();

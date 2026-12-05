@@ -72,3 +72,7 @@ stryker.log
 
 # Remote Agent Runs downloaded by .agents/skills/remote-agent-runs/pull.ts
 /.remote-agent-runs/
+
+# Claude Code agent worktrees, created under the main checkout even when the
+# session runs in another worktree
+/.claude/worktrees/

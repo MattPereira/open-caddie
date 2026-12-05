@@ -16,7 +16,9 @@
   // oxlint also skips everything in .gitignore.
   "ignorePatterns": [
     // Agent worktrees are full copies of the repo. Also excluded in
-    // tsconfig.json and vitest.config.ts.
+    // tsconfig.json and vitest.config.ts. Ignoring them doesn't stop oxlint
+    // loading their nested .oxlintrc.json, which fails to parse as a nested
+    // config; `pnpm lint` passes -c so only this file is read.
     ".claude/worktrees/**"
   ],
   "rules": {

@@ -2,10 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import * as clubs from "@/modules/clubs/server";
-import {
-  changeRoundSettings,
-  getTournamentRounds,
-} from "@/modules/rounds/server";
+import { getTournamentRounds } from "@/modules/rounds/server";
 import * as seasons from "@/modules/seasons/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { createFixtures } from "@/test/fixtures";
@@ -217,7 +214,7 @@ describe("Tournament Season mutations", () => {
     expect(await tournamentRounds(tournament.id)).toEqual([]);
   });
 
-  describe("update syncs the Tournament's Rounds", () => {
+  describe("update refuses a locked course", () => {
     type TournamentFixture = Awaited<ReturnType<typeof fixtures.tournament>>;
 
     async function update(
@@ -233,27 +230,6 @@ describe("Tournament Season mutations", () => {
         teeId: next.teeId ?? t.tee.id,
       });
     }
-
-    it("moves unscored Rounds to the new course and tee", async () => {
-      const t = await fixtures.tournament();
-      await fixtures.tournamentPlayer(t);
-      await fixtures.tournamentPlayer(t);
-      const next = await fixtures.course();
-
-      expect(
-        await update(t, {
-          courseHandle: next.course.handle,
-          teeId: next.tee.id,
-        }),
-      ).toEqual({ ok: true });
-
-      for (const round of await tournamentRounds(t.tournament.id)) {
-        expect(round).toMatchObject({
-          courseId: next.course.id,
-          teeId: next.tee.id,
-        });
-      }
-    });
 
     it("refuses a course change while a Round has scores, naming the player and changing nothing", async () => {
       const t = await fixtures.tournament();
@@ -281,41 +257,6 @@ describe("Tournament Season mutations", () => {
           date: t.tournament.date,
         });
       }
-    });
-
-    it("carries a date change to scored Rounds", async () => {
-      const t = await fixtures.tournament();
-      const scored = await fixtures.tournamentPlayer(t);
-      await fixtures.scores(scored.round.id, [{ hole: 1, strokes: 5 }]);
-
-      expect(await update(t, { date: "2026-04-04" })).toEqual({ ok: true });
-
-      const [round] = await tournamentRounds(t.tournament.id);
-      expect(round.date).toEqual(new Date("2026-04-04T00:00:00.000Z"));
-    });
-
-    it("moves Rounds on the old Tournament tee on a tee-only change, leaving player-chosen tees", async () => {
-      const t = await fixtures.tournament();
-      const onEventTee = await fixtures.tournamentPlayer(t);
-      const chosen = await fixtures.tournamentPlayer(t);
-      const red = await fixtures.tee(t.course.handle, "Red");
-      expect(
-        await changeRoundSettings(chosen.player.id, chosen.round.id, {
-          teeId: red.id,
-        }),
-      ).toEqual({ ok: true });
-      const white = await fixtures.tee(t.course.handle);
-
-      expect(await update(t, { teeId: white.id })).toEqual({ ok: true });
-
-      const byId = new Map(
-        (await tournamentRounds(t.tournament.id)).map((round) => [
-          round.id,
-          round,
-        ]),
-      );
-      expect(byId.get(onEventTee.round.id)?.teeId).toBe(white.id);
-      expect(byId.get(chosen.round.id)?.teeId).toBe(red.id);
     });
   });
 

@@ -92,6 +92,17 @@ describe("Round Scorecard Import", () => {
     expect(await strokesOf(mate.round.id)).toBe(18);
   });
 
+  it("reports an Event that doesn't exist", async () => {
+    const player = await fixtures.player();
+
+    expect(
+      await importAs(player.id, { kind: "tournament", id: 999_999 }, [1]),
+    ).toEqual({ ok: false, error: "Tournament not found." });
+    expect(
+      await importAs(player.id, { kind: "match", id: 999_999 }, [1]),
+    ).toEqual({ ok: false, error: "Match not found." });
+  });
+
   it("writes nothing and reports not found when a Round is outside the uploader's Pairing", async () => {
     const t = await fixtures.tournament();
     const marker = await fixtures.tournamentPlayer(t);

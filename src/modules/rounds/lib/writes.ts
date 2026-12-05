@@ -1,16 +1,10 @@
 import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
-import {
-  greenies,
-  matches,
-  roundScores,
-  rounds,
-  tournaments,
-  users,
-} from "@/db/schema";
+import { greenies, roundScores, rounds, users } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
+import { required } from "@/lib/required";
 import { pgCode } from "@/lib/pg-errors";
 import { displayName } from "@/modules/players";
 import {
@@ -19,17 +13,18 @@ import {
   readRoundAccess,
   type RoundManageFailure,
 } from "./access";
+import {
+  EVENT_KINDS,
+  eventOf,
+  type EventRef,
+  type EventSchedule,
+} from "./events";
 
 // Owns whether a Round exists: every Round insert and delete goes through
-// here. The event helpers expect an already-authorized caller and take a
-// transaction.
+// here. The event helpers expect an already-authorized caller; all but
+// editEvent run inside the caller's transaction.
 
 type InsertedRound = { id: number; playerId: string };
-
-/** Matches have no tee column, so the caller supplies their starting tee. */
-export type EventRef =
-  | { tournamentId: number }
-  | { matchId: number; teeId: number };
 
 export type CreateRoundValues = {
   courseHandle: string;
@@ -138,17 +133,13 @@ export async function deleteRound(
     // FOR SHARE waits out an edit of the event, which reads the event's Rounds
     // under its FOR UPDATE lock and must not see one vanish mid-edit.
     if (round.matchId != null) {
-      await tx
-        .select({ id: matches.id })
-        .from(matches)
-        .where(eq(matches.id, round.matchId))
-        .for("share");
+      await EVENT_KINDS.match.readSchedule(tx, round.matchId, "share");
     } else if (round.tournamentId != null) {
-      await tx
-        .select({ id: tournaments.id })
-        .from(tournaments)
-        .where(eq(tournaments.id, round.tournamentId))
-        .for("share");
+      await EVENT_KINDS.tournament.readSchedule(
+        tx,
+        round.tournamentId,
+        "share",
+      );
     }
     return tx
       .delete(rounds)
@@ -181,28 +172,52 @@ export async function insertEventRounds(
     .returning({ id: rounds.id, playerId: rounds.playerId });
 }
 
-/** Thrown inside the caller's transaction so the event edit rolls back. */
-export class EventCourseLockedError extends Error {}
+export type EditEventResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Brings an event's Rounds in line with the already-updated event row: a new
- * course moves every Round to the event's tee, a new date reaches every Round,
- * and a Tournament tee change moves unscored Rounds still on the old tee.
- * Throws EventCourseLockedError when the course changes and any Round has
- * scores or Greenies.
+ * Edits a Tournament or Match and keeps its Rounds in line, in one
+ * transaction. `edit` runs with the Event row locked and its schedule as it
+ * was; it updates the Event row and anything else the caller owns, and
+ * returns a refusal to roll everything back, or null. Then a new course moves
+ * every Round to the Event's tee (refused while any Round has scores or
+ * Greenies), a new date reaches every Round, and a Tournament tee change
+ * moves unscored Rounds still on the old tee. Errors other than a refusal
+ * are thrown.
  */
-export async function syncEventRounds(
+export async function editEvent(
+  event: EventRef,
+  edit: (tx: Transaction, previous: EventSchedule) => Promise<string | null>,
+): Promise<EditEventResult> {
+  const { kind, id } = eventOf(event);
+  try {
+    await db.transaction(async (tx) => {
+      const previous = await EVENT_KINDS[kind].readSchedule(tx, id, "update");
+      if (!previous)
+        throw new EventEditRefusal(EVENT_KINDS[kind].notFoundError);
+      const refused = await edit(tx, previous);
+      if (refused != null) throw new EventEditRefusal(refused);
+      await syncEventRounds(tx, event, previous);
+    });
+  } catch (e: unknown) {
+    if (e instanceof EventEditRefusal) return { ok: false, error: e.message };
+    throw e;
+  }
+  return { ok: true };
+}
+
+/** Thrown inside editEvent's transaction so the whole edit rolls back. */
+class EventEditRefusal extends Error {}
+
+async function syncEventRounds(
   tx: Transaction,
   event: EventRef,
-  previous: { courseId: number; date: Date; teeId?: number },
+  previous: EventSchedule,
 ): Promise<void> {
   const values = await readEventRoundValues(tx, event);
   if (!values) throw new Error("Event not found.");
 
-  const inEvent =
-    "tournamentId" in event
-      ? eq(rounds.tournamentId, event.tournamentId)
-      : eq(rounds.matchId, event.matchId);
+  const { kind, id } = eventOf(event);
+  const inEvent = EVENT_KINDS[kind].roundsOf(id);
 
   if (values.courseId !== previous.courseId) {
     // Scorecard writes hold their Rounds FOR SHARE, so this waits out any in
@@ -231,7 +246,7 @@ export async function syncEventRounds(
         .from(rounds)
         .innerJoin(users, eq(users.id, rounds.playerId))
         .where(and(inEvent, hasScoresOrGreenies(tx)));
-      throw new EventCourseLockedError(
+      throw new EventEditRefusal(
         blocking.length === 0
           ? "Can't change the course: a Round already has scores or Greenies."
           : `Can't change the course: ${blocking.map(displayName).join(", ")} already ${blocking.length === 1 ? "has" : "have"} scores or Greenies.`,
@@ -287,27 +302,13 @@ export async function deleteEventRounds(
 // FOR SHARE waits out an edit of the event (which locks its row FOR UPDATE),
 // so a Round added alongside one never lands on the old course, tee or date.
 async function readEventRoundValues(tx: Transaction, event: EventRef) {
-  if ("tournamentId" in event) {
-    const [tournament] = await tx
-      .select({
-        courseId: tournaments.courseId,
-        teeId: tournaments.teeId,
-        date: tournaments.date,
-      })
-      .from(tournaments)
-      .where(eq(tournaments.id, event.tournamentId))
-      .for("share");
-    return tournament
-      ? { ...tournament, tournamentId: event.tournamentId }
-      : null;
-  }
-
-  const [match] = await tx
-    .select({ courseId: matches.courseId, date: matches.date })
-    .from(matches)
-    .where(eq(matches.id, event.matchId))
-    .for("share");
-  return match
-    ? { ...match, teeId: event.teeId, matchId: event.matchId }
-    : null;
+  const { kind, id } = eventOf(event);
+  const schedule = await EVENT_KINDS[kind].readSchedule(tx, id, "share");
+  if (!schedule) return null;
+  return {
+    courseId: schedule.courseId,
+    date: schedule.date,
+    teeId: "teeId" in event ? event.teeId : required(schedule.teeId, "tee"),
+    ...EVENT_KINDS[kind].eventColumns(id),
+  };
 }

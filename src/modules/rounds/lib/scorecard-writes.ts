@@ -119,7 +119,7 @@ export async function recordScorecardChanges(
   if (!greenieChanges.every(isGreenieInRange)) return GREENIE_OUT_OF_RANGE;
 
   const written = await db.transaction(async (tx) => {
-    // A course move locks its Rounds FOR UPDATE (syncEventRounds), so FOR
+    // A course move locks its Rounds FOR UPDATE (editEvent), so FOR
     // SHARE waits out one in progress and holds off the next until this
     // commits; the par 3 check below is against the course scores land on.
     const locked = await tx

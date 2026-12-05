@@ -261,6 +261,37 @@ describe("Match mutations", () => {
       });
     });
 
+    it("refills a Four-Ball roster on a course change, every Round on the new course and tee", async () => {
+      const m = await fixtures.match(3);
+      const next = await fixtures.course();
+      const fourth = await fixtures.player();
+      const [a, b, d] = m.players.map((p) => p.player.id);
+
+      const result = await matches.updateMatch(
+        m.creator.id,
+        updateInput(m, next.course.handle, next.tee.id, {
+          format: "four_ball_match_play",
+          playerIds: [a, b, d, fourth.id],
+          teamOnePlayerIds: [a, fourth.id],
+          teamTwoPlayerIds: [b, d],
+        }),
+      );
+
+      expect(result).toEqual({ ok: true });
+      const rounds = await matchRounds(m.match.id);
+      expect(rounds).toHaveLength(4);
+      for (const round of rounds) {
+        expect(round).toMatchObject({
+          courseId: next.course.id,
+          teeId: next.tee.id,
+        });
+      }
+      expect(await teams(m.match.id)).toEqual({
+        "Team A": [a, fourth.id].sort(),
+        "Team B": [b, d].sort(),
+      });
+    });
+
     it("refuses a refill that drops a current player", async () => {
       const m = await fixtures.match(3);
       const [round] = await matchRounds(m.match.id);

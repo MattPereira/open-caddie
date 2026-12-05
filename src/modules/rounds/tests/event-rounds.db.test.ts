@@ -100,9 +100,10 @@ describe("Event Rounds", () => {
     });
   });
 
-  describe("event Round sync", () => {
+  describe("editEvent", () => {
     type TournamentFixture = Awaited<ReturnType<typeof fixtures.tournament>>;
 
+    // Only a Tournament write may change its row, so the edit goes through it.
     async function editTournament(
       t: TournamentFixture,
       next: { courseHandle?: string; teeId?: number; date?: string },
@@ -121,10 +122,6 @@ describe("Event Rounds", () => {
 
     async function score(roundId: number) {
       await fixtures.scores(roundId, [{ hole: 1, strokes: 4, putts: 2 }]);
-    }
-
-    async function greenie(roundId: number) {
-      await fixtures.greenie(roundId, 3, { feet: 6, inches: 0 });
     }
 
     it("moves every unscored Tournament Round to the new course and the Tournament's tee", async () => {
@@ -148,6 +145,10 @@ describe("Event Rounds", () => {
         });
       }
     });
+
+    async function greenie(roundId: number) {
+      await fixtures.greenie(roundId, 3, { feet: 6, inches: 0 });
+    }
 
     it("refuses a course change naming the players with scores or only Greenies, changing nothing", async () => {
       const t = await fixtures.tournament();
@@ -279,10 +280,75 @@ describe("Event Rounds", () => {
       expect((await roundRow(scored.round.id))?.teeId).toBe(t.tee.id);
     });
 
+    it("hands the edit the Event's schedule as it was before the edit", async () => {
+      const t = await fixtures.tournament();
+      const seen: unknown[] = [];
+
+      await eventRounds.editEvent(
+        { tournamentId: t.tournament.id },
+        async (_tx, previous) => {
+          seen.push(previous);
+          return null;
+        },
+      );
+
+      expect(seen).toEqual([
+        { courseId: t.course.id, date: t.tournament.date, teeId: t.tee.id },
+      ]);
+    });
+
+    it("rolls back the edit and returns its refusal", async () => {
+      const t = await fixtures.tournament();
+      const player = await fixtures.player();
+
+      const result = await eventRounds.editEvent(
+        { tournamentId: t.tournament.id },
+        async (tx) => {
+          await eventRounds.insertEventRounds(
+            tx,
+            { tournamentId: t.tournament.id },
+            [player.id],
+          );
+          return "Not today.";
+        },
+      );
+
+      expect(result).toEqual({ ok: false, error: "Not today." });
+      expect((await getTournamentById(t.tournament.id))?.rounds).toHaveLength(
+        0,
+      );
+    });
+
+    it("refuses an Event that doesn't exist without running the edit", async () => {
+      let ran = false;
+      const edit = async () => {
+        ran = true;
+        return null;
+      };
+
+      expect(
+        await eventRounds.editEvent({ tournamentId: 999_999 }, edit),
+      ).toEqual({ ok: false, error: "Tournament not found." });
+      expect(
+        await eventRounds.editEvent({ matchId: 999_999, teeId: 1 }, edit),
+      ).toEqual({ ok: false, error: "Match not found." });
+      expect(ran).toBe(false);
+    });
+
+    it("lets errors other than a refusal through", async () => {
+      const t = await fixtures.tournament();
+
+      await expect(
+        eventRounds.editEvent({ tournamentId: t.tournament.id }, async () => {
+          throw new Error("boom");
+        }),
+      ).rejects.toThrow("boom");
+    });
+
     describe("Match", () => {
       type MatchFixture = Awaited<ReturnType<typeof fixtures.match>>;
 
-      async function editMatch(
+      function editMatch(
         m: MatchFixture,
         next: Partial<Parameters<typeof updateMatch>[1]>,
       ) {
@@ -301,31 +367,20 @@ describe("Event Rounds", () => {
         });
       }
 
-      it("moves unscored Rounds to the new course and the submitted tee, and repairs on the same course", async () => {
-        const m = await fixtures.match(3);
+      it("moves unscored Rounds to the new course and the submitted tee", async () => {
+        const m = await fixtures.match(2);
         const next = await fixtures.course();
-        const fourth = await fixtures.player();
-        const [a, b, d] = m.players.map((p) => p.player.id);
 
         expect(
           await editMatch(m, {
             courseHandle: next.course.handle,
             teeId: next.tee.id,
-            format: "four_ball_match_play",
-            playerIds: [a, b, d, fourth.id],
-            teamOnePlayerIds: [a, fourth.id],
-            teamTwoPlayerIds: [b, d],
           }),
         ).toEqual({ ok: true });
 
-        const matchRounds = required(
-          await getMatchById(m.match.id),
-          "match",
-        ).rounds;
-        expect(matchRounds).toHaveLength(4);
-        for (const round of matchRounds) {
-          expect(round).toMatchObject({
-            courseId: next.course.id,
+        for (const p of m.players) {
+          expect(await roundRow(p.round.id)).toMatchObject({
+            courseHandle: next.course.handle,
             teeId: next.tee.id,
           });
         }

@@ -20,7 +20,6 @@ import {
   courseHoles,
   courseTees,
   courses,
-  matches,
   roundSummaries,
   rounds,
   seasons,
@@ -34,6 +33,7 @@ import {
   scoreSummary,
   type HandicapSource,
 } from "./round-scoring";
+import { EVENT_KINDS } from "./events";
 import { compareRoundsByScore } from "./ranking";
 import {
   readScorecardsByRounds,
@@ -164,20 +164,12 @@ export type HandicapDetails = {
 // Round's course follows its event, so an event with no Rounds still has one.
 const scopes = {
   tournament: {
-    roundsIn: (id: number) => eq(rounds.tournamentId, id),
-    courseOf: (id: number) =>
-      db
-        .select({ id: tournaments.courseId })
-        .from(tournaments)
-        .where(eq(tournaments.id, id)),
+    roundsIn: EVENT_KINDS.tournament.roundsOf,
+    courseOf: EVENT_KINDS.tournament.courseOf,
   },
   match: {
-    roundsIn: (id: number) => eq(rounds.matchId, id),
-    courseOf: (id: number) =>
-      db
-        .select({ id: matches.courseId })
-        .from(matches)
-        .where(eq(matches.id, id)),
+    roundsIn: EVENT_KINDS.match.roundsOf,
+    courseOf: EVENT_KINDS.match.courseOf,
   },
   round: {
     roundsIn: (id: number) => eq(rounds.id, id),

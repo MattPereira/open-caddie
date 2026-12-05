@@ -164,6 +164,20 @@ describe("Round writes", () => {
         error: "You already have a round for this tournament.",
       });
     });
+
+    it("reports a Tournament that doesn't exist", async () => {
+      const player = await fixtures.player();
+      const { course } = await fixtures.course();
+
+      expect(
+        await rounds.createRound(player.id, {
+          courseHandle: course.handle,
+          date: "2026-01-01",
+          tournamentId: 999_999,
+          teeId: null,
+        }),
+      ).toEqual({ ok: false, error: "Tournament not found." });
+    });
   });
 
   describe("delete Round", () => {

@@ -5,7 +5,7 @@ import { clubs, rounds, tournaments, users } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";
-import { insertEventRounds, syncEventRounds } from "@/modules/rounds/server";
+import { editEvent, insertEventRounds } from "@/modules/rounds/server";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import {
   getOrCreateCurrentSeason,
@@ -93,18 +93,7 @@ export async function updateTournament(
   const { clubId, courseId } = resolved;
 
   try {
-    const found = await db.transaction(async (tx) => {
-      const [previous] = await tx
-        .select({
-          courseId: tournaments.courseId,
-          teeId: tournaments.teeId,
-          date: tournaments.date,
-        })
-        .from(tournaments)
-        .where(eq(tournaments.id, id))
-        .for("update");
-      if (!previous) return null;
-
+    return await editEvent({ tournamentId: id }, async (tx) => {
       const season = await requireClubSeason(tx, values.seasonId, clubId);
       await tx
         .update(tournaments)
@@ -115,15 +104,11 @@ export async function updateTournament(
           teeId: values.teeId,
         })
         .where(eq(tournaments.id, id));
-      await syncEventRounds(tx, { tournamentId: id }, previous);
-      return true;
+      return null;
     });
-    if (!found) return { ok: false, error: "Tournament not found." };
   } catch (e: unknown) {
     return writeFailure(e, "Could not update Tournament.");
   }
-
-  return { ok: true };
 }
 
 /** Refused while the Tournament has Rounds, so played Rounds are never lost. */

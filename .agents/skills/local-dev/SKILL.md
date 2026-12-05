@@ -16,23 +16,23 @@ The seed is `open_caddie` in the main checkout. A linked worktree (an Orca works
 
 `pnpm dev` and `pnpm dev:prod` are the human's. In a linked worktree, `pnpm dev` still reads `open_caddie`.
 
-"Prod", "real data" or "prod db" means the copy. Everything else means the seed.
-
 ## Steps
 
-1. **Fill the database.**
-   - Seed: nothing to do in a worktree; `pnpm dev:agent` fills it. `pnpm db:reset` starts it over, and is the fix when `dev:agent` says the migrations don't match (a rebase rewrote them).
-   - Copy: `pnpm db:copy-prod` from this branch before `pnpm dev:agent --prod`, unless this branch made the current copy. Every checkout shares it, and it carries the migrations of whichever branch copied it last.
-2. **Start the server** with the row's command, in the foreground, and read the address it prints. It returns once the server is ready, so it needs no `nohup` or `&`; run it again to get the address back. It runs in a memory-capped scope on a port of its own per worktree, and stops itself after 10 idle minutes. Its log is `.dev-agent/server.log`. Switching between seed and copy means `pnpm dev:agent stop` first. `Another next dev server is already running` is the human's `pnpm dev`: ask them about it.
-3. **Sign in.** Mint the link with the row's command. It picks up the address of the running `dev:agent` server:
+1. **Pick one row.** "Prod", "real data" or "prod db" means the copy. Everything else means the seed. Every later step uses that row's commands.
+2. **Fill its database**, using the one case below that matches:
+   - Seed, linked worktree: `pnpm dev:agent` fills it, so skip this step. `pnpm db:reset` starts it over, and is the fix when `dev:agent` says the migrations don't match (a rebase rewrote them).
+   - Seed, main checkout: `pnpm db:reset` when it's empty, or when pages fail on a missing column or table (another branch migrated it).
+   - Copy: `pnpm db:copy-prod`, unless this branch made the current copy. Every checkout shares it, and it carries the migrations of whichever branch copied it last.
+3. **Start the server** with the row's command, in the foreground, and read the address it prints. It returns once the server is ready, so it needs no `nohup` or `&`; run it again to get the address back. It runs in a memory-capped scope on a port of its own per worktree, and stops itself after 10 idle minutes. Its log is `.dev-agent/server.log`. Switching between seed and copy means `pnpm dev:agent stop` first. `Another next dev server is already running` is the human's `pnpm dev`: ask them about it.
+4. **Sign in.** Mint the link with the row's command. It picks up the address of the running `dev:agent` server:
 
    ```bash
-   pnpm -s db:sign-in:prod admin
+   pnpm -s db:sign-in admin
    ```
 
    `admin` is a Platform Admin; any other argument is an email. Each link works once, and its token lands in the row's database, so the command must match the server. Give the human the link to open; to drive the page yourself, see `docs/agents/agent-browser.md`.
 
-4. **Stop the server** with `pnpm dev:agent stop` when you're done checking, unless the human is still using it.
+5. **Stop the server** with `pnpm dev:agent stop` when you're done checking, unless the human is still using it.
 
 Done when the server answers at its address and the human has a fresh link minted for that address.
 

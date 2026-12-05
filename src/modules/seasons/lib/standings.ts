@@ -31,7 +31,7 @@ export type SeasonStandingsRoundInput = StandingPlayer & {
   courseName: string;
   totalStrokes: number;
   totalPutts: number;
-  recordedPuttsCount: number;
+  hasAllPutts: boolean;
   isComplete: boolean;
   playerIndex: number | null;
   playingHandicap: number;

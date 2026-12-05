@@ -58,7 +58,7 @@ function round(
     courseName: "Course",
     totalStrokes: 90,
     totalPutts: 0,
-    recordedPuttsCount: 0,
+    hasAllPutts: false,
     isComplete: false,
     playerIndex: null,
     playingHandicap: 0,
@@ -216,10 +216,10 @@ describe("computeSeasonStandings", () => {
 
   it("gives Putts position points only to Complete Rounds with putts on every hole", () => {
     const points = pointsByPlayer([
-      completeRound("a", 72, { totalPutts: 30, recordedPuttsCount: 18 }),
-      completeRound("b", 72, { totalPutts: 25, recordedPuttsCount: 17 }),
-      completeRound("c", 72, { totalPutts: 32, recordedPuttsCount: 18 }),
-      round("d", 1, { totalPutts: 20, recordedPuttsCount: 18 }),
+      completeRound("a", 72, { totalPutts: 30, hasAllPutts: true }),
+      completeRound("b", 72, { totalPutts: 25, hasAllPutts: false }),
+      completeRound("c", 72, { totalPutts: 32, hasAllPutts: true }),
+      round("d", 1, { totalPutts: 20, hasAllPutts: true }),
     ]);
 
     expect(points.a.putts).toBe(8);
@@ -230,8 +230,8 @@ describe("computeSeasonStandings", () => {
 
   it("does not share position points between tied Rounds", () => {
     const points = pointsByPlayer([
-      completeRound("b", 72, { totalPutts: 30, recordedPuttsCount: 18 }),
-      completeRound("a", 72, { totalPutts: 30, recordedPuttsCount: 18 }),
+      completeRound("b", 72, { totalPutts: 30, hasAllPutts: true }),
+      completeRound("a", 72, { totalPutts: 30, hasAllPutts: true }),
     ]);
 
     expect(points.a).toMatchObject({ strokes: 20, putts: 8 });

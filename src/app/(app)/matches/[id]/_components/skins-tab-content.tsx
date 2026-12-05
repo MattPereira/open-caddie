@@ -1,5 +1,5 @@
 import { SkinsContent } from "@/components/features/scores/skins-content";
-import type { HandicapHole, NetScoringRound } from "@/modules/rounds/server";
+import type { StrokeIndexHole, NetScoringRound } from "@/modules/rounds/server";
 import { TabsContent } from "@/components/ui/tabs";
 
 export function SkinsTabContent({
@@ -7,7 +7,7 @@ export function SkinsTabContent({
   holes,
 }: {
   rounds: NetScoringRound[];
-  holes: HandicapHole[];
+  holes: StrokeIndexHole[];
 }) {
   return (
     <TabsContent value="skins" className="flex flex-col gap-5">

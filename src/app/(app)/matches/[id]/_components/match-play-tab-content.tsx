@@ -1,4 +1,4 @@
-import type { HandicapHole, NetScoringRound } from "@/modules/rounds/server";
+import type { StrokeIndexHole, NetScoringRound } from "@/modules/rounds/server";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 import type { MatchFormat } from "../../schema";
@@ -18,7 +18,7 @@ export function MatchPlayTabContent({
 }: {
   format: MatchFormat;
   rounds: NetScoringRound[];
-  holes: HandicapHole[];
+  holes: StrokeIndexHole[];
   teams?: StoredMatchPlayTeam[];
 }) {
   return (
@@ -41,7 +41,7 @@ export function MatchPlayContent({
 }: {
   format: MatchFormat;
   rounds: NetScoringRound[];
-  holes: HandicapHole[];
+  holes: StrokeIndexHole[];
   teams?: StoredMatchPlayTeam[];
 }) {
   const result = scoreMatchPlay({ format, rounds, teams, holes });

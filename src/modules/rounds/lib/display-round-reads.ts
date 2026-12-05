@@ -28,7 +28,12 @@ import {
   tournaments,
   users,
 } from "@/db/schema";
-import { assessHandicap, PLAYER_INDEX_ROUND_LIMIT } from "./handicap";
+import {
+  PLAYER_INDEX_ROUND_LIMIT,
+  scoreRound,
+  scoreSummary,
+  type HandicapSource,
+} from "./round-scoring";
 import { compareRoundsByScore } from "./ranking";
 import {
   readScorecardsByRounds,
@@ -56,6 +61,7 @@ type RoundBase = {
   totalStrokes: number;
   totalPutts: number;
   isComplete: boolean;
+  hasAllPutts: boolean;
   scoreDifferential: number | null;
   playingHandicap: number | null;
   netStrokes: number | null;
@@ -103,7 +109,7 @@ export type RoundHoleGreenie = Pick<
   "hole" | "feet" | "inches"
 >;
 
-/** A Round as Match Play and Match Skins score it: strokes against hole handicaps. */
+/** A Round as Match Play and Match Skins score it: strokes against Stroke Indexes. */
 export type NetScoringRound = Pick<
   DisplayRound,
   | "kind"
@@ -117,10 +123,10 @@ export type NetScoringRound = Pick<
   | "recordedStrokesCount"
 > & { scores: Pick<RoundHoleScore, "hole" | "strokes">[] };
 
-export type CourseHole = { hole: number; par: number; handicap: number };
+export type CourseHole = { hole: number; par: number; strokeIndex: number };
 
 /** The hole fields Match Play and Match Skins allocate received strokes by. */
-export type HandicapHole = Pick<CourseHole, "hole" | "handicap">;
+export type StrokeIndexHole = Pick<CourseHole, "hole" | "strokeIndex">;
 
 export type CourseTee = {
   id: number;
@@ -196,11 +202,6 @@ const roundRowFields = {
   teeId: rounds.teeId,
   courseRating: roundSummaries.courseRating,
   courseSlope: roundSummaries.courseSlope,
-  recordedStrokesCount: roundSummaries.recordedStrokesCount,
-  recordedPuttsCount: roundSummaries.recordedPuttsCount,
-  totalStrokes: roundSummaries.totalStrokes,
-  totalPutts: roundSummaries.totalPutts,
-  isComplete: roundSummaries.isComplete,
   scoreDifferential: roundSummaries.scoreDifferential,
 };
 
@@ -222,7 +223,7 @@ function readCourseHoles(courseId: CourseIdQuery) {
     .select({
       hole: courseHoles.hole,
       par: courseHoles.par,
-      handicap: courseHoles.handicap,
+      strokeIndex: courseHoles.handicap,
     })
     .from(courseHoles)
     .where(inArray(courseHoles.courseId, courseId))
@@ -349,26 +350,75 @@ async function readPriorRounds(where: SQL) {
   );
 }
 
-function assessTournamentRound(
-  row: Pick<RoundBase, "id" | "courseSlope" | "totalStrokes" | "isComplete">,
-  priorByRoundId: Awaited<ReturnType<typeof readPriorRounds>>,
+type PriorRoundsByRoundId = Awaited<ReturnType<typeof readPriorRounds>>;
+
+// A read's scorecards, looked up by Round.
+function scorecardsByRound({
+  scores,
+  greenies,
+}: Awaited<ReturnType<typeof readScorecardsByRounds>>) {
+  const scoresByRoundId = Map.groupBy(scores, (row) => row.roundId);
+  const greeniesByRoundId = Map.groupBy(greenies, (row) => row.roundId);
+  return (roundId: number) => ({
+    scores: scoresByRoundId.get(roundId) ?? [],
+    greenies: greeniesByRoundId.get(roundId) ?? [],
+  });
+}
+
+type Scorecard = ReturnType<ReturnType<typeof scorecardsByRound>>;
+
+// A display Round's row and scorecard with its score; only the source varies
+// by event.
+function scoreDisplayRound<
+  Row extends { courseSlope: number },
+  Source extends HandicapSource,
+>(row: Row, scorecard: Scorecard, source: Source) {
+  const score = scoreRound({
+    scores: scorecard.scores,
+    slope: row.courseSlope,
+    source,
+  });
+  return {
+    round: { ...row, ...scorecard, ...scoreSummary(score) },
+    score,
+  };
+}
+
+/**
+ * A Tournament Round scored from its hole scores and prior Rounds, with the
+ * handicap details behind its Player Index. The Round list and Season Rounds
+ * reads both build their Tournament Rounds here.
+ */
+function buildTournamentRound<Row extends { id: number; courseSlope: number }>(
+  row: Row,
+  tournamentId: number,
+  scorecard: Scorecard,
+  priorByRoundId: PriorRoundsByRoundId,
 ) {
   const priorRounds = (priorByRoundId.get(row.id) ?? []).map(
     ({ prior }) => prior,
   );
-  const handicap = assessHandicap({
-    source: { kind: "tournament", priorRounds },
-    slope: row.courseSlope,
-    totalStrokes: row.totalStrokes,
-    isComplete: row.isComplete,
-  });
-  return { priorRounds, handicap };
+  const { round, score } = scoreDisplayRound(
+    { ...row, tournamentId },
+    scorecard,
+    { kind: "tournament", priorRounds },
+  );
+  const used = new Set(score.usedPriorRoundIds);
+  const handicapDetails: HandicapDetails = {
+    priorRounds: priorRounds.map((prior) => ({
+      ...prior,
+      usedForPlayerIndex: used.has(prior.id),
+    })),
+    playerIndex: score.playerIndex,
+    courseHandicap: score.courseHandicap,
+  };
+  return { round, playerIndex: score.playerIndex, handicapDetails };
 }
 
 async function readRounds({ by, id }: Scope) {
   const where = scopes[by].roundsIn(id);
   const courseId = scopes[by].courseOf(id);
-  const [rows, { scores, greenies }, holes, tees, teeYards, priorByRoundId] =
+  const [rows, scorecards, holes, tees, teeYards, priorByRoundId] =
     await Promise.all([
       readRoundRows(where),
       readScorecardsByRounds(where),
@@ -378,74 +428,46 @@ async function readRounds({ by, id }: Scope) {
       readPriorRounds(where),
     ]);
 
-  const scoresByRoundId = Map.groupBy(scores, (row) => row.roundId);
-  const greeniesByRoundId = Map.groupBy(greenies, (row) => row.roundId);
+  const scorecardOf = scorecardsByRound(scorecards);
   const yardsByTeeId = Map.groupBy(teeYards, (row) => row.teeId);
 
   const handicapDetails = new Map<number, HandicapDetails>();
   const assessed = rows.map((row): DisplayRound => {
     const { tournamentId, matchId, playerIndexOverride, ...fields } = row;
-    const shared = {
-      ...fields,
-      scores: scoresByRoundId.get(row.id) ?? [],
-      greenies: greeniesByRoundId.get(row.id) ?? [],
-      yards: (yardsByTeeId.get(row.teeId) ?? []).map(({ hole, yards }) => ({
-        hole,
-        yards,
-      })),
-    };
-    const strokes = {
-      slope: row.courseSlope,
-      totalStrokes: row.totalStrokes,
-      isComplete: row.isComplete,
-    };
+    const scorecard = scorecardOf(row.id);
+    const yards = (yardsByTeeId.get(row.teeId) ?? []).map(
+      ({ hole, yards }) => ({ hole, yards }),
+    );
 
     if (tournamentId != null) {
-      const { priorRounds, handicap } = assessTournamentRound(
-        row,
+      const tournamentRound = buildTournamentRound(
+        fields,
+        tournamentId,
+        scorecard,
         priorByRoundId,
       );
-      const used = new Set(handicap.usedPriorRoundIds);
-      handicapDetails.set(row.id, {
-        priorRounds: priorRounds.map((prior) => ({
-          ...prior,
-          usedForPlayerIndex: used.has(prior.id),
-        })),
-        playerIndex: handicap.playerIndex,
-        courseHandicap: handicap.courseHandicap,
-      });
-      return {
-        ...shared,
-        kind: "tournament",
-        tournamentId,
-        playingHandicap: handicap.playingHandicap,
-        netStrokes: handicap.netStrokes,
-      };
+      handicapDetails.set(row.id, tournamentRound.handicapDetails);
+      return { ...tournamentRound.round, kind: "tournament", yards };
     }
 
     if (matchId != null) {
       const override =
         playerIndexOverride == null ? null : Number(playerIndexOverride);
-      const handicap = assessHandicap({
-        source: { kind: "match", playerIndexOverride: override },
-        ...strokes,
+      const { round } = scoreDisplayRound(fields, scorecard, {
+        kind: "match",
+        playerIndexOverride: override,
       });
       return {
-        ...shared,
+        ...round,
         kind: "match",
         matchId,
         playerIndexOverride: override,
-        playingHandicap: handicap.playingHandicap,
-        netStrokes: handicap.netStrokes,
+        yards,
       };
     }
 
-    return {
-      ...shared,
-      kind: "casual",
-      playingHandicap: null,
-      netStrokes: null,
-    };
+    const { round } = scoreDisplayRound(fields, scorecard, { kind: "casual" });
+    return { ...round, kind: "casual", yards };
   });
 
   return {
@@ -500,7 +522,7 @@ export const getSeasonRounds = cache(
         .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
         .where(and(eq(seasons.clubId, clubId), eq(seasons.number, season))),
     );
-    const [rows, { scores, greenies }, priorByRoundId] = await Promise.all([
+    const [rows, scorecards, priorByRoundId] = await Promise.all([
       db
         .select({
           ...roundRowFields,
@@ -517,24 +539,17 @@ export const getSeasonRounds = cache(
       readPriorRounds(where),
     ]);
 
-    const scoresByRoundId = Map.groupBy(scores, (row) => row.roundId);
-    const greeniesByRoundId = Map.groupBy(greenies, (row) => row.roundId);
+    const scorecardOf = scorecardsByRound(scorecards);
 
-    return rows.flatMap((row) => {
-      const { tournamentId, ...fields } = row;
+    return rows.flatMap(({ tournamentId, ...fields }) => {
       if (tournamentId == null) return [];
-      const { handicap } = assessTournamentRound(row, priorByRoundId);
-      return [
-        {
-          ...fields,
-          tournamentId,
-          playerIndex: handicap.playerIndex,
-          playingHandicap: handicap.playingHandicap,
-          netStrokes: handicap.netStrokes,
-          scores: scoresByRoundId.get(row.id) ?? [],
-          greenies: greeniesByRoundId.get(row.id) ?? [],
-        },
-      ];
+      const { round, playerIndex } = buildTournamentRound(
+        fields,
+        tournamentId,
+        scorecardOf(fields.id),
+        priorByRoundId,
+      );
+      return [{ ...round, playerIndex }];
     });
   },
 );

@@ -29,7 +29,7 @@ export function readScoresByRounds(where: SQL) {
       roundId: roundScores.roundId,
       hole: roundScores.hole,
       par: courseHoles.par,
-      handicap: courseHoles.handicap,
+      strokeIndex: courseHoles.handicap,
       strokes: roundScores.strokes,
       putts: roundScores.putts,
     })

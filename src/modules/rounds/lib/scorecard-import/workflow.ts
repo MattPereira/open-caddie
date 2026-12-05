@@ -193,7 +193,7 @@ async function importRoundScorecard(
 
   const recordUpload = (outcome: UploadOutcome) =>
     db.insert(roundScorecardUploads).values({
-      ...eventConfig.uploadColumns(eventId),
+      ...eventConfig.eventColumns(eventId),
       uploadedByPlayerId: playerId,
       imageUrl: scorecardImgUrl,
       additionalContext: additionalContext || null,

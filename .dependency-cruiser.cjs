@@ -68,7 +68,7 @@ module.exports = {
     {
       name: "tests-arrange-through-entrypoints",
       comment:
-        "Module tests and shared fixtures arrange and assert through entry points, never the db or schema, so a storage change breaks only the module that owns it. The db test harness (src/test/db/) is the one exception.",
+        "Module tests and shared fixtures arrange and assert through entry points, never the db or schema, so a storage change breaks only the module that owns it. If this blocks a test, the state it needs probably belongs to another module: arrange it through that module's entry point. The db test harness (src/test/db/) is the one exception.",
       severity: "error",
       from: { path: [`^${R}/[^/]+/tests/`, "^src/test/fixtures/"] },
       to: { path: "^src/db/" },

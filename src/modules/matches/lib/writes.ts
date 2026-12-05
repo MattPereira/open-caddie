@@ -14,9 +14,8 @@ import { parseDateOnly } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";
 import {
   deleteEventRounds,
-  EventCourseLockedError,
+  editEvent,
   insertEventRounds,
-  syncEventRounds,
 } from "@/modules/rounds/server";
 import { isPlatformAdmin } from "@/modules/players/server";
 import { matchFormatPolicy } from "./formats";
@@ -147,14 +146,7 @@ export async function updateMatch(
   }
 
   try {
-    const refused = await db.transaction(async (tx) => {
-      const [previous] = await tx
-        .select({ courseId: matches.courseId, date: matches.date })
-        .from(matches)
-        .where(eq(matches.id, id))
-        .for("update");
-      if (!previous) return "Match not found.";
-
+    return await editEvent({ matchId: id, teeId }, async (tx, previous) => {
       // Read under the lock: Round inserts and deletes for this Match wait
       // on it, so the Rounds can't change before the teams are written.
       const matchRounds = await tx
@@ -186,9 +178,6 @@ export async function updateMatch(
         .update(matches)
         .set({ courseId, date: parseDateOnly(values.date), format })
         .where(eq(matches.id, id));
-      // Before the refill, so refilled Rounds share the existing Rounds'
-      // course.
-      await syncEventRounds(tx, { matchId: id, teeId }, previous);
       await tx.delete(matchTeams).where(eq(matchTeams.matchId, id));
       if (!plan) return null;
 
@@ -206,18 +195,12 @@ export async function updateMatch(
       await insertMatchTeams(tx, id, teamRoundIds);
       return null;
     });
-    if (refused) return { ok: false, error: refused };
   } catch (e: unknown) {
-    if (e instanceof EventCourseLockedError) {
-      return { ok: false, error: e.message };
-    }
     if (pgCode(e) === "23503") {
       return { ok: false, error: "Selected course does not exist." };
     }
     throw e;
   }
-
-  return { ok: true };
 }
 
 export async function deleteMatch(

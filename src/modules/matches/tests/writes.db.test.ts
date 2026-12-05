@@ -132,6 +132,34 @@ describe("Match mutations", () => {
         error: "Selected tee does not belong to this course.",
       });
     });
+
+    it("refuses a course that does not exist", async () => {
+      const c = await fixtures.course();
+      const [a, b] = await players(2);
+      const missing = {
+        ...c,
+        course: { ...c.course, handle: `missing-${crypto.randomUUID()}` },
+      };
+
+      expect(
+        await create(a.id, missing, "singles_match_play", [a.id, b.id]),
+      ).toEqual({ ok: false, error: "Selected course does not exist." });
+    });
+
+    it("refuses a player who no longer exists", async () => {
+      const c = await fixtures.course();
+      const [a] = await players(1);
+
+      expect(
+        await create(a.id, c, "singles_match_play", [
+          a.id,
+          crypto.randomUUID(),
+        ]),
+      ).toEqual({
+        ok: false,
+        error: "One or more selected players no longer exist.",
+      });
+    });
   });
 
   describe("update Match", () => {
@@ -338,9 +366,129 @@ describe("Match mutations", () => {
       expect(!result.ok && result.error).toMatch(/Can't change the course/);
       expect((await matchRow(m.match.id))?.courseId).toBe(m.match.courseId);
     });
+
+    it("refuses a course that does not exist", async () => {
+      const m = await fixtures.match(2);
+      const [round] = await matchRounds(m.match.id);
+
+      expect(
+        await matches.updateMatch(
+          m.creator.id,
+          updateInput(m, `missing-${crypto.randomUUID()}`, round.teeId),
+        ),
+      ).toEqual({ ok: false, error: "Selected course does not exist." });
+    });
+
+    it("refuses a course change onto another course's tee", async () => {
+      const m = await fixtures.match(2);
+      const next = await fixtures.course();
+      const other = await fixtures.course();
+
+      expect(
+        await matches.updateMatch(
+          m.creator.id,
+          updateInput(m, next.course.handle, other.tee.id),
+        ),
+      ).toEqual({
+        ok: false,
+        error: "Selected tee does not belong to this course.",
+      });
+      expect((await matchRow(m.match.id))?.courseId).toBe(m.match.courseId);
+    });
+
+    describe("refuses a Four-Ball refill", () => {
+      async function refill(
+        overrides: (
+          m: Awaited<ReturnType<typeof fixtures.match>>,
+        ) => Promise<{ teeId: number; fourthId: string }>,
+      ) {
+        const m = await fixtures.match(3);
+        const { teeId, fourthId } = await overrides(m);
+        const [a, b, d] = m.players.map((p) => p.player.id);
+        const result = await matches.updateMatch(
+          m.creator.id,
+          updateInput(m, m.match.courseHandle, teeId, {
+            format: "four_ball_match_play",
+            playerIds: [a, b, d, fourthId],
+            teamOnePlayerIds: [a, fourthId],
+            teamTwoPlayerIds: [b, d],
+          }),
+        );
+        return { result, rounds: await matchRounds(m.match.id) };
+      }
+
+      it("onto another course's tee", async () => {
+        const { result, rounds } = await refill(async () => ({
+          teeId: (await fixtures.course()).tee.id,
+          fourthId: (await fixtures.player()).id,
+        }));
+
+        expect(result).toEqual({
+          ok: false,
+          error: "Selected tee does not belong to this course.",
+        });
+        expect(rounds).toHaveLength(3);
+      });
+
+      it("with a player who no longer exists", async () => {
+        const { result, rounds } = await refill(async (m) => ({
+          teeId: (await matchRounds(m.match.id))[0].teeId,
+          fourthId: crypto.randomUUID(),
+        }));
+
+        expect(result).toEqual({
+          ok: false,
+          error: "One or more selected players no longer exist.",
+        });
+        expect(rounds).toHaveLength(3);
+      });
+    });
+
+    // Each split breaks exactly one rule, so dropping any one check lets it in.
+    it.each([
+      ["a Round on both teams, 3 and 2", [0, 1, 2], [2, 3]],
+      ["a Round on both teams, 2 and 3", [0, 1], [2, 3, 0]],
+      ["the same Round twice", [0, 0], [1, 2]],
+      ["a Round from another Match", [0, 1], [2, "foreign"]],
+    ] as const)(
+      "refuses Four-Ball teams with %s",
+      async (_, teamOne, teamTwo) => {
+        const m = await fixtures.match(4);
+        const rounds = await matchRounds(m.match.id);
+        const foreign = (await fixtures.match(2)).players[0].round.id;
+        const roundId = (i: number | "foreign") =>
+          i === "foreign" ? foreign : rounds[i].id;
+
+        const result = await matches.updateMatch(
+          m.creator.id,
+          updateInput(m, m.match.courseHandle, rounds[0].teeId, {
+            format: "four_ball_match_play",
+            teamOneRoundIds: teamOne.map(roundId),
+            teamTwoRoundIds: teamTwo.map(roundId),
+          }),
+        );
+
+        expect(result).toEqual({
+          ok: false,
+          error: "Four-ball match play requires 4 rounds split into 2 teams.",
+        });
+        expect(await teams(m.match.id)).toEqual({});
+        expect((await matchRow(m.match.id))?.format).toBe(m.match.format);
+      },
+    );
   });
 
   describe("delete Match", () => {
+    it("refuses a Match that does not exist", async () => {
+      const m = await fixtures.match(2);
+      await matches.deleteMatch(m.creator.id, m.match.id);
+
+      expect(await matches.deleteMatch(m.creator.id, m.match.id)).toEqual({
+        ok: false,
+        error: "Match not found.",
+      });
+    });
+
     it("refuses anyone but the creator or an admin", async () => {
       const m = await fixtures.match(2, { creatorPlays: false });
 

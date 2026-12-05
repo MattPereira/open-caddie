@@ -8,6 +8,7 @@ import { createFixtures } from "@/test/fixtures";
 
 describe("Pairing writes", () => {
   const fixtures = createFixtures();
+  const missingId = 2_000_000_000;
   const tournamentFixture = () => fixtures.tournament();
   // A Tournament Player: a Player with a Round in that Tournament, which is
   // what a Pairing actually holds.
@@ -421,5 +422,54 @@ describe("Pairing writes", () => {
     expect(
       await tournaments.getUnassignedRoundsForTournament(f.tournament.id),
     ).toMatchObject([{ roundId: round.id }]);
+  });
+
+  it("refuses a Pairing for a Tournament that does not exist", async () => {
+    expect(
+      await tournaments.createPairing(adminId, { tournamentId: missingId }),
+    ).toEqual({ ok: false, error: "Tournament not found." });
+  });
+
+  it("refuses to rename, delete or fill a Pairing that does not exist", async () => {
+    const t = await tournamentFixture();
+    const { round } = await playerFixture(t);
+    const notFound = { ok: false, error: "Pairing not found." };
+
+    expect(
+      await tournaments.renamePairing(adminId, {
+        pairingId: missingId,
+        name: "Late tee",
+      }),
+    ).toEqual(notFound);
+    expect(
+      await tournaments.deletePairing(adminId, { pairingId: missingId }),
+    ).toEqual(notFound);
+    expect(
+      await tournaments.assignRoundToPairing(adminId, {
+        pairingId: missingId,
+        roundId: round.id,
+      }),
+    ).toEqual(notFound);
+  });
+
+  it("refuses a Round that does not exist", async () => {
+    const t = await tournamentFixture();
+    const pairingId = await createPairing(t.tournament.id);
+
+    expect(
+      await tournaments.assignRoundToPairing(adminId, {
+        pairingId,
+        roundId: missingId,
+      }),
+    ).toEqual({ ok: false, error: "Player's round not found." });
+  });
+
+  it("refuses to remove a Round that is not in a Pairing", async () => {
+    const t = await tournamentFixture();
+    const { round } = await playerFixture(t);
+
+    expect(
+      await tournaments.removeRoundFromPairing(adminId, { roundId: round.id }),
+    ).toEqual({ ok: false, error: "That player is not in a Pairing." });
   });
 });

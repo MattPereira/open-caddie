@@ -439,6 +439,7 @@ describe("Season Standings reads", () => {
 
     const read = await seasons.getSeasonStandings({ clubId, season: 1 });
 
+    expect(read?.club).toEqual(t.club);
     expect(read?.tournaments.map((tt) => tt.id)).toEqual([t.tournament.id]);
     expect(read?.players.map((p) => p.playerId)).toEqual([own.player.id]);
   });

@@ -58,7 +58,14 @@ describe("Round Scorecard Import parsing", () => {
   });
 
   it.each([
-    ["a missing image", async () => new Response(null, { status: 404 })],
+    [
+      "a missing image",
+      async () =>
+        new Response(new Uint8Array([1]), {
+          status: 404,
+          headers: { "content-type": "image/png" },
+        }),
+    ],
     [
       "a file that isn't an image",
       async () =>
@@ -117,8 +124,10 @@ describe("Round Scorecard Import parsing", () => {
       "The scorecard parser returned a player more than once.",
     ],
     [
-      "holes out of order",
-      (picked: number) => [{ roundId: picked, holes: fours.toReversed() }],
+      "two holes swapped",
+      (picked: number) => [
+        { roundId: picked, holes: [fours[1], fours[0], ...fours.slice(2)] },
+      ],
       "The scorecard parser returned holes out of order.",
     ],
   ])(

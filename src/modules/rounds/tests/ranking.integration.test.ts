@@ -4,7 +4,7 @@ import { createFixtures } from "@/test/fixtures";
 import { getClosestGreenies, getLowestRounds } from "../server";
 import { withRoundFixtures } from "./round-fixtures";
 
-describe("Ranking Rounds and Greenies", () => {
+describe("Ranking", () => {
   const fixtures = withRoundFixtures(createFixtures());
 
   describe("lowest Rounds", () => {

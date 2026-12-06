@@ -3,7 +3,7 @@ import { getTournamentRounds } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { createFixtures } from "@/test/fixtures";
 
-describe("Tournament players", () => {
+describe("Tournament Players", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
 

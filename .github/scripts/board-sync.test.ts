@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { syncBoard, targetFrom } from "./board-sync";
 import type { BoardGitHub, Card, Issue } from "./board-sync-github";
 
+const ignore = () => {};
+
 function issue(overrides: Partial<Issue> = {}): Issue {
   return {
     number: 1,
@@ -35,7 +37,7 @@ function fakeGitHub(
 
 async function cardFor(overrides: Partial<Issue>): Promise<Card | undefined> {
   const gh = fakeGitHub([issue(overrides)]);
-  await syncBoard({ issues: [1] }, gh);
+  await syncBoard({ issues: [1] }, gh, ignore);
   return gh.written.get(1);
 }
 
@@ -105,7 +107,7 @@ describe("which issues a sync writes", () => {
       issue({ number: 2, labels: ["ready-for-human"] }),
       issue({ number: 3 }),
     ]);
-    await syncBoard({ issues: [1, 2] }, gh);
+    await syncBoard({ issues: [1, 2] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "Ready for Agent", lane: "Factory" },
       2: { status: "Ready for Human", lane: "Human" },
@@ -118,7 +120,7 @@ describe("which issues a sync writes", () => {
       issue({ number: 2, open: false }),
       issue({ number: 3 }),
     ]);
-    await syncBoard("all", gh);
+    await syncBoard("all", gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "In progress", lane: "Local" },
       3: { status: "Triage", lane: null },
@@ -136,7 +138,7 @@ describe("which issues a sync writes", () => {
         issuesClosedBy: async (pull) => (pull === 50 ? [1, 2] : []),
       },
     );
-    await syncBoard({ pull: 50 }, gh);
+    await syncBoard({ pull: 50 }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "In review", lane: null },
       2: { status: "Done", lane: null },
@@ -150,8 +152,16 @@ describe("which issues a sync writes", () => {
         return issue({ number: n });
       },
     });
-    await expect(syncBoard("all", gh)).rejects.toThrow("#1");
+    const lines: string[] = [];
+    await expect(
+      syncBoard("all", gh, (line) => lines.push(line)),
+    ).rejects.toThrow("#1");
     expect([...gh.written.keys()]).toEqual([2]);
+    // `::error::` makes GitHub Actions show the failure as an annotation.
+    expect(lines).toEqual([
+      "::error::#1 not synced: Error: rate limited",
+      "#2: Triage, lane (none)",
+    ]);
   });
 
   it("syncs only the issue a dispatch names", async () => {
@@ -159,7 +169,7 @@ describe("which issues a sync writes", () => {
       issue({ number: 1, labels: ["agent:in-progress"] }),
       issue({ number: 2 }),
     ]);
-    await syncBoard(targetFrom({ ISSUE: "1" }), gh);
+    await syncBoard(targetFrom({ ISSUE: "1" }), gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "In progress", lane: "Factory" },
     });
@@ -167,7 +177,7 @@ describe("which issues a sync writes", () => {
 
   it("resyncs every open issue when a dispatch names none", async () => {
     const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })]);
-    await syncBoard(targetFrom({ ISSUE: "" }), gh);
+    await syncBoard(targetFrom({ ISSUE: "" }), gh, ignore);
     expect([...gh.written.keys()]).toEqual([1, 2]);
   });
 
@@ -183,13 +193,13 @@ describe("which issues a sync writes", () => {
     const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
       issuesClosedBy: async (pull) => (pull === 50 ? [2] : []),
     });
-    await syncBoard(targetFrom({ ISSUE: "", PULL: "50" }), gh);
+    await syncBoard(targetFrom({ ISSUE: "", PULL: "50" }), gh, ignore);
     expect([...gh.written.keys()]).toEqual([2]);
   });
 
   it("writes nothing for a PR that closes no issue", async () => {
     const gh = fakeGitHub([issue()]);
-    await syncBoard({ pull: 50 }, gh);
+    await syncBoard({ pull: 50 }, gh, ignore);
     expect(gh.written.size).toBe(0);
   });
 });

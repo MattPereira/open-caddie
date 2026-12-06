@@ -61,6 +61,7 @@ async function issuesFor(target: SyncTarget, gh: BoardGitHub) {
 export async function syncBoard(
   target: SyncTarget,
   gh: BoardGitHub,
+  log: (line: string) => void = console.log,
 ): Promise<void> {
   const failed: number[] = [];
   // One bad issue mustn't stop a resync of the rest.
@@ -68,10 +69,10 @@ export async function syncBoard(
     try {
       const card = cardFor(await gh.readIssue(number));
       await gh.setCard(number, card);
-      console.log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
+      log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
     } catch (error) {
       failed.push(number);
-      console.log(`::error::#${number} not synced: ${error}`);
+      log(`::error::#${number} not synced: ${error}`);
     }
   }
   if (failed.length > 0)

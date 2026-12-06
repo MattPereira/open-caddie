@@ -1,14 +1,12 @@
 import { customProvider } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
+import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import { courseScorecardImports, getCourseForEdit } from "../server";
 import { importActors } from "./scorecard-import-fixtures";
-
-const { del } = vi.hoisted(() => ({ del: vi.fn() }));
-vi.mock("@vercel/blob", () => ({ del }));
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 
@@ -71,29 +69,26 @@ describe("Course Scorecard Import, through the model", () => {
   beforeEach(() => {
     model.doGenerateCalls.length = 0;
     modelIds.length = 0;
-    del.mockReset();
     reply = card();
     respond = async () =>
       new Response(new Uint8Array([1, 2, 3]), {
         headers: { "content-type": "image/png ; charset=binary" },
       });
-    globalThis.AI_SDK_DEFAULT_PROVIDER = customProvider({
-      fallbackProvider: {
-        languageModel: (id: string) => {
-          modelIds.push(id);
-          return model;
-        },
-      } as never,
-    });
+    vi.stubGlobal(
+      "AI_SDK_DEFAULT_PROVIDER",
+      customProvider({
+        fallbackProvider: {
+          languageModel: (id: string) => {
+            modelIds.push(id);
+            return model;
+          },
+        } as never,
+      }),
+    );
     vi.stubGlobal(
       "fetch",
       vi.fn(() => respond()),
     );
-  });
-
-  afterEach(() => {
-    globalThis.AI_SDK_DEFAULT_PROVIDER = undefined;
-    vi.unstubAllGlobals();
   });
 
   function start(image = `${BLOB}/${run.tag}.png`) {

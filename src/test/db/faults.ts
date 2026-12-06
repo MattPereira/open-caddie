@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { vi } from "vitest";
 
 import { db } from "@/db";
 
@@ -39,4 +40,14 @@ export async function failCourseHoleInserts(courseName: string) {
     );
     await db.execute(sql.raw("drop table if exists fault_course_hole_inserts"));
   };
+}
+
+/**
+ * Makes every `db.select` throw, as if the database were down. The project
+ * config restores the spy after the test.
+ */
+export function failSelects() {
+  vi.spyOn(db, "select").mockImplementation(() => {
+    throw new Error("db down");
+  });
 }

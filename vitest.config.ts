@@ -77,7 +77,17 @@ export default defineConfig({
             DATABASE_DRIVER: "node-postgres",
           },
           globalSetup: ["./src/test/db/global-setup.ts"],
-          setupFiles: ["./src/test/setup.ts", "./src/test/db/setup.ts"],
+          setupFiles: [
+            "./src/test/setup.ts",
+            "./src/test/mocks/setup.ts",
+            "./src/test/db/setup.ts",
+          ],
+          // Files on a worker share modules; rules in src/test/README.md.
+          isolate: false,
+          mockReset: true,
+          restoreMocks: true,
+          unstubEnvs: true,
+          unstubGlobals: true,
           tags: [
             {
               name: "keeps-rows",

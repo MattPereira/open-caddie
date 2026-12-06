@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { auth } from "@/test/mocks/auth";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
-
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
-vi.mock("@/auth", () => ({ auth }));
 
 describe("The signed-in Player", () => {
   const fixtures = createFixtures();

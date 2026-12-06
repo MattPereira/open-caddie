@@ -179,6 +179,10 @@
     {
       "files": ["src/modules/*/server.ts"],
       "rules": { "local/server-entry-guard": "error" }
+    },
+    {
+      "files": ["**/*.integration.test.ts"],
+      "rules": { "local/no-integration-module-mock": "error" }
     }
   ]
 }

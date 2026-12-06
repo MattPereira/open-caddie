@@ -20,6 +20,10 @@ Follow [CODING_STANDARDS.md](./CODING_STANDARDS.md).
 
 Domain code is moving into deep modules: see [src/modules/README.md](./src/modules/README.md) before adding or importing one. `pnpm lint:boundaries` enforces it.
 
+### Integration tests
+
+Integration test files share modules, so they must not mock one themselves: see [src/test/README.md](./src/test/README.md) before writing one.
+
 ## Verification checks
 
 Do these checks in this order before you report a change to `src/` as complete:

@@ -1,11 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
-
-const { del } = vi.hoisted(() => ({ del: vi.fn() }));
-vi.mock("@vercel/blob", () => ({ del }));
 
 describe("Onboarding", () => {
   const fixtures = createFixtures();
@@ -13,10 +10,6 @@ describe("Onboarding", () => {
   async function stored(id: string) {
     return required(await players.getPlayerById(id), "stored player");
   }
-
-  beforeEach(async () => {
-    del.mockReset();
-  });
 
   describe("completeOnboarding", () => {
     async function onboard(firstName: string, lastName: string) {

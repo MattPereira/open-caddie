@@ -75,38 +75,81 @@ describe("Player writes", () => {
   });
 
   describe("completeOnboarding", () => {
-    const shortId = () => crypto.randomUUID().slice(0, 8);
-
-    it("saves the name and a username slugged from it", async () => {
-      const lastName = `Lee ${shortId()}`;
+    async function onboard(firstName: string, lastName: string) {
+      const player = await fixtures.player();
       const result = await players.completeOnboarding(player.id, {
-        firstName: "Ann",
+        firstName,
         lastName,
       });
-      const username = `ann-${lastName.toLowerCase().replace(" ", "-")}`;
-      expect(result).toEqual({ ok: true, username });
+      return { player, result };
+    }
+
+    it("saves the name and a username slugged from it", async () => {
+      const { player, result } = await onboard("Ann", "Lee");
+      expect(result).toEqual({ ok: true, username: "ann-lee" });
       expect(await stored(player.id)).toMatchObject({
         firstName: "Ann",
-        lastName,
-        name: `Ann ${lastName}`,
-        username,
+        lastName: "Lee",
+        name: "Ann Lee",
+        username: "ann-lee",
       });
     });
 
-    it("appends a suffix when the username is taken", async () => {
-      const lastName = shortId();
-      const other = await fixtures.player();
-      await players.completeOnboarding(other.id, {
-        firstName: "Ann",
-        lastName,
-      });
+    it("collapses spaces and punctuation into single dashes, none at the ends", async () => {
+      const { result } = await onboard("Ann", "St. John!");
+      expect(result).toEqual({ ok: true, username: "ann-st-john" });
+    });
 
+    it("appends a suffix when the username is taken", async () => {
+      await onboard("Ann", "Lee");
+      expect((await onboard("Ann", "Lee")).result).toEqual({
+        ok: true,
+        username: "ann-lee-2",
+      });
+    });
+
+    it("caps a long username at 20 characters, suffix included", async () => {
       expect(
-        await players.completeOnboarding(player.id, {
-          firstName: "Ann",
-          lastName,
+        (await onboard("Maximiliano", "De La Cruz Garcia")).result,
+      ).toEqual({
+        ok: true,
+        username: "maximiliano-de-la-cr",
+      });
+      // The 18-character base ends in a dash, which is dropped before the suffix.
+      expect(
+        (await onboard("Maximiliano", "De La Cruz Garcia")).result,
+      ).toEqual({
+        ok: true,
+        username: "maximiliano-de-la-2",
+      });
+    });
+
+    it("gives up after ten taken usernames, saving nothing", async () => {
+      for (let i = 0; i < 10; i++) {
+        expect((await onboard("Ann", "Lee")).result).toMatchObject({
+          ok: true,
+        });
+      }
+
+      const { player, result } = await onboard("Ann", "Lee");
+
+      expect(result).toEqual({
+        ok: false,
+        error:
+          "Couldn't generate a unique handle from your name. Try a slight variation.",
+      });
+      expect((await stored(player.id)).username).toBeNull();
+    });
+
+    it("throws a database error that isn't a taken username", async () => {
+      const player = await fixtures.player();
+      // Postgres refuses NUL bytes in text.
+      await expect(
+        players.completeOnboarding(player.id, {
+          firstName: "Ann\u0000",
+          lastName: "Lee",
         }),
-      ).toEqual({ ok: true, username: `ann-${lastName}-2` });
+      ).rejects.toThrow();
     });
   });
 
@@ -116,7 +159,7 @@ describe("Player writes", () => {
       const result = await players.createPlayer(
         admin.id,
         input({
-          email,
+          email: ` ${email} `,
           firstName: " Ann ",
           lastName: "  ",
           username: "  ",
@@ -159,7 +202,10 @@ describe("Player writes", () => {
     it("refuses a Player who isn't a Platform Admin", async () => {
       const values = input();
       const result = await players.createPlayer(player.id, values);
-      expect(result).toMatchObject({ ok: false });
+      expect(result).toEqual({
+        ok: false,
+        error: "Only Platform Admins can add Players.",
+      });
       expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
     });
 
@@ -339,8 +385,9 @@ describe("Player writes", () => {
 
     it("refuses a Player who isn't a Platform Admin", async () => {
       const other = await fixtures.player();
-      expect(await players.deletePlayer(player.id, other.id)).toMatchObject({
+      expect(await players.deletePlayer(player.id, other.id)).toEqual({
         ok: false,
+        error: "Only Platform Admins can delete Players.",
       });
       expect(await players.getPlayerById(other.id)).not.toBeNull();
     });
@@ -381,6 +428,28 @@ describe("createFirstPlatformAdmin", () => {
       email: "first.admin@example.com",
       firstName: "First",
       lastName: "Admin",
+      username: null,
+      image: null,
+    });
+  });
+
+  it("refuses an email a former Platform Admin still uses", async () => {
+    const former = await players.createFirstPlatformAdmin(first);
+    if (!former.ok) throw new Error(former.error);
+    expect(
+      await players.updatePlayer(former.id, {
+        ...first,
+        id: former.id,
+        username: "",
+        image: "",
+        isPlatformAdmin: false,
+      }),
+    ).toEqual({ ok: true });
+
+    const result = await players.createFirstPlatformAdmin(first);
+    expect(result).toEqual({
+      ok: false,
+      error: "That email is already in use.",
     });
   });
 

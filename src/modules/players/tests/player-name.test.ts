@@ -46,6 +46,10 @@ describe("displayName", () => {
     );
     expect(displayName(named())).toBe("Unnamed player");
   });
+
+  it("treats a whitespace-only name as missing", () => {
+    expect(displayName(named({ firstName: " ", username: "ann" }))).toBe("ann");
+  });
 });
 
 describe("getInitials", () => {
@@ -54,6 +58,13 @@ describe("getInitials", () => {
       "AL",
     );
     expect(getInitials(named({ firstName: "Ann" }))).toBe("A");
+  });
+
+  it("skips leading whitespace", () => {
+    expect(getInitials(named({ firstName: " ann", lastName: " lee" }))).toBe(
+      "AL",
+    );
+    expect(getInitials(named({ username: " zed" }))).toBe("ZE");
   });
 
   it("falls back to two characters of the username or email, then ?", () => {
@@ -82,4 +93,14 @@ describe("comparePlayers", () => {
       "6",
     ]);
   });
+
+  it.each(["lastName", "firstName", "username"] as const)(
+    "orders a missing %s before any value",
+    (field) => {
+      const missing = sortable({ playerId: "1" });
+      const present = sortable({ playerId: "1", [field]: "A" });
+      expect(comparePlayers(missing, present)).toBeLessThan(0);
+      expect(comparePlayers(present, missing)).toBeGreaterThan(0);
+    },
+  );
 });

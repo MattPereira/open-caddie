@@ -125,6 +125,36 @@ jobs:
       - name: Integration
         run: pnpm test:integration
 
+  # main's .db tests on this PR's migrations: the pairing production runs
+  # between migrate and deploy. Passes at once when no migration changed.
+  live-schema:
+    name: Live code, new schema
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: open_caddie_test
+        ports:
+          - 5432:5432
+        options: *pg-health
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check worktrees origin/main and diffs against its merge base.
+          fetch-depth: 0
+
+      - name: Install
+        uses: ./.github/actions/setup-toolchain
+
+      - name: Live code, new schema
+        run: pnpm db:check-live
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest
@@ -201,7 +231,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [static, unit, integration, e2e]
+    needs: [static, unit, integration, live-schema, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

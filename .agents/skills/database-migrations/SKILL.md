@@ -52,12 +52,11 @@ The issue is the change's whole scope. When it turns out wrong (it needs more, o
 1. Edit `src/db/schema.ts`.
 2. `pnpm db:generate`, then classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column was renamed means it is about to emit a `RENAME`. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
-4. **Live code, new schema.** Apply the migration to the local database (`pnpm db:migrate`), then run `origin/main`'s code against it: `git worktree add ../open-caddie-live origin/main`, copy the `.env*.local` files in, `pnpm install` and `pnpm dev` there, sign in per the `local-dev` skill, and use every page that reads the changed tables. Remove the worktree after.
-5. `pnpm db:reset`.
-6. `pnpm check` and `pnpm db:check-breaking`.
-7. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a factory run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
+4. **Live code, new schema.** `pnpm db:check-live` runs `origin/main`'s `.db` tests on this branch's migrations, the pairing production runs until your code deploys. A failure means a migration isn't deploy-safe: split it (see [Breaking statements](#breaking-statements)).
+5. `pnpm check` and `pnpm db:check-breaking`.
+6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a factory run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
 
-Done when every statement is classified, each breaking one is split or carries a checked `deploy-safe` reason, and steps 4–7 pass.
+Done when every statement is classified, each breaking one is split or carries a checked `deploy-safe` reason, and steps 4–6 pass.
 
 ## Breaking statements
 

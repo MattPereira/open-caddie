@@ -91,6 +91,12 @@ describe("Club writes", () => {
         values.name,
       );
     });
+
+    it("throws, rather than blaming the handle, on another database error", async () => {
+      await expect(
+        clubs.createClub(admin.id, input({ name: "Bad\u0000Name" })),
+      ).rejects.toThrow();
+    });
   });
 
   describe("updateClub", () => {
@@ -195,6 +201,12 @@ describe("Club writes", () => {
           playerId: player.id,
         }),
       ).toEqual({ ok: false, error: "Club or Player not found." });
+    });
+
+    it("throws, rather than blaming the Club or Player, on another database error", async () => {
+      await expect(
+        clubs.addClubMember(admin.id, { clubId: 2 ** 31, playerId: player.id }),
+      ).rejects.toThrow();
     });
   });
 });

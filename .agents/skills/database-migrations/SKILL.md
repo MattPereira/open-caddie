@@ -18,8 +18,8 @@ Every Vercel build runs `pnpm db:migrate:checked` (`db:check-migrations`, then `
 Classify the change against [Breaking statements](#breaking-statements) before filing anything:
 
 - Additive: one issue.
-- A rename only the code needs: a TS-only rename (`newName: text("old_name")`), one issue.
-- Otherwise: a **chain**: expand, switch, contract for a rename or type change ([EXPAND-CONTRACT.md](EXPAND-CONTRACT.md)), or the two steps its row of [Breaking statements](#breaking-statements) names.
+- A rename only the code needs: a TS-only rename (`newName: text("old_name")`, or `export const newName = pgTable("old_name", ...)`), one issue.
+- Otherwise: a **chain**: expand, switch, contract for a column rename or type change; expand, contract for a table rename ([EXPAND-CONTRACT.md](EXPAND-CONTRACT.md)); or the two steps its row of [Breaking statements](#breaking-statements) names.
 
 Write the first step (expand, or a two-step chain's code change) concretely. Write each later step at the level of **intent**: what it drops or removes, and its done-when checks, in terms of behaviour and schema, since the earlier step's code does not exist yet. File the parent, then each step in order, each blocked by the one before:
 
@@ -39,7 +39,7 @@ contract=$(issue_number --parent "$parent" --blocked-by "$switch" --label expand
 <contract, as intent>")
 ```
 
-A two-step chain drops `switch` and blocks its second step on `$expand`.
+A two-step chain (a table rename, or a two-step row of [Breaking statements](#breaking-statements)) drops `switch` and blocks its second step on `$expand`.
 
 Show the human the filed chain: the parent and every step, with its blocker. Once they confirm it, label the first step only: `gh issue edit <first step> --add-label agent:implement`. `expand-contract.yml` starts each later step once its blockers' PRs are in production, and the review merges a clean step's PR (see the `expand-contract.yml` header).
 
@@ -50,7 +50,7 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 The issue is the change's whole scope. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
-2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column was renamed means it is about to emit a `RENAME`. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
+2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was renamed means it is about to emit a `RENAME`; a table rename's expand generates with `pnpm db:generate:rename` instead. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
 4. `pnpm check`.
 5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
@@ -65,7 +65,8 @@ CI's `pnpm db:check-breaking` runs [squawk](https://squawkhq.com) on migrations 
 | Statement (squawk rule) | Why live code breaks | Ship it as |
 | --- | --- | --- |
 | `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, the Auth.js adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. |
-| `RENAME` (`renaming-column`, `renaming-object`) | Live code uses the old name. | Rename in TypeScript only (`newName: text("old_name")`, which generates nothing), or [expand/contract](EXPAND-CONTRACT.md) to rename the column itself. |
+| Column `RENAME` (`renaming-column`) | Live code uses the old name. | Rename in TypeScript only (`newName: text("old_name")`, which generates nothing), or [expand/contract](EXPAND-CONTRACT.md#columns) to rename the column itself. |
+| Table `RENAME` (`renaming-table`, `renaming-object` for its constraints and sequence) | Live code uses the old name. | Rename in TypeScript only (`export const newName = pgTable("old_name", ...)`), or [expand/contract](EXPAND-CONTRACT.md#tables) to rename the table itself. |
 | `ALTER COLUMN ... TYPE` (`changing-column-type`) | Live code reads and writes the old type. | [Expand/contract](EXPAND-CONTRACT.md). |
 | `SET NOT NULL`, `DROP DEFAULT` (`adding-not-nullable-field`, `ban-drop-default`) | Live code inserts rows without the column. | Ship code that always writes the column (and backfill nulls), then the constraint in the chain's next step. |
 
@@ -79,7 +80,7 @@ A flagged statement the live code does survive (a contract step after its switch
 ALTER TABLE "user" DROP COLUMN IF EXISTS "isAdmin";
 ```
 
-The reason is a claim for the PR reviewer: write it once you have checked it. squawk reads the ignore line as rule names only, so the reason gets its own line.
+The reason is a claim for the PR reviewer: write it once you have checked it. squawk reads the ignore line as rule names only, so the reason gets its own line. A migration that is one deploy-safe change throughout, such as a table rename's expand, may instead head the file with its reason and one `-- squawk-ignore-file <rules>` line.
 
 ## Wiring
 

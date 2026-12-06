@@ -23,6 +23,7 @@
     "test:coverage": "vitest run --coverage",
     "test:mutation": "tsx scripts/test/mutate-diff.ts",
     "db:generate": "drizzle-kit generate",
+    "db:generate:rename": "tsx scripts/db/generate-rename.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:check-migrations": "tsx src/db/check-migrations.ts",
     "db:migrate:checked": "pnpm db:check-migrations && pnpm db:migrate",

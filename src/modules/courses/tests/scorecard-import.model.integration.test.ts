@@ -232,7 +232,14 @@ describe("Course Scorecard Import, through the model", () => {
     reply = {
       ...card(),
       printedOutPar: 35,
-      tees: [{ ...card().tees[0], printedOutYards: 3601 }],
+      tees: [
+        {
+          ...card().tees[0],
+          printedOutYards: 3601,
+          printedInYards: 3699,
+          printedTotalYards: 7301,
+        },
+      ],
     };
     const outcome = await courseScorecardImports.start({
       actorId: run.actorId,
@@ -247,6 +254,16 @@ describe("Course Scorecard Import, through the model", () => {
             id: "warning:1",
             kind: "warning_acknowledgement",
             warning: "Blue OUT yards: summed 3600 vs printed 3601",
+          },
+          {
+            id: "warning:2",
+            kind: "warning_acknowledgement",
+            warning: "Blue IN yards: summed 3700 vs printed 3699",
+          },
+          {
+            id: "warning:3",
+            kind: "warning_acknowledgement",
+            warning: "Blue TOT yards: summed 7300 vs printed 7301",
           },
         ],
       },

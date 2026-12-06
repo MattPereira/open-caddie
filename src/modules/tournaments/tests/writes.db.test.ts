@@ -135,24 +135,35 @@ describe("Tournament Season mutations", () => {
     ).toHaveLength(1);
   });
 
-  it("refuses a Season from another Club", async () => {
+  it("refuses a Season from another Club on create and update, changing nothing", async () => {
     const f = await fixture();
-    const other = await fixture();
-    const otherTournament = await create(other);
+    const tournament = await create(f);
+    const otherTournament = await create(await fixture());
+    const otherSeason = {
+      clubHandle: f.club.handle,
+      seasonId: otherTournament.seasonId,
+      date: "2026-01-01",
+      courseHandle: f.course.handle,
+      teeId: f.tee.id,
+    };
+    const refused = {
+      ok: false,
+      error: "Selected Season does not belong to this Club.",
+    };
 
     expect(
       await tournaments.createTournament(admin.id, {
-        clubHandle: f.club.handle,
-        seasonId: otherTournament.seasonId,
+        ...otherSeason,
         startNextSeason: false,
-        date: "2026-01-01",
-        courseHandle: f.course.handle,
-        teeId: f.tee.id,
       }),
-    ).toEqual({
-      ok: false,
-      error: "Selected Season does not belong to this Club.",
-    });
+    ).toEqual(refused);
+    expect(
+      await tournaments.updateTournament(admin.id, {
+        ...otherSeason,
+        id: tournament.id,
+      }),
+    ).toEqual(refused);
+    expect(await stored(tournament.id)).toEqual(tournament);
   });
 
   it("reports a Tournament that doesn't exist on update", async () => {
@@ -169,6 +180,60 @@ describe("Tournament Season mutations", () => {
         teeId: f.tee.id,
       }),
     ).toEqual({ ok: false, error: "Tournament not found." });
+  });
+
+  describe.each(["create", "update"] as const)("on %s, refuses", (write) => {
+    type Fields = { clubHandle: string; courseHandle: string; teeId: number };
+
+    async function attempt(fields: Partial<Fields>) {
+      const f = await fixture();
+      const tournament = await create(f);
+      const values = {
+        clubHandle: f.club.handle,
+        courseHandle: f.course.handle,
+        teeId: f.tee.id,
+        date: "2026-03-03",
+        ...fields,
+      };
+      const result =
+        write === "create"
+          ? await tournaments.createTournament(admin.id, {
+              ...values,
+              seasonId: null,
+              startNextSeason: false,
+            })
+          : await tournaments.updateTournament(admin.id, {
+              ...values,
+              id: tournament.id,
+              seasonId: tournament.seasonId,
+            });
+      expect(await stored(tournament.id)).toEqual(tournament);
+      return result;
+    }
+
+    const missing = {
+      ok: false,
+      error: "Selected club or course does not exist.",
+    };
+
+    it("a club that does not exist", async () => {
+      expect(await attempt({ clubHandle: "no-such-club" })).toEqual(missing);
+    });
+
+    it("a course that does not exist", async () => {
+      expect(await attempt({ courseHandle: "no-such-course" })).toEqual(
+        missing,
+      );
+    });
+
+    it("another course's tee", async () => {
+      const other = await fixtures.course();
+
+      expect(await attempt({ teeId: other.tee.id })).toEqual({
+        ok: false,
+        error: "Selected tee does not belong to this course.",
+      });
+    });
   });
 
   it("refuses every Tournament write from a non-admin", async () => {
@@ -297,6 +362,17 @@ describe("Tournament Season mutations", () => {
           playerIds: [existing.player.id, newcomer.id],
         }),
       ).toEqual({ ok: true, added: 1 });
+    });
+
+    it("refuses a Tournament that does not exist", async () => {
+      const player = await fixtures.player();
+
+      expect(
+        await tournaments.addPlayersToTournament(admin.id, {
+          tournamentId: 999_999,
+          playerIds: [player.id],
+        }),
+      ).toEqual({ ok: false, error: "Tournament not found." });
     });
 
     it("refuses a player who no longer exists and adds no one", async () => {

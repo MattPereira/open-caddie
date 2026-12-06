@@ -143,6 +143,20 @@ describe("greenieWinners", () => {
 
     expect(winners.map((g) => g.playerId)).toEqual(["y"]);
   });
+
+  it.each([
+    { near: [0, 10], far: [0, 11] },
+    { near: [1, 6], far: [2, 0] },
+  ])(
+    "picks $near.0'$near.1\" over $far.0'$far.1\" whichever is entered first",
+    ({ near, far }) => {
+      const a = { ...player("near"), hole: 3, feet: near[0], inches: near[1] };
+      const b = { ...player("far"), hole: 3, feet: far[0], inches: far[1] };
+
+      expect(greenieWinners([a, b]).map((g) => g.playerId)).toEqual(["near"]);
+      expect(greenieWinners([b, a]).map((g) => g.playerId)).toEqual(["near"]);
+    },
+  );
 });
 
 describe("tournamentSkins", () => {
@@ -192,6 +206,40 @@ describe("tournamentSkins", () => {
     const skins = tournamentSkins([
       skinsRound("a", 0, { 1: 2 }),
       skinsRound("b", 0, { 1: null }),
+    ]);
+
+    expect(skins).toEqual([]);
+  });
+
+  it("voids a hole for a missing score even where that Round gets a stroke", () => {
+    const skins = tournamentSkins([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 2, { 1: null }),
+    ]);
+
+    expect(skins).toEqual([]);
+  });
+
+  it("voids a hole when a complete Round has no score row for it", () => {
+    const missingHoleOne = skinsRound("b", 0, {});
+    const skins = tournamentSkins([
+      skinsRound("a", 0, { 1: 3 }),
+      { ...missingHoleOne, scores: missingHoleOne.scores.slice(1) },
+    ]);
+
+    expect(skins).toEqual([]);
+  });
+
+  it("voids a hole with no Stroke Index", () => {
+    const noStrokeIndex = skinsRound("a", 2, { 1: 3 });
+    const skins = tournamentSkins([
+      {
+        ...noStrokeIndex,
+        scores: noStrokeIndex.scores.map((score) =>
+          score.hole === 1 ? { ...score, strokeIndex: null } : score,
+        ),
+      },
+      skinsRound("b", 0, {}),
     ]);
 
     expect(skins).toEqual([]);

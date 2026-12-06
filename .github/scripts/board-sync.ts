@@ -30,7 +30,6 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
   ["Done", (issue) => !issue.open],
 ];
 
-// First match wins.
 const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
   ["Local", labelled("local-worker")],
   ["Human", labelled("ready-for-human", "needs-a-human")],
@@ -63,11 +62,20 @@ export async function syncBoard(
   target: SyncTarget,
   gh: BoardGitHub,
 ): Promise<void> {
+  const failed: number[] = [];
+  // One bad issue mustn't stop a resync of the rest.
   for (const number of await issuesFor(target, gh)) {
-    const card = cardFor(await gh.readIssue(number));
-    await gh.setCard(number, card);
-    console.log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
+    try {
+      const card = cardFor(await gh.readIssue(number));
+      await gh.setCard(number, card);
+      console.log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
+    } catch (error) {
+      failed.push(number);
+      console.log(`::error::#${number} not synced: ${error}`);
+    }
   }
+  if (failed.length > 0)
+    throw new Error(`Not synced: ${failed.map((n) => `#${n}`).join(", ")}.`);
 }
 
 function required(value: string | undefined, name: string): string {
@@ -83,12 +91,6 @@ function targetFrom(env: NodeJS.ProcessEnv): SyncTarget {
 
 async function main() {
   const env = process.env;
-  if (!env.BOARD_TOKEN) {
-    // Keeps PR checks green before the secret exists, and on Dependabot PRs,
-    // which get no secrets.
-    console.log("::warning::BOARD_PAT is not set; the board was not synced.");
-    return;
-  }
   const gh = cliBoardGitHub(
     required(env.GH_REPO, "GH_REPO"),
     {

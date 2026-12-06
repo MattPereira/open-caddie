@@ -143,6 +143,17 @@ describe("which issues a sync writes", () => {
     });
   });
 
+  it("syncs the rest when one issue fails, then fails the run", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
+      readIssue: async (n) => {
+        if (n === 1) throw new Error("rate limited");
+        return issue({ number: n });
+      },
+    });
+    await expect(syncBoard("all", gh)).rejects.toThrow("#1");
+    expect([...gh.written.keys()]).toEqual([2]);
+  });
+
   it("writes nothing for a PR that closes no issue", async () => {
     const gh = fakeGitHub([issue()]);
     await syncBoard({ pull: 50 }, gh);

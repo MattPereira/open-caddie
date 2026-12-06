@@ -1,16 +1,14 @@
 // The GitHub CLI adapter for board-sync.ts.
 import { execFileSync } from "node:child_process";
 
-export const STATUSES = [
-  "Triage",
-  "Ready for Agent",
-  "Ready for Human",
-  "In progress",
-  "Needs Human",
-  "In review",
-  "Done",
-] as const;
-export type Status = (typeof STATUSES)[number];
+export type Status =
+  | "Triage"
+  | "Ready for Agent"
+  | "Ready for Human"
+  | "In progress"
+  | "Needs Human"
+  | "In review"
+  | "Done";
 
 export type Lane = "Factory" | "Local" | "Human";
 
@@ -90,8 +88,8 @@ export function cliBoardGitHub(
   const { repoToken, boardToken } = tokens;
   let fields: BoardFields | undefined;
 
-  // Looked up by name so renaming or recreating an option in the UI needs no
-  // code change, as long as the names stay the same.
+  // Looked up by name: field and option ids change when an option is
+  // recreated in the UI.
   function boardFields(): BoardFields {
     if (fields) return fields;
     const data = graphql<{
@@ -266,7 +264,12 @@ export function cliBoardGitHub(
       graphql<{
         repository: {
           pullRequest: {
-            closingIssuesReferences: { nodes: { number: number }[] };
+            closingIssuesReferences: {
+              nodes: {
+                number: number;
+                repository: { nameWithOwner: string };
+              }[];
+            };
           };
         };
       }>(
@@ -278,6 +281,9 @@ export function cliBoardGitHub(
                 closingIssuesReferences(first: 20) {
                   nodes {
                     number
+                    repository {
+                      nameWithOwner
+                    }
                   }
                 }
               }
@@ -285,9 +291,12 @@ export function cliBoardGitHub(
           }
         `,
         { owner, name, pull },
-      ).repository.pullRequest.closingIssuesReferences.nodes.map(
-        (n) => n.number,
-      ),
+      )
+        .repository.pullRequest.closingIssuesReferences.nodes.filter(
+          // A PR may close an issue in another repo.
+          (n) => n.repository.nameWithOwner === repo,
+        )
+        .map((n) => n.number),
     setCard: async (issue, card) => {
       const { projectId, status, lane } = boardFields();
       // Returns the existing item when the issue is already on the board.

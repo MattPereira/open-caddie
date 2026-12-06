@@ -23,7 +23,8 @@ name: Board — Sync From Labels
 #   secrets.BOARD_PAT: a classic PAT with only the `project` scope, because
 #   GITHUB_TOKEN can't write to a user-owned project. Only the sync step gets
 #   it; never give it to an agent step or one that runs agent-written code.
-#   Without it the sync logs a warning and writes nothing.
+#   Without it the job logs a warning and writes nothing.
+#   The script runs from main, so a change to it takes effect once merged.
 #   The board's built-in workflows: auto-add this repo's issues, auto-archive
 #   Done items after 14 days, and the built-in Status rules (item added,
 #   closed, reopened, merged) turned off, because this sync owns Status.
@@ -40,23 +41,42 @@ permissions:
   issues: read # labels and state
   pull-requests: read # the issues a PR closes
 
+# Per issue or PR, so a newer event replaces a waiting run for the same card.
+# Each run reads the current labels, so the replaced run loses nothing.
+concurrency:
+  group: board-sync-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      HAS_BOARD_PAT: ${{ secrets.BOARD_PAT != '' }}
     steps:
-      - name: Checkout
+      # Before the secret exists, and on Dependabot PRs, which get no secrets.
+      - name: Skip without BOARD_PAT
+        if: env.HAS_BOARD_PAT != 'true'
+        run: echo "::warning::BOARD_PAT is not set; the board was not synced."
+
+      - name: Checkout main's sync script
+        # Main's, never a PR's: the step below holds BOARD_PAT, and a PR
+        # branch may carry agent-written code.
+        if: env.HAS_BOARD_PAT == 'true'
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
           persist-credentials: false
 
       - name: Setup Node.js 24
+        if: env.HAS_BOARD_PAT == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Sync the board
+        if: env.HAS_BOARD_PAT == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -19,7 +19,7 @@ export default async function setup(project: TestProject) {
   const env = project.config.env;
   if (!env.TEST_DATABASE_URL) {
     throw new Error(
-      "TEST_DATABASE_URL must be set (in the environment or .env.test) to run the db project",
+      "TEST_DATABASE_URL must be set (in the environment or .env.test) to run the integration project",
     );
   }
   const template = templateName(runDatabaseName(env));

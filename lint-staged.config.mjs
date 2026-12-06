@@ -30,7 +30,7 @@ const config = {
   "{src/modules/**,scripts/checks/check-module-tests.mjs}": () =>
     "node scripts/checks/check-module-tests.mjs",
 
-  // DB tests need Postgres, so only the unit project runs here.
+  // Integration tests need Postgres, so only the unit project runs here.
   "*.{ts,tsx}": (files) =>
     `vitest related --run --project unit --passWithNoTests ${quote(files)}`,
 };

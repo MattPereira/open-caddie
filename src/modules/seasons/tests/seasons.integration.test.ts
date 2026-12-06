@@ -4,12 +4,13 @@ import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 import {
   getClubSeasonNumbers,
+  getClubSeasons,
   getOrCreateCurrentSeason,
   requireClubSeason,
   startNextSeason,
 } from "../server";
 
-describe("Season writes", () => {
+describe("Seasons", () => {
   const fixtures = createFixtures();
   const club = fixtures.club;
 
@@ -77,5 +78,30 @@ describe("Season writes", () => {
         withTransaction((tx) => requireClubSeason(tx, other.id, a.id)),
       ).rejects.toThrow("Selected Season does not belong to this Club.");
     });
+  });
+
+  it("lists the Club's Seasons with Tournaments, newest first, once each", async () => {
+    const owner = await fixtures.club();
+    const { course, tee } = await fixtures.course();
+    const on = { course, tee };
+    for (const [date, startNextSeason] of [
+      ["2026-01-01", false],
+      ["2026-02-01", false],
+      ["2026-03-01", true],
+    ] as const) {
+      await fixtures.tournament({ club: owner, on, date, startNextSeason });
+    }
+    // No Tournaments: not listed.
+    await withTransaction((tx) => startNextSeason(tx, owner.id));
+    // Another Club's Season 3 must not leak in.
+    const other = await fixtures.club();
+    for (const startNextSeason of [false, true, true]) {
+      await fixtures.tournament({ club: other, on, startNextSeason });
+    }
+
+    expect(await getClubSeasons(owner.id)).toEqual([
+      { season: 2 },
+      { season: 1 },
+    ]);
   });
 });

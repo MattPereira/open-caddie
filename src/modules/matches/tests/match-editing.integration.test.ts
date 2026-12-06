@@ -5,7 +5,7 @@ import * as matches from "@/modules/matches/server";
 import { deleteRound, getMatchRounds } from "@/modules/rounds/server";
 import { createFixtures } from "@/test/fixtures";
 
-describe("Match mutations", () => {
+describe("Match editing", () => {
   const fixtures = createFixtures();
 
   type MatchFormat = matches.MatchCreateInput["format"];
@@ -76,91 +76,6 @@ describe("Match mutations", () => {
       ...overrides,
     };
   }
-
-  describe("create Match", () => {
-    it("creates the Match and its Rounds on the tee", async () => {
-      const c = await fixtures.course();
-      const [a, b] = await players(2);
-
-      const result = await create(a.id, c, "singles_match_play", [a.id, b.id]);
-
-      if (!result.ok || result.id == null) throw new Error("not created");
-      expect(await matchRow(result.id)).toMatchObject({
-        createdByPlayerId: a.id,
-        courseId: c.course.id,
-        format: "singles_match_play",
-      });
-      const rounds = await matchRounds(result.id);
-      expect(rounds.map((r) => r.playerId).sort()).toEqual([a.id, b.id].sort());
-      for (const r of rounds) expect(r.teeId).toBe(c.tee.id);
-    });
-
-    it("creates Four-Ball teams from the chosen players", async () => {
-      const c = await fixtures.course();
-      const [a, b, d, e] = await players(4);
-
-      const result = await create(
-        a.id,
-        c,
-        "four_ball_match_play",
-        [a.id, b.id, d.id, e.id],
-        [
-          [a.id, d.id],
-          [b.id, e.id],
-        ],
-      );
-
-      if (!result.ok || result.id == null) throw new Error("not created");
-      expect(await teams(result.id)).toEqual({
-        "Team A": [a.id, d.id].sort(),
-        "Team B": [b.id, e.id].sort(),
-      });
-    });
-
-    it("refuses a tee from another course", async () => {
-      const c = await fixtures.course();
-      const other = await fixtures.course();
-      const [a, b] = await players(2);
-
-      expect(
-        await create(a.id, { ...c, tee: other.tee }, "singles_match_play", [
-          a.id,
-          b.id,
-        ]),
-      ).toEqual({
-        ok: false,
-        error: "Selected tee does not belong to this course.",
-      });
-    });
-
-    it("refuses a course that does not exist", async () => {
-      const c = await fixtures.course();
-      const [a, b] = await players(2);
-      const missing = {
-        ...c,
-        course: { ...c.course, handle: `missing-${crypto.randomUUID()}` },
-      };
-
-      expect(
-        await create(a.id, missing, "singles_match_play", [a.id, b.id]),
-      ).toEqual({ ok: false, error: "Selected course does not exist." });
-    });
-
-    it("refuses a player who no longer exists", async () => {
-      const c = await fixtures.course();
-      const [a] = await players(1);
-
-      expect(
-        await create(a.id, c, "singles_match_play", [
-          a.id,
-          crypto.randomUUID(),
-        ]),
-      ).toEqual({
-        ok: false,
-        error: "One or more selected players no longer exist.",
-      });
-    });
-  });
 
   describe("update Match", () => {
     it("lets only the creator or an admin edit", async () => {
@@ -507,40 +422,5 @@ describe("Match mutations", () => {
         expect((await matchRow(m.match.id))?.format).toBe(m.match.format);
       },
     );
-  });
-
-  describe("delete Match", () => {
-    it("refuses a Match that does not exist", async () => {
-      const m = await fixtures.match(2);
-      await matches.deleteMatch(m.creator.id, m.match.id);
-
-      expect(await matches.deleteMatch(m.creator.id, m.match.id)).toEqual({
-        ok: false,
-        error: "Match not found.",
-      });
-    });
-
-    it("refuses anyone but the creator or an admin", async () => {
-      const m = await fixtures.match(2, { creatorPlays: false });
-
-      expect(
-        await matches.deleteMatch(m.players[0].player.id, m.match.id),
-      ).toEqual({
-        ok: false,
-        error: "Only the match creator can edit this match.",
-      });
-      expect(await matchRow(m.match.id)).not.toBeNull();
-    });
-
-    it("deletes the Match and its Rounds", async () => {
-      const m = await fixtures.match(2);
-
-      expect(await matches.deleteMatch(m.creator.id, m.match.id)).toEqual({
-        ok: true,
-      });
-
-      expect(await matchRow(m.match.id)).toBeNull();
-      expect(await matchRounds(m.match.id)).toHaveLength(0);
-    });
   });
 });

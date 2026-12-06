@@ -25,7 +25,7 @@ No other root files. A module with no runs-anywhere code has no `index.ts`. Same
 
 The split is a **bundle boundary, not caller identity**. `server.ts` means "needs the server", not "trusted callers only". If only some modules should call a function, that's a layering rule (see below), not a separate entry point.
 
-Copy [`example/`](./example) to start a new module. Modules are flat: one tier under `src/modules`, and a module never contains another module.
+Modules are flat: one tier under `src/modules`, and a module never contains another module.
 
 **Import only through a module's entry points.** Write `@/modules/seasons/server`, never `@/modules/seasons/lib/reads`.
 
@@ -40,14 +40,15 @@ lib/
   pairing-writes.ts         ← a sub-area split out of a big module
   scoring.ts                ← anything else: named after its domain idea
 tests/
-  reads.integration.test.ts          ← same base name as the lib file it covers
-  writes.integration.test.ts
+  rounds.integration.test.ts         ← the module's core noun: create, lookup, delete
+  access.integration.test.ts         ← one capability, named in GLOSSARY.md terms
+  scorecard-import.lifecycle.integration.test.ts  ← a big capability split by facet
   scoring.test.ts
 ```
 
 1. **`lib/reads.ts` and `lib/writes.ts`** hold the module's public reads and writes. Not `queries` or `mutations`. A big module may split by sub-area with a suffix: `pairing-writes.ts`, `display-round-reads.ts`.
 2. **Every other lib file is named after its domain idea** (`scoring`, `handicap`, `standings`), not its role (`compute`, `impl`, `utils`).
-3. **A test is named after the lib file, lib subfolder or entry point it covers** (`reads.integration.test.ts`, `scorecard-import.integration.test.ts`, `event-rounds.integration.test.ts`). `.integration.test.ts` if it hits the database, `.test.ts` if not; one base name may have both. A base name that outgrows one file splits by facet: `scorecard-import.lifecycle.integration.test.ts`. Not every lib file needs a test.
+3. **A test file is named after the capability it proves**, in [GLOSSARY.md](../../GLOSSARY.md) terms (`access`, `standings`, `scorecard-import`), and its top `describe` says the same. Not after a layer: no `reads`, `writes`, `queries` or `utils` test files. A module's core noun (`rounds.integration.test.ts`) covers that noun's create, lookup and delete; anything more gets its own file (`course-editing`, `onboarding`). Put a new test in its capability's file, or start one. `.integration.test.ts` if it hits the database, `.test.ts` if not; one base name may have both. A capability that outgrows one file splits by facet: `scorecard-import.lifecycle.integration.test.ts`.
 4. **Public reads start with `get`, `is` or `has`.** Writes use a domain verb (`createRound`, `recordScorecardChanges`).
 
 ## Why this shape

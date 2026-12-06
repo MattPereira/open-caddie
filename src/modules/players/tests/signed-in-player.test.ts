@@ -13,7 +13,7 @@ function signedIn(identity: Record<string, unknown>) {
   auth.mockResolvedValue({ user: identity });
 }
 
-describe("getSignedInPlayer", () => {
+describe("The signed-in Player", () => {
   beforeEach(() => auth.mockReset());
 
   it("is null when nobody is signed in", async () => {

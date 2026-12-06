@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
 import * as courses from "../server";
-import { importedCourse } from "./scorecard-import-fixtures";
 
 const { del } = vi.hoisted(() => ({ del: vi.fn() }));
 vi.mock("@vercel/blob", () => ({ del }));
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 
-describe("Course writes", () => {
+describe("Course editing", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
   let player: Awaited<ReturnType<typeof fixtures.player>>;
@@ -57,155 +56,6 @@ describe("Course writes", () => {
     admin = await fixtures.player({ isPlatformAdmin: true });
     player = await fixtures.player();
     del.mockReset();
-  });
-
-  describe("tee helpers", () => {
-    it("finds a course id by handle, or null", async () => {
-      const { course } = await fixtures.course();
-      expect(await courses.getCourseIdByHandle(course.handle)).toBe(course.id);
-      expect(
-        await courses.getCourseIdByHandle(`missing-${crypto.randomUUID()}`),
-      ).toBeNull();
-    });
-
-    it("knows whether a tee belongs to a course", async () => {
-      const a = await fixtures.course();
-      const b = await fixtures.course();
-      expect(await courses.isTeeForCourse(a.tee.id, a.course.id)).toBe(true);
-      expect(await courses.isTeeForCourse(b.tee.id, a.course.id)).toBe(false);
-    });
-  });
-
-  describe("createCourse", () => {
-    function createInput(
-      overrides: Partial<courses.CourseCreateInput> = {},
-    ): courses.CourseCreateInput {
-      const suffix = crypto.randomUUID();
-      return {
-        handle: `course-${suffix}`,
-        name: `Course ${suffix}`,
-        imgUrl: "",
-        tees: [
-          {
-            name: "Blue",
-            color: " blue ",
-            rating: "71.2",
-            slope: 128,
-            yardages: Array.from({ length: 18 }, (_, i) =>
-              i === 0 ? 410 : "",
-            ),
-            sortOrder: 0,
-          },
-          {
-            name: "Red",
-            color: "",
-            rating: "68.5",
-            slope: 110,
-            yardages: Array.from({ length: 18 }, () => 300),
-            sortOrder: 1,
-          },
-        ],
-        holes: Array.from({ length: 18 }, (_, index) => ({
-          hole: index + 1,
-          par: index === 0 ? 5 : 4,
-          handicap: index + 1,
-        })),
-        ...overrides,
-      };
-    }
-
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const input = createInput();
-      const result = await courses.createCourse(player.id, input);
-      expect(result).toEqual({
-        ok: false,
-        error: expect.stringMatching(/Platform Admin/),
-      });
-      expect(await stored(input.handle)).toBeUndefined();
-    });
-
-    it("saves the course, its tees in order, yardages and holes", async () => {
-      const input = createInput({ imgUrl: `${BLOB}/course.webp` });
-
-      const result = await courses.createCourse(admin.id, input);
-
-      if (!result.ok) throw new Error(result.error);
-      expect(result).toEqual({
-        ok: true,
-        id: expect.any(Number),
-        handle: input.handle,
-      });
-      const saved = await stored(input.handle);
-      expect(saved).toMatchObject({
-        id: result.id,
-        name: input.name,
-        imgUrl: `${BLOB}/course.webp`,
-        scorecardImgUrl: null,
-        holes: input.holes,
-      });
-      expect(
-        saved?.tees.map((t) => [
-          t.name,
-          t.color,
-          t.rating,
-          t.slope,
-          t.sortOrder,
-        ]),
-      ).toEqual([
-        ["Blue", "blue", "71.2", 128, 0],
-        ["Red", null, "68.5", 110, 1],
-      ]);
-      expect(saved?.tees[0].yardages).toEqual([410, ...Array(17).fill(null)]);
-      expect(saved?.tees[1].yardages).toEqual(Array(18).fill(300));
-    });
-
-    it("saves a supplied local scorecard image", async () => {
-      const input = {
-        ...createInput(),
-        scorecardImgUrl: "/seed/courses/pebble-beach-scorecard.svg",
-      };
-      expect((await courses.createCourse(admin.id, input)).ok).toBe(true);
-      expect((await stored(input.handle))?.scorecardImgUrl).toBe(
-        "/seed/courses/pebble-beach-scorecard.svg",
-      );
-    });
-
-    it("stores a blank image as none", async () => {
-      const input = createInput();
-      await courses.createCourse(admin.id, input);
-      expect((await stored(input.handle))?.imgUrl).toBeNull();
-    });
-
-    it("refuses a handle another course already has, saving nothing", async () => {
-      const { course } = await fixtures.course();
-      const result = await courses.createCourse(
-        admin.id,
-        createInput({ handle: course.handle }),
-      );
-      expect(result).toEqual({
-        ok: false,
-        error: "A course or tee with that name already exists.",
-      });
-      expect((await stored(course.handle))?.name).toBe(course.name);
-    });
-
-    it("throws a database error that isn't a name clash", async () => {
-      const input = createInput();
-      input.tees[0].slope = 999;
-      await expect(courses.createCourse(admin.id, input)).rejects.toThrow();
-      expect(await stored(input.handle)).toBeUndefined();
-    });
-
-    it("refuses two tees with one name, saving nothing", async () => {
-      const input = createInput();
-      input.tees[1] = { ...input.tees[1], name: input.tees[0].name };
-      const result = await courses.createCourse(admin.id, input);
-      expect(result).toEqual({
-        ok: false,
-        error: "A course or tee with that name already exists.",
-      });
-      expect(await stored(input.handle)).toBeUndefined();
-    });
   });
 
   describe("updateCourse", () => {
@@ -433,67 +283,6 @@ describe("Course writes", () => {
       );
       expect(result.ok).toBe(true);
       expect(del).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("deleteCourse", () => {
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const { course } = await fixtures.course();
-      const result = await courses.deleteCourse(player.id, course.id);
-      expect(result).toEqual({
-        ok: false,
-        error: expect.stringMatching(/Platform Admin/),
-      });
-      expect(await stored(course.handle)).toBeDefined();
-    });
-
-    it("refuses a course with Tournaments", async () => {
-      const t = await fixtures.tournament();
-      const result = await courses.deleteCourse(admin.id, t.course.id);
-      expect(result).toEqual({
-        ok: false,
-        error: "Cannot delete: course is assigned to 1 tournament(s).",
-      });
-      expect(await stored(t.course.handle)).toBeDefined();
-    });
-
-    it("refuses a course with Rounds", async () => {
-      const { course, tee } = await fixtures.course();
-      await fixtures.casualRound({
-        courseHandle: course.handle,
-        teeId: tee.id,
-      });
-      await fixtures.casualRound({
-        courseHandle: course.handle,
-        teeId: tee.id,
-      });
-      const result = await courses.deleteCourse(admin.id, course.id);
-      expect(result).toEqual({
-        ok: false,
-        error: "Cannot delete: course is assigned to 2 round(s).",
-      });
-      expect(await stored(course.handle)).toBeDefined();
-    });
-
-    it("does nothing for a course that doesn't exist", async () => {
-      expect(await courses.deleteCourse(admin.id, 2_000_000_000)).toEqual({
-        ok: true,
-      });
-      expect(del).not.toHaveBeenCalled();
-    });
-
-    it("deletes the course and both images", async () => {
-      const img = `${BLOB}/img-${crypto.randomUUID()}.webp`;
-      const scorecard = `${BLOB}/card-${crypto.randomUUID()}.webp`;
-      const course = await importedCourse(fixtures, { course: img, scorecard });
-
-      const result = await courses.deleteCourse(admin.id, course.id);
-
-      expect(result).toEqual({ ok: true });
-      expect(await stored(course.handle)).toBeUndefined();
-      expect(del.mock.calls.map(([url]) => url).sort()).toEqual(
-        [scorecard, img].sort(),
-      );
     });
   });
 });

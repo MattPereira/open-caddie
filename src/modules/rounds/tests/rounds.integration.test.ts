@@ -5,7 +5,7 @@ import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
 import * as rounds from "../server";
 
-describe("Round writes", () => {
+describe("Rounds", () => {
   const fixtures = createFixtures();
 
   async function roundRow(id: number) {

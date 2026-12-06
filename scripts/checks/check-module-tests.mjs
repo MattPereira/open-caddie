@@ -28,6 +28,6 @@ console.error("\nModules with no tests/*.test.ts:\n");
 for (const name of untested) console.error(`  ${MODULES}/${name}/`);
 console.error(`
 Every module ships with tests. Add at least one under <module>/tests/, named
-after the lib file or entry point it covers (see src/modules/README.md).
+after the capability it proves (see src/modules/README.md).
 `);
 process.exit(1);

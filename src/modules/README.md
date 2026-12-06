@@ -46,9 +46,9 @@ tests/
   scoring.test.ts
 ```
 
-1. **`lib/reads.ts` and `lib/writes.ts`** hold the module's public reads and writes. Not `queries` or `mutations`. A big module may split by sub-area with a suffix: `pairing-writes.ts`, `display-round-reads.ts`.
+1. **`lib/reads.ts` and `lib/writes.ts`** hold the module's public reads and writes. Not `queries` or `mutations`. Reads are side-effect free and usually wrapped in React `cache()` for per-request dedupe; writes never are. A big module may split by sub-area with a suffix: `pairing-writes.ts`, `display-round-reads.ts`.
 2. **Every other lib file is named after its domain idea** (`scoring`, `handicap`, `standings`), not its role (`compute`, `impl`, `utils`).
-3. **A test file is named after the capability it proves**, using [GLOSSARY.md](../../GLOSSARY.md) terms where one fits (`access`, `standings`, `scorecard-import`), and its top `describe` says the same. Not after a layer: no `reads`, `writes`, `queries` or `utils` test files. A module's core noun (`rounds.integration.test.ts`) covers that noun's create, lookup and delete; anything more gets its own file (`course-editing`, `onboarding`). Put a new test in its capability's file, or start one. `.integration.test.ts` if it hits the database, `.test.ts` if not; one base name may have both. A capability that outgrows one file splits by facet: `scorecard-import.lifecycle.integration.test.ts`.
+3. **A test file is named after the capability it proves**, using [GLOSSARY.md](../../GLOSSARY.md) terms where one fits (`access`, `standings`, `scorecard-import`), and its top `describe` says the same. Not after a layer: no `reads`, `writes`, `queries` or `utils` test files. A module's core noun (`rounds.integration.test.ts`) covers that noun's create, lookup and delete; anything more gets its own file (`course-editing`, `onboarding`). Test names are deliberately independent of the lib layout: one test often writes then reads, so it belongs to neither file. Put a new test in its capability's file, or start one. `.integration.test.ts` if it hits the database, `.test.ts` if not; one base name may have both. A capability that outgrows one file splits by facet: `scorecard-import.lifecycle.integration.test.ts`.
 4. **Public reads start with `get`, `is` or `has`.** Writes use a domain verb (`createRound`, `recordScorecardChanges`).
 
 ## Why this shape

@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { createFixtures } from "@/test/fixtures";
-import { getCourseForEdit } from "../server";
+import { createCourseScorecardImport, getCourseForEdit } from "../server";
 import {
   importActors,
   importsParsing,
   parsedHoles,
   parsedTee,
 } from "./scorecard-import-fixtures";
+
+type Intent = Parameters<
+  ReturnType<typeof createCourseScorecardImport>["continue"]
+>[0]["intent"];
 
 describe("Course Scorecard Import view", () => {
   const fixtures = createFixtures();
@@ -91,27 +95,39 @@ describe("Course Scorecard Import view", () => {
       ]),
     );
 
-    const mapped = await scorecardImports.continue({
-      actorId: run.actorId,
-      importId: paused.import.id,
-      expectedRevision: paused.import.revision,
-      intent: {
-        kind: "resolve",
-        excludeTees: ["tee:0"],
-        placeholderResolutions: {
-          [String(unknown)]: { kind: "map", teeId: "tee:1" },
-        },
+    const resolve = async (
+      previous: typeof paused,
+      intent: Omit<Extract<Intent, { kind: "resolve" }>, "kind">,
+    ) => {
+      const outcome = await scorecardImports.continue({
+        actorId: run.actorId,
+        importId: previous.import.id,
+        expectedRevision: previous.import.revision,
+        intent: { kind: "resolve", ...intent },
+      });
+      if (outcome.outcome !== "paused") throw new Error(outcome.outcome);
+      return outcome;
+    };
+    const mapped = await resolve(paused, {
+      placeholderResolutions: {
+        [String(unknown)]: { kind: "map", teeId: "tee:1" },
       },
     });
-    if (mapped.outcome !== "paused") throw new Error(mapped.outcome);
-    expect(mapped.import.parsed.tees.map((tee) => tee.excluded)).toEqual([
+    // Gold takes the placeholder's metadata; Red, mapped to nothing, doesn't,
+    // and BLUE is still ambiguous.
+    expect(mapped.import.prompts.map((prompt) => prompt.id)).toEqual([
+      "tee:2:metadata",
+      "tee:0:match",
+      "tee:2:validation",
+    ]);
+    const excluded = await resolve(mapped, { excludeTees: ["tee:0"] });
+    expect(excluded.import.parsed.tees.map((tee) => tee.excluded)).toEqual([
       true,
       false,
       false,
       false,
     ]);
-    // Gold takes the placeholder's metadata; Red, mapped to nothing, doesn't.
-    expect(mapped.import.prompts.map((prompt) => prompt.id)).toEqual([
+    expect(excluded.import.prompts.map((prompt) => prompt.id)).toEqual([
       "tee:2:metadata",
       "tee:2:validation",
     ]);

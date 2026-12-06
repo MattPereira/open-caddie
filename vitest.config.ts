@@ -34,6 +34,10 @@ export default defineConfig({
   },
   test: {
     exclude: EXCLUDE,
+    // Each worker clones its own database, and the next checkpoint fsyncs every
+    // file of every clone. On 32 cores the default ~31 workers made the suite
+    // 40s; 8 make it 17s, with 6 no faster and 4 slower.
+    maxWorkers: 8,
     // next-auth imports `next/server` without an extension, which Node's ESM
     // resolver rejects; inlining lets Vite resolve it.
     server: { deps: { inline: ["next-auth"] } },

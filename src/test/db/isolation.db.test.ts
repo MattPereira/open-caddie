@@ -29,7 +29,7 @@ describe("db test isolation", () => {
     expect(name).toMatch(workerNamePattern(runName));
   });
 
-  // These two run in order: the second proves the first's row was truncated.
+  // These run in order: each later one proves the earlier one's row was cleared.
   it("lets a test insert a row", async () => {
     await db
       .insert(schema.courses)
@@ -41,7 +41,15 @@ describe("db test isolation", () => {
     expect(await db.$count(schema.courses)).toBe(0);
   });
 
-  it("keeps the migrations table through the truncate", async () => {
+  it("restarts ids, so the next test's first row gets id 1", async () => {
+    const [course] = await db
+      .insert(schema.courses)
+      .values({ handle: "isolation-course", name: "Isolation Course" })
+      .returning({ id: schema.courses.id });
+    expect(course.id).toBe(1);
+  });
+
+  it("keeps the migrations table through the reset", async () => {
     const { rows } = await db.execute<{ count: number }>(
       sql`select count(*)::int as count from drizzle.__drizzle_migrations`,
     );

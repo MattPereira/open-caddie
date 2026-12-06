@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import { required } from "@/lib/required";
 import { deleteTournament } from "@/modules/tournaments/server";
 import { createFixtures, fixturePar } from "@/test/fixtures";
-import { withTransaction } from "@/test/db/connections";
 import * as seasons from "../server";
 
-describe("Season Standings reads", () => {
+describe("Standings", () => {
   const fixtures = createFixtures();
 
   type Course = Awaited<ReturnType<typeof fixtures.course>>;
@@ -475,34 +474,5 @@ describe("Season Standings reads", () => {
     expect(
       await seasons.getSeasonStandings({ clubId: -1, season: 1 }),
     ).toBeNull();
-  });
-});
-
-describe("Club Season reads", () => {
-  const fixtures = createFixtures();
-
-  it("lists the Club's Seasons with Tournaments, newest first, once each", async () => {
-    const owner = await fixtures.club();
-    const { course, tee } = await fixtures.course();
-    const on = { course, tee };
-    for (const [date, startNextSeason] of [
-      ["2026-01-01", false],
-      ["2026-02-01", false],
-      ["2026-03-01", true],
-    ] as const) {
-      await fixtures.tournament({ club: owner, on, date, startNextSeason });
-    }
-    // No Tournaments: not listed.
-    await withTransaction((tx) => seasons.startNextSeason(tx, owner.id));
-    // Another Club's Season 3 must not leak in.
-    const other = await fixtures.club();
-    for (const startNextSeason of [false, true, true]) {
-      await fixtures.tournament({ club: other, on, startNextSeason });
-    }
-
-    expect(await seasons.getClubSeasons(owner.id)).toEqual([
-      { season: 2 },
-      { season: 1 },
-    ]);
   });
 });

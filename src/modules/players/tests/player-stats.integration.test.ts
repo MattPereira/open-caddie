@@ -6,7 +6,7 @@ import * as players from "../server";
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 vi.mock("@/auth", () => ({ auth }));
 
-describe("Player reads", () => {
+describe("Player stats", () => {
   const fixtures = createFixtures();
 
   type Player = Awaited<ReturnType<typeof fixtures.player>>;
@@ -33,56 +33,6 @@ describe("Player reads", () => {
       })),
     );
   }
-
-  describe("Platform Admin", () => {
-    it("is true for a Platform Admin and false for anyone else", async () => {
-      const admin = await fixtures.player({ isPlatformAdmin: true });
-      const player = await fixtures.player();
-      expect(await players.isPlatformAdmin(admin.id)).toBe(true);
-      expect(await players.isPlatformAdmin(player.id)).toBe(false);
-      expect(await players.isPlatformAdmin(crypto.randomUUID())).toBe(false);
-    });
-
-    it("refuses with the caller's error unless a Platform Admin", async () => {
-      const admin = await fixtures.player({ isPlatformAdmin: true });
-      const player = await fixtures.player();
-      expect(await players.requirePlatformAdmin(admin.id, "Nope.")).toEqual({
-        ok: true,
-      });
-      expect(await players.requirePlatformAdmin(player.id, "Nope.")).toEqual({
-        ok: false,
-        error: "Nope.",
-      });
-    });
-  });
-
-  describe("hasPlayerWithEmail", () => {
-    it("finds a Player by stored email", async () => {
-      const player = await fixtures.player();
-      expect(await players.hasPlayerWithEmail(player.email ?? "")).toBe(true);
-    });
-
-    it("is false for an unknown email", async () => {
-      expect(
-        await players.hasPlayerWithEmail(`nobody-${crypto.randomUUID()}@x.com`),
-      ).toBe(false);
-    });
-  });
-
-  describe("getCurrentPlayer", () => {
-    it("is the signed-in Player's stored row, or null when signed out", async () => {
-      const player = await fixtures.player();
-      // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-      auth.mockResolvedValue({ user: { id: player.id, firstName: "Stale" } });
-      expect(await players.getCurrentPlayer()).toMatchObject({
-        id: player.id,
-        firstName: player.firstName,
-      });
-
-      auth.mockResolvedValue(null);
-      expect(await players.getCurrentPlayer()).toBeNull();
-    });
-  });
 
   describe("getPlayerRoundsById", () => {
     it("lists the Player's Rounds newest first, with Course and Club", async () => {
@@ -120,28 +70,6 @@ describe("Player reads", () => {
           totalPutts: 36,
         },
       ]);
-    });
-  });
-
-  describe("getAllPlayers", () => {
-    it("counts each Player's Rounds and Greenies, zero when none", async () => {
-      const active = await fixtures.player();
-      const idle = await fixtures.player();
-      const first = await round(active);
-      await round(active);
-      await fixtures.scores(first.id, [{ hole: 3, strokes: 3, putts: 1 }]);
-      await fixtures.greenie(first.id, 3, { feet: 4, inches: 0 });
-
-      const all = await players.getAllPlayers();
-
-      expect(all.find((p) => p.id === active.id)).toMatchObject({
-        roundsCount: 2,
-        greeniesCount: 1,
-      });
-      expect(all.find((p) => p.id === idle.id)).toMatchObject({
-        roundsCount: 0,
-        greeniesCount: 0,
-      });
     });
   });
 

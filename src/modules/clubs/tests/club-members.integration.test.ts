@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createFixtures } from "@/test/fixtures";
+import { startNextSeason } from "@/modules/seasons/server";
+import { withTransaction } from "@/test/db/connections";
+import { createFixtures, PAR_THREE_HOLES } from "@/test/fixtures";
 import * as clubs from "../server";
 import type { PointRules } from "../index";
 
@@ -22,7 +24,7 @@ const POINT_RULES: PointRules = {
 
 const LOGO = "https://example.com/logo.png";
 
-describe("Club writes", () => {
+describe("Club Members", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
   let player: Awaited<ReturnType<typeof fixtures.player>>;
@@ -43,105 +45,6 @@ describe("Club writes", () => {
   beforeEach(async () => {
     admin = await fixtures.player({ isPlatformAdmin: true });
     player = await fixtures.player();
-  });
-
-  describe("createClub", () => {
-    it("creates a Club", async () => {
-      const values = input();
-      expect(await clubs.createClub(admin.id, values)).toEqual({
-        ok: true,
-        id: expect.any(Number),
-      });
-      expect(await clubs.getClubByHandle(values.handle)).toMatchObject({
-        handle: values.handle,
-        name: values.name,
-        logo: LOGO,
-        pointRules: POINT_RULES,
-      });
-    });
-
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const values = input();
-      const result = await clubs.createClub(player.id, values);
-      expect(result).toEqual({
-        ok: false,
-        error: expect.stringMatching(/Platform Admin/),
-      });
-      expect(await clubs.getClubByHandle(values.handle)).toBeNull();
-    });
-
-    it("stores a blank logo as none", async () => {
-      const values = input({ logo: "" });
-      await clubs.createClub(admin.id, values);
-      expect((await clubs.getClubByHandle(values.handle))?.logo).toBeNull();
-    });
-
-    it("refuses a handle already in use", async () => {
-      const values = input();
-      await clubs.createClub(admin.id, values);
-      const result = await clubs.createClub(admin.id, {
-        ...values,
-        name: "Other",
-      });
-      expect(result).toEqual({
-        ok: false,
-        error: "A club with that handle already exists.",
-      });
-      expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
-        values.name,
-      );
-    });
-
-    it("throws, rather than blaming the handle, on another database error", async () => {
-      await expect(
-        clubs.createClub(admin.id, input({ name: "Bad\u0000Name" })),
-      ).rejects.toThrow();
-    });
-  });
-
-  describe("updateClub", () => {
-    async function existing() {
-      const values = input();
-      await clubs.createClub(admin.id, values);
-      return values;
-    }
-
-    it("changes name, logo and Point Rules", async () => {
-      const values = await existing();
-      const pointRules = { ...POINT_RULES, participation: 9 };
-      const result = await clubs.updateClub(admin.id, {
-        handle: values.handle,
-        name: "Renamed",
-        logo: "",
-        pointRules,
-      });
-      expect(result).toEqual({ ok: true });
-      expect(await clubs.getClubByHandle(values.handle)).toMatchObject({
-        name: "Renamed",
-        logo: null,
-        pointRules,
-      });
-    });
-
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const values = await existing();
-      const result = await clubs.updateClub(player.id, {
-        ...values,
-        name: "Renamed",
-      });
-      expect(result).toEqual({
-        ok: false,
-        error: expect.stringMatching(/Platform Admin/),
-      });
-      expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
-        values.name,
-      );
-    });
-
-    it("refuses an unknown handle", async () => {
-      const result = await clubs.updateClub(admin.id, input());
-      expect(result).toEqual({ ok: false, error: "Club not found." });
-    });
   });
 
   describe("addClubMember", () => {
@@ -207,6 +110,53 @@ describe("Club writes", () => {
       await expect(
         clubs.addClubMember(admin.id, { clubId: 2 ** 31, playerId: player.id }),
       ).rejects.toThrow();
+    });
+  });
+
+  async function club({ seasons = 0 } = {}) {
+    const created = await fixtures.club({ pointRules: POINT_RULES });
+    const seasonIds: Record<number, number> = {};
+    for (let i = 0; i < seasons; i += 1) {
+      const season = await withTransaction((tx) =>
+        startNextSeason(tx, created.id),
+      );
+      seasonIds[season.number] = season.id;
+    }
+    return { club: created, seasonIds };
+  }
+
+  async function round(playerId: string, { greenies = 0 } = {}) {
+    const { id: roundId } = await fixtures.casualRound({ playerId });
+    const holes = PAR_THREE_HOLES.slice(0, greenies);
+    if (holes.length > 0) {
+      await fixtures.scores(
+        roundId,
+        holes.map((hole) => ({ hole, strokes: 3, putts: 1 })),
+      );
+      for (const hole of holes) {
+        await fixtures.greenie(roundId, hole, { feet: 5, inches: 0 });
+      }
+    }
+  }
+
+  describe("getClubMembersByHandle", () => {
+    it("returns Club Members with Round and Greenie counts", async () => {
+      const { club: created } = await club();
+      const { club: other } = await club();
+      const regular = await fixtures.player();
+      const newcomer = await fixtures.player();
+      const outsider = await fixtures.player();
+      await fixtures.clubMember(created.id, regular.id);
+      await fixtures.clubMember(created.id, newcomer.id);
+      await fixtures.clubMember(other.id, outsider.id);
+      await round(regular.id, { greenies: 2 });
+      await round(regular.id);
+
+      const players = await clubs.getClubMembersByHandle(created.handle);
+      const counts = Object.fromEntries(
+        players.map((p) => [p.id, [p.roundsCount, p.greeniesCount]]),
+      );
+      expect(counts).toEqual({ [regular.id]: [2, 2], [newcomer.id]: [0, 0] });
     });
   });
 });

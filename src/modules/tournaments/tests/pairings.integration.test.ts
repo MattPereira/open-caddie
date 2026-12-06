@@ -6,7 +6,7 @@ import { PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
 import { warmConnections } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 
-describe("Pairing writes", () => {
+describe("Pairings", () => {
   const fixtures = createFixtures();
   const missingId = 2_000_000_000;
   const tournamentFixture = () => fixtures.tournament();

@@ -86,6 +86,7 @@ export default defineConfig({
           // as long as running the tests. So mocks live in
           // src/test/mocks/setup.ts, not in a file (local/no-integration-module-mock
           // rejects one), and everything a test stubs resets before the next.
+          // Rules for test authors: src/test/README.md.
           isolate: false,
           mockReset: true,
           restoreMocks: true,

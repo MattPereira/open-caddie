@@ -10,6 +10,8 @@ import { createSignInLink, createSignInLinkForEmail } from "./sign-in-link";
 const ORIGIN = "http://localhost:3000";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Raw insert: the players entry points require an email, and a legacy Player
+// without one is a case createSignInLink must refuse.
 async function insertPlayer(email: string | null) {
   const [player] = await db
     .insert(users)

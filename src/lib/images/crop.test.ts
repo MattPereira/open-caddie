@@ -8,17 +8,21 @@ const OBJECT_URL = "blob:http://localhost/photo";
 const file = new File(["png bytes"], "photo.png", { type: "image/png" });
 const area = { x: 10.4, y: 20.6, width: 99.5, height: 50.4 };
 
-let imageLoads: boolean;
+let imageWillLoad: boolean;
 let context: { drawImage: ReturnType<typeof vi.fn> } | null;
-let exported: Blob | null;
-const canvas = {
-  width: 0,
-  height: 0,
-  getContext: vi.fn(() => context),
-  toBlob: vi.fn((callback: (blob: Blob | null) => void, _type: string) =>
-    callback(exported),
-  ),
-};
+let exportedBlob: Blob | null;
+let canvas: ReturnType<typeof fakeCanvas>;
+
+function fakeCanvas() {
+  return {
+    width: 0,
+    height: 0,
+    getContext: vi.fn(() => context),
+    toBlob: vi.fn((callback: (blob: Blob | null) => void, _type: string) =>
+      callback(exportedBlob),
+    ),
+  };
+}
 const loadedImages: FakeImage[] = [];
 const createdTags: string[] = [];
 
@@ -29,15 +33,16 @@ class FakeImage {
   constructor() {
     loadedImages.push(this);
     queueMicrotask(() =>
-      imageLoads ? this.onload?.() : this.onerror?.("load failed"),
+      imageWillLoad ? this.onload?.() : this.onerror?.("load failed"),
     );
   }
 }
 
 beforeEach(() => {
-  imageLoads = true;
+  imageWillLoad = true;
   context = { drawImage: vi.fn() };
-  exported = new Blob(["cropped"], { type: "image/png" });
+  exportedBlob = new Blob(["cropped"], { type: "image/png" });
+  canvas = fakeCanvas();
   loadedImages.length = 0;
   createdTags.length = 0;
   vi.stubGlobal("Image", FakeImage);
@@ -58,7 +63,7 @@ afterEach(() => {
 
 describe("getCroppedBlob", () => {
   it("draws the crop area onto a canvas the crop's rounded size", async () => {
-    await expect(getCroppedBlob(file, area)).resolves.toBe(exported);
+    await expect(getCroppedBlob(file, area)).resolves.toBe(exportedBlob);
 
     expect(URL.createObjectURL).toHaveBeenCalledWith(file);
     expect(loadedImages[0].src).toBe(OBJECT_URL);
@@ -84,7 +89,7 @@ describe("getCroppedBlob", () => {
   });
 
   it("rejects when the image will not load, and frees the object URL", async () => {
-    imageLoads = false;
+    imageWillLoad = false;
 
     await expect(getCroppedBlob(file, area)).rejects.toBe("load failed");
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(OBJECT_URL);
@@ -100,7 +105,7 @@ describe("getCroppedBlob", () => {
   });
 
   it("rejects when the canvas exports nothing", async () => {
-    exported = null;
+    exportedBlob = null;
 
     await expect(getCroppedBlob(file, area)).rejects.toThrow(
       new Error("Canvas export failed"),

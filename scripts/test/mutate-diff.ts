@@ -206,7 +206,7 @@ const dbTests = [
 console.log(
   dbTests.length
     ? `With the db tests of the changed modules and files:\n${dbTests.map((file) => `  - ${file}`).join("\n")}`
-    : "No changed module has db tests; running unit tests only.",
+    : "No db tests for the changed modules or files; running unit tests only.",
 );
 console.log();
 

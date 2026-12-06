@@ -327,6 +327,17 @@ describe("Course writes", () => {
       });
     });
 
+    it("refuses removing a tee only a Tournament uses", async () => {
+      const t = await fixtures.tournament();
+      const keep = await fixtures.tee(t.course.handle, "Keep");
+      expect(
+        await courses.updateCourse(admin.id, editOf(t.course, [keep])),
+      ).toEqual({
+        ok: false,
+        error: "Cannot remove tees in use — Blue: 1 tournament(s)",
+      });
+    });
+
     it("lists a Tournament's tee and a Round's tee in one refusal", async () => {
       const t = await fixtures.tournament();
       const keep = await fixtures.tee(t.course.handle, "Keep");

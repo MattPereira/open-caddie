@@ -108,7 +108,9 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
     expect(ours()).toEqual([]);
 
     clock.now = required(replaced.import.expiresAt, "expiry");
-    await scorecardImports.cleanupSystem();
+    expect(await scorecardImports.cleanupSystem()).toEqual({
+      outcome: "cleaned",
+    });
     expect(ours()).toEqual([first, second]);
     const expired = await scorecardImports.inspect({
       actorId: run.actorId,

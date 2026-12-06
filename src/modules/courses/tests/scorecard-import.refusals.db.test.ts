@@ -69,6 +69,16 @@ describe("Course Scorecard Import refusals", () => {
     });
   });
 
+  describe("cleanup", () => {
+    it("refuses a Player who isn't a Platform Admin", async () => {
+      const player = await fixtures.player();
+      expect(await missingMetadata.cleanup({ actorId: player.id })).toEqual({
+        outcome: "rejected",
+        reason: "forbidden",
+      });
+    });
+  });
+
   describe("inspect", () => {
     it("refuses a Player who isn't a Platform Admin", async () => {
       const paused = await pausedImport();

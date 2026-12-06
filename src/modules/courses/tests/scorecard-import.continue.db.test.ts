@@ -57,7 +57,9 @@ describe("Course Scorecard Import, continued over several steps", () => {
         { kind: "resolve", acknowledgeWarnings: ["warning:0"] },
         {
           kind: "resolve",
-          corrections: { holes: { "hole:1": { handicap: 2 } } },
+          corrections: {
+            holes: { "hole:1": { hole: 2, par: 5, handicap: 2 } },
+          },
         },
         { kind: "resolve", acknowledgeWarnings: ["warning:0"] },
       ],
@@ -79,7 +81,7 @@ describe("Course Scorecard Import, continued over several steps", () => {
       "published",
     ]);
     const course = required(await getCourseForEdit(published.handle), "course");
-    expect(course.holes[1]).toMatchObject({ hole: 2, handicap: 2 });
+    expect(course.holes[1]).toMatchObject({ hole: 2, par: 5, handicap: 2 });
   });
 
   it("keeps earlier exclusions and acknowledgements through later answers", async () => {
@@ -145,7 +147,7 @@ describe("Course Scorecard Import, continued over several steps", () => {
     ]);
   });
 
-  it("after a failed replacement, shows nothing parsed and asks only for the holes, a retry or a replacement", async () => {
+  it("after a failed start or replacement, shows nothing parsed and asks only for the holes, a retry or a replacement", async () => {
     const failing = createCourseScorecardImport({
       async parseScorecardImage() {
         throw new Error("unreadable");
@@ -157,6 +159,16 @@ describe("Course Scorecard Import, continued over several steps", () => {
       stagedScorecardImageHandle: `unreadable-${run.tag}`,
     });
     if (paused.outcome !== "paused") throw new Error(paused.outcome);
+    const unparsed = {
+      parsed: { tees: [], holes: [] },
+      prompts: [
+        { id: "course:holes:validation", kind: "course_holes_validation" },
+        { id: "retry:parsing", kind: "retry_parsing" },
+        { id: "replace:scorecard-image", kind: "replace_scorecard_image" },
+      ],
+    };
+    expect(paused.import).toMatchObject(unparsed);
+    expect(paused.import.prompts).toHaveLength(3);
     const replaced = await failing.continue({
       actorId: run.actorId,
       importId: paused.import.id,

@@ -83,9 +83,12 @@ describe("Course Scorecard Import validation of a new course", () => {
     });
   });
 
-  it("asks for metadata when only the slope is missing", async () => {
+  it.each([
+    ["slope", { rating: 71.2 }],
+    ["rating", { slope: 128 }],
+  ])("asks for metadata when only the %s is missing", async (_, metadata) => {
     const { outcome } = await start({
-      tees: [parsedTee("Blue", { rating: 71.2 })],
+      tees: [parsedTee("Blue", metadata)],
     });
     expect(outcome.outcome).toBe("paused");
     if (outcome.outcome !== "paused") return;

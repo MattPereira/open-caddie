@@ -225,6 +225,34 @@ describe("Course Scorecard Import, through the model", () => {
     expect((await start()).outcome).toBe("published");
   });
 
+  it("asks an existing course to acknowledge only the tees' totals", async () => {
+    const { course } = await fixtures.course({
+      name: `Model Existing ${crypto.randomUUID()}`,
+    });
+    reply = {
+      ...card(),
+      printedOutPar: 35,
+      tees: [{ ...card().tees[0], printedOutYards: 3601 }],
+    };
+    const outcome = await courseScorecardImports.start({
+      actorId: run.actorId,
+      target: { kind: "existing", courseId: course.id },
+      stagedScorecardImageHandle: `${BLOB}/existing-${run.tag}.png`,
+    });
+    expect(outcome).toMatchObject({
+      outcome: "paused",
+      import: {
+        prompts: [
+          {
+            id: "warning:1",
+            kind: "warning_acknowledgement",
+            warning: "Blue OUT yards: summed 3600 vs printed 3601",
+          },
+        ],
+      },
+    });
+  });
+
   const [tee] = card().tees;
   const holes = card().holes;
   const withFirstHole = (change: object) => ({

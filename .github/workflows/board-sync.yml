@@ -7,8 +7,10 @@ name: Board — Sync From Labels
 #
 # WHAT TRIGGERS IT
 #   issues: a label added or removed, or the issue opened, closed or reopened.
-#   pull_request: opened, reopened, closed or marked ready. Syncs the issues
-#     that PR closes. Factory PRs are opened with FACTORY_PAT, which starts
+#   pull_request: opened, reopened, closed, marked ready, or its body edited
+#     (e.g. a `Closes #n` added after opening). Syncs the issues that PR
+#     closes. An edit that leaves the body alone, like a title change, is
+#     skipped. Factory PRs are opened with FACTORY_PAT, which starts
 #     workflows, so they count.
 #   workflow_dispatch with `issue`: syncs that one issue. Labels written with
 #     GITHUB_TOKEN start no workflow, so the factory workflows dispatch this
@@ -35,7 +37,7 @@ on:
   issues:
     types: [opened, labeled, unlabeled, closed, reopened]
   pull_request:
-    types: [opened, reopened, closed, ready_for_review]
+    types: [opened, reopened, closed, ready_for_review, edited]
   workflow_dispatch:
     inputs:
       issue:
@@ -50,13 +52,15 @@ permissions:
 
 # Per issue or PR, so a newer event or dispatch replaces a waiting run for the
 # same card. Each run reads the current labels, so the replaced run loses
-# nothing.
+# nothing. A skipped edit gets a throwaway group, so it can't replace a waiting
+# run that would have synced.
 concurrency:
-  group: board-sync-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue || 'all' }}
+  group: ${{ github.event.action == 'edited' && github.event.changes.body == null && format('ignore-{0}', github.run_id) || format('board-sync-{0}', github.event.issue.number || github.event.pull_request.number || inputs.issue || 'all') }}
   cancel-in-progress: false
 
 jobs:
   sync:
+    if: github.event.action != 'edited' || github.event.changes.body != null
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

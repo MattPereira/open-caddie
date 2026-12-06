@@ -431,7 +431,7 @@ describe("Season Standings reads", () => {
     expect(rounds.get(third.id)?.netStrokes).toBeCloseTo(75);
   });
 
-  it("reads only the given Club's Tournaments and Rounds", async () => {
+  it("reads the given Club and only its Tournaments and Rounds", async () => {
     const { t, clubId } = await club();
     const own = await fixtures.tournamentPlayer(t);
     // Another Club with its own Season 1 on the same date.
@@ -439,6 +439,7 @@ describe("Season Standings reads", () => {
 
     const read = await seasons.getSeasonStandings({ clubId, season: 1 });
 
+    expect(read?.club).toEqual(t.club);
     expect(read?.tournaments.map((tt) => tt.id)).toEqual([t.tournament.id]);
     expect(read?.players.map((p) => p.playerId)).toEqual([own.player.id]);
   });

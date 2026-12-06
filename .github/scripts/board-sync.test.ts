@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { syncBoard } from "./board-sync";
+import { syncBoard, targetFrom } from "./board-sync";
 import type { BoardGitHub, Card, Issue } from "./board-sync-github";
 
 function issue(overrides: Partial<Issue> = {}): Issue {
@@ -151,6 +151,31 @@ describe("which issues a sync writes", () => {
       },
     });
     await expect(syncBoard("all", gh)).rejects.toThrow("#1");
+    expect([...gh.written.keys()]).toEqual([2]);
+  });
+
+  it("syncs only the issue a dispatch names", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, labels: ["agent:in-progress"] }),
+      issue({ number: 2 }),
+    ]);
+    await syncBoard(targetFrom({ ISSUE: "1" }), gh);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "In progress", lane: "Factory" },
+    });
+  });
+
+  it("resyncs every open issue when a dispatch names none", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })]);
+    await syncBoard(targetFrom({ ISSUE: "" }), gh);
+    expect([...gh.written.keys()]).toEqual([1, 2]);
+  });
+
+  it("syncs the PR's issues on a PR event", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
+      issuesClosedBy: async (pull) => (pull === 50 ? [2] : []),
+    });
+    await syncBoard(targetFrom({ ISSUE: "", PULL: "50" }), gh);
     expect([...gh.written.keys()]).toEqual([2]);
   });
 

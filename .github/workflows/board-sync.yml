@@ -10,8 +10,10 @@ name: Board — Sync From Labels
 #   pull_request: opened, reopened, closed or marked ready. Syncs the issues
 #     that PR closes. Factory PRs are opened with FACTORY_PAT, which starts
 #     workflows, so they count.
-#   workflow_dispatch: resyncs every open issue. Run it to fix drift, e.g.
-#     from labels the factory sets with GITHUB_TOKEN, which start no workflow.
+#   workflow_dispatch with `issue`: syncs that one issue. Labels written with
+#     GITHUB_TOKEN start no workflow, so the factory workflows dispatch this
+#     after each one: `gh workflow run board-sync.yml -f issue=<n> || true`.
+#   workflow_dispatch without `issue`: resyncs every open issue, to fix drift.
 #
 # WHAT IT DOES
 #   .github/scripts/board-sync.ts works out each issue's Status and Lane from
@@ -35,16 +37,22 @@ on:
   pull_request:
     types: [opened, reopened, closed, ready_for_review]
   workflow_dispatch:
+    inputs:
+      issue:
+        description: "An issue number to sync. Empty: every open issue."
+        required: false
+        type: string
 
 permissions:
   contents: read # the checkout
   issues: read # labels and state
   pull-requests: read # the issues a PR closes
 
-# Per issue or PR, so a newer event replaces a waiting run for the same card.
+# Per issue or PR, so a newer event or dispatch replaces a waiting run for the
+# same card.
 # Each run reads the current labels, so the replaced run loses nothing.
 concurrency:
-  group: board-sync-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
+  group: board-sync-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -89,6 +97,6 @@ jobs:
           BOARD_TOKEN: ${{ secrets.BOARD_PAT }}
           BOARD_OWNER: MattPereira
           BOARD_NUMBER: 5
-          ISSUE: ${{ github.event.issue.number }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
           PULL: ${{ github.event.pull_request.number }}
         run: node .github/scripts/board-sync.ts

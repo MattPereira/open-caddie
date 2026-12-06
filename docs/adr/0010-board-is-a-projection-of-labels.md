@@ -19,4 +19,4 @@ Priority and Size are the exception: no label sets them, the sync never touches 
 
 ## Consequences
 
-Labels the factory sets with GITHUB_TOKEN start no workflow, so the board can drift until the next event on that issue or a manual "resync all" (`workflow_dispatch`). Making the factory workflows call the sync after each status label is a follow-up.
+Labels written with GITHUB_TOKEN start no workflow, and the factory writes most status labels that way. So a workflow that writes labels with GITHUB_TOKEN must dispatch the sync for that issue afterwards: `gh workflow run board-sync.yml -f issue=<n> || true`, with the same token. A failed dispatch never fails the factory run, and `BOARD_PAT` stays out of factory workflows. A polling resync was rejected as too laggy. A missed dispatch leaves the card stale until the next event on that issue, or a manual "resync all" (`gh workflow run board-sync.yml`).

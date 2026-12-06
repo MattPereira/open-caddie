@@ -39,7 +39,7 @@ The Kanban board is [user project #5](https://github.com/users/MattPereira/proje
 
 **Lane**, first match wins: **Local** for `local-worker`; **Human** for `ready-for-human` or `needs-a-human`; **Factory** for `ready-for-agent` or any `agent:*` label; otherwise empty.
 
-Only issues go on the board; a PR shows as its issue's In review. A spec's child tickets are issues too, so they're on the board; group a view by **Parent issue** to follow a spec. Change the mapping in `.github/scripts/board-sync.ts` and this table together. Labels set with GITHUB_TOKEN start no workflow, so after one the card waits for the next event or a manual resync: `gh workflow run board-sync.yml`.
+Only issues go on the board; a PR shows as its issue's In review. A spec's child tickets are issues too, so they're on the board; group a view by **Parent issue** to follow a spec. Change the mapping in `.github/scripts/board-sync.ts` and this table together. Labels set with GITHUB_TOKEN start no workflow, so a workflow that writes labels with GITHUB_TOKEN must then dispatch the sync for that issue with the same token: `gh workflow run board-sync.yml -f issue=<n> || true`. To fix drift, resync every open issue: `gh workflow run board-sync.yml`.
 
 ## Pull requests as a triage surface
 

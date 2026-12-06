@@ -115,6 +115,7 @@ jobs:
 
     permissions:
       issues: write # the status labels
+      actions: write # gh workflow run board-sync.yml
 
     outputs:
       batch: ${{ steps.batch.outputs.numbers }}
@@ -162,6 +163,8 @@ jobs:
             gh issue edit "$n" --remove-label "agent:explore" || true
             gh issue edit "$n" --remove-label "agent:blocked" || true
             gh issue edit "$n" --add-label "agent:in-progress"
+            # GITHUB_TOKEN labels start no workflow, so the board needs a nudge.
+            gh workflow run board-sync.yml -f issue="$n" || true
           done
 
       - name: Hand the batch to the explore job
@@ -274,7 +277,7 @@ jobs:
     # go through the GITHUB_TOKEN, so neither starts a run from a label.
     permissions:
       issues: write # the status labels
-      actions: write # gh workflow run agent-implement.yml
+      actions: write # gh workflow run agent-implement.yml and board-sync.yml
 
     env:
       # On the job, which is fine here: nothing in it runs code from the repo
@@ -423,6 +426,7 @@ jobs:
             else
               GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$n" --add-label "needs-a-human"
             fi
+            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f issue="$n" || true
           done
 
   # The two jobs above are one run, so the run's end is here: the same two
@@ -437,6 +441,7 @@ jobs:
     # with FACTORY_PAT.
     permissions:
       issues: write # the status labels
+      actions: write # gh workflow run board-sync.yml
 
     env:
       GH_TOKEN: ${{ github.token }}
@@ -454,6 +459,7 @@ jobs:
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue
             gh issue edit "$n" --add-label "agent:blocked" || true
+            gh workflow run board-sync.yml -f issue="$n" || true
             GH_TOKEN="$FACTORY_PAT" gh issue comment "$n" --body \
               "Explore run **failed** — [logs](${RUN_URL}). Re-add \`agent:explore\` to retry. <!-- factory:status -->"
           done
@@ -463,4 +469,5 @@ jobs:
         run: |
           for n in $(jq -r '.[]' <<< "$BATCH"); do
             gh issue edit "$n" --remove-label "agent:in-progress" || true
+            gh workflow run board-sync.yml -f issue="$n" || true
           done

@@ -262,6 +262,7 @@ jobs:
     permissions:
       contents: read # the checkout
       issues: write # the queue's labels
+      actions: write # gh workflow run board-sync.yml
 
     services:
       # Decompose writes no code, but the setup action migrates and seeds
@@ -369,6 +370,8 @@ jobs:
               "${attach[@]}")
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "${url##*/}" \
               --add-label "spec:${SPEC}" --add-label "agent:queued"
+            # GITHUB_TOKEN labels start no workflow, so the board needs a nudge.
+            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f issue="${url##*/}" || true
           done
 
           gh issue comment "$SPEC" --body \
@@ -399,7 +402,7 @@ jobs:
     permissions:
       contents: read # the checkout
       issues: write # the status labels
-      actions: write # gh workflow run agent-review.yml
+      actions: write # gh workflow run agent-review.yml and board-sync.yml
 
     services:
       # Throwaway DB for the agent's checks; discarded with the runner.
@@ -452,6 +455,7 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
             --remove-label "agent:queued" \
             --add-label "agent:in-progress"
+          GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f issue="$TICKET" || true
           gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
       - name: Read the ticket and its spec
@@ -609,6 +613,7 @@ jobs:
             gh issue comment "$TICKET" \
               --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi
+          GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f issue="$TICKET" || true
 
       - name: Upload the Remote Agent Run
         if: always()

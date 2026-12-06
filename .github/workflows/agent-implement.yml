@@ -97,7 +97,7 @@ on:
 permissions:
   contents: read # the checkout
   issues: write # the status labels
-  actions: write # gh workflow run agent-review.yml
+  actions: write # gh workflow run agent-review.yml and board-sync.yml
 
 # One run per ticket. A second run on the same issue waits for the first to
 # finish rather than building the same ticket twice at once. Only a real
@@ -156,6 +156,8 @@ jobs:
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
           gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
+          # GITHUB_TOKEN labels start no workflow, so the board needs a nudge.
+          gh workflow run board-sync.yml -f issue="$ISSUE_NUMBER" || true
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -317,7 +319,9 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+        run: |
+          gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+          gh workflow run board-sync.yml -f issue="$ISSUE_NUMBER" || true
 
       - name: Report back on the ticket
         if: always()
@@ -346,7 +350,9 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
+        run: |
+          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
+          gh workflow run board-sync.yml -f issue="$ISSUE_NUMBER" || true
 
       - name: Upload the Remote Agent Run
         if: always()

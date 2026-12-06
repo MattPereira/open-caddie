@@ -83,7 +83,8 @@ function required(value: string | undefined, name: string): string {
   return value;
 }
 
-function targetFrom(env: NodeJS.ProcessEnv): SyncTarget {
+// ISSUE comes from an issue event or a dispatch; PULL from a PR event.
+export function targetFrom(env: NodeJS.ProcessEnv): SyncTarget {
   if (env.ISSUE) return { issues: [Number(env.ISSUE)] };
   if (env.PULL) return { pull: Number(env.PULL) };
   return "all";

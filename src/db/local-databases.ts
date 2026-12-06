@@ -19,8 +19,7 @@ export type Owner = { pid: number; start?: string };
 type Stamp = { checkout?: string; owner?: Owner };
 
 const WORKTREE_DATABASE = new RegExp(`^${WORKTREE_DATABASE_PREFIX}[a-f0-9]+$`);
-const OWNED_DATABASE =
-  /^(oc_test_[a-f0-9]+_(template|w\d+)|oc_lifecycle_[a-f0-9]+)$/;
+const OWNED_DATABASE = /^oc_test_[a-f0-9]+_(template|w\d+)$/;
 const RUN_WORKER = /^(oc_test_[a-f0-9]+)_w\d+$/;
 
 export function checkoutComment(checkout: string) {

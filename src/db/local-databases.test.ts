@@ -39,13 +39,8 @@ describe("staleDatabases", () => {
         database("oc_test_1a2b_template", ownerComment(DEAD)),
         database("oc_test_1a2b_w12", ownerComment(DEAD)),
         database("oc_test_2c3d_w1", ownerComment(LIVE)),
-        database("oc_lifecycle_9f8e", ownerComment(DEAD)),
       ]),
-    ).toEqual([
-      "oc_test_1a2b_template",
-      "oc_test_1a2b_w12",
-      "oc_lifecycle_9f8e",
-    ]);
+    ).toEqual(["oc_test_1a2b_template", "oc_test_1a2b_w12"]);
   });
 
   it("treats a reused pid as a different process", () => {
@@ -70,7 +65,6 @@ describe("staleDatabases", () => {
       stale([
         database("oc_test_4a4a_template", null),
         database("oc_test_4a4a_w1", null),
-        database("oc_lifecycle_4a4a", null),
         database("oc_dev_ccc", null),
       ]),
     ).toEqual([]);
@@ -95,8 +89,6 @@ describe("staleDatabases", () => {
         database("oc_testing", null),
         database("app_oc_test_ab12_w1", ownerComment(DEAD)),
         database("oc_test_ab12_w1_backup", ownerComment(DEAD)),
-        database("app_oc_lifecycle_ab12", ownerComment(DEAD)),
-        database("oc_lifecycle_ab12_old", ownerComment(DEAD)),
         database("app_oc_dev_ab12", checkoutComment("/work/open-caddie/gone")),
         database("oc_dev_ab12_old", checkoutComment("/work/open-caddie/gone")),
       ]),

@@ -2,7 +2,11 @@ import { Client, type ClientConfig } from "pg";
 
 import {
   currentOwner,
+  dropDatabases,
+  listLocalDatabases,
+  ownerAlive,
   ownerComment,
+  staleDatabases,
   stampDatabase,
 } from "@/db/local-databases";
 import {
@@ -90,6 +94,19 @@ export async function dropRunDatabases(env: TestEnv) {
       }
     }
   });
+}
+
+// Drops the databases of earlier runs that died before their teardown, as
+// `pnpm db:prune` would. Best effort: a database it can't drop, say one that
+// gained a connection since the listing, waits for the next run.
+export async function dropDeadRunDatabases(env: TestEnv) {
+  const url = databaseUrl(env, baseDatabaseName(env));
+  const dead = staleDatabases(await listLocalDatabases(url, env), {
+    ownerAlive,
+  });
+  for (const name of dead) {
+    await dropDatabases(url, env, [name]).catch(() => {});
+  }
 }
 
 // Stamps a run's database with the process that owns the run, so `pnpm

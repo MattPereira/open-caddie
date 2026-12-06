@@ -5,6 +5,7 @@ import type { TestProject } from "vitest/node";
 
 import {
   connectionConfig,
+  dropDeadRunDatabases,
   dropRunDatabases,
   quoteIdent,
   runDatabaseName,
@@ -42,6 +43,8 @@ export default async function setup(project: TestProject) {
     // Workers clone the template, which fails while anything is connected.
     await templateClient.end();
   }
+
+  await dropDeadRunDatabases(env);
 
   return () => dropRunDatabases(env);
 }

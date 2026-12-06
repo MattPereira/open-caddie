@@ -30,9 +30,11 @@ export function ownerComment(owner: Owner) {
   return JSON.stringify({ owner } satisfies Stamp);
 }
 
+// Without `worktrees` it can't tell a gone worktree from a live one, so it
+// keeps every worktree database and judges only test runs' databases.
 export function staleDatabases(
   databases: LocalDatabase[],
-  live: { worktrees: Set<string>; ownerAlive: (owner: Owner) => boolean },
+  live: { worktrees?: Set<string>; ownerAlive: (owner: Owner) => boolean },
 ) {
   const comments = new Map(databases.map((d) => [d.name, d.comment]));
   // A worker creates its database and only then stamps it, so in between it
@@ -53,7 +55,11 @@ export function staleDatabases(
     .filter(({ name, comment }) => {
       if (WORKTREE_DATABASE.test(name)) {
         const { checkout } = parseStamp(comment);
-        return checkout !== undefined && !live.worktrees.has(checkout);
+        return (
+          live.worktrees !== undefined &&
+          checkout !== undefined &&
+          !live.worktrees.has(checkout)
+        );
       }
       if (OWNED_DATABASE.test(name)) {
         const stamp = owner(name);

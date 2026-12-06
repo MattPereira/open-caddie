@@ -13,7 +13,7 @@ function run(env: Record<string, string>) {
 
 // Matching "Refusing" matters: a connect attempt would also fail and name the
 // host, but as a DNS error after reaching for the server.
-describe("db project global setup", () => {
+describe("integration project global setup", () => {
   it("refuses a non-local TEST_DATABASE_URL host, naming it", async () => {
     await expect(
       run({ TEST_DATABASE_URL: "postgres://u:p@db.example.com:5432/app" }),

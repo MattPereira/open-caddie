@@ -5,7 +5,7 @@ description: Reading a Stryker mutation report from JSON — list the surviving 
 
 # Reading a mutation report
 
-`pnpm test:mutation` runs the unit tests plus the `*.db.test.ts` files of each changed module (`src/modules/<name>/tests/`) and any `<name>.db.test.ts` beside a changed file. Database tests in other modules do not run, so a survivor that another module's db test would kill can still appear.
+`pnpm test:mutation` runs the unit tests plus the `*.integration.test.ts` files of each changed module (`src/modules/<name>/tests/`) and any `<name>.integration.test.ts` beside a changed file. Integration tests in other modules do not run, so a survivor that another module's integration test would kill can still appear.
 
 It writes three files below `reports/`, and `.gitignore` excludes all of them. Read the report, not the cache:
 

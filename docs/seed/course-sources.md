@@ -23,4 +23,4 @@ Royal County Down's displayed White OUT/IN subtotals contain a discrepancy: its 
 
 ## Preserved examples
 
-Mulligan Mafia has Past and Current Seasons, dead Tournament Skins and a Player winning multiple skins. Handicap Hustlers has a Standings tie. Matches include a plus Player Index Override, a mixed-Tee Three-Ball, a missing override and Four-Ball Match Skins carryovers. Changing Courses must preserve these behaviors; `scripts/seed/world.db.test.ts` exercises the real seed through module entry points.
+Mulligan Mafia has Past and Current Seasons, dead Tournament Skins and a Player winning multiple skins. Handicap Hustlers has a Standings tie. Matches include a plus Player Index Override, a mixed-Tee Three-Ball, a missing override and Four-Ball Match Skins carryovers. Changing Courses must preserve these behaviors; `scripts/seed/world.integration.test.ts` exercises the real seed through module entry points.

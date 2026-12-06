@@ -30,7 +30,7 @@ function freshDatabase() {
 }
 
 // DROP DATABASE waits on a checkpoint, which takes seconds while the rest of
-// the db suite is cloning databases.
+// the integration suite is cloning databases.
 afterEach(async () => {
   for (const url of created.splice(0)) await dropWorktreeDatabase(url, env);
 }, 60_000);

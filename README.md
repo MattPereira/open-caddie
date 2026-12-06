@@ -71,7 +71,7 @@ Every course keeps a scorecard per tee with its rating and slope, plus its own l
 ### Running tests
 
 `pnpm test` runs the full suite; `pnpm test:unit` and `pnpm test:integration`
-run the unit and database projects separately. Database tests require an existing
+run the unit and integration projects separately. Integration tests require an existing
 local database in `TEST_DATABASE_URL` (environment or `.env.test`) and a role with
 `CREATEDB` permission.
 

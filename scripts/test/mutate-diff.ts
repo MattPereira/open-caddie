@@ -22,8 +22,8 @@ const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
 }).trim();
 
-// Code that unit and db tests reach. Most of `src/app` and `src/components` is
-// UI covered only by e2e, where every mutant survives or, with no importing
+// Code that unit and integration tests reach. Most of `src/app` and
+// `src/components` is UI covered only by e2e, where every mutant survives or, with no importing
 // test, Stryker stops with "No tests were executed". A file elsewhere that has
 // its own `<name>.test.ts(x)` beside it is pure logic and counts too.
 const TESTED_ROOTS = ["src/modules/", "src/lib/"];
@@ -101,36 +101,36 @@ function namedFiles(args: string[]): string[] {
 }
 
 /**
- * The `*.db.test.ts` files of each module a target sits in. Stryker's
- * `related` search cannot narrow db tests itself: they all import the shared
- * fixtures, which import nearly every module, so it picks 27 of 29 files and
+ * The `*.integration.test.ts` files of each module a target sits in. Stryker's
+ * `related` search cannot narrow integration tests itself: they all import
+ * the shared fixtures, which import nearly every module, so it picks 27 of 29 files and
  * the initial run takes ~50s instead of ~4s. Tests in other modules that also
  * reach the code are skipped, so a survivor here can still be killed by the
  * full `pnpm test`.
  */
-function moduleDbTests(files: string[]): string[] {
+function moduleIntegrationTests(files: string[]): string[] {
   const modules = new Set(
     files.flatMap((file) => /^src\/modules\/([^/]+)\//.exec(file)?.[1] ?? []),
   );
   return [...modules]
     .map((name) => `src/modules/${name}/tests`)
     .filter((dir) => existsSync(resolve(repoRoot, dir)))
-    .flatMap((dir) => walk(dir, isDbTest))
+    .flatMap((dir) => walk(dir, isIntegrationTest))
     .sort();
 }
 
 /**
  * Code outside the modules, such as `src/lib/auth/sign-in-link.ts`, keeps its
- * db test beside it rather than in a module's `tests/`.
+ * integration test beside it rather than in a module's `tests/`.
  */
-function siblingDbTests(files: string[]): string[] {
+function siblingIntegrationTests(files: string[]): string[] {
   return files
-    .map((file) => file.replace(/\.tsx?$/, ".db.test.ts"))
+    .map((file) => file.replace(/\.tsx?$/, ".integration.test.ts"))
     .filter((file) => existsSync(resolve(repoRoot, file)));
 }
 
-function isDbTest(file: string): boolean {
-  return file.endsWith(".db.test.ts");
+function isIntegrationTest(file: string): boolean {
+  return file.endsWith(".integration.test.ts");
 }
 
 /** Line ranges like "70-73"; null means every line of the file. */
@@ -200,13 +200,16 @@ for (const { file, lines } of targets) {
 }
 
 const targetFiles = targets.map(({ file }) => file);
-const dbTests = [
-  ...new Set([...moduleDbTests(targetFiles), ...siblingDbTests(targetFiles)]),
+const integrationTests = [
+  ...new Set([
+    ...moduleIntegrationTests(targetFiles),
+    ...siblingIntegrationTests(targetFiles),
+  ]),
 ].sort();
 console.log(
-  dbTests.length
-    ? `With the db tests of the changed modules and files:\n${dbTests.map((file) => `  - ${file}`).join("\n")}`
-    : "No db tests for the changed modules or files; running unit tests only.",
+  integrationTests.length
+    ? `With the integration tests of the changed modules and files:\n${integrationTests.map((file) => `  - ${file}`).join("\n")}`
+    : "No integration tests for the changed modules or files; running unit tests only.",
 );
 console.log();
 
@@ -225,7 +228,10 @@ try {
       cwd: repoRoot,
       stdio: "inherit",
       // Read by vitest.mutation.config.ts in every Stryker test runner.
-      env: { ...process.env, MUTATION_DB_TESTS: dbTests.join(",") },
+      env: {
+        ...process.env,
+        MUTATION_INTEGRATION_TESTS: integrationTests.join(","),
+      },
     },
   );
 } catch (error) {

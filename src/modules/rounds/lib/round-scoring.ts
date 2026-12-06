@@ -1,6 +1,6 @@
 // Pure so client components can import it. The round_summaries view
 // (db/schema.ts) computes the same totals, counts, is_complete and
-// has_all_putts in SQL; db/round-summaries.db.test.ts fails if they disagree.
+// has_all_putts in SQL; db/round-summaries.integration.test.ts fails if they disagree.
 
 import { HOLE_COUNT } from "@/modules/courses";
 

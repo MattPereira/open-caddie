@@ -513,7 +513,7 @@ export const roundSummaries = pgView("round_summaries").as((qb) =>
         .mapWith(Number)
         .as("total_putts"),
       // isComplete and hasAllPutts mirror scoreRound in
-      // modules/rounds/lib/round-scoring.ts; round-summaries.db.test.ts checks
+      // modules/rounds/lib/round-scoring.ts; round-summaries.integration.test.ts checks
       // they agree.
       isComplete: sql<boolean>`count(${roundScores.strokes}) = 18`.as(
         "is_complete",

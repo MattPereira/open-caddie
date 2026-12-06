@@ -50,13 +50,13 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 The issue is the change's whole scope. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
-2. `pnpm db:generate`, then classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column was renamed means it is about to emit a `RENAME`. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
+2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column was renamed means it is about to emit a `RENAME`. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
-4. **Live code, new schema.** `pnpm db:check-deploy-safe` runs `origin/main`'s `.db` tests on this branch's migrations, the pairing production runs until your code deploys. A failure means a migration isn't deploy-safe: split it (see [Breaking statements](#breaking-statements)).
-5. `pnpm check` and `pnpm db:check-breaking`.
+4. `pnpm check`.
+5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s `.db` tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
 6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a factory run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
 
-Done when every statement is classified, each breaking one is split or carries a checked `deploy-safe` reason, and steps 4–6 pass.
+Done when every statement is classified, each breaking one is split or carries a `deploy-safe` reason, steps 2, 4 and 5 pass, and the PR is open.
 
 ## Breaking statements
 

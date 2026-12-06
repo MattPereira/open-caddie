@@ -80,9 +80,6 @@ databases, so overlapping runs and worktrees can use the same configuration.
 The configured database is used only for maintenance connections. Teardown
 removes only that invocation's databases.
 
-Database lifecycle regression tests run after the ordinary suites, keeping
-their database creation/deletion out of application tests' concurrent writes.
-
 If a run crashes or is killed, clean up its leftovers using the run ID printed
 at startup:
 

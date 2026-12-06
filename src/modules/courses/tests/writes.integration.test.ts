@@ -189,6 +189,13 @@ describe("Course writes", () => {
       expect((await stored(course.handle))?.name).toBe(course.name);
     });
 
+    it("throws a database error that isn't a name clash", async () => {
+      const input = createInput();
+      input.tees[0].slope = 999;
+      await expect(courses.createCourse(admin.id, input)).rejects.toThrow();
+      expect(await stored(input.handle)).toBeUndefined();
+    });
+
     it("refuses two tees with one name, saving nothing", async () => {
       const input = createInput();
       input.tees[1] = { ...input.tees[1], name: input.tees[0].name };
@@ -305,6 +312,45 @@ describe("Course writes", () => {
       expect(await storedTees(t.course.handle)).toHaveLength(3);
     });
 
+    it("refuses removing a tee only a Round uses", async () => {
+      const { course, tee } = await fixtures.course();
+      const casualTee = await fixtures.tee(course.handle, "Casual");
+      await fixtures.casualRound({
+        courseHandle: course.handle,
+        teeId: casualTee.id,
+      });
+      expect(
+        await courses.updateCourse(admin.id, editOf(course, [tee])),
+      ).toEqual({
+        ok: false,
+        error: "Cannot remove tees in use — Casual: 1 round(s)",
+      });
+    });
+
+    it("lists a Tournament's tee and a Round's tee in one refusal", async () => {
+      const t = await fixtures.tournament();
+      const keep = await fixtures.tee(t.course.handle, "Keep");
+      const casualTee = await fixtures.tee(t.course.handle, "Casual");
+      await fixtures.casualRound({
+        courseHandle: t.course.handle,
+        teeId: casualTee.id,
+      });
+      expect(
+        await courses.updateCourse(admin.id, editOf(t.course, [keep])),
+      ).toEqual({
+        ok: false,
+        error:
+          "Cannot remove tees in use — Blue: 1 tournament(s); Casual: 1 round(s)",
+      });
+    });
+
+    it("throws a database error that isn't a name clash", async () => {
+      const { course, tee } = await fixtures.course();
+      const input = editOf(course, [tee]);
+      input.tees[0].slope = 999;
+      await expect(courses.updateCourse(admin.id, input)).rejects.toThrow();
+    });
+
     it("refuses a handle another course already has", async () => {
       const { course, tee } = await fixtures.course();
       const other = await fixtures.course();
@@ -416,6 +462,13 @@ describe("Course writes", () => {
         error: "Cannot delete: course is assigned to 2 round(s).",
       });
       expect(await stored(course.handle)).toBeDefined();
+    });
+
+    it("does nothing for a course that doesn't exist", async () => {
+      expect(await courses.deleteCourse(admin.id, 2_000_000_000)).toEqual({
+        ok: true,
+      });
+      expect(del).not.toHaveBeenCalled();
     });
 
     it("deletes the course and both images", async () => {

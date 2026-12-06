@@ -70,6 +70,18 @@ describe("staleDatabases", () => {
     ).toEqual([]);
   });
 
+  it("judges only test runs' databases when it doesn't know the live worktrees", () => {
+    expect(
+      staleDatabases(
+        [
+          database("oc_dev_aaa", checkoutComment("/work/open-caddie/gone")),
+          database("oc_test_8c8c_w1", ownerComment(DEAD)),
+        ],
+        { ownerAlive },
+      ),
+    ).toEqual(["oc_test_8c8c_w1"]);
+  });
+
   it("never drops a database with connections", () => {
     expect(
       stale([

@@ -69,11 +69,11 @@ describe("Onboarding", () => {
     });
 
     it("gives up after ten taken usernames, saving nothing", async () => {
-      for (let i = 0; i < 10; i++) {
-        expect((await onboard("Ann", "Lee")).result).toMatchObject({
-          ok: true,
-        });
-      }
+      const taken = [
+        "ann-lee",
+        ...Array.from({ length: 9 }, (_, i) => `ann-lee-${i + 2}`),
+      ];
+      await Promise.all(taken.map((username) => fixtures.player({ username })));
 
       const { player, result } = await onboard("Ann", "Lee");
 

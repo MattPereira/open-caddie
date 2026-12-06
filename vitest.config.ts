@@ -38,6 +38,10 @@ export default defineConfig({
     // file of every clone. On 32 cores the default ~31 workers made the suite
     // 40s; 8 make it 17s, with 6 no faster and 4 slower.
     maxWorkers: 8,
+    // Past this, Vitest exits mid-teardown and leaves the run's databases
+    // behind. Each DROP DATABASE forces a checkpoint, which takes seconds while
+    // Postgres is busy, and teardown drops one per worker plus the template.
+    teardownTimeout: 60_000,
     // next-auth imports `next/server` without an extension, which Node's ESM
     // resolver rejects; inlining lets Vite resolve it.
     server: { deps: { inline: ["next-auth"] } },

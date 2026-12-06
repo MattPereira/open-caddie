@@ -75,8 +75,14 @@ jobs:
         with:
           node-version: 24
 
+      # Only until the PR that adds the script merges: its own runs check out
+      # main, which doesn't have it yet.
+      - name: Skip until main has the sync script
+        if: env.HAS_BOARD_PAT == 'true' && hashFiles('.github/scripts/board-sync.ts') == ''
+        run: echo "::warning::main has no board-sync.ts yet; the board was not synced."
+
       - name: Sync the board
-        if: env.HAS_BOARD_PAT == 'true'
+        if: env.HAS_BOARD_PAT == 'true' && hashFiles('.github/scripts/board-sync.ts') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

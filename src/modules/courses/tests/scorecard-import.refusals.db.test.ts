@@ -116,10 +116,13 @@ describe("Course Scorecard Import refusals", () => {
       ).toEqual({ outcome: "rejected", reason: "missing_or_expired_import" });
     });
 
-    it("refuses to change a published import, returning it", async () => {
+    it.each([
+      ["cancel", { kind: "cancel" as const }],
+      ["retry parsing", { kind: "retry_parsing" as const }],
+    ])("refuses to %s a published import, returning it", async (_, intent) => {
       const published = await imports.start({
         actorId: run.actorId,
-        target: { kind: "new", name: `Published ${run.tag}` },
+        target: { kind: "new", name: `Published ${crypto.randomUUID()}` },
         stagedScorecardImageHandle: `published-${run.tag}`,
       });
       if (published.outcome !== "published") throw new Error("not published");
@@ -128,7 +131,7 @@ describe("Course Scorecard Import refusals", () => {
           actorId: run.actorId,
           importId: published.import.id,
           expectedRevision: published.import.revision,
-          intent: { kind: "cancel" },
+          intent,
         }),
       ).toMatchObject({
         outcome: "rejected",

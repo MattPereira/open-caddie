@@ -1,0 +1,68 @@
+name: Board — Sync From Labels
+
+# Keeps the Kanban board (user project #5) in step with issue labels.
+# Labels are the source of truth and the board only displays them
+# (docs/adr/0010-board-is-a-projection-of-labels.md). Dragging a card starts
+# nothing; change a label instead.
+#
+# WHAT TRIGGERS IT
+#   issues: a label added or removed, or the issue opened, closed or reopened.
+#   pull_request: opened, reopened, closed or marked ready. Syncs the issues
+#     that PR closes. Factory PRs are opened with FACTORY_PAT, which starts
+#     workflows, so they count.
+#   workflow_dispatch: resyncs every open issue. Run it to fix drift, e.g.
+#     from labels the factory sets with GITHUB_TOKEN, which start no workflow.
+#
+# WHAT IT DOES
+#   .github/scripts/board-sync.ts works out each issue's Status and Lane from
+#   its labels, open/closed state and open closing PRs, then writes them to
+#   the board, adding the issue if it's missing. It never writes labels,
+#   Priority or Size.
+#
+# WHAT IT NEEDS
+#   secrets.BOARD_PAT: a classic PAT with only the `project` scope, because
+#   GITHUB_TOKEN can't write to a user-owned project. Only the sync step gets
+#   it; never give it to an agent step or one that runs agent-written code.
+#   Without it the sync logs a warning and writes nothing.
+#   The board's built-in workflows: auto-add this repo's issues, auto-archive
+#   Done items after 14 days, and the built-in Status rules (item added,
+#   closed, reopened, merged) turned off, because this sync owns Status.
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  pull_request:
+    types: [opened, reopened, closed, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read # the checkout
+  issues: read # labels and state
+  pull-requests: read # the issues a PR closes
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Sync the board
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BOARD_TOKEN: ${{ secrets.BOARD_PAT }}
+          BOARD_OWNER: MattPereira
+          BOARD_NUMBER: 5
+          ISSUE: ${{ github.event.issue.number }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/board-sync.ts

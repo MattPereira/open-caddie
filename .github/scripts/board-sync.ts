@@ -83,10 +83,16 @@ function required(value: string | undefined, name: string): string {
   return value;
 }
 
-// ISSUE comes from an issue event or a dispatch; PULL from a PR event.
+// A dispatch's `issue` is free text; a typo must fail, not sync nothing.
+function number(value: string, name: string): number {
+  if (!/^\d+$/.test(value))
+    throw new Error(`${name} must be a number, got "${value}".`);
+  return Number(value);
+}
+
 export function targetFrom(env: NodeJS.ProcessEnv): SyncTarget {
-  if (env.ISSUE) return { issues: [Number(env.ISSUE)] };
-  if (env.PULL) return { pull: Number(env.PULL) };
+  if (env.ISSUE) return { issues: [number(env.ISSUE, "ISSUE")] };
+  if (env.PULL) return { pull: number(env.PULL, "PULL") };
   return "all";
 }
 

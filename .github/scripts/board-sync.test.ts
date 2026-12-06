@@ -171,6 +171,14 @@ describe("which issues a sync writes", () => {
     expect([...gh.written.keys()]).toEqual([1, 2]);
   });
 
+  it.each([
+    [{ ISSUE: "#12" }, 'ISSUE must be a number, got "#12".'],
+    [{ ISSUE: "12x" }, 'ISSUE must be a number, got "12x".'],
+    [{ PULL: "pr-5" }, 'PULL must be a number, got "pr-5".'],
+  ])("refuses a target that isn't a number: %j", (env, message) => {
+    expect(() => targetFrom(env)).toThrow(message);
+  });
+
   it("syncs the PR's issues on a PR event", async () => {
     const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
       issuesClosedBy: async (pull) => (pull === 50 ? [2] : []),

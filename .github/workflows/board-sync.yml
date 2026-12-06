@@ -49,8 +49,8 @@ permissions:
   pull-requests: read # the issues a PR closes
 
 # Per issue or PR, so a newer event or dispatch replaces a waiting run for the
-# same card.
-# Each run reads the current labels, so the replaced run loses nothing.
+# same card. Each run reads the current labels, so the replaced run loses
+# nothing.
 concurrency:
   group: board-sync-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue || 'all' }}
   cancel-in-progress: false

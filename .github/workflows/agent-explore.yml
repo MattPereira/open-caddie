@@ -64,8 +64,10 @@ name: Agent — Explore The Tickets
 #   progress `agent:blocked`; re-add `agent:explore` to retry.
 #
 #   Those status labels go on with the built-in GITHUB_TOKEN, and GitHub
-#   starts no workflow from a label that token applies. So the factory's own
-#   status changes add no runs to the Actions tab. Only a label meant to start
+#   starts no workflow from a label that token applies. So each status change
+#   is followed by a dispatch of board-sync.yml for that issue, which keeps
+#   the board current (`|| true`: a missed sync never fails the run). Only a
+#   label meant to start
 #   something (`agent:explore` from a person or bug-report-snapshot.yml,
 #   `live-bug-report`) goes on with FACTORY_PAT.
 #
@@ -84,8 +86,8 @@ name: Agent — Explore The Tickets
 #     secrets.PROD_READONLY_DATABASE_URL — restore-bug-report-snapshots restores each Bug
 #     Report's prod snapshot with them. See .github/actions/restore-bug-report-snapshots.
 #   secrets.GITHUB_TOKEN — supplied by Actions. It checks the code out, moves
-#     the status labels, and starts agent-implement.yml with
-#     `gh workflow run`. `workflow_dispatch` is the one event this token is
+#     the status labels, and starts agent-implement.yml and board-sync.yml
+#     with `gh workflow run`. `workflow_dispatch` is the one event this token is
 #     allowed to start, so the hand-off needs no PAT. Scoped per job below.
 #   The `agent:explore` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
@@ -163,8 +165,7 @@ jobs:
             gh issue edit "$n" --remove-label "agent:explore" || true
             gh issue edit "$n" --remove-label "agent:blocked" || true
             gh issue edit "$n" --add-label "agent:in-progress"
-            # GITHUB_TOKEN labels start no workflow, so the board needs a nudge.
-            gh workflow run board-sync.yml -f issue="$n" || true
+            gh workflow run board-sync.yml -f "issue=$n" || true
           done
 
       - name: Hand the batch to the explore job
@@ -426,7 +427,7 @@ jobs:
             else
               GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$n" --add-label "needs-a-human"
             fi
-            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f issue="$n" || true
+            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$n" || true
           done
 
   # The two jobs above are one run, so the run's end is here: the same two
@@ -459,7 +460,7 @@ jobs:
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue
             gh issue edit "$n" --add-label "agent:blocked" || true
-            gh workflow run board-sync.yml -f issue="$n" || true
+            gh workflow run board-sync.yml -f "issue=$n" || true
             GH_TOKEN="$FACTORY_PAT" gh issue comment "$n" --body \
               "Explore run **failed** — [logs](${RUN_URL}). Re-add \`agent:explore\` to retry. <!-- factory:status -->"
           done
@@ -469,5 +470,5 @@ jobs:
         run: |
           for n in $(jq -r '.[]' <<< "$BATCH"); do
             gh issue edit "$n" --remove-label "agent:in-progress" || true
-            gh workflow run board-sync.yml -f issue="$n" || true
+            gh workflow run board-sync.yml -f "issue=$n" || true
           done

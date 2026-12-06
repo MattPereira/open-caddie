@@ -104,7 +104,8 @@ module. So:
   integration file. Tests import the shared handle (`del` from
   `@/test/mocks/blob`, `auth` from `@/test/mocks/auth`) to configure and
   assert on it. The `local/no-integration-module-mock` lint rule rejects
-  `vi.mock` and `vi.doMock` in a `*.integration.test.ts` file.
+  `vi.mock`, `vi.doMock`, `vi.unmock` and `vi.doUnmock` in a
+  `*.integration.test.ts` file.
 - **Spies and stubs need no cleanup.** The project config resets mocks,
   restores `vi.spyOn` spies and undoes `vi.stubEnv` and `vi.stubGlobal` before
   each test, so write `vi.spyOn`, `vi.stubEnv` and `vi.stubGlobal` and skip the

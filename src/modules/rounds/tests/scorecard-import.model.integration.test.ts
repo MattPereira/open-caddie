@@ -1,6 +1,6 @@
 import { customProvider } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFixtures, fixturePar } from "@/test/fixtures";
 import { roundScorecardImports } from "../server";
@@ -44,9 +44,12 @@ describe("Round Scorecard Import, through the model", () => {
         holes: cardHoles(() => ({ strokes: 5 })),
       })),
     });
-    globalThis.AI_SDK_DEFAULT_PROVIDER = customProvider({
-      fallbackProvider: { languageModel: () => model } as never,
-    });
+    vi.stubGlobal(
+      "AI_SDK_DEFAULT_PROVIDER",
+      customProvider({
+        fallbackProvider: { languageModel: () => model } as never,
+      }),
+    );
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -56,11 +59,6 @@ describe("Round Scorecard Import, through the model", () => {
           }),
       ),
     );
-  });
-
-  afterEach(() => {
-    globalThis.AI_SDK_DEFAULT_PROVIDER = undefined;
-    vi.unstubAllGlobals();
   });
 
   async function entrants() {

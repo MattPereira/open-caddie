@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFixtures } from "@/test/fixtures";
 import { isBugReporter } from "../server";
@@ -9,9 +9,6 @@ describe("who may file Bug Reports", () => {
   beforeEach(() => {
     vi.stubEnv("PROBLEM_REPORT_GITHUB_TOKEN", "test-token");
     vi.stubEnv("VERCEL_ENV", "production");
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("lets a stored Platform Admin report", async () => {

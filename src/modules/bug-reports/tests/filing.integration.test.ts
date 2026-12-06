@@ -1,14 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPlayerById } from "@/modules/players/server";
+import { failSelects } from "@/test/db/faults";
 import { createFixtures } from "@/test/fixtures";
 import { fileBugReport } from "../server";
-
-vi.mock("@/modules/players/server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/modules/players/server")>();
-  return { ...actual, getPlayerById: vi.fn(actual.getPlayerById) };
-});
 
 const ISSUE_URL = "https://github.com/MattPereira/open-caddie/issues/42";
 const REFUSED = { ok: false, error: "You can't report bugs here." };
@@ -53,10 +47,6 @@ describe("filing a Bug Report", () => {
         lastName: "Lovelace",
       })
     ).id;
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
   });
 
   it("files one labelled issue on the repo and returns its link", async () => {
@@ -347,7 +337,7 @@ describe("filing a Bug Report", () => {
 
   describe("returns an error instead of throwing", () => {
     it("when the Player lookup throws", async () => {
-      vi.mocked(getPlayerById).mockRejectedValueOnce(new Error("db down"));
+      failSelects();
       const { fetch, requests } = github();
 
       expect(await fileBugReport(adminId, REPORT, fetch)).toEqual({

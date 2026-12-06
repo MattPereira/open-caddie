@@ -1,10 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
+import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import * as courses from "../server";
-
-const { del } = vi.hoisted(() => ({ del: vi.fn() }));
-vi.mock("@vercel/blob", () => ({ del }));
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 
@@ -55,7 +53,6 @@ describe("Course editing", () => {
   beforeEach(async () => {
     admin = await fixtures.player({ isPlatformAdmin: true });
     player = await fixtures.player();
-    del.mockReset();
   });
 
   describe("updateCourse", () => {

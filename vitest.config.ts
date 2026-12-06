@@ -77,7 +77,20 @@ export default defineConfig({
             DATABASE_DRIVER: "node-postgres",
           },
           globalSetup: ["./src/test/db/global-setup.ts"],
-          setupFiles: ["./src/test/setup.ts", "./src/test/db/setup.ts"],
+          setupFiles: [
+            "./src/test/setup.ts",
+            "./src/test/mocks/setup.ts",
+            "./src/test/db/setup.ts",
+          ],
+          // Files on a worker share modules: re-importing them per file cost
+          // as long as running the tests. So mocks live in
+          // src/test/mocks/setup.ts, not in a file (local/no-integration-module-mock
+          // rejects one), and everything a test stubs resets before the next.
+          isolate: false,
+          mockReset: true,
+          restoreMocks: true,
+          unstubEnvs: true,
+          unstubGlobals: true,
           tags: [
             {
               name: "keeps-rows",

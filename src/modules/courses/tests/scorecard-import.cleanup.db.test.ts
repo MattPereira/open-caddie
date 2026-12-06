@@ -148,8 +148,8 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
 
   it("keeps every replaced image whose deletion was refused until it's deleted", async () => {
     const { scorecardImports, ours } = trackedImports("refuse");
-    // The last replacement parses; the one before it doesn't.
-    const handles = ["bad-one", "bad-two", "three"].map(
+    // Only the last replacement parses.
+    const handles = ["bad-one", "bad-two", "bad-three", "four"].map(
       (name) => `${name}-${run.tag}`,
     );
     let current = await scorecardImports.start({
@@ -169,9 +169,10 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
         },
       });
     }
-    // The second replacement's clean-up was refused the first image.
-    expect(ours()).toEqual([handles[0]]);
+    // Each clean-up is refused an image once, so each is tried twice.
+    const [one, two, three] = handles;
+    expect(ours()).toEqual([one, one, two]);
     await scorecardImports.cleanupSystem();
-    expect(ours()).toEqual([handles[0], handles[0], handles[1]]);
+    expect(ours()).toEqual([one, one, two, two, three]);
   });
 });

@@ -82,11 +82,7 @@ export default defineConfig({
             "./src/test/mocks/setup.ts",
             "./src/test/db/setup.ts",
           ],
-          // Files on a worker share modules: re-importing them per file cost
-          // as long as running the tests. So mocks live in
-          // src/test/mocks/setup.ts, not in a file (local/no-integration-module-mock
-          // rejects one), and everything a test stubs resets before the next.
-          // Rules for test authors: src/test/README.md.
+          // Files on a worker share modules; rules in src/test/README.md.
           isolate: false,
           mockReset: true,
           restoreMocks: true,

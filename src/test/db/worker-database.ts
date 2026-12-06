@@ -8,9 +8,8 @@ import {
   workerName,
 } from "./databases";
 
-// A module, not inline in setup.ts: the integration project shares modules
-// across a worker's files (isolate: false), so this runs once per worker while
-// setup.ts runs before every file. A pool ID belongs to one worker at a time,
+// A module, not inline in setup.ts, so it runs once per worker rather than
+// before every file (src/test/README.md). A pool ID belongs to one worker at a time,
 // so the existence check cannot race another worker.
 const base = runDatabaseName(process.env);
 const database = workerName(base, process.env.VITEST_POOL_ID ?? "0");

@@ -1,7 +1,4 @@
-// Integration test files share a worker's module cache (isolate: false in
-// vitest.config.ts), so a module mock declared in one file doesn't apply once an
-// earlier file on the worker has loaded the real module: the test passes or
-// fails depending on which files ran before it. Module mocks belong in
+// Enforces src/test/README.md: integration tests mock modules only in
 // src/test/mocks/setup.ts. Scoped to *.integration.test.ts in .oxlintrc.json.
 
 const MOCKS = new Set(["mock", "doMock", "unmock", "doUnmock"]);

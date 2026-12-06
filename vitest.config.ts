@@ -74,6 +74,13 @@ export default defineConfig({
           },
           globalSetup: ["./src/test/db/global-setup.ts"],
           setupFiles: ["./src/test/setup.ts", "./src/test/db/setup.ts"],
+          tags: [
+            {
+              name: "keeps-rows",
+              description:
+                "Reset the database only before the file's first test (src/test/db/setup.ts)",
+            },
+          ],
         },
       },
     ],

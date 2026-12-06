@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { beforeEach } from "vitest";
+import { beforeAll, beforeEach } from "vitest";
 
 import {
   databaseUrl,
@@ -54,6 +54,16 @@ BEGIN
     WHERE c.relnamespace = 'public'::regnamespace;
 END $$`;
 
-beforeEach(async () => {
+async function resetDatabase() {
   await db.execute(reset);
+}
+
+// Runs before the file's own beforeAll, so rows a file sets up there start
+// from empty.
+beforeAll(resetDatabase);
+
+// Tests tagged `keeps-rows` share what the file's beforeAll set up, so they
+// must not write.
+beforeEach(async ({ task }) => {
+  if (!task.tags?.includes("keeps-rows")) await resetDatabase();
 });

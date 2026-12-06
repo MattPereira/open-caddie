@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
@@ -54,5 +54,24 @@ describe("db test isolation", () => {
       sql`select count(*)::int as count from drizzle.__drizzle_migrations`,
     );
     expect(rows[0].count).toBeGreaterThan(0);
+  });
+});
+
+describe("a describe tagged keeps-rows", { tags: ["keeps-rows"] }, () => {
+  const kept = () =>
+    db.$count(schema.courses, eq(schema.courses.handle, "kept-course"));
+
+  beforeAll(async () => {
+    await db
+      .insert(schema.courses)
+      .values({ handle: "kept-course", name: "Kept Course" });
+  });
+
+  it("sees the rows its beforeAll set up", async () => {
+    expect(await kept()).toBe(1);
+  });
+
+  it("still sees them in the next test", async () => {
+    expect(await kept()).toBe(1);
   });
 });

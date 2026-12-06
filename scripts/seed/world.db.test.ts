@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import {
@@ -18,10 +18,16 @@ import {
 import { tournamentSkins } from "@/modules/tournaments";
 import { getTournamentsByClubHandle } from "@/modules/tournaments/server";
 import { seedWorld } from "./world";
+import type { SeededRoute } from "./world/routes";
 
 // Runs the seed `pnpm db:seed` runs, so a module change that breaks it fails
-// here rather than in the next agent run.
-describe("seedWorld", () => {
+// here rather than in the next agent run. Seeded once: every test only reads.
+describe("seedWorld", { tags: ["keeps-rows"] }, () => {
+  let routes: SeededRoute[];
+  beforeAll(async () => {
+    routes = await seedWorld();
+  });
+
   async function matchRounds(format: string, courseHandle: string) {
     const match = required(
       (await getAllMatches()).find(
@@ -50,8 +56,6 @@ describe("seedWorld", () => {
   }
 
   it("seeds 21 Players, six Courses and two Clubs sharing Members", async () => {
-    await seedWorld();
-
     expect(await getAllPlayers()).toHaveLength(21);
     const courses = await getAllCourses();
     expect(courses).toHaveLength(6);
@@ -66,8 +70,6 @@ describe("seedWorld", () => {
   });
 
   it("gives Mulligan Mafia a Past Season and a Current Season with Standings", async () => {
-    await seedWorld();
-
     const club = required(await getClubByHandle("mulligan-mafia"), "club");
     expect(await getClubSeasonNumbers(club.id)).toEqual([1, 2]);
     expect((await standings("mulligan-mafia", 1)).players).toHaveLength(12);
@@ -75,8 +77,6 @@ describe("seedWorld", () => {
   });
 
   it("puts two Players level on points in Handicap Hustlers' Standings", async () => {
-    await seedWorld();
-
     const { players } = await standings("handicap-hustlers", 1);
     const total = async (name: string) => {
       const id = await playerId(name);
@@ -89,8 +89,6 @@ describe("seedWorld", () => {
   });
 
   it("seeds a Tournament whose Skins have dead holes and one Player winning several", async () => {
-    await seedWorld();
-
     const tournament = required(
       (await getTournamentsByClubHandle("mulligan-mafia")).find(
         (t) => t.courseHandle === "bethpage-black",
@@ -106,8 +104,6 @@ describe("seedWorld", () => {
   });
 
   it("starts a Player with one prior Tournament Round off scratch", async () => {
-    await seedWorld();
-
     const tournament = required(
       (await getTournamentsByClubHandle("mulligan-mafia")).find(
         (t) => t.courseHandle === "tpc-sawgrass" && t.season === 2,
@@ -124,8 +120,6 @@ describe("seedWorld", () => {
   });
 
   it("seeds a Four-Ball whose Match Skins carry over", async () => {
-    await seedWorld();
-
     const { course, rounds } = await matchRounds(
       "four_ball_match_play",
       "tpc-sawgrass",
@@ -146,8 +140,6 @@ describe("seedWorld", () => {
   });
 
   it("leaves one Three-Ball Round without a Player Index Override, on another tee", async () => {
-    await seedWorld();
-
     const { rounds } = await matchRounds("three_ball_match_play", "mauna-kea");
     const collin = await playerId("Collin Mulligan");
     const [without] = rounds.filter((r) => r.playerIndexOverride === null);
@@ -156,7 +148,7 @@ describe("seedWorld", () => {
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {
-    const paths = (await seedWorld()).map((route) => route.path);
+    const paths = routes.map((route) => route.path);
 
     const tournaments = [
       ...(await getTournamentsByClubHandle("mulligan-mafia")),
@@ -173,8 +165,6 @@ describe("seedWorld", () => {
   });
 
   it("refuses a database that already has Players", async () => {
-    await seedWorld();
-
     await expect(seedWorld()).rejects.toThrow("already has Players");
   });
 });

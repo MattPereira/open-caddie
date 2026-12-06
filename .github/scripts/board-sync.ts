@@ -1,0 +1,115 @@
+// See .github/workflows/board-sync.yml and docs/adr/0010-board-is-a-projection-of-labels.md.
+import { fileURLToPath } from "node:url";
+import {
+  type BoardGitHub,
+  type Card,
+  cliBoardGitHub,
+  type Issue,
+  type Lane,
+  type Status,
+} from "./board-sync-github.ts";
+
+export type SyncTarget = { issues: number[] } | { pull: number } | "all";
+
+// In board column order. The rightmost column with a matching rule wins.
+const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
+  [
+    "Ready for Agent",
+    labelled(
+      "ready-for-agent",
+      "agent:queued",
+      "agent:implement",
+      "agent:explore",
+      "agent:implement-spec",
+    ),
+  ],
+  ["Ready for Human", labelled("ready-for-human")],
+  ["In progress", labelled("agent:in-progress", "local-worker")],
+  ["Needs Human", labelled("agent:blocked", "needs-a-human")],
+  ["In review", (issue) => issue.openClosingPulls > 0],
+  ["Done", (issue) => !issue.open],
+];
+
+const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
+  ["Local", labelled("local-worker")],
+  ["Human", labelled("ready-for-human", "needs-a-human")],
+  [
+    "Factory",
+    (issue) =>
+      labelled("ready-for-agent")(issue) ||
+      issue.labels.some((label) => label.startsWith("agent:")),
+  ],
+];
+
+function labelled(...names: string[]) {
+  return (issue: Issue) => issue.labels.some((label) => names.includes(label));
+}
+
+function cardFor(issue: Issue): Card {
+  const status =
+    STATUS_RULES.findLast(([, matches]) => matches(issue))?.[0] ?? "Triage";
+  const lane = LANE_RULES.find(([, matches]) => matches(issue))?.[0] ?? null;
+  return { status, lane };
+}
+
+async function issuesFor(target: SyncTarget, gh: BoardGitHub) {
+  if (target === "all") return gh.openIssues();
+  if ("pull" in target) return gh.issuesClosedBy(target.pull);
+  return target.issues;
+}
+
+export async function syncBoard(
+  target: SyncTarget,
+  gh: BoardGitHub,
+): Promise<void> {
+  const failed: number[] = [];
+  // One bad issue mustn't stop a resync of the rest.
+  for (const number of await issuesFor(target, gh)) {
+    try {
+      const card = cardFor(await gh.readIssue(number));
+      await gh.setCard(number, card);
+      console.log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
+    } catch (error) {
+      failed.push(number);
+      console.log(`::error::#${number} not synced: ${error}`);
+    }
+  }
+  if (failed.length > 0)
+    throw new Error(`Not synced: ${failed.map((n) => `#${n}`).join(", ")}.`);
+}
+
+function required(value: string | undefined, name: string): string {
+  if (!value) throw new Error(`${name} is required.`);
+  return value;
+}
+
+// A dispatch's `issue` is free text; a typo must fail, not sync nothing.
+function number(value: string, name: string): number {
+  if (!/^\d+$/.test(value))
+    throw new Error(`${name} must be a number, got "${value}".`);
+  return Number(value);
+}
+
+export function targetFrom(env: NodeJS.ProcessEnv): SyncTarget {
+  if (env.ISSUE) return { issues: [number(env.ISSUE, "ISSUE")] };
+  if (env.PULL) return { pull: number(env.PULL, "PULL") };
+  return "all";
+}
+
+async function main() {
+  const env = process.env;
+  const gh = cliBoardGitHub(
+    required(env.GH_REPO, "GH_REPO"),
+    {
+      owner: required(env.BOARD_OWNER, "BOARD_OWNER"),
+      number: Number(required(env.BOARD_NUMBER, "BOARD_NUMBER")),
+    },
+    {
+      repoToken: required(env.GH_TOKEN, "GH_TOKEN"),
+      boardToken: required(env.BOARD_TOKEN, "BOARD_TOKEN"),
+    },
+  );
+  await syncBoard(targetFrom(env), gh);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

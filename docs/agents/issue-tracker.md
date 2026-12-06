@@ -18,6 +18,29 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Board
+
+The Kanban board is [user project #5](https://github.com/users/MattPereira/projects/5). It is a projection of labels ([ADR 0010](../adr/0010-board-is-a-projection-of-labels.md)): `.github/workflows/board-sync.yml` sets each issue's **Status** and **Lane** from its labels, its open/closed state and its open closing PRs. Read labels, not the board.
+
+- **Move a card by changing a label.** Never drag a card or set Status or Lane yourself: the next sync overwrites it, and a board change starts no workflow.
+- **Priority and Size** have no label. Set them on the board directly when triaging.
+
+**Status**, rightmost column that matches wins:
+
+| Status          | When                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Triage          | `needs-triage`, `needs-info`, or none of the labels below                                     |
+| Ready for Agent | `ready-for-agent`, `agent:queued`, `agent:implement`, `agent:explore`, `agent:implement-spec` |
+| Ready for Human | `ready-for-human`                                                                             |
+| In progress     | `agent:in-progress`, `local-worker`                                                           |
+| Needs Human     | `agent:blocked`, `needs-a-human`                                                              |
+| In review       | an open PR (draft or not) closes the issue                                                    |
+| Done            | the issue is closed                                                                           |
+
+**Lane**, first match wins: **Local** for `local-worker`; **Human** for `ready-for-human` or `needs-a-human`; **Factory** for `ready-for-agent` or any `agent:*` label; otherwise empty.
+
+Only issues go on the board; a PR shows as its issue's In review. A spec's child tickets are issues too, so they're on the board; group a view by **Parent issue** to follow a spec. Change the mapping in `.github/scripts/board-sync.ts` and this table together. Labels set with GITHUB_TOKEN start no workflow, so a workflow that writes labels with GITHUB_TOKEN must then dispatch the sync for that issue with the same token: `gh workflow run board-sync.yml -f issue=<n> || true`. To fix drift, resync every open issue: `gh workflow run board-sync.yml`.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

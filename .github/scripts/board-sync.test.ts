@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { syncBoard, targetFrom } from "./board-sync";
+import type { BoardGitHub, Card, Issue } from "./board-sync-github";
+
+function issue(overrides: Partial<Issue> = {}): Issue {
+  return {
+    number: 1,
+    open: true,
+    labels: [],
+    openClosingPulls: 0,
+    ...overrides,
+  };
+}
+
+function fakeGitHub(
+  issues: Issue[],
+  overrides: Partial<BoardGitHub> = {},
+): BoardGitHub & { written: Map<number, Card> } {
+  const written = new Map<number, Card>();
+  return {
+    written,
+    readIssue: async (n) => {
+      const found = issues.find((i) => i.number === n);
+      if (!found) throw new Error(`No issue #${n}.`);
+      return found;
+    },
+    openIssues: async () => issues.filter((i) => i.open).map((i) => i.number),
+    issuesClosedBy: async () => [],
+    setCard: async (n, card) => {
+      written.set(n, card);
+    },
+    ...overrides,
+  };
+}
+
+async function cardFor(overrides: Partial<Issue>): Promise<Card | undefined> {
+  const gh = fakeGitHub([issue(overrides)]);
+  await syncBoard({ issues: [1] }, gh);
+  return gh.written.get(1);
+}
+
+describe("board status", () => {
+  it.each([
+    [[], "Triage"],
+    [["bug"], "Triage"],
+    [["needs-triage"], "Triage"],
+    [["needs-info"], "Triage"],
+    [["ready-for-agent"], "Ready for Agent"],
+    [["agent:queued"], "Ready for Agent"],
+    [["agent:implement"], "Ready for Agent"],
+    [["agent:explore"], "Ready for Agent"],
+    [["agent:implement-spec"], "Ready for Agent"],
+    [["ready-for-human"], "Ready for Human"],
+    [["agent:in-progress"], "In progress"],
+    [["local-worker"], "In progress"],
+    [["agent:blocked"], "Needs Human"],
+    [["needs-a-human"], "Needs Human"],
+  ])("shows an open issue labelled %j in %s", async (labels, status) => {
+    expect((await cardFor({ labels }))?.status).toBe(status);
+  });
+
+  it("shows an issue with an open PR that closes it in In review", async () => {
+    expect((await cardFor({ openClosingPulls: 1 }))?.status).toBe("In review");
+  });
+
+  it("shows a closed issue in Done", async () => {
+    expect((await cardFor({ open: false, labels: ["wontfix"] }))?.status).toBe(
+      "Done",
+    );
+  });
+
+  it.each([
+    [{ labels: ["needs-triage", "ready-for-agent"] }, "Ready for Agent"],
+    [{ labels: ["ready-for-agent", "agent:blocked"] }, "Needs Human"],
+    [{ labels: ["agent:in-progress", "ready-for-human"] }, "In progress"],
+    [{ labels: ["agent:in-progress"], openClosingPulls: 1 }, "In review"],
+    [{ labels: ["agent:blocked"], openClosingPulls: 2 }, "In review"],
+    [{ labels: ["needs-a-human"], openClosingPulls: 1, open: false }, "Done"],
+  ])("lets the rightmost column win for %j: %s", async (overrides, status) => {
+    expect((await cardFor(overrides))?.status).toBe(status);
+  });
+});
+
+describe("board lane", () => {
+  it.each([
+    [["local-worker"], "Local"],
+    [["local-worker", "ready-for-human", "agent:blocked"], "Local"],
+    [["ready-for-human"], "Human"],
+    [["needs-a-human"], "Human"],
+    [["needs-a-human", "agent:blocked"], "Human"],
+    [["ready-for-agent"], "Factory"],
+    [["agent:blocked"], "Factory"],
+    [["agent:review"], "Factory"],
+    [[], null],
+    [["needs-triage", "bug"], null],
+  ])("puts an issue labelled %j in lane %s", async (labels, lane) => {
+    expect((await cardFor({ labels }))?.lane).toBe(lane);
+  });
+});
+
+describe("which issues a sync writes", () => {
+  it("writes each issue it's given", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, labels: ["ready-for-agent"] }),
+      issue({ number: 2, labels: ["ready-for-human"] }),
+      issue({ number: 3 }),
+    ]);
+    await syncBoard({ issues: [1, 2] }, gh);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "Ready for Agent", lane: "Factory" },
+      2: { status: "Ready for Human", lane: "Human" },
+    });
+  });
+
+  it("resyncs every open issue", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, labels: ["local-worker"] }),
+      issue({ number: 2, open: false }),
+      issue({ number: 3 }),
+    ]);
+    await syncBoard("all", gh);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "In progress", lane: "Local" },
+      3: { status: "Triage", lane: null },
+    });
+  });
+
+  it("syncs only the issues a PR closes", async () => {
+    const gh = fakeGitHub(
+      [
+        issue({ number: 1, openClosingPulls: 1 }),
+        issue({ number: 2, open: false }),
+        issue({ number: 3 }),
+      ],
+      {
+        issuesClosedBy: async (pull) => (pull === 50 ? [1, 2] : []),
+      },
+    );
+    await syncBoard({ pull: 50 }, gh);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "In review", lane: null },
+      2: { status: "Done", lane: null },
+    });
+  });
+
+  it("syncs the rest when one issue fails, then fails the run", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
+      readIssue: async (n) => {
+        if (n === 1) throw new Error("rate limited");
+        return issue({ number: n });
+      },
+    });
+    await expect(syncBoard("all", gh)).rejects.toThrow("#1");
+    expect([...gh.written.keys()]).toEqual([2]);
+  });
+
+  it("syncs only the issue a dispatch names", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, labels: ["agent:in-progress"] }),
+      issue({ number: 2 }),
+    ]);
+    await syncBoard(targetFrom({ ISSUE: "1" }), gh);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "In progress", lane: "Factory" },
+    });
+  });
+
+  it("resyncs every open issue when a dispatch names none", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })]);
+    await syncBoard(targetFrom({ ISSUE: "" }), gh);
+    expect([...gh.written.keys()]).toEqual([1, 2]);
+  });
+
+  it.each([
+    [{ ISSUE: "#12" }, 'ISSUE must be a number, got "#12".'],
+    [{ ISSUE: "12x" }, 'ISSUE must be a number, got "12x".'],
+    [{ PULL: "pr-5" }, 'PULL must be a number, got "pr-5".'],
+  ])("refuses a target that isn't a number: %j", (env, message) => {
+    expect(() => targetFrom(env)).toThrow(message);
+  });
+
+  it("syncs the PR's issues on a PR event", async () => {
+    const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
+      issuesClosedBy: async (pull) => (pull === 50 ? [2] : []),
+    });
+    await syncBoard(targetFrom({ ISSUE: "", PULL: "50" }), gh);
+    expect([...gh.written.keys()]).toEqual([2]);
+  });
+
+  it("writes nothing for a PR that closes no issue", async () => {
+    const gh = fakeGitHub([issue()]);
+    await syncBoard({ pull: 50 }, gh);
+    expect(gh.written.size).toBe(0);
+  });
+});

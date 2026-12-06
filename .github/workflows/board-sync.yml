@@ -1,0 +1,106 @@
+name: Board — Sync From Labels
+
+# Keeps the Kanban board (user project #5) in step with issue labels.
+# Labels are the source of truth and the board only displays them
+# (docs/adr/0010-board-is-a-projection-of-labels.md). Dragging a card starts
+# nothing; change a label instead.
+#
+# WHAT TRIGGERS IT
+#   issues: a label added or removed, or the issue opened, closed or reopened.
+#   pull_request: opened, reopened, closed, marked ready, or its body edited
+#     (e.g. a `Closes #n` added after opening). Syncs the issues that PR
+#     closes. An edit that leaves the body alone, like a title change, is
+#     skipped. Factory PRs are opened with FACTORY_PAT, which starts
+#     workflows, so they count.
+#   workflow_dispatch with `issue`: syncs that one issue. Labels written with
+#     GITHUB_TOKEN start no workflow, so the factory workflows dispatch this
+#     after each one: `gh workflow run board-sync.yml -f issue=<n> || true`.
+#   workflow_dispatch without `issue`: resyncs every open issue, to fix drift.
+#
+# WHAT IT DOES
+#   .github/scripts/board-sync.ts works out each issue's Status and Lane from
+#   its labels, open/closed state and open closing PRs, then writes them to
+#   the board, adding the issue if it's missing. It never writes labels,
+#   Priority or Size.
+#
+# WHAT IT NEEDS
+#   secrets.BOARD_PAT: a classic PAT with only the `project` scope, because
+#   GITHUB_TOKEN can't write to a user-owned project. Only the sync step gets
+#   it; never give it to an agent step or one that runs agent-written code.
+#   Without it the job logs a warning and writes nothing.
+#   The script runs from main, so a change to it takes effect once merged.
+#   The board's built-in workflows: auto-add this repo's issues, auto-archive
+#   Done items after 14 days, and the built-in Status rules (item added,
+#   closed, reopened, merged) turned off, because this sync owns Status.
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  pull_request:
+    types: [opened, reopened, closed, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "An issue number to sync. Empty: every open issue."
+        required: false
+        type: string
+
+permissions:
+  contents: read # the checkout
+  issues: read # labels and state
+  pull-requests: read # the issues a PR closes
+
+# Per issue or PR, so a newer event or dispatch replaces a waiting run for the
+# same card. Each run reads the current labels, so the replaced run loses
+# nothing. A skipped edit gets a throwaway group, so it can't replace a waiting
+# run that would have synced.
+concurrency:
+  group: ${{ github.event.action == 'edited' && github.event.changes.body == null && format('ignore-{0}', github.run_id) || format('board-sync-{0}', github.event.issue.number || github.event.pull_request.number || inputs.issue || 'all') }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event.action != 'edited' || github.event.changes.body != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_BOARD_PAT: ${{ secrets.BOARD_PAT != '' }}
+    steps:
+      # Before the secret exists, and on Dependabot PRs, which get no secrets.
+      - name: Skip without BOARD_PAT
+        if: env.HAS_BOARD_PAT != 'true'
+        run: echo "::warning::BOARD_PAT is not set; the board was not synced."
+
+      - name: Checkout main's sync script
+        # Main's, never a PR's: the step below holds BOARD_PAT, and a PR
+        # branch may carry agent-written code.
+        if: env.HAS_BOARD_PAT == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        if: env.HAS_BOARD_PAT == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Only until the PR that adds the script merges: its own runs check out
+      # main, which doesn't have it yet.
+      - name: Skip until main has the sync script
+        if: env.HAS_BOARD_PAT == 'true' && hashFiles('.github/scripts/board-sync.ts') == ''
+        run: echo "::warning::main has no board-sync.ts yet; the board was not synced."
+
+      - name: Sync the board
+        if: env.HAS_BOARD_PAT == 'true' && hashFiles('.github/scripts/board-sync.ts') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BOARD_TOKEN: ${{ secrets.BOARD_PAT }}
+          BOARD_OWNER: MattPereira
+          BOARD_NUMBER: 5
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/board-sync.ts

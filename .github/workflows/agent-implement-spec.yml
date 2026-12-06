@@ -70,11 +70,13 @@ name: Agent — Implement A Spec
 #   secrets.GITHUB_TOKEN      — supplied by Actions. It checks the code out,
 #                               moves the queue's labels (`spec:<n>`,
 #                               `agent:queued`, `agent:in-progress`,
-#                               `agent:blocked`), and starts the reviewer and
-#                               the next run with `gh workflow run`. GitHub
-#                               starts no workflow from a label this token
-#                               applies, so the queue's labels add no runs to
-#                               the Actions tab. `workflow_dispatch` is the one
+#                               `agent:blocked`), and starts the reviewer, the
+#                               next run and board-sync.yml with `gh workflow
+#                               run`. GitHub starts no workflow from a label
+#                               this token applies, so each label move is
+#                               followed by a board-sync.yml dispatch for that
+#                               ticket (`|| true`: a missed sync never fails
+#                               the run). `workflow_dispatch` is the one
 #                               event it is allowed to start, so no hand-off
 #                               needs the PAT. Each job's `permissions:`
 #                               shrinks it to match.
@@ -262,6 +264,7 @@ jobs:
     permissions:
       contents: read # the checkout
       issues: write # the queue's labels
+      actions: write # gh workflow run board-sync.yml
 
     services:
       # Decompose writes no code, but the setup action migrates and seeds
@@ -369,6 +372,7 @@ jobs:
               "${attach[@]}")
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "${url##*/}" \
               --add-label "spec:${SPEC}" --add-label "agent:queued"
+            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=${url##*/}" || true
           done
 
           gh issue comment "$SPEC" --body \
@@ -399,7 +403,7 @@ jobs:
     permissions:
       contents: read # the checkout
       issues: write # the status labels
-      actions: write # gh workflow run agent-review.yml
+      actions: write # gh workflow run agent-review.yml and board-sync.yml
 
     services:
       # Throwaway DB for the agent's checks; discarded with the runner.
@@ -452,6 +456,7 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
             --remove-label "agent:queued" \
             --add-label "agent:in-progress"
+          GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$TICKET" || true
           gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
       - name: Read the ticket and its spec
@@ -591,6 +596,8 @@ jobs:
           PR_URL: ${{ steps.ship.outputs.url }}
         run: |
           set -euo pipefail
+          # On EXIT, so a failed write below still syncs what did change.
+          trap 'GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$TICKET" || true' EXIT
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then

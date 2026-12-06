@@ -6,7 +6,7 @@ Three PRs, each its own production deploy, each safe to roll back to the one bef
 2. **Switch.** Re-run the backfill as a new custom migration first: it catches rows the pre-expand code wrote during expand's rollout. Reads move to the new column, and the TypeScript rename of keys and callers lands here. The old column leaves `schema.ts` and the code as the drop row of [Breaking statements](SKILL.md#breaking-statements) says.
 3. **Contract.** That row's drop, under its `deploy-safe` reason and `squawk-ignore ban-drop-column`. Remaining transition code (claim fallbacks) goes too.
 
-Each step's live-code check ([Implementing a change](SKILL.md#implementing-a-change), step 4) runs against the previous step's code.
+Each step's `db:check-deploy-safe` runs against the previous step's code.
 
 ## Rules
 

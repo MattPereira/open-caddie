@@ -125,6 +125,60 @@ jobs:
       - name: Integration
         run: pnpm test:integration
 
+  # Spares the other PRs deploy-safe's Postgres and two installs.
+  migration-changes:
+    name: Migration changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # HEAD is the PR's merge commit; its first parent is the base branch.
+          fetch-depth: 2
+
+      - name: Diff migrations
+        id: diff
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- src/db/migrations; then
+            echo changed=false >> "$GITHUB_OUTPUT"
+          else
+            echo changed=true >> "$GITHUB_OUTPUT"
+          fi
+
+  # main's .db tests on this PR's migrations: the pairing production runs
+  # between migrate and deploy.
+  deploy-safe:
+    name: Deploy-safe migrations
+    needs: migration-changes
+    if: needs.migration-changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: open_caddie_test
+        ports:
+          - 5432:5432
+        options: *pg-health
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check worktrees origin/main and diffs against its merge base.
+          fetch-depth: 0
+
+      - name: Install
+        uses: ./.github/actions/setup-toolchain
+
+      - name: Deploy-safe migrations
+        run: pnpm db:check-deploy-safe
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest
@@ -201,7 +255,7 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [static, unit, integration, e2e]
+    needs: [static, unit, integration, migration-changes, deploy-safe, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -119,6 +119,16 @@ function moduleDbTests(files: string[]): string[] {
     .sort();
 }
 
+/**
+ * Code outside the modules, such as `src/lib/auth/sign-in-link.ts`, keeps its
+ * db test beside it rather than in a module's `tests/`.
+ */
+function siblingDbTests(files: string[]): string[] {
+  return files
+    .map((file) => file.replace(/\.tsx?$/, ".db.test.ts"))
+    .filter((file) => existsSync(resolve(repoRoot, file)));
+}
+
 function isDbTest(file: string): boolean {
   return file.endsWith(".db.test.ts");
 }
@@ -189,11 +199,14 @@ for (const { file, lines } of targets) {
   console.log(`  - ${file}${lines ? ` (lines ${lines.join(", ")})` : ""}`);
 }
 
-const dbTests = moduleDbTests(targets.map(({ file }) => file));
+const targetFiles = targets.map(({ file }) => file);
+const dbTests = [
+  ...new Set([...moduleDbTests(targetFiles), ...siblingDbTests(targetFiles)]),
+].sort();
 console.log(
   dbTests.length
-    ? `With the db tests of the changed modules:\n${dbTests.map((file) => `  - ${file}`).join("\n")}`
-    : "No changed module has db tests; running unit tests only.",
+    ? `With the db tests of the changed modules and files:\n${dbTests.map((file) => `  - ${file}`).join("\n")}`
+    : "No db tests for the changed modules or files; running unit tests only.",
 );
 console.log();
 

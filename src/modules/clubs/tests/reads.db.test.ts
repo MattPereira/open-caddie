@@ -63,6 +63,16 @@ describe("Club reads", () => {
       expect(row?.currentSeasonId).toBe(seasonIds[3]);
     });
 
+    it("lists only each Club's own Seasons", async () => {
+      const { club: created, seasonIds } = await club({ seasons: 1 });
+      await club({ seasons: 2 });
+      const row = (await clubs.getAllClubsWithSeasons()).find(
+        (c) => c.id === created.id,
+      );
+      expect(row?.seasons.map((s) => s.id)).toEqual([seasonIds[1]]);
+      expect(row?.currentSeasonId).toBe(seasonIds[1]);
+    });
+
     it("has no Current Season when the Club has no Seasons", async () => {
       const { club: created } = await club();
       const row = (await clubs.getAllClubsWithSeasons()).find(

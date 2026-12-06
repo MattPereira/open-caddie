@@ -111,13 +111,14 @@ describe("Standings", () => {
     const courseB = await fixtures.course();
     const first = t;
     const second = await tournament(t, courseB, "2026-02-01");
-    const fillers = [];
-    for (let day = 1; day <= 9; day += 1) {
-      fillers.push(await tournament(t, courseA, `2025-12-0${day}`));
-    }
-    const x = await fixtures.player();
-    const y = await fixtures.player();
-    const z = await fixtures.player();
+    const [fillers, [x, y, z]] = await Promise.all([
+      Promise.all(
+        Array.from({ length: 9 }, (_, i) =>
+          tournament(t, courseA, `2025-12-0${i + 1}`),
+        ),
+      ),
+      Promise.all([fixtures.player(), fixtures.player(), fixtures.player()]),
+    ]);
 
     // First Tournament: x pars every hole; y aces 3 and birdies 7;
     // z stops after 9 holes with an eagle on 1.

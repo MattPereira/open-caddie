@@ -131,12 +131,13 @@ export function createFixtures() {
     isPlatformAdmin = false,
     firstName = "Player",
     lastName = crypto.randomUUID(),
+    username = "",
   } = {}): Promise<FixturePlayer> {
     const values = {
       email: `player-${crypto.randomUUID()}@example.com`,
       firstName,
       lastName,
-      username: "",
+      username,
       image: "",
       isPlatformAdmin,
     };

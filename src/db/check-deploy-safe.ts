@@ -10,8 +10,8 @@ import path from "node:path";
 
 // Production runs origin/main's code on this branch's schema from the moment
 // Vercel migrates until the new build is live, and for good if the build
-// fails. This runs main's own .db tests on this branch's migrations to prove
-// that pairing works. TEST_DATABASE_URL only: the db project refuses non-local
+// fails. This runs main's own integration tests on this branch's migrations to prove
+// that pairing works. TEST_DATABASE_URL only: the integration project refuses non-local
 // URLs (ADR 0008), so this never reaches Neon.
 
 const BASE = "origin/main";
@@ -100,7 +100,7 @@ if (!installed) {
 } else if (status !== 0) {
   console.error(
     [
-      `${BASE}'s .db tests fail on this branch's migrations: production would break between migrate and deploy.`,
+      `${BASE}'s integration tests fail on this branch's migrations: production would break between migrate and deploy.`,
       "Split the migration: .agents/skills/database-migrations/SKILL.md, Breaking statements.",
     ].join("\n"),
   );

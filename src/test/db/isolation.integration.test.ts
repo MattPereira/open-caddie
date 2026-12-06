@@ -21,7 +21,7 @@ async function currentDatabase() {
   return rows[0].name;
 }
 
-describe("db test isolation", () => {
+describe("integration test isolation", () => {
   it("connects to a worker database, not the template or the configured one", async () => {
     const name = await currentDatabase();
     expect(name).not.toBe(baseName);

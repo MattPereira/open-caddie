@@ -44,7 +44,7 @@ How to split:
 - Long pipelines/workflows: move each step into its own file and keep the
   top-level file as the orchestrator that calls them in order.
 - Tests: split by behaviour under test, one file per area, e.g.
-  scorecard-import.parsing.db.test.ts, scorecard-import.validation.db.test.ts.
+  scorecard-import.parsing.integration.test.ts, scorecard-import.validation.integration.test.ts.
   Move shared fixtures/builders into a fixtures file in the same tests/ folder.
 - Large data literals (prompts, seed data, fixtures, lookup tables): move them
   into their own files and import them.

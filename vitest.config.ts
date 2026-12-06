@@ -17,10 +17,10 @@ function definedEnv() {
   );
 }
 
-const DB_TESTS = "**/*.db.test.ts";
+const INTEGRATION_TESTS = "**/*.integration.test.ts";
 // Claude Code worktrees and interrupted Stryker runs leave full copies of the
 // tree inside the repo. Without this every test file runs once per copy on top
-// of the real one, and the extra db tests exhaust Postgres connections.
+// of the real one, and the extra integration tests exhaust Postgres connections.
 const EXCLUDE = [
   ...configDefaults.exclude,
   ".claude/worktrees/**",
@@ -55,14 +55,14 @@ export default defineConfig({
           name: "unit",
           env,
           setupFiles: ["./src/test/setup.ts"],
-          exclude: [...EXCLUDE, DB_TESTS],
+          exclude: [...EXCLUDE, INTEGRATION_TESTS],
         },
       },
       {
         extends: true,
         test: {
-          name: "db",
-          include: [DB_TESTS],
+          name: "integration",
+          include: [INTEGRATION_TESTS],
           env: {
             ...env,
             TEST_DATABASE_RUN_ID: randomBytes(16).toString("hex"),

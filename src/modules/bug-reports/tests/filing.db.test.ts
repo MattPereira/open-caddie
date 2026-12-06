@@ -208,6 +208,15 @@ describe("filing a Bug Report", () => {
       );
     });
 
+    it.each(["error", "unhandledrejection", "console", "boundary"])(
+      "lists an error of kind %s",
+      async (kind) => {
+        expect(await sentBody([{ ...ERROR, kind }])).toContain(
+          `${ERROR.at} ${kind} digest ${ERROR.digest}: ${ERROR.message}`,
+        );
+      },
+    );
+
     it("fences them longer than any backtick run inside", async () => {
       const body = await sentBody([{ ...ERROR, message: "a ```` b" }]);
 

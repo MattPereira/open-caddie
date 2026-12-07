@@ -23,7 +23,6 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 The Kanban board is [user project #5](https://github.com/users/MattPereira/projects/5). It is a projection of labels ([ADR 0010](../adr/0010-board-is-a-projection-of-labels.md)): `.github/workflows/board-sync.yml` sets each issue's **Status** and **Lane** from its labels, its open/closed state, its open closing PRs and its open blockers. Read labels, not the board.
 
 - **Move a card by changing a label.** Never drag a card or set Status or Lane yourself: the next sync overwrites it, and a board change starts no workflow.
-- **Priority and Size** have no label. Set them on the board directly when triaging.
 
 **Status**, rightmost column that matches wins:
 

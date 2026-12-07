@@ -1,6 +1,6 @@
 # Project board
 
-The Kanban board is [user project #5](https://github.com/users/MattPereira/projects/5). It is a projection of labels ([ADR 0010](../adr/0010-board-is-a-projection-of-labels.md)): `.github/workflows/board-sync.yml` sets each issue's **Status** and **Lane** from its labels, its open/closed state, its open closing PRs and its open blockers. Read the board for the queue; change labels to move a card.
+The Kanban board is [user project #5](https://github.com/users/MattPereira/projects/5). It is a projection of labels ([ADR 0010](../adr/0010-board-is-a-projection-of-labels.md)): `.github/workflows/board-sync.yml` sets each issue's **Status** and **Lane** from its labels, its open/closed state, its open closing PRs and its open blockers. Read the board for the queue.
 
 - **Move a card by changing a label.** Never drag a card or set Status or Lane yourself: the next sync overwrites it, and a board change starts no workflow.
 
@@ -28,5 +28,5 @@ Only issues go on the board; a PR shows as its issue's In review. A spec's child
 - **Prioritize**: the slow judgement call, made now and then (`/prioritize`). It routes the Triage column and gives every Ready and Blocked card a **Priority** (P0–P2) and a **Size** (XS–XL). The ranking lasts between sessions.
 - **Allocate**: the fast decision made every session (`/allocate`). It takes the board's order as given, puts the Interrupts first, and fills each Lane's free Capacity with the top Ready cards.
 - **Queue order**: Priority, then Size (smaller first), then oldest. Unprioritized cards go last.
-- **Capacity**: how many cards a Lane works at once: Human 2, Local 3, Factory 5. Each card in flight takes a **Slot**. Human: a `human:in-progress` card in In progress. Local: a `local-worker` card whose worker is live. Factory: a Factory card in Queued or In progress.
+- **Capacity**: how many cards a Lane works at once: Human 2, Local 3, Factory 5. Each card in flight takes a **Slot**. Human: a `human:in-progress` card in In progress. Local: a `local-worker` card whose worker is live. Factory: a billed run starting or running, a card labelled `agent:implement`, `agent:explore` or `agent:in-progress`, or an `agent:implement-spec` spec still in Queued while it's split. A spec chain builds one ticket at a time, so it holds one Slot.
 - **Interrupt**: in-flight work waiting on the human. It comes before new work and takes no Slot: red checks, a PR waiting on review or merge, an idle worktree holding unpushed work, a Local Worker that's gone, a card in Needs Human.

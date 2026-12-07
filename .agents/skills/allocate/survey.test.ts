@@ -251,6 +251,51 @@ describe("capacity", () => {
     ]);
   });
 
+  it("keeps a live Local Worker's slot after it opens its PR, and calls a gone one an Interrupt only without a PR", () => {
+    const local = (n: number): Card => ({
+      n,
+      status: "In review",
+      lane: "Local",
+      labels: ["local-worker"],
+    });
+    const result = picture([local(1), local(2), local(3)], {
+      prs: [
+        pr(11, { closingIssuesReferences: [{ number: 1 }] }),
+        pr(12, { closingIssuesReferences: [{ number: 2 }] }),
+      ],
+      worktrees: [
+        main,
+        worktree("/wt/1-live"),
+        worktree("/wt/2-dead", { orca: { comment: "", live: false, agents: [] } }),
+        worktree("/wt/3-dead", { orca: { comment: "", live: false, agents: [] } }),
+      ],
+    });
+    expect(result.capacity.Local.used).toBe(1);
+    expect(shape(result.interrupts).filter((i) => i.action === "resume")).toEqual([
+      { n: 3, action: "resume", why: "local worker gone" },
+    ]);
+  });
+
+  it("counts one Factory slot per billed run, so a spec chain takes one", () => {
+    const factory = (n: number, status: string, labels: string[]): Card => ({
+      n,
+      status,
+      lane: "Factory",
+      labels,
+    });
+    const result = picture([
+      factory(1, "In progress", ["agent:implement-spec"]),
+      factory(2, "Queued", ["agent:queued", "spec:1"]),
+      factory(3, "Queued", ["agent:queued", "spec:1"]),
+      factory(4, "In progress", ["agent:in-progress", "spec:1"]),
+      factory(5, "Queued", ["agent:implement-spec"]),
+      factory(6, "Queued", ["agent:explore"]),
+      factory(7, "In progress", ["expand-contract-parent"]),
+    ]);
+    expect(result.capacity.Factory.used).toBe(3);
+    expect(result.running.map((r) => r.n)).toEqual([4, 5, 6]);
+  });
+
   it("finds a Local Worker's worktree by its Orca comment", () => {
     const result = picture(
       [{ n: 3, status: "In progress", lane: "Local", labels: ["local-worker"] }],

@@ -102,6 +102,14 @@ describe("board status", () => {
     );
   });
 
+  it("shows a human:in-progress issue with an open PR in In review, and closed in Done", async () => {
+    const labels = ["ready-for-human", "human:in-progress"];
+    expect((await cardFor({ labels, openClosingPulls: 1 }))?.status).toBe(
+      "In review",
+    );
+    expect((await cardFor({ labels, open: false }))?.status).toBe("Done");
+  });
+
   it("shows a closed issue in Done", async () => {
     expect((await cardFor({ open: false, labels: ["wontfix"] }))?.status).toBe(
       "Done",

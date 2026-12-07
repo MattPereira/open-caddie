@@ -152,12 +152,12 @@ export function prAction(pr: RawPr, me: string) {
   const who = byAgent ? "agent PR" : pr.author.login === me ? "your PR" : "PR";
   const state = pr.isDraft ? "draft" : `checks ${checks}`;
   const why = `${who}, ${state}`;
-  if (checks === "red") return { action: "fix", why, order: 0 };
+  if (checks === "red") return { action: "fix" as const, why };
   if (pr.reviewDecision === "CHANGES_REQUESTED")
-    return { action: "fix", why: `${who}, changes requested`, order: 0 };
+    return { action: "fix" as const, why: `${who}, changes requested` };
   if (pr.reviewDecision === "APPROVED" || (!byAgent && pr.author.login === me))
-    return { action: "merge", why, order: 1 };
-  return { action: "review", why, order: 2 };
+    return { action: "merge" as const, why };
+  return { action: "review" as const, why };
 }
 
 export function parseWorktrees(porcelain: string) {
@@ -217,12 +217,18 @@ function detail(body: string, comments: Comment[]): Detail {
   };
 }
 
+// Worktrees and branches for an issue are named `<n>-<slug>`.
+function issueOf(w: { path: string; branch: string | null }) {
+  const match =
+    basename(w.path).match(/^(\d+)-/) ?? w.branch?.match(/^(\d+)-/);
+  return match ? Number(match[1]) : null;
+}
+
 function worktreeFor(issue: number, worktrees: RawWorktree[]) {
   return worktrees.find(
     (w) =>
       !w.isMain &&
-      (basename(w.path).startsWith(`${issue}-`) ||
-        w.branch?.startsWith(`${issue}-`) ||
+      (issueOf(w) === issue ||
         new RegExp(`#${issue}\\b`).test(w.orca?.comment ?? "")),
   );
 }
@@ -239,9 +245,27 @@ function byQueueOrder(a: Pick, b: Pick) {
   );
 }
 
-// Interrupt order: red checks or changes requested, then PRs to merge or
-// review, then idle worktrees with unsaved work, gone workers, Needs Human.
-const ORDER = { worktree: 3, workerGone: 4, needsHuman: 5 };
+const INTERRUPT_ORDER = [
+  "fix",
+  "merge",
+  "review",
+  "worktree",
+  "workerGone",
+  "needsHuman",
+] as const;
+type InterruptKind = (typeof INTERRUPT_ORDER)[number];
+
+// A card holds a Factory slot while its billed run is starting or running. A
+// spec chain builds one ticket at a time, so its queued tickets and its parent
+// hold none; the parent holds one only while the spec is being split.
+function factoryRun(status: string, has: (label: string) => boolean) {
+  return (
+    has("agent:implement") ||
+    has("agent:explore") ||
+    has("agent:in-progress") ||
+    (has("agent:implement-spec") && status === "Queued")
+  );
+}
 
 export function buildPicture(raw: Raw, now: Date): Picture {
   const { me, prs, worktrees } = raw;
@@ -253,11 +277,12 @@ export function buildPicture(raw: Raw, now: Date): Picture {
   const details = new Map<number, Detail>();
   for (const pr of prs) details.set(pr.number, detail(pr.body, pr.comments));
 
-  const interrupts: (Interrupt & { order: number })[] = prs.map((pr) => ({
-    n: pr.number,
-    title: pr.title,
-    ...prAction(pr, me),
-  }));
+  const interrupts: (Interrupt & { kind: InterruptKind })[] = prs.map(
+    (pr) => {
+      const { action, why } = prAction(pr, me);
+      return { n: pr.number, title: pr.title, action, why, kind: action };
+    },
+  );
   const used: Record<Lane, number> = { Human: 0, Local: 0, Factory: 0 };
   const running: Picture["running"] = [];
   const humanReady: Pick[] = [];
@@ -278,30 +303,30 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     if ((ready || status === "Blocked") && !item.priority)
       drift.unranked.push(n);
 
-    if (has("local-worker") && !prForIssue.has(n)) {
+    if (has("local-worker")) {
+      // A worker stays live after opening its PR, to watch CI.
       if (worktreeFor(n, worktrees)?.orca?.live) {
         used.Local++;
         running.push({ lane: "Local", n, title });
-      } else {
+        continue;
+      }
+      if (!prForIssue.has(n)) {
         interrupts.push({
           n,
           title,
           action: "resume",
           why: "local worker gone",
-          order: ORDER.workerGone,
+          kind: "workerGone",
         });
+        continue;
       }
-      continue;
     }
     if (status === "In progress" && has("human:in-progress")) {
       used.Human++;
       running.push({ lane: "Human", n, title });
       continue;
     }
-    if (
-      item.lane === "Factory" &&
-      (status === "Queued" || status === "In progress")
-    ) {
+    if (factoryRun(status, has)) {
       used.Factory++;
       running.push({ lane: "Factory", n, title });
       continue;
@@ -311,8 +336,8 @@ export function buildPicture(raw: Raw, now: Date): Picture {
         n,
         title,
         action: "unblock",
-        why: labels.find((l) => l === "agent:blocked") ?? "needs-a-human",
-        order: ORDER.needsHuman,
+        why: has("agent:blocked") ? "agent:blocked" : "needs-a-human",
+        kind: "needsHuman",
       });
       continue;
     }
@@ -349,12 +374,12 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       const reasons = [!pr && "no PR", ...unsaved, orca?.live && "agent live"];
       if (!orca?.live && unsaved.length > 0)
         interrupts.push({
-          n: Number(basename(w.path).match(/^(\d+)-/)?.[1]) || null,
+          n: issueOf(w),
           title: w.branch ?? basename(w.path),
           action: "resume",
           why: unsaved.join(", "),
           path: w.path,
-          order: ORDER.worktree,
+          kind: "worktree",
         });
       return {
         ...w,
@@ -401,8 +426,11 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     capacity,
     interrupts: withDetail(
       interrupts
-        .sort((a, b) => a.order - b.order)
-        .map(({ order: _order, ...i }) => i),
+        .sort(
+          (a, b) =>
+            INTERRUPT_ORDER.indexOf(a.kind) - INTERRUPT_ORDER.indexOf(b.kind),
+        )
+        .map(({ kind: _kind, ...i }) => i),
     ),
     plan: {
       Human: withDetail(plan.Human),

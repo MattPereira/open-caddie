@@ -21,7 +21,7 @@ node .agents/skills/allocate/survey.ts            # add --pretty to read it your
 
 It prints one JSON picture:
 
-- `interrupts`: in-flight work waiting on the human, in the order to handle it. That's red checks or requested changes, PRs to merge or review, idle worktrees holding unpushed work, Local Workers that are gone, and Needs Human cards. Each one has a suggested `action`: `fix`, `merge`, `review`, `resume` or `unblock`.
+- `interrupts`: the Interrupts, in the order to handle them, each with a suggested `action`: `fix`, `merge`, `review`, `resume` or `unblock`.
 - `capacity`: each Lane's `limit`, `used` and `free` slots.
 - `plan`: the proposed picks per Lane. They're the top Ready cards in queue order, up to each Lane's free slots. A Factory pick is `implement`. A Local pick is `build`; it lands there only when its body names a path the factory may not edit. A Human pick is `start`. An unprioritized card has a `why` that says so.
 - `waiting`: the Ready cards left over once every slot is full, in queue order.
@@ -36,7 +36,7 @@ The top 5 interrupts and the top 5 picks in each Lane carry a `detail`: a body e
 node .agents/skills/allocate/survey.ts bodies <n>...
 ```
 
-Agent work goes to the Factory by default. The survey sends a card to Local only when its body names a path the factory may not edit. Move a card to Local by hand when it needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there), needs their input along the way, or makes such an edit without naming the path.
+Move a Factory pick to Local by hand when it needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there), needs their input along the way, or edits a path the factory may not touch without naming it in the body.
 
 Done when every interrupt and pick is understood well enough to describe in 8 words.
 
@@ -90,7 +90,7 @@ Done when the human has approved the plan, as proposed or edited.
 
 ## 3. Act on the plan
 
-The approval is the go-ahead. Act on every pick in the plan:
+Act on every pick in the approved plan:
 
 - **Human**: `gh issue edit <n> --add-label human:in-progress --add-assignee @me`, then open a primed session the human drives. Allocate doesn't supervise it:
 

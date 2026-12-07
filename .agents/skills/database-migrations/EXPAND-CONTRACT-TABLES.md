@@ -9,8 +9,8 @@ The table is renamed and a view takes its old name. Postgres writes through a si
 
 1. **Expand.**
    1. Rename the table, its constraint and index names and its export in `schema.ts`, and move every caller, raw SQL string and script to the new name.
-   2. `pnpm db:generate:rename --name rename_<old>_to_<new>`. It answers drizzle-kit's "created or renamed" prompt with the rename, which plain `db:generate` can't do without a terminal (`--custom` would keep the old snapshot). Linux only: it needs util-linux `script`.
-   3. drizzle-kit emits the `RENAME TO`, then drops and re-adds every foreign key and check whose name holds the table name. Replace each drop/add pair with `ALTER TABLE ... RENAME CONSTRAINT`. List what else needs renaming (the primary key, the id sequence, indexes, other tables' foreign keys to it) against a local copy of prod:
+   2. `pnpm db:generate --custom --name rename_<old>_to_<new>`, then `pnpm db:snapshot`. `--custom` writes an empty SQL file and copies the previous snapshot, old names and all. `db:snapshot` rewrites that copy from `schema.ts`, so the next `db:generate` doesn't see the rename again. Plain `db:generate` would stop to ask "created or renamed", which an agent can't answer.
+   3. Write the SQL yourself: the `RENAME TO`, then an `ALTER TABLE ... RENAME CONSTRAINT` for every constraint whose name holds the table name. List them, and the id sequence and free-standing indexes, against a local copy of prod:
 
       ```sql
       SELECT 'constraint', conrelid::regclass::text, conname FROM pg_constraint
@@ -36,7 +36,7 @@ The table is renamed and a view takes its old name. Postgres writes through a si
       CREATE VIEW "round_scorecard_uploads" AS SELECT * FROM "round_scorecard_imports";
       ```
 
-   5. `pnpm db:generate` again prints "No schema changes": drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
+   5. `pnpm test src/db/snapshot` passes: the snapshot matches `schema.ts`, so the next `db:generate` won't emit the rename again. drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
 
    Done when `git grep <old> -- ':!src/db/migrations' ':!.agents'` finds nothing, and the catalog query, run after migrating the local copy, returns no rows.
 2. **Contract.** Drop the view in a custom migration (`pnpm db:generate --custom --name drop_<old>_view`):

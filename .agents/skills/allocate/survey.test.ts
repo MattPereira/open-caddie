@@ -105,7 +105,7 @@ function picture(cards: Card[], over: Partial<Raw> = {}) {
 
 const ready = (n: number, over: Partial<Card> = {}): Card => ({
   n,
-  status: "Ready for Agent",
+  status: "Ready",
   lane: "Factory",
   labels: ["ready-for-agent"],
   priority: "P1",
@@ -225,7 +225,7 @@ describe("capacity", () => {
         { n: 2, status: "In review", lane: "Human", labels: ["human:in-progress"] },
         { n: 3, status: "In progress", lane: "Local", labels: ["local-worker"] },
         { n: 4, status: "In progress", lane: "Local", labels: ["local-worker"] },
-        { n: 5, status: "Queued", lane: "Factory", labels: ["agent:implement"] },
+        { n: 5, status: "In progress", lane: "Factory", labels: ["agent:implement"] },
         { n: 6, status: "In progress", lane: "Factory", labels: ["agent:in-progress"] },
         { n: 7, status: "Needs Human", lane: "Factory", labels: ["agent:blocked"] },
       ],
@@ -285,12 +285,14 @@ describe("capacity", () => {
     });
     const result = picture([
       factory(1, "In progress", ["agent:implement-spec"]),
-      factory(2, "Queued", ["agent:queued", "spec:1"]),
-      factory(3, "Queued", ["agent:queued", "spec:1"]),
+      factory(2, "In progress", ["agent:queued", "spec:1"]),
+      factory(3, "In progress", ["agent:queued", "spec:1"]),
       factory(4, "In progress", ["agent:in-progress", "spec:1"]),
-      factory(5, "Queued", ["agent:implement-spec"]),
-      factory(6, "Queued", ["agent:explore"]),
+      factory(5, "In progress", ["agent:implement-spec"]),
+      factory(6, "In progress", ["agent:explore"]),
       factory(7, "In progress", ["expand-contract-parent"]),
+      factory(8, "Needs Human", ["agent:implement-spec", "agent:blocked"]),
+      factory(9, "In review", ["agent:implement-spec"]),
     ]);
     expect(result.capacity.Factory.used).toBe(3);
     expect(result.running.map((r) => r.n)).toEqual([4, 5, 6]);
@@ -314,7 +316,7 @@ describe("capacity", () => {
   it("proposes no more than each lane's free slots and keeps the rest waiting", () => {
     const factory = [1, 2, 3, 4, 5, 6].map((n) => ready(n));
     const human = [7, 8, 9].map((n) =>
-      ready(n, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
+      ready(n, { status: "Ready", lane: "Human", labels: ["ready-for-human"] }),
     );
     const result = picture([
       ...factory,
@@ -349,9 +351,9 @@ describe("plan", () => {
     ]);
   });
 
-  it("starts Ready for Human cards in the Human lane", () => {
+  it("starts ready-for-human cards in the Human lane", () => {
     const result = picture([
-      ready(1, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
+      ready(1, { status: "Ready", lane: "Human", labels: ["ready-for-human"] }),
     ]);
     expect(shape(result.plan.Human)).toEqual([
       { n: 1, action: "start", why: "" },
@@ -411,7 +413,7 @@ describe("plan", () => {
         repo: "o/r",
         me: ME,
         items: [
-          { content: { type: "DraftIssue" }, status: "Ready for Agent" },
+          { content: { type: "DraftIssue" }, status: "Ready" },
           item(ready(1)),
         ],
         issues: [],

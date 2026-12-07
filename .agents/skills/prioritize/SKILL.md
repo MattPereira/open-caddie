@@ -5,7 +5,7 @@ description: Prioritize the board: route its Triage column, then give every Read
 
 # Prioritize
 
-Turn the board into a ranked queue in two phases: **Triage** routes the Triage column, **Rank** gives every Ready and Blocked card a Priority and a Size. Allocate reads the result every session, so the ranking is meant to last: each run reviews it, and changes a value only for a reason.
+Turn the board into a ranked queue in two phases: **Triage** routes the Triage column, **Rank** gives every Ready and Blocked card a Priority and a Size. Every session plans its work from the result, so the ranking is meant to last: each run reviews it, and changes a value only for a reason.
 
 `/prioritize` runs both phases, Triage first, because Triage feeds Rank. `/prioritize triage` or `/prioritize rank` runs one.
 
@@ -19,11 +19,12 @@ Every issue or PR number you print is a Markdown link to it.
 node .agents/skills/prioritize/board.ts read            # add --pretty to read it yourself
 ```
 
-It prints every open card on the board in queue order (Priority, then Size smallest first, then oldest; unranked last), each with its Status, Lane, labels, Priority, Size, `ageDays`, open `blockedBy` and `blocking`, a body `excerpt` and the `lastComment` by a human. Some cards carry more:
+It prints every open card on the board in queue order: Priority, then Size smallest first, then oldest, unranked last. Fields whose names don't say it all:
 
+- `closedBlockers`: blockers that have closed; with no open `blockedBy` left, the card is startable.
 - `mergedBy`: a merged PR that closes this still-open issue.
 - `checklist`: a tracking issue's `- [ ] #n` sub-issues, `total` and `open`.
-- `answered`: on a `needs-info` card, whether a human commented after the label went on.
+- `answered`: on a `needs-info` card, whether a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read it before routing.
 
 `recentMerges` lists the PRs merged in the last 14 days and the issues each closed. When an excerpt isn't enough to judge a card, read the full bodies and human comments, in parallel:
 
@@ -50,10 +51,10 @@ A product call that one answer settles goes in the table as a question, with you
 Make the **mechanical** calls on every card, whatever its column:
 
 - `close` an issue a merged PR completed (`mergedBy`), or a tracking issue whose `checklist` has no open sub-issue.
-- `→ ready-for-agent` a fully specified issue whose blocker merged.
+- `→ ready-for-agent` a fully specified issue whose blockers all closed (`closedBlockers`, no open `blockedBy`).
 - Remove a stale label: `needs-triage` beside a `ready-*` label, `needs-info` on an answered card you route, `local-worker` once an open PR closes the issue.
 
-Print one table, Triage calls then mechanical ones:
+Category labels (`bug`, `enhancement`) stay as they are. Print one table, Triage calls then mechanical ones:
 
 ```markdown
 **Triage**
@@ -75,19 +76,19 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 **Priority**, the first that fits:
 
-- **P0**: a live bug (`live-bug-report` or `bug`), or it blocks Ready work.
+- **P0**: a live bug (`live-bug-report`, or a `bug` hitting production), or it blocks Ready work.
 - **P1**: leverage (it blocks other open issues) or momentum (it continues or was unblocked by a recent merge).
 - **P2**: everything else.
 
-**Size** is the scope of the change, judged from the body and the paths it names:
+**Size** is the scope of the change, judged from the body and the paths it names, without opening the code:
 
 - **XS**: a one-liner or a doc edit.
 - **S**: one file.
 - **M**: one module.
 - **L**: several modules, or a migration.
-- **XL**: too big for one run. Propose splitting it with `to-tickets` instead of ranking it.
+- **XL**: too big for one run. Propose splitting it with `to-tickets` and leave it unranked; its children get ranked once they exist.
 
-A card too vague to size gets `?` and stays unsized.
+A card too vague to size gets `?` and stays unranked.
 
 A card's current Priority and Size are the default. Propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 
@@ -98,7 +99,7 @@ A card's current Priority and Size are the default. Propose a change only for a 
 | --- | --- | --- | --- | --- | --- |
 | R1 | [#101](…) | tied players share a position | P1 | S | follows [#410](…) |
 | R2 | [#152](…) | authedAction wrapper for route actions | P2 → P0 | M | blocks [#415](…) |
-| R3 | [#60](…) | tournament coordination planning | P2 | XL | split first |
+| R3 | [#60](…) | tournament coordination planning | — | XL | split first |
 ```
 
 Reply with yes or edits ("R1 P0", "R3 M").
@@ -106,13 +107,13 @@ Reply with yes or edits ("R1 P0", "R3 M").
 Done when the human has approved the table and every approved value is set, in one call:
 
 ```bash
-node .agents/skills/prioritize/board.ts set 101=P1,S 152=P0 60=P2
+node .agents/skills/prioritize/board.ts set 101=P1,S 152=P0
 ```
 
 `set` then moves every card into queue order, so each column on the board reads top to bottom as allocate will offer it.
 
 ## 3. Print the queue
 
-Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`), the XL cards to split, and the cards left in Triage for a grilling.
+Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`), the XL cards to split, and the cards left in Triage for a grilling.
 
 Done when the queue is printed.

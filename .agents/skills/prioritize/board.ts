@@ -43,8 +43,7 @@ export type RawRead = {
   items: RawItem[];
   issues: RawIssue[];
   merged: RawMerged[];
-  // When each needs-info issue last got the label.
-  needsInfoSince: Record<number, string>;
+  needsInfoLabelledAt: Record<number, string>;
 };
 
 export type Card = {
@@ -57,6 +56,7 @@ export type Card = {
   labels: string[];
   ageDays: number;
   blockedBy: number[];
+  closedBlockers: number[];
   blocking: number[];
   excerpt: string;
   lastComment?: string;
@@ -86,6 +86,7 @@ const EXCERPT_CHARS = 600;
 const COMMENT_CHARS = 400;
 const BOTS = new Set(["vercel", "github-actions"]);
 const DAY_MS = 24 * 60 * 60 * 1000;
+const RECENT_MERGE_DAYS = 14;
 
 function clean(text: string) {
   return text
@@ -108,9 +109,9 @@ function humanComments(comments: Comment[]) {
   );
 }
 
-function openNumbers(nodes: Nodes | undefined) {
+function numbers(nodes: Nodes | undefined, state: "OPEN" | "CLOSED") {
   return (nodes?.nodes ?? [])
-    .filter((n) => n.state === "OPEN")
+    .filter((n) => n.state === state)
     .map((n) => n.number);
 }
 
@@ -123,15 +124,14 @@ function checklist(body: string, open: Set<number>) {
   return { total: refs.length, open: refs.filter((r) => open.has(r)).length };
 }
 
-// Unranked sorts after every option.
-function rankOf(options: string[], value: string | null) {
+function rankOrLast(options: string[], value: string | null) {
   return value === null ? options.length : options.indexOf(value);
 }
 
 function byQueueOrder(a: Card, b: Card) {
   return (
-    rankOf(PRIORITIES, a.priority) - rankOf(PRIORITIES, b.priority) ||
-    rankOf(SIZES, a.size) - rankOf(SIZES, b.size) ||
+    rankOrLast(PRIORITIES, a.priority) - rankOrLast(PRIORITIES, b.priority) ||
+    rankOrLast(SIZES, a.size) - rankOrLast(SIZES, b.size) ||
     b.ageDays - a.ageDays
   );
 }
@@ -153,7 +153,7 @@ export function buildRead(raw: RawRead, now: Date) {
     const labels = issue.labels.map((l) => l.name);
     const comments = humanComments(issue.comments);
     const last = comments.at(-1);
-    const since = raw.needsInfoSince[issue.number];
+    const since = raw.needsInfoLabelledAt[issue.number];
     const tracking = checklist(issue.body, open);
     const pr = mergedBy.get(issue.number);
     cards.push({
@@ -167,8 +167,9 @@ export function buildRead(raw: RawRead, now: Date) {
       ageDays: Math.floor(
         (now.getTime() - new Date(issue.createdAt).getTime()) / DAY_MS,
       ),
-      blockedBy: openNumbers(issue.blockedBy),
-      blocking: openNumbers(issue.blocking),
+      blockedBy: numbers(issue.blockedBy, "OPEN"),
+      closedBlockers: numbers(issue.blockedBy, "CLOSED"),
+      blocking: numbers(issue.blocking, "OPEN"),
       excerpt: clip(issue.body, EXCERPT_CHARS),
       ...(last && { lastComment: clip(last.body, COMMENT_CHARS) }),
       ...(pr !== undefined && { mergedBy: pr }),
@@ -252,8 +253,7 @@ async function board() {
     await run(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])
   ).trim();
   const owner = repo.split("/")[0] ?? "";
-  const number = process.env.BOARD_NUMBER ?? "5";
-  return { repo, project: [number, "--owner", owner] };
+  return { repo, project: ["5", "--owner", owner] };
 }
 
 async function items(project: string[]) {
@@ -285,7 +285,7 @@ async function read() {
 }
 
 async function readBoard(repo: string, project: string[]) {
-  const since = new Date(Date.now() - 14 * DAY_MS).toISOString().slice(0, 10);
+  const since = new Date(Date.now() - RECENT_MERGE_DAYS * DAY_MS).toISOString().slice(0, 10);
   const [boardItems, issues, merged] = await Promise.all([
     items(project),
     json<RawIssue[]>([
@@ -317,12 +317,12 @@ async function readBoard(repo: string, project: string[]) {
   const dates = await Promise.all(
     needsInfo.map(async (i) => [i.number, await labelledAt(repo, i.number)] as const),
   );
-  const needsInfoSince = Object.fromEntries(
+  const needsInfoLabelledAt = Object.fromEntries(
     dates.filter((d): d is readonly [number, string] => d[1] !== undefined),
   );
   return {
     items: boardItems,
-    ...buildRead({ items: boardItems, issues, merged, needsInfoSince }, new Date()),
+    ...buildRead({ items: boardItems, issues, merged, needsInfoLabelledAt }, new Date()),
   };
 }
 
@@ -350,18 +350,19 @@ async function bodies(numbers: string[]) {
 
 async function set(args: string[]) {
   const { repo, project } = await board();
-  const [projectId, fieldList, boardItems] = await Promise.all([
+  const [projectIdLine, fieldList, boardItems] = await Promise.all([
     run(["project", "view", ...project, "--format", "json", "-q", ".id"]),
     json<{ fields: Field[] }>(["project", "field-list", ...project, "--format", "json"]),
     items(project),
   ]);
+  const projectId = projectIdLine.trim();
   const edits = resolveEdits(parseAssignments(args), fieldList.fields, boardItems);
   for (const edit of edits) {
     await run([
       "project",
       "item-edit",
       "--project-id",
-      projectId.trim(),
+      projectId,
       "--id",
       edit.itemId,
       "--field-id",
@@ -381,7 +382,7 @@ async function set(args: string[]) {
         updateProjectV2ItemPosition(input: {projectId: $project, itemId: $item, afterId: $after}) { clientMutationId }
       }`,
       "-f",
-      `project=${projectId.trim()}`,
+      `project=${projectId}`,
       "-f",
       `item=${move.itemId}`,
       ...(move.afterId ? ["-f", `after=${move.afterId}`] : []),

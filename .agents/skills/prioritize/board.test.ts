@@ -34,7 +34,7 @@ function issue(n: number, over: Partial<RawIssue> = {}): RawIssue {
 }
 
 function read(over: Partial<RawRead>) {
-  return buildRead({ items: [], issues: [], merged: [], needsInfoSince: {}, ...over }, NOW);
+  return buildRead({ items: [], issues: [], merged: [], needsInfoLabelledAt: {}, ...over }, NOW);
 }
 
 describe("buildRead", () => {
@@ -73,7 +73,7 @@ describe("buildRead", () => {
     expect(card).toMatchObject({ lane: null, priority: null, size: null });
   });
 
-  it("lists only open blockers and open issues it blocks", () => {
+  it("splits blockers into open and closed, and lists the open issues it blocks", () => {
     const [card] = read({
       items: [item(1)],
       issues: [
@@ -83,7 +83,11 @@ describe("buildRead", () => {
         }),
       ],
     }).cards;
-    expect(card).toMatchObject({ blockedBy: [2], blocking: [5] });
+    expect(card).toMatchObject({
+      blockedBy: [2],
+      closedBlockers: [3],
+      blocking: [5],
+    });
   });
 
   it("sorts by Priority, then Size smallest first, then oldest, unranked last", () => {
@@ -166,7 +170,7 @@ describe("buildRead", () => {
           comments: [comment("2026-12-05T00:00:00Z", "github-actions")],
         }),
       ],
-      needsInfoSince: {
+      needsInfoLabelledAt: {
         1: "2026-12-04T00:00:00Z",
         2: "2026-12-04T00:00:00Z",
         3: "2026-12-04T00:00:00Z",

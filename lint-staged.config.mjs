@@ -29,6 +29,8 @@ const config = {
       "depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src",
   "{src/modules/**,scripts/checks/check-module-tests.mjs}": () =>
     "node scripts/checks/check-module-tests.mjs",
+  "{src/modules/*/*.ts,src/db/schema.ts,scripts/checks/*export-collisions.mjs}":
+    () => "node scripts/checks/check-export-collisions.mjs",
 
   // Integration tests need Postgres, so only the unit project runs here.
   "*.{ts,tsx}": (files) =>

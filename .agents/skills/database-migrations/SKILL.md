@@ -45,7 +45,7 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 
 ## Implementing a change
 
-The issue is the change's whole scope. A later step of a chain was written before the earlier step's review, so its ticket links the earlier step's merged PR: where that PR's final diff differs from the ticket, the PR wins. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
+The issue is the change's whole scope. A later step of a chain was written before the earlier step's review; the factory appends the earlier step's merged PR to its ticket, and says which wins. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
 2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was created or renamed means the change reads as a rename: stop it. A table rename's SQL is yours to write. A step of a column rename or type change: read [EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md) for what the step contains; of a table rename, [EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md).

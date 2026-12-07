@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  previousStepComment,
+  withPreviousStep,
   previousStepsDeployed,
   stepsToStart,
 } from "./expand-contract";
@@ -184,18 +184,22 @@ describe("previousStepsDeployed", () => {
   });
 });
 
-describe("previousStepComment", () => {
-  it("points the implementer at the previous step's merged PR over the ticket", () => {
-    const body = previousStepComment([405]);
+describe("withPreviousStep", () => {
+  const ticket = "Starts once the production deploy of #403 succeeded.";
+
+  it("appends the previous step's merged PR to the ticket, which the PR overrides", () => {
+    const body = withPreviousStep(ticket, [405]);
+    expect(body.startsWith(ticket)).toBe(true);
     expect(body).toContain("#405");
     expect(body).toMatch(/PR wins/);
   });
 
   it("names every previous PR", () => {
-    expect(previousStepComment([405, 406])).toContain("#405, #406");
+    expect(withPreviousStep(ticket, [405, 406])).toContain("#405, #406");
   });
 
-  it("reaches the implementer: it carries no factory status marker", () => {
-    expect(previousStepComment([405])).not.toContain("factory:status");
+  it("leaves a ticket that already names its previous step unchanged", () => {
+    const once = withPreviousStep(ticket, [405]);
+    expect(withPreviousStep(once, [405])).toBe(once);
   });
 });

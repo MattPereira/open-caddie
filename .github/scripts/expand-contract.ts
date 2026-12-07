@@ -51,12 +51,18 @@ async function deployedBlockerPulls(
   return deployed;
 }
 
-// No factory:status marker: agent-implement.yml drops those comments, and the
-// implementer needs this one. A later step's ticket is written before the
-// earlier step's review, which may have changed what it shipped.
-export function previousStepComment(previousPulls: number[]): string {
+const PREVIOUS_STEP = "<!-- expand-contract:previous-step -->";
+
+// In the body, not a comment: agent-implement.yml keeps only comments by repo
+// members, and this job posts as github-actions[bot]. A later step's ticket is
+// written before the earlier step's review, which may change what it shipped.
+export function withPreviousStep(
+  body: string,
+  previousPulls: number[],
+): string {
+  if (body.includes(PREVIOUS_STEP)) return body;
   const pulls = previousPulls.map((n) => `#${n}`).join(", ");
-  return `Previous step: ${pulls} (merged). Read its final diff before you start: where it differs from this ticket, the PR wins.`;
+  return `${body}\n\n${PREVIOUS_STEP}\n**Previous step:** ${pulls} (merged). Read its final diff before you start: where it differs from this ticket, the PR wins.`;
 }
 
 export interface Readiness {
@@ -221,13 +227,22 @@ async function start(repo: string, env: NodeJS.ProcessEnv) {
     }
     console.log(`${sha} unblocked #${issue}.`);
     if (env.DRY_RUN) continue;
-    // Before the run, which reads the ticket's comments once, at its start.
+    // Before the run, which reads the ticket once, at its start.
+    const body = runGh(
+      "issue",
+      "view",
+      String(issue),
+      "--json",
+      "body",
+      "--jq",
+      ".body",
+    );
     runGh(
       "issue",
-      "comment",
+      "edit",
       String(issue),
       "--body",
-      previousStepComment(previousPulls),
+      withPreviousStep(body, previousPulls),
     );
     runGh("workflow", "run", "agent-implement.yml", "-f", `issue=${issue}`);
     runGh(

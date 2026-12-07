@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Runs exportCollisions over every module entry point, in lint:boundaries.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { exportCollisions } from "./export-collisions.mjs";
 
 const MODULES = "src/modules";
+// The module entry points, as src/modules/README.md names them.
 const ENTRY_POINTS = ["index.ts", "server.ts", "client.ts"];
 
 const entries = readdirSync(MODULES, { withFileTypes: true })

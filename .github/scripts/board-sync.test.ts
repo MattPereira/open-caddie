@@ -10,6 +10,8 @@ function issue(overrides: Partial<Issue> = {}): Issue {
     open: true,
     labels: [],
     openClosingPulls: 0,
+    parent: null,
+    openSubIssues: [],
     ...overrides,
   };
 }
@@ -65,6 +67,18 @@ describe("board status", () => {
     expect((await cardFor({ openClosingPulls: 1 }))?.status).toBe("In review");
   });
 
+  it("shows a parent with an open sub-issue in In progress", async () => {
+    expect((await cardFor({ openSubIssues: [[]] }))?.status).toBe(
+      "In progress",
+    );
+  });
+
+  it("shows a closed parent with an open sub-issue in Done", async () => {
+    expect((await cardFor({ open: false, openSubIssues: [[]] }))?.status).toBe(
+      "Done",
+    );
+  });
+
   it("shows a closed issue in Done", async () => {
     expect((await cardFor({ open: false, labels: ["wontfix"] }))?.status).toBe(
       "Done",
@@ -98,6 +112,17 @@ describe("board lane", () => {
   ])("puts an issue labelled %j in lane %s", async (labels, lane) => {
     expect((await cardFor({ labels }))?.lane).toBe(lane);
   });
+
+  it.each([
+    [[["expand-contract"]], "Factory"],
+    [[["bug"], ["expand-contract", "agent:in-progress"]], "Factory"],
+    [[["ready-for-human"]], null],
+  ])(
+    "puts a parent whose open sub-issues are labelled %j in lane %s",
+    async (openSubIssues, lane) => {
+      expect((await cardFor({ openSubIssues }))?.lane).toBe(lane);
+    },
+  );
 });
 
 describe("which issues a sync writes", () => {
@@ -195,6 +220,22 @@ describe("which issues a sync writes", () => {
     });
     await syncBoard(targetFrom({ ISSUE: "", PULL: "50" }), gh, ignore);
     expect([...gh.written.keys()]).toEqual([2]);
+  });
+
+  it("syncs a synced issue's parent once", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, openSubIssues: [["expand-contract"]] }),
+      issue({ number: 2, parent: 1 }),
+      issue({ number: 3, parent: 1 }),
+    ]);
+    const lines: string[] = [];
+    await syncBoard({ issues: [2, 3] }, gh, (line) => lines.push(line));
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "In progress", lane: "Factory" },
+      2: { status: "Triage", lane: null },
+      3: { status: "Triage", lane: null },
+    });
+    expect(lines).toHaveLength(3);
   });
 
   it("writes nothing for a PR that closes no issue", async () => {

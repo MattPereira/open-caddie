@@ -24,7 +24,12 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
     ),
   ],
   ["Ready for Human", labelled("ready-for-human")],
-  ["In progress", labelled("agent:in-progress", "local-worker")],
+  [
+    "In progress",
+    (issue) =>
+      labelled("agent:in-progress", "local-worker")(issue) ||
+      issue.openSubIssues.length > 0,
+  ],
   ["Needs Human", labelled("agent:blocked", "needs-a-human")],
   ["In review", (issue) => issue.openClosingPulls > 0],
   ["Done", (issue) => !issue.open],
@@ -37,7 +42,9 @@ const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
     "Factory",
     (issue) =>
       labelled("ready-for-agent")(issue) ||
-      issue.labels.some((label) => label.startsWith("agent:")),
+      issue.labels.some((label) => label.startsWith("agent:")) ||
+      // The factory starts each expand/contract step, so it works the parent.
+      issue.openSubIssues.some((labels) => labels.includes("expand-contract")),
   ],
 ];
 
@@ -64,12 +71,21 @@ export async function syncBoard(
   log: (line: string) => void = console.log,
 ): Promise<void> {
   const failed: number[] = [];
+  const queue = await issuesFor(target, gh);
+  // A parent's card follows its sub-issues, and no event fires on the parent
+  // when one of them changes.
+  const queued = new Set(queue);
   // One bad issue mustn't stop a resync of the rest.
-  for (const number of await issuesFor(target, gh)) {
+  for (const number of queue) {
     try {
-      const card = cardFor(await gh.readIssue(number));
+      const issue = await gh.readIssue(number);
+      const card = cardFor(issue);
       await gh.setCard(number, card);
       log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
+      if (issue.parent !== null && !queued.has(issue.parent)) {
+        queued.add(issue.parent);
+        queue.push(issue.parent);
+      }
     } catch (error) {
       failed.push(number);
       log(`::error::#${number} not synced: ${error}`);

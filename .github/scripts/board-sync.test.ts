@@ -70,6 +70,9 @@ describe("board status", () => {
     [["ready-for-human"], 2, "Blocked"],
     [["ready-for-agent"], 0, "Ready for Agent"],
     [["ready-for-human"], 0, "Ready for Human"],
+    [["wait:dependency"], 0, "Blocked"],
+    [["ready-for-agent", "wait:dependency"], 0, "Blocked"],
+    [["wait:dependency", "agent:in-progress"], 0, "In progress"],
     [[], 1, "Triage"],
     [["needs-triage"], 1, "Triage"],
     [["agent:in-progress"], 1, "In progress"],
@@ -143,6 +146,7 @@ describe("board lane", () => {
     [["agent:review"], "Factory"],
     [[], null],
     [["needs-triage", "bug"], null],
+    [["wait:dependency"], null],
   ])("puts an issue labelled %j in lane %s", async (labels, lane) => {
     expect((await cardFor({ labels }))?.lane).toBe(lane);
   });

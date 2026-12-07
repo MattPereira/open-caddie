@@ -27,8 +27,9 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
   [
     "Blocked",
     (issue) =>
-      labelled("ready-for-agent", "ready-for-human")(issue) &&
-      issue.openBlockers > 0,
+      labelled("wait:dependency")(issue) ||
+      (labelled("ready-for-agent", "ready-for-human")(issue) &&
+        issue.openBlockers > 0),
   ],
   [
     "In progress",

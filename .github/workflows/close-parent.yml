@@ -1,0 +1,63 @@
+name: Issues — Close A Finished Parent
+
+# Closes a parent issue once its last sub-issue closes.
+#
+# WHAT TRIGGERS IT
+#   An issue closing. `workflow_dispatch` with `issue` re-checks that issue's
+#   parent, e.g. after a child closed by GITHUB_TOKEN, which fires no event.
+#
+# WHAT IT DOES
+#   .github/scripts/close-parent.ts closes the closed issue's parent as
+#   completed, with a comment, when every sub-issue is closed and at least one
+#   was completed. A parent whose children were all closed as not planned or
+#   duplicate stays open for a human. It walks up, since its own close fires
+#   no event, then dispatches board-sync.yml for each parent it closed
+#   (ADR 0010). A parent that gets more work later: reopen it, or add the
+#   sub-issue before closing the last one.
+#
+# WHAT IT NEEDS
+#   secrets.GITHUB_TOKEN only.
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "A closed issue whose parent to check."
+        required: true
+        type: string
+
+permissions:
+  contents: read # the checkout
+  issues: write # closing the parent
+  actions: write # gh workflow run board-sync.yml
+
+# One at a time, so two children closing together can't both close the parent.
+concurrency:
+  group: close-parent
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Close the parent if it's finished
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .github/scripts/close-parent.ts

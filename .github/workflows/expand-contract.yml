@@ -1,7 +1,7 @@
 name: Expand/Contract — Start The Next Step
 
 # Starts the next expand/contract step once the previous one is in production.
-# (.agents/skills/database-migrations/EXPAND-CONTRACT.md)
+# (.agents/skills/database-migrations/EXPAND-CONTRACT-*.md)
 #
 # Each step must ship in its own production deploy, after the previous one's.
 # Starting a step only once its blockers are in production means its PR can't

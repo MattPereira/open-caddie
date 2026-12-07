@@ -8,7 +8,7 @@ A column rename or type change, in three steps.
 | **Switch** | backfill again, catching rows written during rollout | reads new, drops old from `schema.ts` | expand's code still works if you roll back |
 | **Contract** | drop the old column | — | no live code uses it any more |
 
-Each step lists what it changes; make the change, then follow [Implementing a change](SKILL.md#implementing-a-change) from step 2. A backfill is a custom migration ([rule 4](SKILL.md#rules)).
+Each step lists what it changes; make the change, then continue [Implementing a change](SKILL.md#implementing-a-change) at step 2's `db:generate`. A backfill is a custom migration ([rule 4](SKILL.md#rules)).
 
 1. **Expand.** Additive migration: add the new column with a default (or nullable), then backfill it from the old one in an idempotent custom migration (`UPDATE ... SET new = old WHERE new IS DISTINCT FROM old`). `schema.ts` holds both. The code writes both and reads the old one.
 2. **Switch.** Re-run the backfill as a new custom migration first: it catches rows the pre-expand code wrote during expand's rollout. Reads move to the new column, and the TypeScript rename of keys and callers lands here. The old column leaves `schema.ts` and the code as the drop row of [Breaking statements](SKILL.md#breaking-statements) says.

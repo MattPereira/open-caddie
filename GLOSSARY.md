@@ -58,11 +58,15 @@ _Avoid_: peer scorer, scorekeeper
 ### Clubs
 
 **Club**:
-A golf group whose Club Members compete in its Tournaments, grouped into its Seasons.
+A golf group whose Club Members and Guests play its Tournaments, grouped into its Seasons.
 
 **Club Member**:
-A Player who belongs to a Club.
+A Player a Platform Admin has made a member of a Club. Playing the Club's Tournaments doesn't make a Player a Club Member.
 _Avoid_: Club Player, Club Membership, member (alone)
+
+**Guest**:
+A Player in a Club's Tournament who isn't one of its Club Members. A Guest plays Tournament Skins and appears in the Tournament Ranking, but earns no Standings points.
+_Avoid_: visitor, non-member
 
 **Season**:
 A numbered, Club-owned collection of Tournaments feeding one Standings table, with no calendar meaning. The highest-numbered is the Club's Current Season; the rest are Past Seasons.
@@ -73,7 +77,7 @@ A Club's setting for how many Standings points each result earns.
 _Avoid_: scoring rules, points config
 
 **Standings**:
-A Season's points table, built from its Tournaments' results.
+A Season's points table, built from its Tournaments' results. Only current Club Members appear, and positions are counted among them alone.
 
 **Counted Round**:
 One of a Player's highest-scoring Tournament Rounds in a Season, up to a fixed number. Only Counted Rounds add to the Player's Standings total.

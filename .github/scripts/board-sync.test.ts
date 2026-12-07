@@ -51,12 +51,12 @@ describe("board status", () => {
     [["bug"], "Triage"],
     [["needs-triage"], "Triage"],
     [["needs-info"], "Triage"],
-    [["ready-for-agent"], "Ready for Agent"],
-    [["agent:queued"], "Queued"],
-    [["agent:implement"], "Queued"],
-    [["agent:explore"], "Queued"],
-    [["agent:implement-spec"], "Queued"],
-    [["ready-for-human"], "Ready for Human"],
+    [["ready-for-agent"], "Ready"],
+    [["agent:queued"], "In progress"],
+    [["agent:implement"], "In progress"],
+    [["agent:explore"], "In progress"],
+    [["agent:implement-spec"], "In progress"],
+    [["ready-for-human"], "Ready"],
     [["agent:in-progress"], "In progress"],
     [["local-worker"], "In progress"],
     [["human:in-progress"], "In progress"],
@@ -70,11 +70,12 @@ describe("board status", () => {
   it.each([
     [["ready-for-agent"], 1, "Blocked"],
     [["ready-for-human"], 2, "Blocked"],
-    [["ready-for-agent"], 0, "Ready for Agent"],
-    [["ready-for-human"], 0, "Ready for Human"],
+    [["ready-for-agent"], 0, "Ready"],
+    [["ready-for-human"], 0, "Ready"],
     [["wait:dependency"], 0, "Blocked"],
     [["ready-for-agent", "wait:dependency"], 0, "Blocked"],
     [["wait:dependency", "agent:in-progress"], 0, "In progress"],
+    [["wait:dependency", "agent:queued"], 0, "In progress"],
     [[], 1, "Triage"],
     [["needs-triage"], 1, "Triage"],
     [["agent:in-progress"], 1, "In progress"],
@@ -117,9 +118,9 @@ describe("board status", () => {
   });
 
   it.each([
-    [{ labels: ["needs-triage", "ready-for-agent"] }, "Ready for Agent"],
-    [{ labels: ["ready-for-agent", "agent:queued"] }, "Queued"],
-    [{ labels: ["agent:queued", "ready-for-human"] }, "Ready for Human"],
+    [{ labels: ["needs-triage", "ready-for-agent"] }, "Ready"],
+    [{ labels: ["ready-for-agent", "agent:queued"] }, "In progress"],
+    [{ labels: ["agent:queued", "ready-for-human"] }, "In progress"],
     [{ labels: ["agent:queued", "agent:in-progress"] }, "In progress"],
     [{ labels: ["ready-for-agent", "agent:blocked"] }, "Needs Human"],
     [{ labels: ["agent:in-progress", "ready-for-human"] }, "In progress"],
@@ -128,7 +129,7 @@ describe("board status", () => {
     [{ labels: ["needs-a-human"], openClosingPulls: 1, open: false }, "Done"],
     [
       { labels: ["ready-for-agent", "agent:queued"], openBlockers: 1 },
-      "Blocked",
+      "In progress",
     ],
     [
       { labels: ["ready-for-human"], openBlockers: 1, openSubIssues: [[]] },
@@ -139,9 +140,12 @@ describe("board status", () => {
       "In review",
     ],
     [{ labels: ["ready-for-agent"], openBlockers: 1, open: false }, "Done"],
-  ])("lets the rightmost column win for %j: %s", async (overrides, status) => {
-    expect((await cardFor(overrides))?.status).toBe(status);
-  });
+  ])(
+    "lets the last matching rule win for %j: %s",
+    async (overrides, status) => {
+      expect((await cardFor(overrides))?.status).toBe(status);
+    },
+  );
 });
 
 describe("board lane", () => {
@@ -183,8 +187,8 @@ describe("which issues a sync writes", () => {
     ]);
     await syncBoard({ issues: [1, 2] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "Ready for Agent", lane: "Factory" },
-      2: { status: "Ready for Human", lane: "Human" },
+      1: { status: "Ready", lane: "Factory" },
+      2: { status: "Ready", lane: "Human" },
     });
   });
 
@@ -296,7 +300,7 @@ describe("which issues a sync writes", () => {
     await syncBoard({ issues: [1] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "Done", lane: null },
-      2: { status: "Ready for Agent", lane: "Factory" },
+      2: { status: "Ready", lane: "Factory" },
       3: { status: "Blocked", lane: "Human" },
     });
   });

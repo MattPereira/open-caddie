@@ -257,19 +257,29 @@ type InterruptKind = (typeof INTERRUPT_ORDER)[number];
 
 // A card holds a Factory slot while its billed run is starting or running. A
 // spec chain builds one ticket at a time, so its queued tickets and its parent
-// hold none; the parent holds one only while the spec is being split.
-function factoryRun(status: string, has: (label: string) => boolean) {
+// hold none; the parent holds one only while the spec is being split, before
+// any ticket carries its `spec:<n>` label.
+function factoryRun(
+  n: number,
+  has: (label: string) => boolean,
+  specsWithTickets: Set<string>,
+) {
   return (
     has("agent:implement") ||
     has("agent:explore") ||
     has("agent:in-progress") ||
-    (has("agent:implement-spec") && status === "Queued")
+    (has("agent:implement-spec") && !specsWithTickets.has(`spec:${n}`))
   );
 }
 
 export function buildPicture(raw: Raw, now: Date): Picture {
   const { me, prs, worktrees } = raw;
   const issues = new Map(raw.issues.map((i) => [i.number, i]));
+  const specsWithTickets = new Set(
+    raw.issues.flatMap((i) =>
+      i.labels.map((l) => l.name).filter((name) => name.startsWith("spec:")),
+    ),
+  );
   const prForIssue = new Map<number, number>();
   for (const pr of prs)
     for (const ref of pr.closingIssuesReferences)
@@ -299,7 +309,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     details.set(n, detail(issue.body, issue.comments));
 
     if (status === "Triage") drift.triage.push(n);
-    const ready = status === "Ready for Agent" || status === "Ready for Human";
+    const ready = status === "Ready";
     if ((ready || status === "Blocked") && !item.priority)
       drift.unranked.push(n);
 
@@ -326,7 +336,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       running.push({ lane: "Human", n, title });
       continue;
     }
-    if (factoryRun(status, has)) {
+    if (factoryRun(n, has, specsWithTickets)) {
       used.Factory++;
       running.push({ lane: "Factory", n, title });
       continue;
@@ -353,7 +363,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       ageDays: Math.floor((now.getTime() - Date.parse(issue.createdAt)) / DAY_MS),
     };
     if (!pick.priority) pick.why = "unranked, run /prioritize";
-    if (status === "Ready for Human") humanReady.push(pick);
+    if (has("ready-for-human")) humanReady.push(pick);
     else
       agentReady.push({
         ...pick,

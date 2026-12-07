@@ -6,6 +6,7 @@ import {
   formatSnapshot,
   generateSnapshot,
   newestSnapshotPath,
+  snapshotCatalog,
   snapshotDrift,
   assertMigrationIsNew,
 } from "./snapshot";
@@ -115,5 +116,69 @@ describe("assertMigrationIsNew", () => {
     expect(() =>
       assertMigrationIsNew("0027_old", ["0026_older", "0027_old"]),
     ).toThrow(/0027_old is already on main/);
+  });
+});
+
+describe("snapshotCatalog", () => {
+  const none = {};
+  const table = {
+    compositePrimaryKeys: none,
+    foreignKeys: none,
+    uniqueConstraints: none,
+    checkConstraints: none,
+    indexes: none,
+  };
+
+  it("names the primary key and sequence Postgres derives for a serial id", () => {
+    const catalog = snapshotCatalog({
+      tables: {
+        "public.clubs": {
+          ...table,
+          name: "clubs",
+          columns: {
+            id: { name: "id", type: "serial", primaryKey: true },
+            handle: { name: "handle", type: "text", primaryKey: false },
+          },
+          uniqueConstraints: {
+            clubs_handle_unique: { name: "clubs_handle_unique" },
+          },
+        },
+      },
+    });
+
+    expect(catalog).toEqual({
+      clubs: [
+        "primary key: clubs_pkey",
+        "sequence: clubs_id_seq",
+        "unique: clubs_handle_unique",
+      ],
+    });
+  });
+
+  it("lists every named constraint and index, sorted", () => {
+    const catalog = snapshotCatalog({
+      tables: {
+        "public.greenies": {
+          name: "greenies",
+          columns: {
+            round_id: { name: "round_id", type: "integer", primaryKey: false },
+          },
+          compositePrimaryKeys: { g_pk: { name: "greenies_round_id_hole_pk" } },
+          foreignKeys: { g_fk: { name: "greenies_round_score_fk" } },
+          uniqueConstraints: none,
+          checkConstraints: { g_check: { name: "greenies_hole_check" } },
+          indexes: { g_index: { name: "greenies_round_unique" } },
+        },
+      },
+    });
+
+    expect(catalog).toEqual({
+      greenies: [
+        "check: greenies_hole_check",
+        "foreign key: greenies_round_score_fk",
+        "index: greenies_round_unique",
+        "primary key: greenies_round_id_hole_pk",
+      ],
+    });
   });
 });

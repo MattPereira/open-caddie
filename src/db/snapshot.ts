@@ -90,3 +90,43 @@ function union(a: object, b: object) {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
+
+type SnapshotTable = {
+  name: string;
+  columns: Record<string, { name: string; type: string; primaryKey: boolean }>;
+  compositePrimaryKeys: Record<string, { name: string }>;
+  foreignKeys: Record<string, { name: string }>;
+  uniqueConstraints: Record<string, { name: string }>;
+  checkConstraints: Record<string, { name: string }>;
+  indexes: Record<string, { name: string }>;
+};
+
+// Every name Postgres should hold per table once the migrations have run, in
+// the form the catalog lists them: `<kind>: <name>`, sorted.
+export function snapshotCatalog(snapshot: {
+  tables: Record<string, SnapshotTable>;
+}) {
+  return Object.fromEntries(
+    Object.values(snapshot.tables).map((table) => {
+      const columns = Object.values(table.columns);
+      const names = (kind: string, entries: Record<string, { name: string }>) =>
+        Object.values(entries).map(({ name }) => `${kind}: ${name}`);
+      const entries = [
+        // Postgres names a single-column primary key and a serial's sequence;
+        // the snapshot records neither.
+        ...columns
+          .filter((column) => column.primaryKey)
+          .map(() => `primary key: ${table.name}_pkey`),
+        ...columns
+          .filter((column) => column.type === "serial")
+          .map((column) => `sequence: ${table.name}_${column.name}_seq`),
+        ...names("primary key", table.compositePrimaryKeys),
+        ...names("foreign key", table.foreignKeys),
+        ...names("unique", table.uniqueConstraints),
+        ...names("check", table.checkConstraints),
+        ...names("index", table.indexes),
+      ];
+      return [table.name, entries.sort()];
+    }),
+  );
+}

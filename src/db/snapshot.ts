@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 
 import { generateDrizzleJson } from "drizzle-kit/api";
 
@@ -8,9 +9,7 @@ export function newestMigrationTag(migrationsFolder: string) {
   const journal = JSON.parse(
     readFileSync(`${migrationsFolder}/meta/_journal.json`, "utf8"),
   ) as { entries: { tag: string }[] };
-  const newest = journal.entries.at(-1);
-  if (!newest) throw new Error(`${migrationsFolder} has no migrations`);
-  return newest.tag;
+  return journal.entries[journal.entries.length - 1].tag;
 }
 
 export function newestSnapshotPath(migrationsFolder: string) {
@@ -63,20 +62,25 @@ export function snapshotDrift(committed: object, generated: object) {
   const a = withoutIds(committed);
   const b = withoutIds(generated);
   return union(a, b).flatMap((section) => {
-    if (!isRecord(a[section]) || !isRecord(b[section])) {
-      return sameJson(a[section], b[section]) ? [] : [section];
-    }
     const before = a[section];
     const after = b[section];
+    if (!isRecord(before) || !isRecord(after)) {
+      return isDeepStrictEqual(before, after) ? [] : [section];
+    }
     return union(before, after)
-      .sort()
-      .filter((name) => !sameJson(before[name], after[name]))
+      .filter((name) => !isDeepStrictEqual(before[name], after[name]))
       .map((name) => `${section}: ${name}`);
   });
 }
 
+// Compares what would be written: JSON drops the generated snapshot's
+// undefined properties.
 function withoutIds(snapshot: object): Record<string, unknown> {
-  const { id: _id, prevId: _prevId, ...rest } = snapshot as Snapshot;
+  const {
+    id: _id,
+    prevId: _prevId,
+    ...rest
+  } = JSON.parse(JSON.stringify(snapshot)) as Snapshot;
   return rest;
 }
 
@@ -85,19 +89,5 @@ function union(a: object, b: object) {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function sameJson(a: unknown, b: unknown) {
-  return JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (!isRecord(value)) return value;
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .map((key) => [key, sortKeys(value[key])]),
-  );
+  return typeof value === "object" && value !== null;
 }

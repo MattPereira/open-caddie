@@ -50,6 +50,7 @@ describe("snapshotDrift", () => {
   const snapshot = {
     id: "a",
     prevId: "b",
+    version: "7",
     tables: {
       "public.clubs": { name: "clubs", columns: { id: { type: "serial" } } },
       "public.rounds": { name: "rounds", columns: {} },
@@ -75,9 +76,22 @@ describe("snapshotDrift", () => {
     ]);
   });
 
+  it("names a top-level value that changed", () => {
+    expect(snapshotDrift(snapshot, { ...snapshot, version: "8" })).toEqual([
+      "version",
+    ]);
+  });
+
+  it("names a section only one side has", () => {
+    expect(
+      snapshotDrift(snapshot, { ...snapshot, views: { "public.v": {} } }),
+    ).toEqual(["views"]);
+  });
+
   it("ignores ids and key order", () => {
     const reordered = {
       enums: snapshot.enums,
+      version: "7",
       tables: {
         "public.rounds": snapshot.tables["public.rounds"],
         "public.clubs": snapshot.tables["public.clubs"],

@@ -19,7 +19,7 @@ Classify the change against [Breaking statements](#breaking-statements) before f
 
 - Additive: one issue.
 - A rename only the code needs: a TS-only rename (`newName: text("old_name")`, or `export const newName = pgTable("old_name", ...)`), one issue.
-- Otherwise: a **chain**: expand, switch, contract for a column rename or type change; expand, contract for a table rename ([EXPAND-CONTRACT.md](EXPAND-CONTRACT.md)); or the two steps its row of [Breaking statements](#breaking-statements) names.
+- Otherwise: a **chain** of PRs, each its own production deploy, each safe to roll back to the one before; each step's `db:check-deploy-safe` runs against the previous step's code. Expand, switch, contract for a column rename or type change ([EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md)); expand, contract for a table rename ([EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md)); or the two steps its row of [Breaking statements](#breaking-statements) names.
 
 Write the first step (expand, or a two-step chain's code change) concretely. Write each later step at the level of **intent**: what it drops or removes, and its done-when checks, in terms of behaviour and schema, since the earlier step's code does not exist yet. File the parent, then each step in order, each blocked by the one before:
 
@@ -50,7 +50,7 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 The issue is the change's whole scope. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
-2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was renamed means it is about to emit a `RENAME`; a table rename's expand generates with `pnpm db:generate:rename` instead. A step of a rename or type change: read [EXPAND-CONTRACT.md](EXPAND-CONTRACT.md) for what the step contains.
+2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was renamed means it is about to emit a `RENAME`; a table rename's expand generates with `pnpm db:generate:rename` instead. A step of a column rename or type change: read [EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md) for what the step contains; of a table rename, [EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md).
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
 4. `pnpm check`.
 5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
@@ -65,9 +65,9 @@ CI's `pnpm db:check-breaking` runs [squawk](https://squawkhq.com) on migrations 
 | Statement (squawk rule) | Why live code breaks | Ship it as |
 | --- | --- | --- |
 | `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, the Auth.js adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. |
-| Column `RENAME` (`renaming-column`) | Live code uses the old name. | Rename in TypeScript only (`newName: text("old_name")`, which generates nothing), or [expand/contract](EXPAND-CONTRACT.md#columns) to rename the column itself. |
-| Table `RENAME` (`renaming-table`, `renaming-object` for its constraints and sequence) | Live code uses the old name. | Rename in TypeScript only (`export const newName = pgTable("old_name", ...)`), or [expand/contract](EXPAND-CONTRACT.md#tables) to rename the table itself. |
-| `ALTER COLUMN ... TYPE` (`changing-column-type`) | Live code reads and writes the old type. | [Expand/contract](EXPAND-CONTRACT.md). |
+| Column `RENAME` (`renaming-column`) | Live code uses the old name. | Rename in TypeScript only (`newName: text("old_name")`, which generates nothing), or [expand/contract](EXPAND-CONTRACT-COLUMNS.md) to rename the column itself. |
+| Table `RENAME` (`renaming-table`, `renaming-object` for its constraints and sequence) | Live code uses the old name. | Rename in TypeScript only (`export const newName = pgTable("old_name", ...)`), or [expand/contract](EXPAND-CONTRACT-TABLES.md) to rename the table itself. |
+| `ALTER COLUMN ... TYPE` (`changing-column-type`) | Live code reads and writes the old type. | [Expand/contract](EXPAND-CONTRACT-COLUMNS.md). |
 | `SET NOT NULL`, `DROP DEFAULT` (`adding-not-nullable-field`, `ban-drop-default`) | Live code inserts rows without the column. | Ship code that always writes the column (and backfill nulls), then the constraint in the chain's next step. |
 
 New tables, new nullable or defaulted columns, new indexes and `DROP NOT NULL` ship in one PR.

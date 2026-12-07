@@ -5,7 +5,7 @@ import { answerRenamePrompt } from "./rename-prompt";
 
 // drizzle-kit asks whether a table was created or renamed, and fails without
 // a terminal to answer on. util-linux `script` gives it one; this answers
-// "rename" for the expand step of a table rename (EXPAND-CONTRACT.md, Tables).
+// "rename" for the expand step of a table rename (EXPAND-CONTRACT-TABLES.md).
 const args = process.argv.slice(2);
 if (args.some((arg) => !/^[\w=-]+$/.test(arg))) {
   throw new Error("Usage: pnpm db:generate:rename --name <migration_name>");

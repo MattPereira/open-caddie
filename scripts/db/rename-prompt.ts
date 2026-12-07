@@ -17,7 +17,7 @@ export function answerRenamePrompt(output: string): string[] {
   }
   if (renames.length !== 1) {
     throw new Error(
-      `db:generate:rename answers one table rename only: a table rename ships alone (EXPAND-CONTRACT.md, Tables):\n${render}`,
+      `db:generate:rename answers one table rename only: a table rename ships alone (EXPAND-CONTRACT-TABLES.md):\n${render}`,
     );
   }
   return [...Array<string>(options.indexOf(renames[0])).fill(DOWN), ENTER];

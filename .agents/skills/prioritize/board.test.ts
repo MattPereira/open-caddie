@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildRead,
   parseAssignments,
-  positionMoves,
   resolveEdits,
   type Field,
   type RawIssue,
@@ -244,22 +243,3 @@ describe("resolveEdits", () => {
   });
 });
 
-describe("positionMoves", () => {
-  const cards = (...ns: number[]) =>
-    read({ items: ns.map((n) => item(n)), issues: ns.map((n) => issue(n)) }).cards;
-
-  it("does nothing when the board already shows the queue order", () => {
-    expect(positionMoves([item(1), item(2)], cards(1, 2))).toEqual([]);
-  });
-
-  it("moves every card after the one before it when the order differs", () => {
-    expect(positionMoves([item(2), item(1)], cards(1, 2))).toEqual([
-      { itemId: "item-1", afterId: null },
-      { itemId: "item-2", afterId: "item-1" },
-    ]);
-  });
-
-  it("ignores cards outside the queue, such as Done", () => {
-    expect(positionMoves([item(1), item(9), item(2)], cards(1, 2))).toEqual([]);
-  });
-});

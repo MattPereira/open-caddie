@@ -3,8 +3,7 @@
 // Runs on Node's type stripping: no imports of other .ts files, no enums.
 //   node .agents/skills/prioritize/board.ts read [--pretty]
 //   node .agents/skills/prioritize/board.ts bodies <n>...
-//   node .agents/skills/prioritize/board.ts set [<n>=<priority>,<size>]...
-// set then moves the cards into queue order; with no pairs it only reorders.
+//   node .agents/skills/prioritize/board.ts set <n>=<priority>,<size> ...
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -222,20 +221,6 @@ export function resolveEdits(
   });
 }
 
-// Board positions are global; each column shows its cards in that order. Moving
-// every card after the one before it costs one call per card, so skip it when
-// the board already matches.
-export function positionMoves(items: RawItem[], cards: Card[]) {
-  const itemFor = new Map(items.map((i) => [i.content.number, i.id]));
-  const wanted = cards.flatMap((c) => itemFor.get(c.n) ?? []);
-  const current = items.map((i) => i.id).filter((id) => wanted.includes(id));
-  if (current.join() === wanted.join()) return [];
-  return wanted.map((itemId, index) => ({
-    itemId,
-    afterId: wanted[index - 1] ?? null,
-  }));
-}
-
 const exec = promisify(execFile);
 
 async function run(args: string[]) {
@@ -280,11 +265,6 @@ async function labelledAt(repo: string, n: number) {
 
 async function read() {
   const { repo, project } = await board();
-  const { items: _items, ...output } = await readBoard(repo, project);
-  return output;
-}
-
-async function readBoard(repo: string, project: string[]) {
   const since = new Date(Date.now() - RECENT_MERGE_DAYS * DAY_MS).toISOString().slice(0, 10);
   const [boardItems, issues, merged] = await Promise.all([
     items(project),
@@ -320,10 +300,7 @@ async function readBoard(repo: string, project: string[]) {
   const needsInfoLabelledAt = Object.fromEntries(
     dates.filter((d): d is readonly [number, string] => d[1] !== undefined),
   );
-  return {
-    items: boardItems,
-    ...buildRead({ items: boardItems, issues, merged, needsInfoLabelledAt }, new Date()),
-  };
+  return buildRead({ items: boardItems, issues, merged, needsInfoLabelledAt }, new Date());
 }
 
 async function bodies(numbers: string[]) {
@@ -349,7 +326,7 @@ async function bodies(numbers: string[]) {
 }
 
 async function set(args: string[]) {
-  const { repo, project } = await board();
+  const { project } = await board();
   const [projectIdLine, fieldList, boardItems] = await Promise.all([
     run(["project", "view", ...project, "--format", "json", "-q", ".id"]),
     json<{ fields: Field[] }>(["project", "field-list", ...project, "--format", "json"]),
@@ -371,27 +348,7 @@ async function set(args: string[]) {
       edit.optionId,
     ]);
   }
-  const { items: after, cards } = await readBoard(repo, project);
-  const moves = positionMoves(after, cards);
-  for (const move of moves) {
-    await run([
-      "api",
-      "graphql",
-      "-f",
-      `query=mutation($project: ID!, $item: ID!, $after: ID) {
-        updateProjectV2ItemPosition(input: {projectId: $project, itemId: $item, afterId: $after}) { clientMutationId }
-      }`,
-      "-f",
-      `project=${projectId}`,
-      "-f",
-      `item=${move.itemId}`,
-      ...(move.afterId ? ["-f", `after=${move.afterId}`] : []),
-    ]);
-  }
-  return {
-    set: edits.map(({ n, value }) => ({ n, value })),
-    reordered: moves.length > 0,
-  };
+  return edits.map(({ n, value }) => ({ n, value }));
 }
 
 async function main() {
@@ -399,7 +356,9 @@ async function main() {
   const indent = rest.includes("--pretty") ? 1 : undefined;
   const args = rest.filter((a) => !a.startsWith("--"));
   const output =
-    mode === "read"
+    mode === "set" && args.length === 0
+      ? undefined
+      : mode === "read"
       ? await read()
       : mode === "bodies"
         ? await bodies(args)
@@ -407,7 +366,7 @@ async function main() {
           ? await set(args)
           : undefined;
   if (output === undefined) {
-    console.error("Usage: board.ts read [--pretty] | bodies <n>... | set [<n>=<value>[,<value>]]...");
+    console.error("Usage: board.ts read [--pretty] | bodies <n>... | set <n>=<value>[,<value>]...");
     process.exit(1);
   }
   console.log(JSON.stringify(output, null, indent));

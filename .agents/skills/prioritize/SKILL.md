@@ -110,8 +110,6 @@ Done when the human has approved the table and every approved value is set, in o
 node .agents/skills/prioritize/board.ts set 101=P1,S 152=P0
 ```
 
-`set` then moves every card into queue order, so each column on the board reads top to bottom as allocate will offer it.
-
 ## 3. Print the queue
 
 Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`), the XL cards to split, and the cards left in Triage for a grilling.

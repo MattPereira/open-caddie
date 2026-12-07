@@ -9,7 +9,7 @@ Turn the board into a ranked queue in two phases: **Triage** routes the Triage c
 
 `/prioritize` runs both phases, Triage first, because Triage feeds Rank. `/prioritize triage` or `/prioritize rank` runs one.
 
-The board is a projection of labels (`docs/agents/issue-tracker.md`, **Board**): move a card by changing its labels, and leave Status and Lane to the sync. Priority and Size have no label; `board.ts set` writes them.
+The board is a projection of labels (`docs/agents/project-board.md`): move a card by changing its labels, and leave Status and Lane to the sync. Priority and Size have no label; `board.ts set` writes them.
 
 Every issue or PR number you print is a Markdown link to it.
 

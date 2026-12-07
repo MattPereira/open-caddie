@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Kickoff's survey: fetches GitHub, git and Orca in parallel and prints the
-// derived picture as JSON, so the agent spends its tokens on judgement only.
+// Allocate's survey: fetches the board, GitHub, git and Orca in parallel and
+// prints the derived picture as JSON, so the agent spends its tokens on
+// judgement only.
 // Runs on Node's type stripping: no imports of other .ts files, no enums.
-//   node .agents/skills/kickoff/survey.ts [--pretty]
-//   node .agents/skills/kickoff/survey.ts bodies <n>...
+//   node .agents/skills/allocate/survey.ts [--pretty]
+//   node .agents/skills/allocate/survey.ts bodies <n>...
 import { execFile } from "node:child_process";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,16 +12,22 @@ import { promisify } from "node:util";
 
 type Login = { login: string };
 type Comment = { author: Login | null; body: string };
-type Nodes = { nodes?: { number: number; state: string }[] } | null;
+
+// A card on the board (user project 5), as `gh project item-list` prints it.
+export type RawItem = {
+  content: { number?: number; type: string };
+  status?: string;
+  lane?: string;
+  priority?: string;
+  size?: string;
+};
 
 export type RawIssue = {
   number: number;
   title: string;
   body: string;
+  createdAt: string;
   labels: { name: string }[];
-  assignees: Login[];
-  blockedBy?: Nodes;
-  blocking?: Nodes;
   comments: Comment[];
 };
 
@@ -35,12 +42,6 @@ export type RawPr = {
   statusCheckRollup: { conclusion?: string; state?: string; status?: string }[];
   closingIssuesReferences: { number: number }[];
   comments: Comment[];
-};
-
-export type RawMerged = {
-  number: number;
-  title: string;
-  closingIssuesReferences: { number: number }[];
 };
 
 export type RawWorktree = {
@@ -61,51 +62,62 @@ export type GitStatus = {
 export type Raw = {
   repo: string;
   me: string;
+  items: RawItem[];
   issues: RawIssue[];
   prs: RawPr[];
-  merged: RawMerged[];
   worktrees: RawWorktree[];
   warnings: string[];
 };
 
 type Detail = { excerpt: string; lastComment?: string };
 
-export type Item = {
+export type Lane = "Human" | "Local" | "Factory";
+
+export type Interrupt = {
+  n: number | null;
+  title: string;
+  action: string;
+  why: string;
+  path?: string;
+  detail?: Detail;
+};
+
+export type Pick = {
   n: number;
   title: string;
   action: string;
   why: string;
-  rank: number;
+  priority: string | null;
+  size: string | null;
+  ageDays: number;
   detail?: Detail;
 };
 
 export type Picture = {
   repo: string;
   me: string;
-  human: Item[];
-  agent: Item[];
-  triage: Item[];
-  running: {
-    lane: "Remote Factory" | "Local Workers";
-    n: number;
-    title: string;
-  }[];
+  capacity: Record<Lane, { limit: number; used: number; free: number }>;
+  interrupts: Interrupt[];
+  plan: Record<Lane, Pick[]>;
+  waiting: (Pick & { lane: Lane })[];
+  running: { lane: Lane; n: number; title: string }[];
   worktrees: (Omit<RawWorktree, "isMain" | "orca"> & {
     pr: number | null;
     agents: string[];
     why: string;
   })[];
-  unlabelled: { n: number; title: string }[];
-  skipped: { blocked: number[]; assignedToOthers: number[] };
+  drift: { triage: number[]; unranked: number[] };
   warnings: string[];
 };
 
+export const CAPACITY: Record<Lane, number> = { Human: 2, Local: 3, Factory: 5 };
+const PRIORITIES = ["P0", "P1", "P2"];
+const SIZES = ["XS", "S", "M", "L", "XL"];
 const DETAIL_LIMIT = 5;
 const EXCERPT_CHARS = 600;
 const COMMENT_CHARS = 400;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const BOTS = new Set(["vercel", "github-actions"]);
-const BUG_LABELS = ["live-bug-report", "bug"];
-const HUMAN_LABELS = ["ready-for-human", "needs-a-human"];
 // What the implement prompts in .sandcastle/agent-workflows forbid the factory
 // to edit. survey.test.ts fails when this drifts from them.
 export const FACTORY_FORBIDDEN = [
@@ -140,11 +152,11 @@ export function prAction(pr: RawPr, me: string) {
   const who = byAgent ? "agent PR" : pr.author.login === me ? "your PR" : "PR";
   const state = pr.isDraft ? "draft" : `checks ${checks}`;
   const why = `${who}, ${state}`;
-  if (checks === "red") return { action: "fix", why, order: 1 };
+  if (checks === "red") return { action: "fix", why, order: 0 };
   if (pr.reviewDecision === "CHANGES_REQUESTED")
-    return { action: "fix", why: `${who}, changes requested`, order: 1 };
+    return { action: "fix", why: `${who}, changes requested`, order: 0 };
   if (pr.reviewDecision === "APPROVED" || (!byAgent && pr.author.login === me))
-    return { action: "merge", why, order: 0 };
+    return { action: "merge", why, order: 1 };
   return { action: "review", why, order: 2 };
 }
 
@@ -205,23 +217,6 @@ function detail(body: string, comments: Comment[]): Detail {
   };
 }
 
-function refs(text: string) {
-  return [...text.matchAll(/#(\d+)\b/g)].map((m) => Number(m[1]));
-}
-
-// A tracking issue lists its sub-issues as `- [ ] #n` checklist lines.
-export function checklistRefs(body: string) {
-  return [...body.matchAll(/^\s*[-*] \[[ xX]\] #(\d+)/gm)].map((m) =>
-    Number(m[1]),
-  );
-}
-
-function openNumbers(nodes: Nodes | undefined) {
-  return (nodes?.nodes ?? [])
-    .filter((n) => n.state === "OPEN")
-    .map((n) => n.number);
-}
-
 function worktreeFor(issue: number, worktrees: RawWorktree[]) {
   return worktrees.find(
     (w) =>
@@ -232,156 +227,113 @@ function worktreeFor(issue: number, worktrees: RawWorktree[]) {
   );
 }
 
-function byRank(a: Item & { order?: number }, b: Item & { order?: number }) {
-  return a.rank - b.rank || (a.order ?? 0) - (b.order ?? 0) || b.n - a.n;
+function rankOrLast(options: string[], value: string | null) {
+  return value === null ? options.length : options.indexOf(value);
 }
 
-function withDetails(
-  items: Item[],
-  details: Map<number, Detail>,
-  limit: number,
-) {
-  return items.map((item, index) =>
-    index < limit ? { ...item, detail: details.get(item.n) } : item,
+function byQueueOrder(a: Pick, b: Pick) {
+  return (
+    rankOrLast(PRIORITIES, a.priority) - rankOrLast(PRIORITIES, b.priority) ||
+    rankOrLast(SIZES, a.size) - rankOrLast(SIZES, b.size) ||
+    b.ageDays - a.ageDays
   );
 }
 
-export function buildPicture(raw: Raw): Picture {
-  const { me, issues, prs, merged, worktrees } = raw;
-  const openIssues = new Set(issues.map((i) => i.number));
+// Interrupt order: red checks or changes requested, then PRs to merge or
+// review, then idle worktrees with unsaved work, gone workers, Needs Human.
+const ORDER = { worktree: 3, workerGone: 4, needsHuman: 5 };
+
+export function buildPicture(raw: Raw, now: Date): Picture {
+  const { me, prs, worktrees } = raw;
+  const issues = new Map(raw.issues.map((i) => [i.number, i]));
   const prForIssue = new Map<number, number>();
   for (const pr of prs)
     for (const ref of pr.closingIssuesReferences)
       prForIssue.set(ref.number, pr.number);
-  // A merged PR, or an issue it closed, points at that PR.
-  const mergedVia = new Map<number, number>();
-  for (const pr of merged) {
-    mergedVia.set(pr.number, pr.number);
-    for (const ref of pr.closingIssuesReferences)
-      mergedVia.set(ref.number, pr.number);
-  }
-
   const details = new Map<number, Detail>();
-  const human: (Item & { order?: number })[] = [];
-  const agent: Item[] = [];
-  const triage: Item[] = [];
+  for (const pr of prs) details.set(pr.number, detail(pr.body, pr.comments));
+
+  const interrupts: (Interrupt & { order: number })[] = prs.map((pr) => ({
+    n: pr.number,
+    title: pr.title,
+    ...prAction(pr, me),
+  }));
+  const used: Record<Lane, number> = { Human: 0, Local: 0, Factory: 0 };
   const running: Picture["running"] = [];
-  const unlabelled: Picture["unlabelled"] = [];
-  const skipped: Picture["skipped"] = { blocked: [], assignedToOthers: [] };
+  const humanReady: Pick[] = [];
+  const agentReady: (Pick & { forbidden: string[] })[] = [];
+  const drift: Picture["drift"] = { triage: [], unranked: [] };
 
-  for (const pr of prs) {
-    details.set(pr.number, detail(pr.body, pr.comments));
-    human.push({ n: pr.number, title: pr.title, rank: 1, ...prAction(pr, me) });
-  }
-
-  for (const issue of issues) {
+  for (const item of raw.items) {
+    const issue = issues.get(item.content.number ?? 0);
+    if (item.content.type !== "Issue" || !issue) continue;
     const { number: n, title } = issue;
     const labels = issue.labels.map((l) => l.name);
     const has = (label: string) => labels.includes(label);
-    const assignees = issue.assignees.map((a) => a.login);
-    const openPr = prForIssue.get(n);
+    const status = item.status ?? "Triage";
     details.set(n, detail(issue.body, issue.comments));
 
-    if (has("local-worker")) {
-      const worktree = worktreeFor(n, worktrees);
-      if (openPr) {
-        triage.push({
-          n,
-          title,
-          rank: 1,
-          action: "remove local-worker",
-          why: `worker done, PR #${openPr}`,
-        });
-      } else if (worktree?.orca?.live) {
-        running.push({ lane: "Local Workers", n, title });
+    if (status === "Triage") drift.triage.push(n);
+    const ready = status === "Ready for Agent" || status === "Ready for Human";
+    if ((ready || status === "Blocked") && !item.priority)
+      drift.unranked.push(n);
+
+    if (has("local-worker") && !prForIssue.has(n)) {
+      if (worktreeFor(n, worktrees)?.orca?.live) {
+        used.Local++;
+        running.push({ lane: "Local", n, title });
       } else {
-        human.push({
+        interrupts.push({
           n,
           title,
-          rank: 1,
-          action: "start",
+          action: "resume",
           why: "local worker gone",
-          order: 3,
+          order: ORDER.workerGone,
         });
       }
       continue;
     }
-    if (openPr) continue;
-    if (has("agent:in-progress")) {
-      running.push({ lane: "Remote Factory", n, title });
+    if (status === "In progress" && has("human:in-progress")) {
+      used.Human++;
+      running.push({ lane: "Human", n, title });
       continue;
     }
-    if (assignees.length > 0 && !assignees.includes(me)) {
-      skipped.assignedToOthers.push(n);
+    if (
+      item.lane === "Factory" &&
+      (status === "Queued" || status === "In progress")
+    ) {
+      used.Factory++;
+      running.push({ lane: "Factory", n, title });
       continue;
     }
-    const blockers = openNumbers(issue.blockedBy);
-    if (blockers.length > 0) {
-      skipped.blocked.push(n);
-      continue;
-    }
-    const subIssues = checklistRefs(issue.body);
-    if (subIssues.length >= 2 && subIssues.every((s) => !openIssues.has(s))) {
-      triage.push({
+    if (status === "Needs Human") {
+      interrupts.push({
         n,
         title,
-        rank: 1,
-        action: "close",
-        why: `all ${subIssues.length} checklist sub-issues closed`,
+        action: "unblock",
+        why: labels.find((l) => l === "agent:blocked") ?? "needs-a-human",
+        order: ORDER.needsHuman,
       });
       continue;
     }
+    if (!ready) continue;
 
-    const blocking = openNumbers(issue.blocking);
-    const follows = [
-      ...new Set(
-        refs(issue.body)
-          .map((r) => mergedVia.get(r))
-          .filter((r) => r !== undefined),
-      ),
-    ];
-    const bug = BUG_LABELS.find(has);
-    const [rank, why] = assignees.includes(me)
-      ? [1, "assigned to you"]
-      : bug
-        ? [2, bug]
-        : blocking.length > 0
-          ? [3, `blocks ${blocking.map((b) => `#${b}`).join(", ")}`]
-          : follows.length > 0
-            ? [4, `follows ${follows.map((f) => `#${f}`).join(", ")}`]
-            : [5, ""];
-    // PRs order 0-2, so within a rank they come before issues.
-    const item = (action: string, fallback: string) => ({
+    const pick: Pick = {
       n,
       title,
-      rank,
-      action,
-      why: why || fallback,
-      order: 3,
-    });
-
-    const humanLabel = HUMAN_LABELS.find(has);
-    if (assignees.includes(me) || humanLabel)
-      human.push(item("start", humanLabel ?? ""));
-    else if (has("needs-triage"))
-      human.push({ ...item("triage", "needs-triage"), order: 4 });
-    else if (has("ready-for-agent")) {
-      const forbidden = FACTORY_FORBIDDEN.filter((p) => issue.body.includes(p));
-      agent.push(
-        stripOrder(
-          forbidden.length > 0
-            ? {
-                ...item("build", ""),
-                why: `edits ${forbidden.join(", ")}, factory can't`,
-              }
-            : item("implement", "ready-for-agent"),
-        ),
-      );
-    }
-    else if (has("agent:blocked"))
-      agent.push(stripOrder(item("explore", "agent:blocked")));
-    else if (rank <= 3) human.push(item("triage", ""));
-    else unlabelled.push({ n, title });
+      action: "start",
+      why: "",
+      priority: item.priority ?? null,
+      size: item.size ?? null,
+      ageDays: Math.floor((now.getTime() - Date.parse(issue.createdAt)) / DAY_MS),
+    };
+    if (!pick.priority) pick.why = "unranked, run /prioritize";
+    if (status === "Ready for Human") humanReady.push(pick);
+    else
+      agentReady.push({
+        ...pick,
+        forbidden: FACTORY_FORBIDDEN.filter((p) => issue.body.includes(p)),
+      });
   }
 
   const branchPr = new Map(prs.map((pr) => [pr.headRefName, pr.number]));
@@ -389,37 +341,80 @@ export function buildPicture(raw: Raw): Picture {
     .filter((w) => !w.isMain)
     .map(({ isMain: _main, orca, ...w }) => {
       const pr = (w.branch && branchPr.get(w.branch)) || null;
-      const reasons = [
-        !pr && "no PR",
+      const unsaved = [
         w.status?.dirty && `${w.status.dirty} dirty files`,
         w.status?.ahead && `${w.status.ahead} unpushed`,
         w.status && !w.status.upstream && "no upstream",
-        orca?.live && "agent live",
-      ].filter(Boolean);
-      return { ...w, pr, agents: orca?.agents ?? [], why: reasons.join(", ") };
+      ].filter((r): r is string => Boolean(r));
+      const reasons = [!pr && "no PR", ...unsaved, orca?.live && "agent live"];
+      if (!orca?.live && unsaved.length > 0)
+        interrupts.push({
+          n: Number(basename(w.path).match(/^(\d+)-/)?.[1]) || null,
+          title: w.branch ?? basename(w.path),
+          action: "resume",
+          why: unsaved.join(", "),
+          path: w.path,
+          order: ORDER.worktree,
+        });
+      return {
+        ...w,
+        pr,
+        agents: orca?.agents ?? [],
+        why: reasons.filter(Boolean).join(", "),
+      };
     });
 
+  const capacity = {} as Picture["capacity"];
+  for (const lane of ["Human", "Local", "Factory"] as const) {
+    const free = Math.max(0, CAPACITY[lane] - used[lane]);
+    capacity[lane] = { limit: CAPACITY[lane], used: used[lane], free };
+  }
+
+  const plan: Picture["plan"] = { Human: [], Local: [], Factory: [] };
+  const waiting: Picture["waiting"] = [];
+  const place = (lane: Lane, pick: Pick) => {
+    if (plan[lane].length < capacity[lane].free) plan[lane].push(pick);
+    else waiting.push({ ...pick, lane });
+  };
+  for (const pick of humanReady.sort(byQueueOrder)) place("Human", pick);
+  // Agent work goes to the Factory; only a card the factory may not edit
+  // takes a Local slot, so the human's machine stays free.
+  for (const { forbidden, ...pick } of agentReady.sort(byQueueOrder)) {
+    if (forbidden.length > 0)
+      place("Local", {
+        ...pick,
+        action: "build",
+        why: `edits ${forbidden.join(", ")}, factory can't`,
+      });
+    else place("Factory", { ...pick, action: "implement" });
+  }
+
+  const withDetail = <T extends { n: number | null }>(list: T[]) =>
+    list.map((item, index) =>
+      index < DETAIL_LIMIT && item.n !== null
+        ? { ...item, detail: details.get(item.n) }
+        : item,
+    );
   return {
     repo: raw.repo,
     me,
-    human: withDetails(human.sort(byRank), details, DETAIL_LIMIT).map(
-      stripOrder,
+    capacity,
+    interrupts: withDetail(
+      interrupts
+        .sort((a, b) => a.order - b.order)
+        .map(({ order: _order, ...i }) => i),
     ),
-    agent: withDetails(agent.sort(byRank), details, DETAIL_LIMIT),
-    triage: withDetails(triage, details, triage.length),
+    plan: {
+      Human: withDetail(plan.Human),
+      Local: withDetail(plan.Local),
+      Factory: withDetail(plan.Factory),
+    },
+    waiting,
     running,
     worktrees: pictureWorktrees,
-    unlabelled,
-    skipped,
+    drift,
     warnings: raw.warnings,
   };
-}
-
-function stripOrder({
-  order: _order,
-  ...item
-}: Item & { order?: number }): Item {
-  return item;
 }
 
 const exec = promisify(execFile);
@@ -485,28 +480,40 @@ async function gitStatus(path: string) {
 
 async function fetchRaw(): Promise<Raw> {
   const warnings: string[] = [];
-  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
-  const [repo, me, issues, prs, merged, porcelain, orca] = await Promise.all([
-    run("gh", [
+  const repo = (
+    await run("gh", [
       "repo",
       "view",
       "--json",
       "nameWithOwner",
       "-q",
       ".nameWithOwner",
-    ]),
+    ])
+  ).trim();
+  const owner = repo.split("/")[0] ?? "";
+  const [me, board, issues, prs, porcelain, orca] = await Promise.all([
     run("gh", ["api", "user", "-q", ".login"]),
+    // The board is user project 5 of the repo's owner (docs/agents/project-board.md).
+    json<{ items: RawItem[] }>("gh", [
+      "project",
+      "item-list",
+      "5",
+      "--owner",
+      owner,
+      "--limit",
+      "1000",
+      "--format",
+      "json",
+    ]),
     json<RawIssue[]>("gh", [
       "issue",
       "list",
       "--state",
       "open",
       "--limit",
-      "200",
+      "500",
       "--json",
-      "number,title,body,labels,assignees,blockedBy,blocking,comments",
+      "number,title,body,createdAt,labels,comments",
     ]),
     json<RawPr[]>("gh", [
       "pr",
@@ -515,18 +522,6 @@ async function fetchRaw(): Promise<Raw> {
       "open",
       "--json",
       "number,title,body,author,headRefName,isDraft,reviewDecision,statusCheckRollup,closingIssuesReferences,comments",
-    ]),
-    json<RawMerged[]>("gh", [
-      "pr",
-      "list",
-      "--state",
-      "merged",
-      "--search",
-      `merged:>=${since}`,
-      "--limit",
-      "100",
-      "--json",
-      "number,title,closingIssuesReferences",
     ]),
     run("git", ["worktree", "list", "--porcelain"]),
     orcaWorktrees(warnings),
@@ -542,11 +537,11 @@ async function fetchRaw(): Promise<Raw> {
     }),
   );
   return {
-    repo: repo.trim(),
+    repo,
     me: me.trim(),
+    items: board.items,
     issues,
     prs,
-    merged,
     worktrees,
     warnings,
   };
@@ -592,7 +587,7 @@ async function main() {
   const output =
     mode === "bodies"
       ? await bodies(rest.filter((a) => !a.startsWith("--")))
-      : buildPicture(await fetchRaw());
+      : buildPicture(await fetchRaw(), new Date());
   console.log(JSON.stringify(output, null, indent));
 }
 

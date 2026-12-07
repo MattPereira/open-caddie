@@ -34,8 +34,11 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
   [
     "In progress",
     (issue) =>
-      labelled("agent:in-progress", "local-worker")(issue) ||
-      issue.openSubIssues.length > 0,
+      labelled(
+        "agent:in-progress",
+        "local-worker",
+        "human:in-progress",
+      )(issue) || issue.openSubIssues.length > 0,
   ],
   ["Needs Human", labelled("agent:blocked", "needs-a-human")],
   ["In review", (issue) => issue.openClosingPulls > 0],
@@ -44,7 +47,7 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
 
 const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
   ["Local", labelled("local-worker")],
-  ["Human", labelled("ready-for-human", "needs-a-human")],
+  ["Human", labelled("ready-for-human", "needs-a-human", "human:in-progress")],
   [
     "Factory",
     (issue) =>

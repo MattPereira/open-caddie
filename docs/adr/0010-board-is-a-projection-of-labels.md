@@ -5,7 +5,7 @@ date: 2026-12-06
 
 # Labels are the source of truth; the Kanban board is a projection
 
-An issue's labels, its open/closed state and its open closing PRs decide where it sits on the Kanban board (user project #5). `.github/workflows/board-sync.yml` works out each issue's **Status** and **Lane** from those and writes them to the board whenever a label, the issue's state or a closing PR changes, and on demand for every open issue. The sync never writes labels. Dragging a card starts nothing and is overwritten by the next sync; to move a card, change a label.
+An issue's labels, its open/closed state, its open closing PRs and its open blockers decide where it sits on the Kanban board (user project #5). `.github/workflows/board-sync.yml` works out each issue's **Status** and **Lane** from those and writes them to the board whenever a label, the issue's state, a closing PR or a blocker's state changes, and on demand for every open issue. The sync never writes labels. Dragging a card starts nothing and is overwritten by the next sync; to move a card, change a label.
 
 Workflows and agents already read and write labels, and a GitHub Actions workflow can't start from a board event, so the board has to follow the labels. The other way round would need a second source of truth kept in step by hand. The label → column mapping is computed in one place, `.github/scripts/board-sync.ts`; the Board section of `docs/agents/issue-tracker.md` describes it for agents and changes with it.
 

@@ -6,6 +6,7 @@ export type Status =
   | "Ready for Agent"
   | "Queued"
   | "Ready for Human"
+  | "Blocked"
   | "In progress"
   | "Needs Human"
   | "In review"
@@ -21,6 +22,9 @@ export interface Issue {
   parent: number | null;
   // The labels of each open sub-issue.
   openSubIssues: string[][];
+  openBlockers: number;
+  // Open, and in this repo only.
+  blocking: number[];
 }
 
 export interface Card {
@@ -218,6 +222,14 @@ export function cliBoardGitHub(
                 labels: { nodes: { name: string }[] };
               }[];
             };
+            blockedBy: { nodes: { state: "OPEN" | "CLOSED" }[] };
+            blocking: {
+              nodes: {
+                number: number;
+                state: "OPEN" | "CLOSED";
+                repository: { nameWithOwner: string };
+              }[];
+            };
           };
         };
       }>(
@@ -250,6 +262,20 @@ export function cliBoardGitHub(
                     }
                   }
                 }
+                blockedBy(first: 50) {
+                  nodes {
+                    state
+                  }
+                }
+                blocking(first: 50) {
+                  nodes {
+                    number
+                    state
+                    repository {
+                      nameWithOwner
+                    }
+                  }
+                }
               }
             }
           }
@@ -268,6 +294,17 @@ export function cliBoardGitHub(
         openSubIssues: node.subIssues.nodes
           .filter((sub) => sub.state === "OPEN")
           .map((sub) => sub.labels.nodes.map((l) => l.name)),
+        openBlockers: node.blockedBy.nodes.filter(
+          (blocker) => blocker.state === "OPEN",
+        ).length,
+        blocking: node.blocking.nodes
+          .filter(
+            // A blocked issue may be in another repo.
+            (blocked) =>
+              blocked.state === "OPEN" &&
+              blocked.repository.nameWithOwner === repo,
+          )
+          .map((blocked) => blocked.number),
       };
     },
     openIssues: async () =>

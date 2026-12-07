@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { previousStepsDeployed, stepsToStart } from "./expand-contract";
+import {
+  previousStepComment,
+  previousStepsDeployed,
+  stepsToStart,
+} from "./expand-contract";
 import type { GitHub } from "./expand-contract-github";
 
 const expandIssue = 265;
@@ -22,8 +26,10 @@ function fakeGitHub(overrides: Partial<GitHub> = {}): GitHub {
 }
 
 describe("stepsToStart", () => {
-  it("starts the step whose blocker's PR is in the deployed commit", async () => {
-    expect(await stepsToStart("prod-sha", fakeGitHub())).toEqual([260]);
+  it("starts the step whose blocker's PR is in the deployed commit, with that PR", async () => {
+    expect(await stepsToStart("prod-sha", fakeGitHub())).toEqual([
+      { number: 260, previousPulls: [261] },
+    ]);
   });
 
   it("waits while the blocker's PR is not in the deployed commit", async () => {
@@ -175,5 +181,21 @@ describe("previousStepsDeployed", () => {
       description:
         "Waiting for #261 (closes #265), #267 (closes #266) in production.",
     });
+  });
+});
+
+describe("previousStepComment", () => {
+  it("points the implementer at the previous step's merged PR over the ticket", () => {
+    const body = previousStepComment([405]);
+    expect(body).toContain("#405");
+    expect(body).toMatch(/PR wins/);
+  });
+
+  it("names every previous PR", () => {
+    expect(previousStepComment([405, 406])).toContain("#405, #406");
+  });
+
+  it("reaches the implementer: it carries no factory status marker", () => {
+    expect(previousStepComment([405])).not.toContain("factory:status");
   });
 });

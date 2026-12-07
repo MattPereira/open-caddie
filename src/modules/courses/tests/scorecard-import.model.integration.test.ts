@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { required } from "@/lib/required";
 import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
-import { courseScorecardImports, getCourseForEdit } from "../server";
+import { courseScorecardImporter, getCourseForEdit } from "../server";
 import { importActors } from "./scorecard-import-fixtures";
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
@@ -92,7 +92,7 @@ describe("Course Scorecard Import, through the model", () => {
   });
 
   function start(image = `${BLOB}/${run.tag}.png`) {
-    return courseScorecardImports.start({
+    return courseScorecardImporter.start({
       actorId: run.actorId,
       target: { kind: "new", name: `Model ${crypto.randomUUID()}` },
       stagedScorecardImageHandle: image,
@@ -236,7 +236,7 @@ describe("Course Scorecard Import, through the model", () => {
         },
       ],
     };
-    const outcome = await courseScorecardImports.start({
+    const outcome = await courseScorecardImporter.start({
       actorId: run.actorId,
       target: { kind: "existing", courseId: course.id },
       stagedScorecardImageHandle: `${BLOB}/existing-${run.tag}.png`,
@@ -296,7 +296,7 @@ describe("Course Scorecard Import, through the model", () => {
     const image = `${BLOB}/cancelled-${run.tag}.png`;
     const paused = await start(image);
     if (paused.outcome !== "paused") throw new Error(paused.outcome);
-    await courseScorecardImports.continue({
+    await courseScorecardImporter.continue({
       actorId: run.actorId,
       importId: paused.import.id,
       expectedRevision: paused.import.revision,

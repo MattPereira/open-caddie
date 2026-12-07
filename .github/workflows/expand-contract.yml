@@ -19,8 +19,9 @@ name: Expand/Contract — Start The Next Step
 # WHAT IT DOES
 #   .github/scripts/expand-contract.ts start. Once the deploy succeeds, every
 #   open `expand-contract` issue whose blockers each closed via a merged PR
-#   in the deployed commit's history starts: it runs agent-implement.yml on
-#   the issue and comments. Every open step, not only this push's, so a failed
+#   in the deployed commit's history starts: it comments the blockers' merged
+#   PRs on the issue, for the implementer to read, runs agent-implement.yml on
+#   it, and comments that it started. Every open step, not only this push's, so a failed
 #   deploy is caught up by the next one that succeeds. A step with no blocker,
 #   or one already started (the start comment, or any linked PR), is skipped.
 #   A blocker closed as "not planned" starts nothing.

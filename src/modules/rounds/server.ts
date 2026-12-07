@@ -33,7 +33,7 @@ export {
 export { createRound, deleteRound, editEvent } from "./lib/writes";
 // Tournament and Match writes call these inside their own transaction.
 export { deleteEventRounds, insertEventRounds } from "./lib/writes";
-export { roundScorecardImports } from "./lib/scorecard-import/production";
+export { roundScorecardImporter } from "./lib/scorecard-import/production";
 export {
   createRoundScorecardImport,
   getScorecardImportPlayers,

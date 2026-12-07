@@ -232,7 +232,7 @@ async function json<T>(args: string[]): Promise<T> {
   return JSON.parse(await run(args)) as T;
 }
 
-// The board is user project 5 of the repo's owner (docs/agents/issue-tracker.md).
+// The board is user project 5 of the repo's owner (docs/agents/project-board.md).
 async function board() {
   const repo = (
     await run(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])

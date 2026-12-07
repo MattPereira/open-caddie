@@ -8,6 +8,10 @@ Issues use GitHub; external PRs are not a triage surface. See `docs/agents/issue
 
 Canonical triage labels use their default names. See `docs/agents/triage-labels.md`.
 
+### Project board
+
+Before reading or moving a card on the Kanban board, or when Lane, Capacity or Interrupt comes up: `docs/agents/project-board.md`.
+
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

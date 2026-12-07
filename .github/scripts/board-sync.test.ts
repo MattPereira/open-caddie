@@ -59,6 +59,8 @@ describe("board status", () => {
     [["ready-for-human"], "Ready for Human"],
     [["agent:in-progress"], "In progress"],
     [["local-worker"], "In progress"],
+    [["human:in-progress"], "In progress"],
+    [["ready-for-human", "human:in-progress"], "In progress"],
     [["agent:blocked"], "Needs Human"],
     [["needs-a-human"], "Needs Human"],
   ])("shows an open issue labelled %j in %s", async (labels, status) => {
@@ -100,6 +102,14 @@ describe("board status", () => {
     );
   });
 
+  it("shows a human:in-progress issue with an open PR in In review, and closed in Done", async () => {
+    const labels = ["ready-for-human", "human:in-progress"];
+    expect((await cardFor({ labels, openClosingPulls: 1 }))?.status).toBe(
+      "In review",
+    );
+    expect((await cardFor({ labels, open: false }))?.status).toBe("Done");
+  });
+
   it("shows a closed issue in Done", async () => {
     expect((await cardFor({ open: false, labels: ["wontfix"] }))?.status).toBe(
       "Done",
@@ -139,6 +149,7 @@ describe("board lane", () => {
     [["local-worker"], "Local"],
     [["local-worker", "ready-for-human", "agent:blocked"], "Local"],
     [["ready-for-human"], "Human"],
+    [["human:in-progress"], "Human"],
     [["needs-a-human"], "Human"],
     [["needs-a-human", "agent:blocked"], "Human"],
     [["ready-for-agent"], "Factory"],

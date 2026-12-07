@@ -19,8 +19,9 @@ name: Board — Sync From Labels
 #
 # WHAT IT DOES
 #   .github/scripts/board-sync.ts works out each issue's Status and Lane from
-#   its labels, open/closed state and open closing PRs, then writes them to
-#   the board, adding the issue if it's missing. It never writes labels,
+#   its labels, open/closed state, open closing PRs and open blockers, then
+#   writes them to the board, adding the issue if it's missing. It also syncs
+#   each issue's parent and the open issues it blocks. It never writes labels,
 #   Priority or Size.
 #
 # WHAT IT NEEDS

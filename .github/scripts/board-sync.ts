@@ -25,6 +25,12 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
   ],
   ["Ready for Human", labelled("ready-for-human")],
   [
+    "Blocked",
+    (issue) =>
+      labelled("ready-for-agent", "ready-for-human")(issue) &&
+      issue.openBlockers > 0,
+  ],
+  [
     "In progress",
     (issue) =>
       labelled("agent:in-progress", "local-worker")(issue) ||
@@ -72,9 +78,14 @@ export async function syncBoard(
 ): Promise<void> {
   const failed: number[] = [];
   const queue = await issuesFor(target, gh);
-  // A parent's card follows its sub-issues, and no event fires on the parent
-  // when one of them changes.
+  // A parent's card follows its sub-issues, and a blocked issue's follows its
+  // blockers, and no event fires on either when those change.
   const queued = new Set(queue);
+  const enqueue = (number: number) => {
+    if (queued.has(number)) return;
+    queued.add(number);
+    queue.push(number);
+  };
   // One bad issue mustn't stop a resync of the rest.
   for (const number of queue) {
     try {
@@ -82,10 +93,8 @@ export async function syncBoard(
       const card = cardFor(issue);
       await gh.setCard(number, card);
       log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
-      if (issue.parent !== null && !queued.has(issue.parent)) {
-        queued.add(issue.parent);
-        queue.push(issue.parent);
-      }
+      if (issue.parent !== null) enqueue(issue.parent);
+      issue.blocking.forEach(enqueue);
     } catch (error) {
       failed.push(number);
       log(`::error::#${number} not synced: ${error}`);

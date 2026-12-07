@@ -12,6 +12,8 @@ function issue(overrides: Partial<Issue> = {}): Issue {
     openClosingPulls: 0,
     parent: null,
     openSubIssues: [],
+    openBlockers: 0,
+    blocking: [],
     ...overrides,
   };
 }
@@ -63,6 +65,22 @@ describe("board status", () => {
     expect((await cardFor({ labels }))?.status).toBe(status);
   });
 
+  it.each([
+    [["ready-for-agent"], 1, "Blocked"],
+    [["ready-for-human"], 2, "Blocked"],
+    [["ready-for-agent"], 0, "Ready for Agent"],
+    [["ready-for-human"], 0, "Ready for Human"],
+    [[], 1, "Triage"],
+    [["needs-triage"], 1, "Triage"],
+    [["agent:in-progress"], 1, "In progress"],
+    [["needs-a-human"], 1, "Needs Human"],
+  ])(
+    "shows an open issue labelled %j with %i open blockers in %s",
+    async (labels, openBlockers, status) => {
+      expect((await cardFor({ labels, openBlockers }))?.status).toBe(status);
+    },
+  );
+
   it("shows an issue with an open PR that closes it in In review", async () => {
     expect((await cardFor({ openClosingPulls: 1 }))?.status).toBe("In review");
   });
@@ -95,6 +113,19 @@ describe("board status", () => {
     [{ labels: ["agent:in-progress"], openClosingPulls: 1 }, "In review"],
     [{ labels: ["agent:blocked"], openClosingPulls: 2 }, "In review"],
     [{ labels: ["needs-a-human"], openClosingPulls: 1, open: false }, "Done"],
+    [
+      { labels: ["ready-for-agent", "agent:queued"], openBlockers: 1 },
+      "Blocked",
+    ],
+    [
+      { labels: ["ready-for-human"], openBlockers: 1, openSubIssues: [[]] },
+      "In progress",
+    ],
+    [
+      { labels: ["ready-for-agent"], openBlockers: 1, openClosingPulls: 1 },
+      "In review",
+    ],
+    [{ labels: ["ready-for-agent"], openBlockers: 1, open: false }, "Done"],
   ])("lets the rightmost column win for %j: %s", async (overrides, status) => {
     expect((await cardFor(overrides))?.status).toBe(status);
   });
@@ -239,6 +270,39 @@ describe("which issues a sync writes", () => {
       3: { status: "Triage", lane: null },
     });
     expect(lines).toHaveLength(3);
+  });
+
+  it("resyncs the issues a closed blocker was blocking", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, open: false, blocking: [2, 3] }),
+      issue({ number: 2, labels: ["ready-for-agent"] }),
+      issue({ number: 3, labels: ["ready-for-human"], openBlockers: 1 }),
+    ]);
+    await syncBoard({ issues: [1] }, gh, ignore);
+    expect(Object.fromEntries(gh.written)).toEqual({
+      1: { status: "Done", lane: null },
+      2: { status: "Ready for Agent", lane: "Factory" },
+      3: { status: "Blocked", lane: "Human" },
+    });
+  });
+
+  it("resyncs the issues a reopened blocker is blocking", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, blocking: [2] }),
+      issue({ number: 2, labels: ["ready-for-agent"], openBlockers: 1 }),
+    ]);
+    await syncBoard({ issues: [1] }, gh, ignore);
+    expect(gh.written.get(2)).toEqual({ status: "Blocked", lane: "Factory" });
+  });
+
+  it("syncs a blocked issue once on a full resync", async () => {
+    const gh = fakeGitHub([
+      issue({ number: 1, open: false, blocking: [2] }),
+      issue({ number: 2, labels: ["ready-for-agent"] }),
+    ]);
+    const lines: string[] = [];
+    await syncBoard({ issues: [1, 2] }, gh, (line) => lines.push(line));
+    expect(lines).toHaveLength(2);
   });
 
   it("writes nothing for a PR that closes no issue", async () => {

@@ -33,12 +33,13 @@ The Kanban board is [user project #5](https://github.com/users/MattPereira/proje
 | Ready for Agent | `ready-for-agent`                                                          |
 | Queued          | `agent:queued`, `agent:implement`, `agent:explore`, `agent:implement-spec` |
 | Ready for Human | `ready-for-human`                                                          |
+| Blocked         | `ready-for-agent` or `ready-for-human`, and an open blocker                |
 | In progress     | `agent:in-progress`, `local-worker`, or an open sub-issue                  |
 | Needs Human     | `agent:blocked`, `needs-a-human`                                           |
 | In review       | an open PR (draft or not) closes the issue                                 |
 | Done            | the issue is closed                                                        |
 
-**Lane**, first match wins: **Local** for `local-worker`; **Human** for `ready-for-human` or `needs-a-human`; **Factory** for `ready-for-agent`, any `agent:*` label, or an open sub-issue labelled `expand-contract`; otherwise empty. Syncing an issue also syncs its parent, since no event fires on a parent when a sub-issue changes.
+**Lane**, first match wins: **Local** for `local-worker`; **Human** for `ready-for-human` or `needs-a-human`; **Factory** for `ready-for-agent`, any `agent:*` label, or an open sub-issue labelled `expand-contract`; otherwise empty. Syncing an issue also syncs its parent and the open issues it blocks, since no event fires on a parent when a sub-issue changes, nor on a blocked issue when its blocker closes or reopens. Adding or removing a blocker may fire no event either, so the card catches up on the issue's next event or a resync.
 
 Only issues go on the board; a PR shows as its issue's In review. A spec's child tickets are issues too, so they're on the board; group a view by **Parent issue** to follow a spec. Change the mapping in `.github/scripts/board-sync.ts` and this table together. Labels set with GITHUB_TOKEN start no workflow, so a workflow that writes labels with GITHUB_TOKEN must then dispatch the sync for that issue with the same token: `gh workflow run board-sync.yml -f issue=<n> || true`. To fix drift, resync every open issue: `gh workflow run board-sync.yml`.
 

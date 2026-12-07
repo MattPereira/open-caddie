@@ -204,6 +204,13 @@
       "when": 1796618525051,
       "tag": "0028_rename_round_scorecard_uploads_to_round_scorecard_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796619231457,
+      "tag": "0029_drop_round_scorecard_uploads_view",
+      "breakpoints": true
     }
   ]
 }

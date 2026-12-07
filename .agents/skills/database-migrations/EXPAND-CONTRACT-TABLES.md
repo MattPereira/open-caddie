@@ -39,7 +39,7 @@ The table is renamed and a view takes its old name. Postgres writes through a si
    5. `pnpm test src/db/snapshot` passes: the snapshot matches `schema.ts`, and the database the migrations build has every name it holds, so a constraint or sequence the SQL missed fails here. drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
 
    Done when `git grep <old> -- ':!src/db/migrations' ':!.agents'` finds nothing, and the catalog query, run after migrating the local copy, returns no rows.
-2. **Contract.** Drop the view in a custom migration (`pnpm db:generate --custom --name drop_<old>_view`):
+2. **Contract.** Drop the view in a custom migration (`pnpm db:generate --custom --name drop_<old>_view`, then `pnpm db:snapshot`, as [rule 3](SKILL.md#rules) says):
 
    ```sql
    -- deploy-safe: contract of #<parent>, expand deployed; no live code uses the old name

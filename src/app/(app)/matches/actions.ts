@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getSignedInPlayer } from "@/modules/players/server";
 import * as matches from "@/modules/matches/server";
 import {
-  roundScorecardImports,
+  roundScorecardImporter,
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
 import {
@@ -67,7 +67,7 @@ export async function uploadMatchRoundScorecard(
   const actor = await getSignedInPlayer();
   if (!actor) return { error: "You must be signed in." };
 
-  const result = await roundScorecardImports.importRoundScorecard({
+  const result = await roundScorecardImporter.importRoundScorecard({
     playerId: actor.id,
     eventKind: "match",
     eventId: matchId,

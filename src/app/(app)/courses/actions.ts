@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import * as courses from "@/modules/courses/server";
 import {
-  courseScorecardImports,
+  courseScorecardImporter,
   type HoleCorrection,
   type ImportOutcome,
   type CourseScorecardImportView,
@@ -53,7 +53,7 @@ export async function startCourseScorecardImport(
   if (!parsed.success) {
     return { outcome: "rejected", error: parsed.error.issues[0].message };
   }
-  const result = await courseScorecardImports.start({
+  const result = await courseScorecardImporter.start({
     actorId: actor.id,
     target: { kind: "new", name: parsed.data.name },
     stagedCourseImageHandle: parsed.data.imgUrl,
@@ -68,7 +68,7 @@ export async function startExistingCourseScorecardImport(input: {
 }): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.start({
+  const result = await courseScorecardImporter.start({
     actorId: actor.id,
     target: { kind: "existing", courseId: input.courseId },
     stagedScorecardImageHandle: input.stagedScorecardImageHandle,
@@ -82,7 +82,7 @@ export async function cancelCourseScorecardImport(input: {
 }): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.continue({
+  const result = await courseScorecardImporter.continue({
     actorId: actor.id,
     importId: input.importId,
     expectedRevision: input.expectedRevision,
@@ -112,7 +112,7 @@ export async function continueCourseScorecardImport(input: {
 }): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.continue({
+  const result = await courseScorecardImporter.continue({
     actorId: actor.id,
     importId: input.importId,
     expectedRevision: input.expectedRevision,
@@ -135,7 +135,7 @@ export async function retryCourseScorecardImport(input: {
 }): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.continue({
+  const result = await courseScorecardImporter.continue({
     actorId: actor.id,
     importId: input.importId,
     expectedRevision: input.expectedRevision,
@@ -151,7 +151,7 @@ export async function replaceCourseScorecardImport(input: {
 }): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.continue({
+  const result = await courseScorecardImporter.continue({
     actorId: actor.id,
     importId: input.importId,
     expectedRevision: input.expectedRevision,
@@ -168,7 +168,7 @@ export async function inspectCourseScorecardImport(
 ): Promise<CourseScorecardImportResult> {
   const actor = await getCurrentPlayer();
   if (!actor) return { outcome: "rejected", error: "forbidden" };
-  const result = await courseScorecardImports.inspect({
+  const result = await courseScorecardImporter.inspect({
     actorId: actor.id,
     importId,
   });

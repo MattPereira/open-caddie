@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { previousStepsDeployed, stepsToStart } from "./expand-contract";
+import {
+  withPreviousStep,
+  previousStepsDeployed,
+  stepsToStart,
+} from "./expand-contract";
 import type { GitHub } from "./expand-contract-github";
 
 const expandIssue = 265;
@@ -22,8 +26,10 @@ function fakeGitHub(overrides: Partial<GitHub> = {}): GitHub {
 }
 
 describe("stepsToStart", () => {
-  it("starts the step whose blocker's PR is in the deployed commit", async () => {
-    expect(await stepsToStart("prod-sha", fakeGitHub())).toEqual([260]);
+  it("starts the step whose blocker's PR is in the deployed commit, with that PR", async () => {
+    expect(await stepsToStart("prod-sha", fakeGitHub())).toEqual([
+      { number: 260, previousPulls: [261] },
+    ]);
   });
 
   it("waits while the blocker's PR is not in the deployed commit", async () => {
@@ -175,5 +181,25 @@ describe("previousStepsDeployed", () => {
       description:
         "Waiting for #261 (closes #265), #267 (closes #266) in production.",
     });
+  });
+});
+
+describe("withPreviousStep", () => {
+  const ticket = "Starts once the production deploy of #403 succeeded.";
+
+  it("appends the previous step's merged PR to the ticket, which the PR overrides", () => {
+    const body = withPreviousStep(ticket, [405]);
+    expect(body.startsWith(ticket)).toBe(true);
+    expect(body).toContain("#405");
+    expect(body).toMatch(/PR wins/);
+  });
+
+  it("names every previous PR", () => {
+    expect(withPreviousStep(ticket, [405, 406])).toContain("#405, #406");
+  });
+
+  it("leaves a ticket that already names its previous step unchanged", () => {
+    const once = withPreviousStep(ticket, [405]);
+    expect(withPreviousStep(once, [405])).toBe(once);
   });
 });

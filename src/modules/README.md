@@ -64,7 +64,7 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 ## Rules
 
-`pnpm lint:boundaries` and `pnpm lint` enforce the module rules. Both run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with a comment explaining it, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests) and `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`).
+`pnpm lint:boundaries` and `pnpm lint` enforce the module rules. Both run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with a comment explaining it, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) and `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`).
 
 ### Runtime checks
 

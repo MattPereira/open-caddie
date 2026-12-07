@@ -22,7 +22,7 @@ export {
   type CourseUpdateInput,
   type CourseUpdateResult,
 } from "./lib/writes";
-export { courseScorecardImports } from "./lib/scorecard-import/production";
+export { courseScorecardImporter } from "./lib/scorecard-import/production";
 export {
   createCourseScorecardImport,
   type CourseScorecardImportView,

@@ -9,7 +9,8 @@ description: Schema changes and Drizzle migrations. Use when planning a schema c
 
 1. **Compatible with the deployed code.** The Vercel build migrates before `next build`, so the previous deployment runs on the new schema, and keeps running on it if the build fails. A [breaking statement](#breaking-statements) ships split across deploys.
 2. **Applied migrations are frozen.** Drizzle records applied migrations by timestamp and skips an edited one, so the database drifts from the repo. `db:check-migrations` fails the build on an edited, missing or out-of-order migration and names the fix. Merged: write a new migration. Pushed but unmerged: you may edit it, then ask the human to reset `preview/<git-branch>` from `production` in Neon and redeploy.
-3. **Existing rows survive.** A new NOT NULL column gets a default or a backfill in the same migration. Backfills and data fixes go in an idempotent custom migration: `pnpm db:generate --custom --name <what>`, then `pnpm db:snapshot`: `--custom` copies the previous snapshot with its keys out of order, which fails `src/db/snapshot.test.ts`.
+3. **Existing rows survive.** A new NOT NULL column gets a default or a backfill in the same migration. Backfills and data fixes go in an idempotent custom migration.
+4. **A custom migration is `pnpm db:generate --custom --name <what>`, then `pnpm db:snapshot`.** `--custom` writes an empty SQL file and a copy of the previous snapshot (keys out of order, old names kept). `db:snapshot` rewrites the copy from `schema.ts`; skip it and `src/db/snapshot.test.ts` fails, and the next `db:generate` proposes the rename again.
 
 ## Planning a schema change
 
@@ -17,6 +18,11 @@ Classify every statement the change needs against [Breaking statements](#breakin
 
 - None breaking: one issue, and planning ends there. The rest of this section files a chain.
 - Any breaking: a **chain**, the steps its row names, each its own PR and production deploy.
+
+A table rename also needs:
+
+- **A test on main that writes the table.** `db:check-deploy-safe` proves old code still writes through expand's view only by running main's integration tests. If none writes the table through its module, the chain's first step adds one: a feature test, kept after the chain.
+- **New names free of export collisions.** `pnpm lint:boundaries` fails when a module entry point exports a name `src/db/schema.ts` exports. Pick the new table and export names so that the rename passes it.
 
 Write the first step concretely. Write each later step as **intent**: what it drops or removes, and its done-when checks, in terms of behaviour and schema, since the earlier step's code does not exist yet. File the parent, then each step in order, each blocked by the one before:
 
@@ -39,7 +45,7 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 
 ## Implementing a change
 
-The issue is the change's whole scope. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
+The issue is the change's whole scope. A later chain step's ticket ends with the earlier step's merged PR; where they disagree, the PR wins. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
 2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was created or renamed means the change reads as a rename: stop it. A table rename's SQL is yours to write. A step of a column rename or type change: read [EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md) for what the step contains; of a table rename, [EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md).

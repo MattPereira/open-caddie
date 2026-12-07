@@ -18,7 +18,7 @@ async function fetchImageBytes(
   }
 }
 
-export const courseScorecardImports = createCourseScorecardImport({
+export const courseScorecardImporter = createCourseScorecardImport({
   async parseScorecardImage(stagedImageHandle) {
     const image = await fetchImageBytes(stagedImageHandle);
     if (!image) throw new Error("Could not retrieve staged scorecard image");

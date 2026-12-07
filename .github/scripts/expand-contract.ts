@@ -13,32 +13,56 @@ import {
 } from "./expand-contract-github.ts";
 import { merge } from "./expand-contract-merge.ts";
 
+export interface StepToStart {
+  number: number;
+  /** The merged PRs, one per blocker, whose deploy unblocked the step. */
+  previousPulls: number[];
+}
+
 // Every open step, not just the ones this deploy's push touched: a deploy
 // that failed or was skipped is caught up by the next one that succeeds.
 export async function stepsToStart(
   deployedSha: string,
   gh: GitHub,
-): Promise<number[]> {
-  const starts: number[] = [];
+): Promise<StepToStart[]> {
+  const starts: StepToStart[] = [];
   for (const step of await gh.openSteps()) {
     if (step.blockers.length === 0) continue;
-    if (await blockersDeployed(step, deployedSha, gh)) starts.push(step.number);
+    const previousPulls = await deployedBlockerPulls(step, deployedSha, gh);
+    if (previousPulls) starts.push({ number: step.number, previousPulls });
   }
   return starts;
 }
 
 // Closed as "not planned" starts nothing: it has no merged PR to deploy.
-async function blockersDeployed(
+async function deployedBlockerPulls(
   step: Step,
   deployedSha: string,
   gh: GitHub,
-): Promise<boolean> {
+): Promise<number[] | undefined> {
+  const deployed: number[] = [];
   for (const blocker of step.blockers) {
-    if (!blocker.closed) return false;
+    if (!blocker.closed) return undefined;
     const pulls = await gh.mergedClosingPulls(blocker.number);
-    if (!(await anyPullInProd(pulls, deployedSha, gh))) return false;
+    const pull = await pullInProd(pulls, deployedSha, gh);
+    if (!pull) return undefined;
+    deployed.push(pull.number);
   }
-  return true;
+  return deployed;
+}
+
+const PREVIOUS_STEP = "<!-- expand-contract:previous-step -->";
+
+// In the body, not a comment: agent-implement.yml keeps only comments by repo
+// members, and this job posts as github-actions[bot]. A later step's ticket is
+// written before the earlier step's review, which may change what it shipped.
+export function withPreviousStep(
+  body: string,
+  previousPulls: number[],
+): string {
+  if (body.includes(PREVIOUS_STEP)) return body;
+  const pulls = previousPulls.map((n) => `#${n}`).join(", ");
+  return `${body}\n\n${PREVIOUS_STEP}\n**Previous step:** ${pulls} (merged). Read its final diff before you start: where it differs from this ticket, the PR wins.`;
 }
 
 export interface Readiness {
@@ -63,7 +87,7 @@ export async function previousStepsDeployed(
         pulls.length === 0
           ? `a merged PR closing #${blocker.number}`
           : `${pulls.map((p) => `#${p.number}`).join(", ")} (closes #${blocker.number})`;
-      const inProd = await anyPullInProd(pulls, prodSha, gh);
+      const inProd = (await pullInProd(pulls, prodSha, gh)) !== undefined;
       (inProd ? deployed : waiting).push(blockerLabel);
     }
   }
@@ -80,16 +104,16 @@ export async function previousStepsDeployed(
   };
 }
 
-async function anyPullInProd(
+async function pullInProd(
   pulls: MergedPull[],
   prodSha: string | undefined,
   gh: GitHub,
-): Promise<boolean> {
-  if (!prodSha) return false;
+): Promise<MergedPull | undefined> {
+  if (!prodSha) return undefined;
   for (const pull of pulls) {
-    if (await gh.isAncestor(pull.mergeCommit, prodSha)) return true;
+    if (await gh.isAncestor(pull.mergeCommit, prodSha)) return pull;
   }
-  return false;
+  return undefined;
 }
 
 interface Deployment {
@@ -196,13 +220,30 @@ async function start(repo: string, env: NodeJS.ProcessEnv) {
   }
   const starts = await stepsToStart(sha, cliGitHub(repo));
   if (starts.length === 0) console.log(`${sha} unblocked no step.`);
-  for (const issue of starts) {
+  for (const { number: issue, previousPulls } of starts) {
     if (alreadyStarted(repo, issue)) {
       console.log(`#${issue} already started.`);
       continue;
     }
     console.log(`${sha} unblocked #${issue}.`);
     if (env.DRY_RUN) continue;
+    // Before the run, which reads the ticket once, at its start.
+    const body = runGh(
+      "issue",
+      "view",
+      String(issue),
+      "--json",
+      "body",
+      "--jq",
+      ".body",
+    );
+    runGh(
+      "issue",
+      "edit",
+      String(issue),
+      "--body",
+      withPreviousStep(body, previousPulls),
+    );
     runGh("workflow", "run", "agent-implement.yml", "-f", `issue=${issue}`);
     runGh(
       "issue",

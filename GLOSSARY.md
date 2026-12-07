@@ -35,6 +35,10 @@ _Avoid_: tee box (for the whole set)
 A Course's best result in one category: lowest gross strokes, fewest putts, or closest Greenie on each par 3.
 _Avoid_: Leaderboard
 
+**Scorecard Import**:
+One attempt to read a scorecard photo into a Course's holes and tees, or into a Round's scores, and the record of what was read.
+_Avoid_: Scorecard upload
+
 ### Rounds
 
 **Event**:

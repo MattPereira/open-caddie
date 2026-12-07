@@ -3,7 +3,7 @@ import { MockLanguageModelV3 } from "ai/test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFixtures, fixturePar } from "@/test/fixtures";
-import { roundScorecardImports } from "../server";
+import { roundScorecardImporter } from "../server";
 import {
   cardFor,
   cardHoles,
@@ -82,7 +82,7 @@ describe("Round Scorecard Import, through the model", () => {
     notes?: string,
   ) {
     pickedIds = roundIds;
-    return roundScorecardImports.importRoundScorecard({
+    return roundScorecardImporter.importRoundScorecard({
       playerId,
       eventKind: "tournament",
       eventId: tournamentId,

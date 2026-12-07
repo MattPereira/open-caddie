@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getSignedInPlayer } from "@/modules/players/server";
 import * as tournaments from "@/modules/tournaments/server";
 import {
-  roundScorecardImports,
+  roundScorecardImporter,
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
 import {
@@ -213,7 +213,7 @@ export async function uploadTournamentRoundScorecard(
   const actor = await getSignedInPlayer();
   if (!actor) return { error: "You must be signed in." };
 
-  const result = await roundScorecardImports.importRoundScorecard({
+  const result = await roundScorecardImporter.importRoundScorecard({
     playerId: actor.id,
     eventKind: "tournament",
     eventId: tournamentId,

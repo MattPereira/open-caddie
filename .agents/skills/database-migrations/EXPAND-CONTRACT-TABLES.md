@@ -7,10 +7,12 @@ The table is renamed and a view takes its old name. Postgres writes through a si
 | **Expand** | rename the table and the names derived from it; a view takes the old name | uses the new name | old code reads and writes through the view |
 | **Contract** | drop the view | — | no live code uses the old name |
 
-1. **Expand.**
+Each step writes its own custom migration ([rule 4](SKILL.md#rules)), runs `pnpm db:check-breaking`, then follows [Implementing a change](SKILL.md#implementing-a-change) from step 4.
+
+1. **Expand.** Expand's tests use the new name only; `db:check-deploy-safe` running main's tests is the view's proof.
    1. Rename the table, its constraint and index names and its export in `schema.ts`, and move every caller, raw SQL string and script to the new name.
-   2. `pnpm db:generate --custom --name rename_<old>_to_<new>`, then `pnpm db:snapshot`. `--custom` writes an empty SQL file and copies the previous snapshot, old names and all. `db:snapshot` rewrites that copy from `schema.ts`, so the next `db:generate` doesn't see the rename again. Plain `db:generate` would stop to ask "created or renamed", which an agent can't answer.
-   3. Write the SQL yourself: the `RENAME TO`, then an `ALTER TABLE ... RENAME CONSTRAINT` for every constraint whose name holds the table name. List them, and the id sequence and free-standing indexes, against a local copy of prod:
+   2. Write a custom migration ([rule 4](SKILL.md#rules)) named `rename_<old>_to_<new>`.
+   3. Write the SQL yourself: the `RENAME TO`, then an `ALTER TABLE ... RENAME CONSTRAINT` for every constraint whose name holds the table name. List them, and the id sequence and free-standing indexes, on the seed database, which `pnpm db:reset` rebuilds from the migrations:
 
       ```sql
       SELECT 'constraint', conrelid::regclass::text, conname FROM pg_constraint
@@ -21,7 +23,7 @@ The table is renamed and a view takes its old name. Postgres writes through a si
           AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conindid = c.oid);
       ```
 
-      A constraint rename renames its index too, so the second half lists only free-standing indexes and sequences. Postgres 18 also names NOT NULL constraints after the table (`*_not_null`); drizzle doesn't track them, so they keep the old name.
+      A constraint rename renames its index too, so the second half lists only free-standing indexes and sequences. Postgres 18 also names NOT NULL constraints after the table (`*_not_null`); drizzle doesn't track them, so they keep the old name. The seed runs the same migrations as prod, so it has prod's names.
    4. End with the view, and head the file with its reason and one file-level ignore:
 
       ```sql
@@ -36,10 +38,10 @@ The table is renamed and a view takes its old name. Postgres writes through a si
       CREATE VIEW "round_scorecard_uploads" AS SELECT * FROM "round_scorecard_imports";
       ```
 
-   5. `pnpm test src/db/snapshot` passes: the snapshot matches `schema.ts`, and the database the migrations build has every name it holds, so a constraint or sequence the SQL missed fails here. drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
+   5. `pnpm check` includes `src/db/snapshot`'s tests: the snapshot matches `schema.ts`, and the database the migrations build has every name it holds, so a constraint or sequence the SQL missed fails there. drizzle-kit diffs snapshots, so it never sees the view.
 
-   Done when `git grep <old> -- ':!src/db/migrations' ':!.agents'` finds nothing, and the catalog query, run after migrating the local copy, returns no rows.
-2. **Contract.** Drop the view in a custom migration (`pnpm db:generate --custom --name drop_<old>_view`, then `pnpm db:snapshot`, as [rule 3](SKILL.md#rules) says):
+   Done when `git grep <old> -- ':!src/db/migrations' ':!.agents'` finds nothing, and the catalog query, run after another `pnpm db:reset`, returns no rows.
+2. **Contract.** Drop the view in a custom migration named `drop_<old>_view`:
 
    ```sql
    -- deploy-safe: contract of #<parent>, expand deployed; no live code uses the old name
@@ -50,4 +52,4 @@ The table is renamed and a view takes its old name. Postgres writes through a si
 ## Rules
 
 - **A table rename ships alone.** `SELECT *` fixes the view's column list when it is created, so no other change touches the table until contract is deployed. That also keeps the expand migration to renames, which is what lets one file-level ignore cover it.
-- **`db:check-deploy-safe` may not exercise the table.** It runs only main's tests, which can pass without querying the renamed table. What works through the view on Postgres 18: insert leaving out the serial id, `INSERT ... RETURNING`, `UPDATE`, `DELETE`, `ON CONFLICT DO NOTHING` and `DO UPDATE`, and Drizzle's insert, update and select on the old `schema.ts`. Checks and foreign keys still fire, naming the new table.
+- **What works through the view** on Postgres 18: insert leaving out the serial id, `INSERT ... RETURNING`, `UPDATE`, `DELETE`, `ON CONFLICT DO NOTHING` and `DO UPDATE`, and Drizzle's insert, update and select on the old `schema.ts`. Checks and foreign keys still fire, naming the new table.

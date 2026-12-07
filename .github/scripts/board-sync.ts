@@ -13,10 +13,10 @@ export type SyncTarget = { issues: number[] } | { pull: number } | "all";
 
 // In board column order. The rightmost column with a matching rule wins.
 const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
+  ["Ready for Agent", labelled("ready-for-agent")],
   [
-    "Ready for Agent",
+    "Queued",
     labelled(
-      "ready-for-agent",
       "agent:queued",
       "agent:implement",
       "agent:explore",

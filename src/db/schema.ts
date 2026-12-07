@@ -24,9 +24,9 @@ export const matchFormats = [
 ] as const;
 export type MatchFormat = (typeof matchFormats)[number];
 
-export const roundScorecardUploadStatuses = ["parsed", "failed"] as const;
-export type RoundScorecardUploadStatus =
-  (typeof roundScorecardUploadStatuses)[number];
+export const roundScorecardImportStatuses = ["parsed", "failed"] as const;
+export type RoundScorecardImportStatus =
+  (typeof roundScorecardImportStatuses)[number];
 
 export const courseScorecardImportStatuses = [
   "paused",
@@ -430,8 +430,8 @@ export const roundScores = pgTable(
   ],
 );
 
-export const roundScorecardUploads = pgTable(
-  "round_scorecard_uploads",
+export const roundScorecardImports = pgTable(
+  "round_scorecard_imports",
   {
     id: serial("id").primaryKey(),
     uploadedByPlayerId: text("uploaded_by_player_id")
@@ -445,7 +445,7 @@ export const roundScorecardUploads = pgTable(
     }),
     imageUrl: text("image_url").notNull(),
     additionalContext: text("additional_context"),
-    status: text("status").$type<RoundScorecardUploadStatus>().notNull(),
+    status: text("status").$type<RoundScorecardImportStatus>().notNull(),
     parsed: jsonb("parsed"),
     sumCheckIssues: jsonb("sum_check_issues")
       .$type<string[]>()
@@ -456,11 +456,11 @@ export const roundScorecardUploads = pgTable(
   },
   (upload) => [
     check(
-      "round_scorecard_uploads_status_check",
+      "round_scorecard_imports_status_check",
       sql`${upload.status} in ('parsed', 'failed')`,
     ),
     check(
-      "round_scorecard_uploads_single_event_check",
+      "round_scorecard_imports_single_event_check",
       sql`not (${upload.tournamentId} is not null and ${upload.matchId} is not null)`,
     ),
   ],

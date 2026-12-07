@@ -1,6 +1,6 @@
 ---
 name: kickoff
-description: Kick off a work session: survey open issues, PRs, recent merges and worktrees, and decide with the human what to work on next. Use when they start a session or ask what to work on, what's next or what to prioritize.
+description: Kick off a work session: survey open issues, PRs, recent merges and worktrees, and decide with the human what to work on next. Use when they start a session or ask what to work on or what's next.
 ---
 
 # Kickoff

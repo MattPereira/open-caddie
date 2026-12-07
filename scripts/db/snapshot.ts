@@ -15,6 +15,8 @@ import {
 // change again (EXPAND-CONTRACT-TABLES.md).
 const MIGRATIONS_FOLDER = "src/db/migrations";
 
+// A stale origin/main would let this rewrite a migration that has since merged.
+execFileSync("git", ["fetch", "--quiet", "origin", "main"]);
 const mainJournal = JSON.parse(
   execFileSync(
     "git",

@@ -3,7 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 
 import { generateDrizzleJson } from "drizzle-kit/api";
 
-type Snapshot = { id: string; prevId: string } & Record<string, unknown>;
+type SnapshotIds = { id: string; prevId: string };
+type Snapshot = SnapshotIds & Record<string, unknown>;
 
 export function newestMigrationTag(migrationsFolder: string) {
   const journal = JSON.parse(
@@ -27,11 +28,10 @@ export function assertMigrationIsNew(tag: string, mainTags: string[]) {
   }
 }
 
-// The snapshot the newest migration should have left: `schema.ts` as
-// drizzle-kit sees it, under that migration's ids.
+// Keeps the newest snapshot's ids, so its place in the chain doesn't change.
 export function generateSnapshot(
   schema: Record<string, unknown>,
-  newest: Snapshot,
+  ids: SnapshotIds,
 ): Snapshot {
   // drizzle-kit reads `schema.ts` as a module namespace, whose keys are sorted
   // by export name, and writes tables in that order. Bundlers keep source order.
@@ -42,12 +42,12 @@ export function generateSnapshot(
     id: _id,
     prevId: _prevId,
     ...generated
-  } = generateDrizzleJson(exports, newest.prevId);
+  } = generateDrizzleJson(exports, ids.prevId);
   // drizzle-kit writes the ids first and an empty `_meta`; matching both keeps
   // the diff to real changes.
   return {
-    id: newest.id,
-    prevId: newest.prevId,
+    id: ids.id,
+    prevId: ids.prevId,
     ...generated,
     _meta: { columns: {}, schemas: {}, tables: {} },
   };
@@ -57,10 +57,9 @@ export function formatSnapshot(snapshot: Snapshot) {
   return JSON.stringify(snapshot, null, 2);
 }
 
-// Each table, enum or other named entry that differs, as `<section>: <name>`.
 export function snapshotDrift(committed: object, generated: object) {
-  const a = withoutIds(committed);
-  const b = withoutIds(generated);
+  const a = asWritten(committed);
+  const b = asWritten(generated);
   return union(a, b).flatMap((section) => {
     const before = a[section];
     const after = b[section];
@@ -75,7 +74,7 @@ export function snapshotDrift(committed: object, generated: object) {
 
 // Compares what would be written: JSON drops the generated snapshot's
 // undefined properties.
-function withoutIds(snapshot: object): Record<string, unknown> {
+function asWritten(snapshot: object): Record<string, unknown> {
   const {
     id: _id,
     prevId: _prevId,

@@ -36,7 +36,7 @@ The table is renamed and a view takes its old name. Postgres writes through a si
       CREATE VIEW "round_scorecard_uploads" AS SELECT * FROM "round_scorecard_imports";
       ```
 
-   5. `pnpm test src/db/snapshot` passes: the snapshot matches `schema.ts`, so the next `db:generate` won't emit the rename again. drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
+   5. `pnpm test src/db/snapshot` passes: the snapshot matches `schema.ts`. drizzle-kit diffs snapshots, so it never sees the view. `db:check-migrations` passes too.
 
    Done when `git grep <old> -- ':!src/db/migrations' ':!.agents'` finds nothing, and the catalog query, run after migrating the local copy, returns no rows.
 2. **Contract.** Drop the view in a custom migration (`pnpm db:generate --custom --name drop_<old>_view`):

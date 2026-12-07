@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { courseHoles, roundScorecardUploads, rounds, users } from "@/db/schema";
+import { courseHoles, roundScorecardImports, rounds, users } from "@/db/schema";
 import { isVercelBlobUrl } from "@/lib/images/blob";
 import { getEventRoundAccess, readRoundAccess } from "../access";
 import { EVENT_KINDS, type EventKind } from "../events";
@@ -192,7 +192,7 @@ async function importRoundScorecard(
     .sort((a, b) => a.order - b.order);
 
   const recordUpload = (outcome: UploadOutcome) =>
-    db.insert(roundScorecardUploads).values({
+    db.insert(roundScorecardImports).values({
       ...eventConfig.eventColumns(eventId),
       uploadedByPlayerId: playerId,
       imageUrl: scorecardImgUrl,

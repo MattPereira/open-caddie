@@ -17,6 +17,9 @@ export interface Issue {
   open: boolean;
   labels: string[];
   openClosingPulls: number;
+  parent: number | null;
+  // The labels of each open sub-issue.
+  openSubIssues: string[][];
 }
 
 export interface Card {
@@ -207,6 +210,13 @@ export function cliBoardGitHub(
             closedByPullRequestsReferences: {
               nodes: { state: string }[];
             };
+            parent: { number: number } | null;
+            subIssues: {
+              nodes: {
+                state: "OPEN" | "CLOSED";
+                labels: { nodes: { name: string }[] };
+              }[];
+            };
           };
         };
       }>(
@@ -226,6 +236,19 @@ export function cliBoardGitHub(
                     state
                   }
                 }
+                parent {
+                  number
+                }
+                subIssues(first: 50) {
+                  nodes {
+                    state
+                    labels(first: 20) {
+                      nodes {
+                        name
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -240,6 +263,10 @@ export function cliBoardGitHub(
         openClosingPulls: node.closedByPullRequestsReferences.nodes.filter(
           (pull) => pull.state === "OPEN",
         ).length,
+        parent: node.parent?.number ?? null,
+        openSubIssues: node.subIssues.nodes
+          .filter((sub) => sub.state === "OPEN")
+          .map((sub) => sub.labels.nodes.map((l) => l.name)),
       };
     },
     openIssues: async () =>

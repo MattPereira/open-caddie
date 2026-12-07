@@ -235,7 +235,7 @@ describe("resolveEdits", () => {
   it("refuses a value outside Priority and Size", () => {
     expect(() =>
       resolveEdits([{ n: 97, values: ["Ready"] }], fields, items),
-    ).toThrow(/Ready/);
+    ).toThrow(/"Ready" is no Priority or Size option/);
   });
 
   it("refuses an issue that isn't on the board", () => {

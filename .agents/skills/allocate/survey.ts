@@ -261,14 +261,17 @@ type InterruptKind = (typeof INTERRUPT_ORDER)[number];
 // any ticket carries its `spec:<n>` label.
 function factoryRun(
   n: number,
+  status: string,
   has: (label: string) => boolean,
-  specsWithTickets: Set<string>,
+  specsWithTickets: Set<number>,
 ) {
   return (
     has("agent:implement") ||
     has("agent:explore") ||
     has("agent:in-progress") ||
-    (has("agent:implement-spec") && !specsWithTickets.has(`spec:${n}`))
+    (has("agent:implement-spec") &&
+      status === "In progress" &&
+      !specsWithTickets.has(n))
   );
 }
 
@@ -277,7 +280,10 @@ export function buildPicture(raw: Raw, now: Date): Picture {
   const issues = new Map(raw.issues.map((i) => [i.number, i]));
   const specsWithTickets = new Set(
     raw.issues.flatMap((i) =>
-      i.labels.map((l) => l.name).filter((name) => name.startsWith("spec:")),
+      i.labels.flatMap((l) => {
+        const spec = /^spec:(\d+)$/.exec(l.name)?.[1];
+        return spec ? [Number(spec)] : [];
+      }),
     ),
   );
   const prForIssue = new Map<number, number>();
@@ -336,7 +342,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       running.push({ lane: "Human", n, title });
       continue;
     }
-    if (factoryRun(n, has, specsWithTickets)) {
+    if (factoryRun(n, status, has, specsWithTickets)) {
       used.Factory++;
       running.push({ lane: "Factory", n, title });
       continue;

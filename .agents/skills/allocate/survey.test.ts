@@ -291,6 +291,8 @@ describe("capacity", () => {
       factory(5, "In progress", ["agent:implement-spec"]),
       factory(6, "In progress", ["agent:explore"]),
       factory(7, "In progress", ["expand-contract-parent"]),
+      factory(8, "Needs Human", ["agent:implement-spec", "agent:blocked"]),
+      factory(9, "In review", ["agent:implement-spec"]),
     ]);
     expect(result.capacity.Factory.used).toBe(3);
     expect(result.running.map((r) => r.n)).toEqual([4, 5, 6]);

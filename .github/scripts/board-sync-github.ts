@@ -23,7 +23,7 @@ export interface Issue {
   // The labels of each open sub-issue.
   openSubIssues: string[][];
   openBlockers: number;
-  // The open issues this one blocks.
+  // Open, and in this repo only.
   blocking: number[];
 }
 

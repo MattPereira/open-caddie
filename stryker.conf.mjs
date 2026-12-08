@@ -19,11 +19,9 @@ const config = {
   // Each mutant runs only the tests that reached its line in the initial run
   // (about 2 per mutant), so a survivor no longer costs a whole suite rerun.
   coverageAnalysis: "perTest",
-  // Each Stryker runner is a separate Vitest instance. With integration tests, each one
-  // builds its own template database and every Vitest worker clones and
-  // connects to its own copy, so the default (CPU count − 1 runners) floods
-  // Postgres with connections and migrations. 4 kept an integration run stable here.
-  concurrency: process.env.MUTATION_INTEGRATION_TESTS ? 4 : undefined,
+  // Each integration test runner builds its own template database. Four runners
+  // kept Postgres connections and migrations manageable.
+  concurrency: 4,
   // Incremental mode narrows the `--mutate` list further; it does not replace
   // it. After you fix one survivor, Stryker re-examines only the mutants that
   // fix can affect. The cache is local and gitignored.

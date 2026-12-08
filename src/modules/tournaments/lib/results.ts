@@ -75,45 +75,112 @@ export function greenieWinners<T extends GreenieResult>(
   return Array.from(winnersByHole.values());
 }
 
-// Unlike Match Skins, tied holes are dead: nothing carries forward.
+export type TournamentSkinsHoleResult = "won" | "tied" | "skipped";
+
+export type TournamentSkinsCell = {
+  hole: number;
+  /** Null when the hole has no score or no Stroke Index to net it with. */
+  netStrokes: number | null;
+  receivedStroke: boolean;
+  wonSkin: boolean;
+};
+
+export type TournamentSkinsRow<T extends TournamentSkinsRound> = {
+  round: T;
+  skinsWon: number;
+  cells: TournamentSkinsCell[];
+};
+
+export type TournamentSkinsTable<T extends TournamentSkinsRound> = {
+  holes: { hole: number; result: TournamentSkinsHoleResult }[];
+  /** Complete Rounds by skins won then name, then incomplete Rounds by name. */
+  rows: TournamentSkinsRow<T>[];
+};
+
 export function tournamentSkins<T extends TournamentSkinsRound>(
   rounds: readonly T[],
 ): TournamentSkin<T>[] {
   const completeRounds = rounds.filter((round) => round.isComplete);
-  const skins: TournamentSkin<T>[] = [];
 
-  for (const hole of HOLE_NUMBERS) {
-    const holeScores = completeRounds.flatMap((round) => {
-      const score = round.scores.find((s) => s.hole === hole);
-      if (score?.strokes == null || score.strokeIndex == null) return [];
+  return HOLE_NUMBERS.flatMap((hole) => {
+    const { winner } = scoreSkinsHole(completeRounds, hole);
+    return winner ? [winner] : [];
+  });
+}
 
-      return [
-        {
-          hole,
-          round,
-          strokes: score.strokes,
-          netStrokes:
-            score.strokeIndex <= strokedHoleCount(round.playingHandicap)
-              ? score.strokes - 1
-              : score.strokes,
-        },
-      ];
+export function tournamentSkinsTable<T extends TournamentSkinsRound>(
+  rounds: readonly T[],
+): TournamentSkinsTable<T> {
+  const completeRounds = rounds.filter((round) => round.isComplete);
+  const scoredHoles = HOLE_NUMBERS.map((hole) => ({
+    hole,
+    ...scoreSkinsHole(completeRounds, hole),
+  }));
+
+  const rows = rounds.map((round) => {
+    const cells = scoredHoles.map(({ hole, winner }) => {
+      const score = netHoleScore(round, hole);
+      return {
+        hole,
+        netStrokes: score?.netStrokes ?? null,
+        receivedStroke: score?.receivedStroke ?? false,
+        wonSkin: winner?.round === round,
+      };
     });
 
-    if (
-      holeScores.length === 0 ||
-      holeScores.length !== completeRounds.length
-    ) {
-      continue;
-    }
+    return {
+      round,
+      skinsWon: cells.filter((cell) => cell.wonSkin).length,
+      cells,
+    };
+  });
 
-    const lowest = Math.min(...holeScores.map((score) => score.netStrokes));
-    const lowScores = holeScores.filter((score) => score.netStrokes === lowest);
+  return {
+    holes: scoredHoles.map(({ hole, result }) => ({ hole, result })),
+    rows: rows.sort(
+      (a, b) =>
+        Number(b.round.isComplete) - Number(a.round.isComplete) ||
+        b.skinsWon - a.skinsWon ||
+        comparePlayers(a.round, b.round),
+    ),
+  };
+}
 
-    if (lowScores.length === 1) skins.push(lowScores[0]);
+// Unlike Match Skins, tied holes are dead: nothing carries forward.
+function scoreSkinsHole<T extends TournamentSkinsRound>(
+  completeRounds: readonly T[],
+  hole: number,
+): { result: TournamentSkinsHoleResult; winner?: TournamentSkin<T> } {
+  const holeScores = completeRounds.flatMap((round) => {
+    const score = netHoleScore(round, hole);
+    return score ? [{ hole, round, ...score }] : [];
+  });
+
+  if (holeScores.length === 0 || holeScores.length !== completeRounds.length) {
+    return { result: "skipped" };
   }
 
-  return skins;
+  const lowest = Math.min(...holeScores.map((score) => score.netStrokes));
+  const lowScores = holeScores.filter((score) => score.netStrokes === lowest);
+
+  if (lowScores.length !== 1) return { result: "tied" };
+
+  const { round, strokes, netStrokes } = lowScores[0];
+  return { result: "won", winner: { hole, round, strokes, netStrokes } };
+}
+
+function netHoleScore(round: TournamentSkinsRound, hole: number) {
+  const score = round.scores.find((s) => s.hole === hole);
+  if (score?.strokes == null || score.strokeIndex == null) return null;
+
+  const receivedStroke =
+    score.strokeIndex <= strokedHoleCount(round.playingHandicap);
+
+  return {
+    strokes: score.strokes,
+    netStrokes: receivedStroke ? score.strokes - 1 : score.strokes,
+    receivedStroke,
+  };
 }
 
 function strokedHoleCount(playingHandicap: number) {

@@ -19,7 +19,10 @@
     // tsconfig.json and vitest.config.ts. Ignoring them doesn't stop oxlint
     // loading their nested .oxlintrc.json, which fails to parse as a nested
     // config; `pnpm lint` passes -c so only this file is read.
-    ".claude/worktrees/**"
+    ".claude/worktrees/**",
+    // Vendored by `npx impeccable install`; updated upstream, not linted here.
+    ".agents/skills/impeccable/**",
+    ".claude/skills/impeccable/**"
   ],
   "rules": {
     "no-array-constructor": "error",

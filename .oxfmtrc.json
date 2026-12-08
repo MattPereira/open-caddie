@@ -8,6 +8,7 @@
   },
   "ignorePatterns": [
     ".agents/skills",
+    ".claude/skills/impeccable",
     "src/db/migrations",
     "pnpm-lock.yaml",
     ".claude/settings.local.json",

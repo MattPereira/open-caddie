@@ -4,6 +4,7 @@ import { comparePlayers } from "@/modules/players";
 
 import {
   tournamentSkins,
+  tournamentSkinsTable,
   greenieWinners,
   tournamentRankingByPutts,
   tournamentRankingByStrokes,
@@ -159,26 +160,26 @@ describe("greenieWinners", () => {
   );
 });
 
-describe("tournamentSkins", () => {
-  function skinsRound(
-    playerId: string,
-    playingHandicap: number,
-    strokesByHole: Partial<Record<number, number | null>>,
-    isComplete = true,
-  ) {
-    return {
-      ...player(playerId),
-      isComplete,
-      playingHandicap,
-      scores: Array.from({ length: 18 }, (_, index) => ({
-        hole: index + 1,
-        strokeIndex: index + 1,
-        strokes:
-          index + 1 in strokesByHole ? (strokesByHole[index + 1] ?? null) : 4,
-      })),
-    };
-  }
+function skinsRound(
+  playerId: string,
+  playingHandicap: number,
+  strokesByHole: Partial<Record<number, number | null>>,
+  isComplete = true,
+) {
+  return {
+    ...player(playerId),
+    isComplete,
+    playingHandicap,
+    scores: Array.from({ length: 18 }, (_, index) => ({
+      hole: index + 1,
+      strokeIndex: index + 1,
+      strokes:
+        index + 1 in strokesByHole ? (strokesByHole[index + 1] ?? null) : 4,
+    })),
+  };
+}
 
+describe("tournamentSkins", () => {
   it("awards a hole to a unique low net score", () => {
     const skins = tournamentSkins([
       skinsRound("a", 0, { 18: 3 }),
@@ -283,6 +284,146 @@ describe("tournamentSkins", () => {
     expect(skins.at(-1)).toEqual(
       expect.objectContaining({ hole: 18, netStrokes: 2 }),
     );
+  });
+});
+
+describe("tournamentSkinsTable", () => {
+  function cell(
+    table: ReturnType<typeof tournamentSkinsTable>,
+    playerId: string,
+    hole: number,
+  ) {
+    return table.rows
+      .find((row) => row.round.playerId === playerId)
+      ?.cells.find((c) => c.hole === hole);
+  }
+
+  it("marks each hole won, tied or skipped", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("a", 0, { 1: 3, 3: null }),
+      skinsRound("b", 0, {}),
+    ]);
+
+    expect(table.holes.slice(0, 3)).toEqual([
+      { hole: 1, result: "won" },
+      { hole: 2, result: "tied" },
+      { hole: 3, result: "skipped" },
+    ]);
+  });
+
+  it("rings only the winning cell, and counts it", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+    ]);
+
+    expect(cell(table, "a", 1)?.wonSkin).toBe(true);
+    expect(cell(table, "b", 1)?.wonSkin).toBe(false);
+    expect(cell(table, "a", 2)?.wonSkin).toBe(false);
+    expect(table.rows.map((row) => [row.round.playerId, row.skinsWon])).toEqual(
+      [
+        ["a", 1],
+        ["b", 0],
+      ],
+    );
+  });
+
+  it("agrees with tournamentSkins on every hole", () => {
+    const rounds = [
+      skinsRound("a", 5, { 1: 5, 2: 4, 3: 4, 7: null }),
+      skinsRound("b", 0, { 2: 5, 3: 3, 4: 3 }),
+      skinsRound("c", 12, { 4: 4, 5: 3 }),
+      skinsRound("d", 0, { 1: 2 }, false),
+    ];
+    const won = tournamentSkinsTable(rounds).rows.flatMap((row) =>
+      row.cells
+        .filter((c) => c.wonSkin)
+        .map((c) => [c.hole, row.round.playerId]),
+    );
+
+    expect(won.sort((x, y) => Number(x[0]) - Number(y[0]))).toEqual(
+      tournamentSkins(rounds).map((skin) => [skin.hole, skin.round.playerId]),
+    );
+  });
+
+  it("shows net scores and where a Skins Stroke applied", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("a", 5, { 2: 5, 3: 5 }),
+      skinsRound("b", 0, {}),
+    ]);
+
+    expect(cell(table, "a", 2)).toEqual({
+      hole: 2,
+      netStrokes: 4,
+      receivedStroke: true,
+      wonSkin: false,
+    });
+    expect(cell(table, "a", 3)).toMatchObject({
+      netStrokes: 5,
+      receivedStroke: false,
+    });
+  });
+
+  it("shows no score where a hole has no strokes or no Stroke Index", () => {
+    const noStrokeIndex = skinsRound("a", 2, {});
+    const table = tournamentSkinsTable([
+      {
+        ...noStrokeIndex,
+        scores: noStrokeIndex.scores.map((score) =>
+          score.hole === 1 ? { ...score, strokeIndex: null } : score,
+        ),
+      },
+      skinsRound("b", 0, { 2: null }),
+    ]);
+
+    expect(cell(table, "a", 1)).toMatchObject({
+      netStrokes: null,
+      receivedStroke: false,
+    });
+    expect(cell(table, "b", 2)?.netStrokes).toBeNull();
+  });
+
+  it("shows incomplete Rounds' scores but never awards them a skin", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+      skinsRound("c", 2, { 1: 2 }, false),
+    ]);
+
+    expect(cell(table, "c", 1)).toEqual({
+      hole: 1,
+      netStrokes: 1,
+      receivedStroke: true,
+      wonSkin: false,
+    });
+    expect(cell(table, "a", 1)?.wonSkin).toBe(true);
+  });
+
+  it("sorts by skins won, then name, with incomplete Rounds last", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("z-incomplete", 0, { 1: 1, 2: 1 }, false),
+      skinsRound("d", 0, {}),
+      skinsRound("c", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+      skinsRound("a-incomplete", 0, {}, false),
+      skinsRound("e", 0, { 2: 3, 3: 3 }),
+    ]);
+
+    expect(table.rows.map((row) => row.round.playerId)).toEqual([
+      "e",
+      "c",
+      "b",
+      "d",
+      "a-incomplete",
+      "z-incomplete",
+    ]);
+  });
+
+  it("skips every hole when there are no complete Rounds", () => {
+    const table = tournamentSkinsTable([skinsRound("a", 0, {}, false)]);
+
+    expect(table.holes.every((hole) => hole.result === "skipped")).toBe(true);
+    expect(table.rows[0].skinsWon).toBe(0);
   });
 });
 

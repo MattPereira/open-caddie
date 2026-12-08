@@ -3,12 +3,13 @@ import { GreenieCard } from "@/components/domain/greenie-card";
 import { WinnerCard } from "@/components/domain/winner-card";
 import { TabsContent } from "@/components/ui/tabs";
 import {
-  tournamentSkins,
   greenieWinners,
   tournamentRankingByPutts,
   tournamentRankingByStrokes,
 } from "@/modules/tournaments";
 import type { getTournamentById } from "@/modules/tournaments/server";
+
+import { SkinsTable } from "./skins-table";
 
 type Tournament = NonNullable<Awaited<ReturnType<typeof getTournamentById>>>;
 type TournamentRound = Tournament["rounds"][number];
@@ -23,11 +24,6 @@ type WinnerRow = {
   secondaryValue?: string;
   primaryLabel: string;
   primaryValue: string;
-  primaryValueAdjusted?: boolean;
-};
-
-type SkinWinnerRow = WinnerRow & {
-  hole: number;
 };
 
 export function WinnersTabContent({
@@ -46,12 +42,11 @@ export function WinnersTabContent({
     "putts",
   );
   const greenieRows = greenieWinners(greenies);
-  const skinWinners = toSkinWinnerRows(rounds);
   const hasWinners =
     strokesWinners.length > 0 ||
     puttsWinners.length > 0 ||
     greenieRows.length > 0 ||
-    skinWinners.length > 0;
+    rounds.some((round) => round.isComplete);
 
   if (!hasWinners) {
     return (
@@ -102,16 +97,7 @@ export function WinnersTabContent({
           ))}
         </WinnersSection>
 
-        <WinnersSection
-          title="Skins"
-          description="Unique lowest hole score with handicaps"
-          empty="No skins won yet."
-          gridClassName="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
-        >
-          {skinWinners.map((winner) => (
-            <SkinWinnerCard key={winner.key} winner={winner} />
-          ))}
-        </WinnersSection>
+        <SkinsTable rounds={rounds} />
       </div>
     </TabsContent>
   );
@@ -176,22 +162,6 @@ function SimpleWinnerCard({ winner }: { winner: WinnerRow }) {
       }
       primaryLabel={winner.primaryLabel}
       primaryValue={winner.primaryValue}
-      primaryValueAdjusted={winner.primaryValueAdjusted}
-    />
-  );
-}
-
-function SkinWinnerCard({ winner }: { winner: SkinWinnerRow }) {
-  return (
-    <WinnerCard
-      playerName={winner.playerName}
-      initials={winner.initials}
-      image={winner.image}
-      // Blank line keeps the name level with the strokes, which sit above the hole.
-      secondary={"\u00a0"}
-      primaryLabel={`Hole ${winner.hole}`}
-      primaryValue={winner.primaryValue}
-      primaryValueAdjusted={winner.primaryValueAdjusted}
     />
   );
 }
@@ -217,19 +187,6 @@ function toWinnerRows(
       primaryValue: metric === "strokes" ? net : putts,
     };
   });
-}
-
-function toSkinWinnerRows(rounds: TournamentRound[]): SkinWinnerRow[] {
-  return tournamentSkins(rounds).map((skin) => ({
-    key: `skin-${skin.round.id}-${skin.hole}`,
-    hole: skin.hole,
-    playerName: displayName({ ...skin.round, email: null }),
-    initials: getInitials({ ...skin.round, email: null }),
-    image: skin.round.image,
-    primaryLabel: "Score",
-    primaryValue: skin.netStrokes.toString(),
-    primaryValueAdjusted: skin.strokes !== skin.netStrokes,
-  }));
 }
 
 function formatWholeScore(score: number | null) {

@@ -12,9 +12,11 @@ import {
 export type SyncTarget = { issues: number[] } | { pull: number } | "all";
 
 // The last rule that matches wins. This order is precedence, not the board's
-// column order: Blocked sits left of Ready on the board but must beat it here.
+// column order: Blocked sits left of the Ready columns on the board but must
+// beat them here.
 const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
-  ["Ready", labelled("ready-for-agent", "ready-for-human")],
+  ["Ready for Agent", labelled("ready-for-agent")],
+  ["Ready for Human", labelled("ready-for-human")],
   [
     "Blocked",
     (issue) =>

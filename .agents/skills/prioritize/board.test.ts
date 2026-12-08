@@ -15,7 +15,7 @@ function item(n: number, over: Partial<RawItem> = {}): RawItem {
   return {
     id: `item-${n}`,
     content: { number: n, type: "Issue" },
-    status: "Ready",
+    status: "Ready for Agent",
     ...over,
   };
 }
@@ -58,7 +58,7 @@ describe("buildRead", () => {
     expect(card).toMatchObject({
       n: 1,
       title: "issue 1",
-      status: "Ready",
+      status: "Ready for Agent",
       lane: "Factory",
       priority: "P1",
       size: "S",
@@ -202,7 +202,7 @@ describe("parseAssignments", () => {
 
 describe("resolveEdits", () => {
   const fields: Field[] = [
-    { id: "f-status", name: "Status", options: [{ id: "o-ready", name: "Ready" }] },
+    { id: "f-status", name: "Status", options: [{ id: "o-ready", name: "Ready for Agent" }] },
     {
       id: "f-priority",
       name: "Priority",
@@ -234,8 +234,8 @@ describe("resolveEdits", () => {
 
   it("refuses a value outside Priority and Size", () => {
     expect(() =>
-      resolveEdits([{ n: 97, values: ["Ready"] }], fields, items),
-    ).toThrow(/"Ready" is no Priority or Size option/);
+      resolveEdits([{ n: 97, values: ["Ready for Agent"] }], fields, items),
+    ).toThrow(/"Ready for Agent" is no Priority or Size option/);
   });
 
   it("refuses an issue that isn't on the board", () => {

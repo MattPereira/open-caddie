@@ -105,7 +105,7 @@ function picture(cards: Card[], over: Partial<Raw> = {}) {
 
 const ready = (n: number, over: Partial<Card> = {}): Card => ({
   n,
-  status: "Ready",
+  status: "Ready for Agent",
   lane: "Factory",
   labels: ["ready-for-agent"],
   priority: "P1",
@@ -316,7 +316,7 @@ describe("capacity", () => {
   it("proposes no more than each lane's free slots and keeps the rest waiting", () => {
     const factory = [1, 2, 3, 4, 5, 6].map((n) => ready(n));
     const human = [7, 8, 9].map((n) =>
-      ready(n, { status: "Ready", lane: "Human", labels: ["ready-for-human"] }),
+      ready(n, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
     );
     const result = picture([
       ...factory,
@@ -351,9 +351,9 @@ describe("plan", () => {
     ]);
   });
 
-  it("starts ready-for-human cards in the Human lane", () => {
+  it("starts Ready for Human cards in the Human lane", () => {
     const result = picture([
-      ready(1, { status: "Ready", lane: "Human", labels: ["ready-for-human"] }),
+      ready(1, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
     ]);
     expect(shape(result.plan.Human)).toEqual([
       { n: 1, action: "start", why: "" },
@@ -413,7 +413,7 @@ describe("plan", () => {
         repo: "o/r",
         me: ME,
         items: [
-          { content: { type: "DraftIssue" }, status: "Ready" },
+          { content: { type: "DraftIssue" }, status: "Ready for Agent" },
           item(ready(1)),
         ],
         issues: [],

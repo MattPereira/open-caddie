@@ -1,6 +1,6 @@
 ---
 name: prioritize
-description: Prioritize the board: route its Triage column, then give every Ready and Blocked card a Priority and a Size. Use when the human asks to prioritize, triage the board or rank the backlog.
+description: Prioritize the board: route its Triage column, then give every Ready for Agent, Ready for Human and Blocked card a Priority and a Size. Use when the human asks to prioritize, triage the board or rank the backlog.
 ---
 
 # Prioritize
@@ -72,7 +72,7 @@ Done when the human has approved the table, as proposed or edited, and every app
 
 ## 2. Rank
 
-Rank every card in Ready and Blocked, including the ones Triage just routed: re-read the board first.
+Rank every card in Ready for Agent, Ready for Human and Blocked, including the ones Triage just routed: re-read the board first.
 
 **Priority**, the first that fits:
 

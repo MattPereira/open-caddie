@@ -51,12 +51,12 @@ describe("board status", () => {
     [["bug"], "Triage"],
     [["needs-triage"], "Triage"],
     [["needs-info"], "Triage"],
-    [["ready-for-agent"], "Ready"],
+    [["ready-for-agent"], "Ready for Agent"],
     [["agent:queued"], "In progress"],
     [["agent:implement"], "In progress"],
     [["agent:explore"], "In progress"],
     [["agent:implement-spec"], "In progress"],
-    [["ready-for-human"], "Ready"],
+    [["ready-for-human"], "Ready for Human"],
     [["agent:in-progress"], "In progress"],
     [["local-worker"], "In progress"],
     [["human:in-progress"], "In progress"],
@@ -70,8 +70,8 @@ describe("board status", () => {
   it.each([
     [["ready-for-agent"], 1, "Blocked"],
     [["ready-for-human"], 2, "Blocked"],
-    [["ready-for-agent"], 0, "Ready"],
-    [["ready-for-human"], 0, "Ready"],
+    [["ready-for-agent"], 0, "Ready for Agent"],
+    [["ready-for-human"], 0, "Ready for Human"],
     [["wait:dependency"], 0, "Blocked"],
     [["ready-for-agent", "wait:dependency"], 0, "Blocked"],
     [["wait:dependency", "agent:in-progress"], 0, "In progress"],
@@ -118,7 +118,7 @@ describe("board status", () => {
   });
 
   it.each([
-    [{ labels: ["needs-triage", "ready-for-agent"] }, "Ready"],
+    [{ labels: ["needs-triage", "ready-for-agent"] }, "Ready for Agent"],
     [{ labels: ["ready-for-agent", "agent:queued"] }, "In progress"],
     [{ labels: ["agent:queued", "ready-for-human"] }, "In progress"],
     [{ labels: ["agent:queued", "agent:in-progress"] }, "In progress"],
@@ -187,8 +187,8 @@ describe("which issues a sync writes", () => {
     ]);
     await syncBoard({ issues: [1, 2] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "Ready", lane: "Factory" },
-      2: { status: "Ready", lane: "Human" },
+      1: { status: "Ready for Agent", lane: "Factory" },
+      2: { status: "Ready for Human", lane: "Human" },
     });
   });
 
@@ -300,7 +300,7 @@ describe("which issues a sync writes", () => {
     await syncBoard({ issues: [1] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "Done", lane: null },
-      2: { status: "Ready", lane: "Factory" },
+      2: { status: "Ready for Agent", lane: "Factory" },
       3: { status: "Blocked", lane: "Human" },
     });
   });

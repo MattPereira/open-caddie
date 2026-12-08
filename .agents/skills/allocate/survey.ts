@@ -315,7 +315,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     details.set(n, detail(issue.body, issue.comments));
 
     if (status === "Triage") drift.triage.push(n);
-    const ready = status === "Ready";
+    const ready = status === "Ready for Agent" || status === "Ready for Human";
     if ((ready || status === "Blocked") && !item.priority)
       drift.unranked.push(n);
 
@@ -369,7 +369,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       ageDays: Math.floor((now.getTime() - Date.parse(issue.createdAt)) / DAY_MS),
     };
     if (!pick.priority) pick.why = "unranked, run /prioritize";
-    if (has("ready-for-human")) humanReady.push(pick);
+    if (status === "Ready for Human") humanReady.push(pick);
     else
       agentReady.push({
         ...pick,

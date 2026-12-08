@@ -4,7 +4,8 @@ import { execFileSync } from "node:child_process";
 export type Status =
   | "Triage"
   | "Blocked"
-  | "Ready"
+  | "Ready for Agent"
+  | "Ready for Human"
   | "In progress"
   | "Needs Human"
   | "In review"

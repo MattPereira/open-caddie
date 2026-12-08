@@ -68,6 +68,11 @@ Every course keeps a scorecard per tee with its rating and slope, plus its own l
 - **Testing** — Vitest, with integration tests against a real Postgres instance
 - **Hosting** — Vercel, including a nightly cron job
 
+### Local development
+
+`pnpm dev:admin` opens the local app in your default browser and signs in as a
+Platform Admin from the seed database. Use `pnpm dev` for regular startup.
+
 ### Running tests
 
 `pnpm test` runs the full suite; `pnpm test:unit` and `pnpm test:integration`

@@ -14,9 +14,7 @@ import { prodCopyUrl } from "./prod-copy-url";
 
 // Every command in this folder that connects to a database, and
 // `dev:agent --prod`, runs this before it loads `@/db`, which connects on import.
-export function requireLocalDatabase() {
-  const url = loadDatabaseUrl();
-
+export function requireLocalDatabase(url = loadDatabaseUrl()) {
   // The app's default Neon driver can't reach a local Postgres.
   process.env.DATABASE_DRIVER ??= "node-postgres";
   if (process.env.DATABASE_DRIVER !== "node-postgres") {

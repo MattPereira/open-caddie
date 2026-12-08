@@ -1,12 +1,37 @@
+import { config } from "dotenv";
 import { readAgentServer } from "../dev/dev-agent-server";
 import { requireLocalDatabase } from "./local";
 
-requireLocalDatabase();
-
-const who = process.argv[2];
+const [who, devOrigin] = process.argv.slice(2);
 if (!who) throw new Error("Usage: pnpm db:sign-in <email | admin>");
 
+if (devOrigin) {
+  config({
+    path: [".env.development.local", ".env.local", ".env.development", ".env"],
+    quiet: true,
+  });
+  const { DATABASE_URL, DATABASE_DRIVER, AUTH_URL, NEXTAUTH_URL } = process.env;
+  if (!DATABASE_URL || DATABASE_DRIVER !== "node-postgres") {
+    throw new Error("Auto sign-in requires local Postgres.");
+  }
+  if (
+    !["localhost", "127.0.0.1", "[::1]"].includes(
+      new URL(devOrigin).hostname,
+    ) ||
+    [AUTH_URL, NEXTAUTH_URL].some(
+      (url) => url && new URL(url).origin !== devOrigin,
+    )
+  ) {
+    throw new Error("Auto sign-in requires a matching localhost auth URL.");
+  }
+  // Match plain Next dev, which uses the main seed even in a linked worktree.
+  requireLocalDatabase(DATABASE_URL);
+} else {
+  requireLocalDatabase();
+}
+
 const origin =
+  devOrigin ??
   process.env.AUTH_URL ??
   readAgentServer(process.cwd())?.url ??
   "http://localhost:3000";

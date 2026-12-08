@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:admin": "tsx scripts/dev/dev-admin.ts",
     "dev:prod": "tsx scripts/seed/prod-copy.ts dev",
     "dev:agent": "tsx scripts/dev/dev-agent.ts",
     "build": "next build",

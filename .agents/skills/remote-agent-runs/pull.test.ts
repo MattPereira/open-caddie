@@ -4,12 +4,14 @@ import {
   type RemoteAgentRunArtifact,
   type RemoteAgentRunManifest,
   ageIdentityPath,
+  remoteAgentRunsDir,
   runSummary,
   timeline,
   artifactsToDownload,
   parseRemoteAgentRunsArgs,
   parseArtifactName,
   parseSince,
+  selectNotRetroed,
   selectRunIds,
 } from "./pull";
 
@@ -34,12 +36,13 @@ describe("parseSince", () => {
 });
 
 describe("parseRemoteAgentRunsArgs", () => {
-  it("defaults to the last 10 runs of every workflow", () => {
+  it("defaults to every workflow, with no --last given", () => {
     expect(parseRemoteAgentRunsArgs([], now)).toEqual({
       runIds: [],
-      last: 10,
+      last: undefined,
       since: undefined,
       workflows: [],
+      notRetroed: false,
     });
   });
 
@@ -63,7 +66,17 @@ describe("parseRemoteAgentRunsArgs", () => {
       last: 3,
       since: new Date("2026-11-28T12:00:00Z"),
       workflows: ["explore", "review"],
+      notRetroed: false,
     });
+  });
+
+  it("reads --not-retroed, which takes no run ids", () => {
+    expect(parseRemoteAgentRunsArgs(["--not-retroed"], now).notRetroed).toBe(
+      true,
+    );
+    expect(() =>
+      parseRemoteAgentRunsArgs(["--not-retroed", "46075484519"], now),
+    ).toThrow(/--not-retroed/);
   });
 
   it("takes run ids as positionals", () => {
@@ -96,6 +109,7 @@ describe("parseArtifactName", () => {
     ).toEqual({
       workflow: "implement-spec",
       job: "decompose",
+      attempt: 2,
     });
   });
 
@@ -111,9 +125,11 @@ describe("parseArtifactName", () => {
   });
 
   it("reads attempts past 9", () => {
-    expect(parseArtifactName("remote-agent-run.review.review.12")?.job).toBe(
-      "review",
-    );
+    expect(parseArtifactName("remote-agent-run.review.review.12")).toEqual({
+      workflow: "review",
+      job: "review",
+      attempt: 12,
+    });
   });
 });
 
@@ -121,12 +137,15 @@ const artifact = (
   runId: string,
   workflow: string,
   createdAt: string,
+  { attempt = 1, job = workflow, expiresAt = "2027-02-27T00:00:00Z" } = {},
 ): RemoteAgentRunArtifact => ({
-  name: `remote-agent-run.${workflow}.${workflow}.1`,
+  name: `remote-agent-run.${workflow}.${job}.${attempt}`,
   runId,
   workflow,
-  job: workflow,
+  job,
+  attempt,
   createdAt,
+  expiresAt,
 });
 
 describe("selectRunIds", () => {
@@ -140,6 +159,7 @@ describe("selectRunIds", () => {
   const options = parseRemoteAgentRunsArgs([], now);
 
   it("takes the newest runs, once each, up to --last", () => {
+    expect(selectRunIds(artifacts, options)).toHaveLength(4);
     expect(selectRunIds(artifacts, { ...options, last: 3 })).toEqual([
       "5",
       "4",
@@ -172,6 +192,163 @@ describe("selectRunIds", () => {
   });
 });
 
+const retroPage = (...runAttempts: string[]) =>
+  [
+    "---",
+    "date: 2026-12-01",
+    runAttempts.length ? "runs:" : "runs: []",
+    ...runAttempts.map((runAttempt) => `  - ${runAttempt}`),
+    "---",
+    "",
+    "# Retro 2026-12-01",
+    "",
+    "- 5/1 is mentioned here but not in the front matter",
+  ].join("\n");
+
+describe("selectNotRetroed", () => {
+  const options = parseRemoteAgentRunsArgs(["--not-retroed"], now);
+  const names = (selection: { artifacts: RemoteAgentRunArtifact[] }) =>
+    selection.artifacts.map(({ name }) => name);
+
+  it("leaves out run attempts listed on a Retro page", () => {
+    const artifacts = [
+      artifact("5", "review", "2026-11-29T10:00:00Z"),
+      artifact("4", "implement", "2026-11-28T10:00:00Z"),
+      artifact("3", "explore", "2026-11-25T10:00:00Z"),
+      artifact("2", "review", "2026-11-20T10:00:00Z"),
+    ];
+    expect(
+      names(
+        selectNotRetroed(
+          artifacts,
+          options,
+          [retroPage("2/1"), retroPage("3/1", "4/1")],
+          now,
+        ),
+      ),
+    ).toEqual(["remote-agent-run.review.review.1"]);
+  });
+
+  it("keeps every job of an unretroed attempt", () => {
+    const artifacts = [
+      artifact("6", "implement-spec", "2026-11-29T11:00:00Z", {
+        job: "implement",
+      }),
+      artifact("6", "implement-spec", "2026-11-29T10:00:00Z", {
+        job: "decompose",
+      }),
+    ];
+    expect(names(selectNotRetroed(artifacts, options, [], now))).toEqual([
+      "remote-agent-run.implement-spec.implement.1",
+      "remote-agent-run.implement-spec.decompose.1",
+    ]);
+  });
+
+  it("takes a re-run's new attempt even when the first was retroed", () => {
+    const artifacts = [
+      artifact("5", "review", "2026-11-29T10:00:00Z", { attempt: 2 }),
+      artifact("5", "review", "2026-11-28T10:00:00Z", { attempt: 1 }),
+    ];
+    expect(
+      names(selectNotRetroed(artifacts, options, [retroPage("5/1")], now)),
+    ).toEqual(["remote-agent-run.review.review.2"]);
+  });
+
+  it("reads Retro pages with an empty run list or no front matter", () => {
+    const artifacts = [artifact("5", "review", "2026-11-29T10:00:00Z")];
+    expect(
+      names(
+        selectNotRetroed(
+          artifacts,
+          options,
+          [retroPage(), "# Notes\n\n- 5/1\n"],
+          now,
+        ),
+      ),
+    ).toEqual(["remote-agent-run.review.review.1"]);
+  });
+
+  it("reads quoted run attempts and inline lists", () => {
+    const artifacts = [
+      artifact("6", "review", "2026-11-29T10:00:00Z"),
+      artifact("5", "review", "2026-11-29T10:00:00Z"),
+      artifact("4", "review", "2026-11-28T10:00:00Z"),
+    ];
+    expect(
+      names(
+        selectNotRetroed(
+          artifacts,
+          options,
+          [retroPage('"6/1"'), "---\nruns: [5/1, '4/1']\n---\n"],
+          now,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("warns of each unretroed attempt that expires within 14 days", () => {
+    const artifacts = [
+      artifact("7", "review", "2026-11-29T10:00:00Z", {
+        expiresAt: "2026-12-13T12:00:01Z",
+      }),
+      artifact("6", "review", "2026-11-28T10:00:00Z", {
+        expiresAt: "2026-12-13T12:00:00Z",
+      }),
+      artifact("5", "explore", "2026-11-27T10:00:00Z", {
+        expiresAt: "2026-12-01T00:00:00Z",
+      }),
+      artifact("4", "explore", "2026-11-26T10:00:00Z", {
+        expiresAt: "2026-12-01T00:00:00Z",
+      }),
+    ];
+    expect(
+      selectNotRetroed(artifacts, options, [retroPage("4/1")], now).warnings,
+    ).toEqual([
+      "Run 6 attempt 1 (review) expires 2026-12-13T12:00:00Z: Retro it before then.",
+      "Run 5 attempt 1 (explore) expires 2026-12-01T00:00:00Z: Retro it before then.",
+    ]);
+  });
+
+  it("still filters by workflow, --since and --last", () => {
+    const artifacts = [
+      artifact("5", "review", "2026-11-29T10:00:00Z"),
+      artifact("4", "implement", "2026-11-28T10:00:00Z"),
+      artifact("3", "explore", "2026-11-25T10:00:00Z"),
+      artifact("2", "review", "2026-11-20T10:00:00Z"),
+    ];
+    expect(
+      selectNotRetroed(
+        artifacts,
+        { ...options, workflows: ["review"] },
+        [],
+        now,
+      ).artifacts.map(({ runId }) => runId),
+    ).toEqual(["5", "2"]);
+    expect(
+      selectNotRetroed(
+        artifacts,
+        { ...options, since: new Date("2026-11-26T00:00:00Z") },
+        [],
+        now,
+      ).artifacts.map(({ runId }) => runId),
+    ).toEqual(["5", "4"]);
+    expect(
+      selectNotRetroed(artifacts, { ...options, last: 2 }, [], now).artifacts.map(
+        ({ runId }) => runId,
+      ),
+    ).toEqual(["5", "4"]);
+  });
+
+  it("takes every unretroed attempt when --last isn't given", () => {
+    const artifacts = Array.from({ length: 12 }, (_, i) =>
+      artifact(String(100 - i), "review", "2026-11-29T10:00:00Z"),
+    );
+    expect(selectNotRetroed(artifacts, options, [], now).artifacts).toHaveLength(
+      12,
+    );
+  });
+});
+
 describe("ageIdentityPath", () => {
   it("defaults to the key under ~/.config/age", () => {
     expect(ageIdentityPath({}, "/home/me")).toBe(
@@ -189,6 +366,38 @@ describe("ageIdentityPath", () => {
     expect(ageIdentityPath({ REMOTE_AGENT_RUNS_AGE_KEY: "" }, "/home/me")).toBe(
       "/home/me/.config/age/remote-agent-runs.txt",
     );
+  });
+});
+
+describe("remoteAgentRunsDir", () => {
+  it("defaults to the shared archive in the XDG data directory under home", () => {
+    expect(remoteAgentRunsDir({}, "/home/me")).toBe(
+      "/home/me/.local/share/open-caddie/remote-agent-runs",
+    );
+  });
+
+  it("follows XDG_DATA_HOME", () => {
+    expect(remoteAgentRunsDir({ XDG_DATA_HOME: "/data" }, "/home/me")).toBe(
+      "/data/open-caddie/remote-agent-runs",
+    );
+  });
+
+  it("takes REMOTE_AGENT_RUNS_DIR over the default", () => {
+    expect(
+      remoteAgentRunsDir(
+        { REMOTE_AGENT_RUNS_DIR: "/archive", XDG_DATA_HOME: "/data" },
+        "/home/me",
+      ),
+    ).toBe("/archive");
+  });
+
+  it("ignores empty REMOTE_AGENT_RUNS_DIR and XDG_DATA_HOME", () => {
+    expect(
+      remoteAgentRunsDir(
+        { REMOTE_AGENT_RUNS_DIR: "", XDG_DATA_HOME: "" },
+        "/home/me",
+      ),
+    ).toBe("/home/me/.local/share/open-caddie/remote-agent-runs");
   });
 });
 
@@ -228,11 +437,11 @@ describe("runSummary", () => {
     };
     expect(
       runSummary(
-        ".remote-agent-runs/4/remote-agent-run.implement.implement.1",
+        "/archive/4/remote-agent-run.implement.implement.1",
         manifest,
       ),
     ).toBe(
-      ".remote-agent-runs/4/remote-agent-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
+      "/archive/4/remote-agent-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
     );
   });
 });

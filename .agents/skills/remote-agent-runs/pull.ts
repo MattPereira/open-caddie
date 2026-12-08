@@ -15,10 +15,21 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const REMOTE_AGENT_RUNS_DIR = ".remote-agent-runs";
+// Shared by every worktree, and outlives both a deleted worktree and the
+// artifacts' expiry.
+export const remoteAgentRunsDir = (
+  env: Record<string, string | undefined>,
+  home: string,
+): string =>
+  env.REMOTE_AGENT_RUNS_DIR ||
+  join(
+    env.XDG_DATA_HOME || join(home, ".local", "share"),
+    "open-caddie",
+    "remote-agent-runs",
+  );
 
 // The private key matching .github/actions/upload-remote-agent-run/recipients.txt
 export const ageIdentityPath = (
@@ -28,17 +39,22 @@ export const ageIdentityPath = (
   env.REMOTE_AGENT_RUNS_AGE_KEY ||
   join(home, ".config", "age", "remote-agent-runs.txt");
 
+const RETROS_DIR = "docs/factory/wiki/retros";
+
 const USAGE = `Usage: node .agents/skills/remote-agent-runs/pull.ts [run-id ...] [options]
 
-  --last N           the N most recent Remote Agent Runs (default 10; ignored with run ids)
+  --last N           the N most recent Remote Agent Runs (default 10, or every
+                     one with --not-retroed; ignored with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
-  --workflow NAME    explore, implement, implement-spec or review (repeatable)`;
+  --workflow NAME    explore, implement, implement-spec or review (repeatable)
+  --not-retroed      only run attempts no Retro page in ${RETROS_DIR} lists`;
 
 export type RemoteAgentRunsOptions = {
   runIds: string[];
-  last: number;
+  last?: number;
   since?: Date;
   workflows: string[];
+  notRetroed: boolean;
 };
 
 export const parseSince = (value: string, now: Date): Date => {
@@ -65,10 +81,11 @@ export const parseRemoteAgentRunsArgs = (
       last: { type: "string" },
       since: { type: "string" },
       workflow: { type: "string", multiple: true },
+      "not-retroed": { type: "boolean" },
     },
   });
-  const last = Number(values.last ?? 10);
-  if (!Number.isInteger(last) || last < 1) {
+  const last = values.last === undefined ? undefined : Number(values.last);
+  if (last !== undefined && (!Number.isInteger(last) || last < 1)) {
     throw new Error(
       `--last: expected a positive whole number, got "${values.last}"`,
     );
@@ -76,11 +93,16 @@ export const parseRemoteAgentRunsArgs = (
   for (const id of positionals) {
     if (!/^\d+$/.test(id)) throw new Error(`Not a run id: "${id}"`);
   }
+  const notRetroed = values["not-retroed"] ?? false;
+  if (notRetroed && positionals.length > 0) {
+    throw new Error("--not-retroed takes no run ids");
+  }
   return {
     runIds: positionals,
     last,
     since: values.since ? parseSince(values.since, now) : undefined,
     workflows: values.workflow ?? [],
+    notRetroed,
   };
 };
 
@@ -89,16 +111,30 @@ export type RemoteAgentRunArtifact = {
   runId: string;
   workflow: string;
   job: string;
+  attempt: number;
   createdAt: string;
+  expiresAt: string;
 };
 
 // Names come from .github/actions/upload-remote-agent-run: remote-agent-run.<workflow>.<job>.<attempt>
 export const parseArtifactName = (
   name: string,
-): { workflow: string; job: string } | undefined => {
-  const match = /^remote-agent-run\.([^.]+)\.([^.]+)\.\d+$/.exec(name);
-  return match ? { workflow: match[1], job: match[2] } : undefined;
+): { workflow: string; job: string; attempt: number } | undefined => {
+  const match = /^remote-agent-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(name);
+  return match
+    ? { workflow: match[1], job: match[2], attempt: Number(match[3]) }
+    : undefined;
 };
+
+const matchesFilters = (
+  artifact: RemoteAgentRunArtifact,
+  options: RemoteAgentRunsOptions,
+): boolean =>
+  (options.workflows.length === 0 ||
+    options.workflows.includes(artifact.workflow)) &&
+  !(options.since && new Date(artifact.createdAt) < options.since);
+
+const DEFAULT_LAST = 10;
 
 /** Newest first. Expects artifacts newest first. */
 export const selectRunIds = (
@@ -106,18 +142,79 @@ export const selectRunIds = (
   options: RemoteAgentRunsOptions,
 ): string[] => {
   if (options.runIds.length > 0) return options.runIds;
+  const last = options.last ?? DEFAULT_LAST;
   const ids: string[] = [];
   for (const artifact of artifacts) {
-    if (
-      options.workflows.length > 0 &&
-      !options.workflows.includes(artifact.workflow)
-    )
-      continue;
-    if (options.since && new Date(artifact.createdAt) < options.since) continue;
+    if (!matchesFilters(artifact, options)) continue;
     if (!ids.includes(artifact.runId)) ids.push(artifact.runId);
-    if (ids.length === options.last) break;
+    if (ids.length === last) break;
   }
   return ids;
+};
+
+const runAttemptKey = (runId: string, attempt: number) => `${runId}/${attempt}`;
+
+// A page with no front matter lists none.
+const retroedRunAttempts = (retroPage: string): string[] => {
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
+  if (!frontMatter) return [];
+  const runAttempts: string[] = [];
+  let inRuns = false;
+  for (const line of frontMatter[1].split(/\r?\n/)) {
+    if (/^\S/.test(line)) {
+      const runs = /^runs:(.*)$/.exec(line);
+      inRuns = Boolean(runs);
+      // Inline: runs: [123/1, 124/2]
+      for (const [runAttempt] of runs?.[1].matchAll(/\d+\/\d+/g) ?? []) {
+        runAttempts.push(runAttempt);
+      }
+      continue;
+    }
+    const item = inRuns && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
+    if (item) runAttempts.push(item[1]);
+  }
+  return runAttempts;
+};
+
+const EXPIRY_WARNING_MS = 14 * 24 * 3_600_000;
+
+/**
+ * Every run attempt's artifacts that no Retro page lists, newest first, with
+ * a warning for each attempt that expires within 14 days. Expects artifacts
+ * newest first. --last counts run attempts and is unlimited unless given.
+ */
+export const selectNotRetroed = (
+  artifacts: RemoteAgentRunArtifact[],
+  options: RemoteAgentRunsOptions,
+  retroPages: string[],
+  now: Date,
+): { artifacts: RemoteAgentRunArtifact[]; warnings: string[] } => {
+  const retroed = new Set(retroPages.flatMap(retroedRunAttempts));
+  const attempts = new Map<string, RemoteAgentRunArtifact[]>();
+  for (const artifact of artifacts) {
+    const key = runAttemptKey(artifact.runId, artifact.attempt);
+    if (retroed.has(key) || !matchesFilters(artifact, options)) continue;
+    if (!attempts.has(key)) {
+      if (attempts.size === options.last) continue;
+      attempts.set(key, []);
+    }
+    attempts.get(key)?.push(artifact);
+  }
+  const warnings: string[] = [];
+  for (const attemptArtifacts of attempts.values()) {
+    const soonest = attemptArtifacts.reduce((soonest, artifact) =>
+      artifact.expiresAt < soonest.expiresAt ? artifact : soonest,
+    );
+    if (
+      new Date(soonest.expiresAt).getTime() - now.getTime() <=
+      EXPIRY_WARNING_MS
+    ) {
+      warnings.push(
+        `Run ${soonest.runId} attempt ${soonest.attempt} (${soonest.workflow}) expires ${soonest.expiresAt}: Retro it before then.`,
+      );
+    }
+  }
+  return { artifacts: [...attempts.values()].flat(), warnings };
 };
 
 /**
@@ -221,7 +318,7 @@ const gh = (args: string[]): string => {
 };
 
 const ARTIFACT_JQ =
-  '.artifacts[] | select(.expired | not) | select(.name | startswith("remote-agent-run.")) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at}';
+  '.artifacts[] | select(.expired | not) | select(.name | startswith("remote-agent-run.")) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at, expiresAt: .expires_at}';
 
 const listArtifacts = (): RemoteAgentRunArtifact[] =>
   gh([
@@ -236,7 +333,7 @@ const listArtifacts = (): RemoteAgentRunArtifact[] =>
     .flatMap((line) => {
       const artifact = JSON.parse(line) as Omit<
         RemoteAgentRunArtifact,
-        "workflow" | "job"
+        "workflow" | "job" | "attempt"
       >;
       const parsed = parseArtifactName(artifact.name);
       return parsed ? [{ ...artifact, ...parsed }] : [];
@@ -260,11 +357,12 @@ const isComplete = (dir: string): boolean =>
   (existsSync(join(dir, "sessions.tar.gz.age")) ||
     existsSync(join(dir, "sessions")));
 
-const pullRun = (runId: string): string[] => {
-  const runDir = join(REMOTE_AGENT_RUNS_DIR, runId);
+/** Without `only`, every artifact of the run. */
+const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
+  const runDir = join(archive, runId);
   let names;
   try {
-    names = listRunArtifactNames(runId);
+    names = only ?? listRunArtifactNames(runId);
   } catch (error) {
     console.error(`Skipping run ${runId}: ${(error as Error).message}`);
     return [];
@@ -289,8 +387,18 @@ const pullRun = (runId: string): string[] => {
     return [];
   }
   return readdirSync(runDir)
+    .filter((name) => !only || only.includes(name))
     .map((name) => join(runDir, name))
     .filter(isComplete);
+};
+
+const readRetroPages = (): string[] => {
+  const dir = fileURLToPath(new URL(`../../../${RETROS_DIR}`, import.meta.url));
+  return existsSync(dir)
+    ? readdirSync(dir)
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => readFileSync(join(dir, name), "utf8"))
+    : [];
 };
 
 // Encrypted by .github/actions/upload-remote-agent-run. Extracts to a temp
@@ -379,16 +487,42 @@ function main() {
     process.exit(1);
   }
 
-  const runIds = selectRunIds(
-    options.runIds.length > 0 ? [] : listArtifacts(),
-    options,
-  );
-  if (runIds.length === 0) {
-    console.error("No Remote Agent Runs match.");
-    process.exit(1);
+  const archive = remoteAgentRunsDir(process.env, homedir());
+  const runs = new Map<string, string[] | undefined>();
+  const warnings: string[] = [];
+  if (options.notRetroed) {
+    const selection = selectNotRetroed(
+      listArtifacts(),
+      options,
+      readRetroPages(),
+      new Date(),
+    );
+    for (const { runId, name } of selection.artifacts) {
+      runs.set(runId, [...(runs.get(runId) ?? []), name]);
+    }
+    warnings.push(...selection.warnings);
+  } else {
+    const runIds = selectRunIds(
+      options.runIds.length > 0 ? [] : listArtifacts(),
+      options,
+    );
+    for (const runId of runIds) runs.set(runId, undefined);
+  }
+  if (runs.size === 0) {
+    console.error(
+      options.notRetroed
+        ? "Every Remote Agent Run is retroed."
+        : "No Remote Agent Runs match.",
+    );
+    process.exit(options.notRetroed ? 0 : 1);
   }
 
-  const dirs = runIds.flatMap(pullRun);
+  // Before pulling, so a missing age key or failed decrypt can't hide them.
+  for (const warning of warnings) console.warn(`Warning: ${warning}`);
+
+  const dirs = [...runs].flatMap(([runId, only]) =>
+    pullRun(archive, runId, only),
+  );
   try {
     for (const dir of dirs) {
       decrypt(dir);
@@ -399,9 +533,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(
-    `${dirs.length} Remote Agent Run(s) in ${REMOTE_AGENT_RUNS_DIR}/:`,
-  );
+  console.log(`${dirs.length} Remote Agent Run(s) in ${archive}/:`);
   for (const dir of dirs) {
     const manifest = JSON.parse(
       readFileSync(join(dir, "manifest.json"), "utf8"),

@@ -1,0 +1,16 @@
+# Factory
+
+The factory is the agent environment that builds open-caddie: the CI agent workflows, the skills, `AGENTS.md`, the docs agents read and the checks they run. These docs are for improving it. CI agents never read them: a fix lands where agents already look.
+
+## Vocabulary
+
+- **Remote Agent Run**: one CI agent workflow run's recorded sessions. See the [remote-agent-runs skill](../../.agents/skills/remote-agent-runs/SKILL.md).
+- **Run attempt**: one attempt of a workflow run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it. A re-run is a new attempt.
+- **Retro**: one human-started pass over every run attempt not yet retroed. Each Retro is one dated page in [wiki/retros/](wiki/retros/), whose front matter lists the run attempts it covered. A run attempt is _retroed_ once any Retro page lists it.
+- **Finding**: one recurring problem or pattern seen across runs, with its own page in [wiki/findings/](wiki/findings/) that collects evidence from Retro to Retro. Its status is `open`, `fixing`, `fixed` or `wontfix`.
+- **Chain**: one issue plus its closing PRs, and every run attempt on any of them. A multi-issue explore run belongs to each of its issues' Chains.
+
+## Docs
+
+- [retro.md](retro.md): how to run a Retro.
+- [wiki/index.md](wiki/index.md): every wiki page, one line each.

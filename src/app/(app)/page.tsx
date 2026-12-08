@@ -6,6 +6,7 @@ import { ChampionIcon, GolfBallIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
 import { EventCard } from "@/components/domain/event-card";
+import { HeroFrame } from "@/components/domain/course-hero";
 import { InstallAppBanner } from "@/components/features/install-app/install-app-banner";
 import { PageContent } from "@/components/layout/page-content";
 import { PlayRoundButton } from "@/components/domain/play-round-button";
@@ -52,19 +53,18 @@ export default async function Home() {
     <PageContent className="max-w-4xl gap-10">
       <InstallAppBanner />
       <section className="flex flex-col items-center text-center">
-        <div className="relative aspect-21/9 w-full overflow-hidden rounded-xl bg-zinc-900 sm:aspect-3/1">
-          <Image
-            src="/poipu-bay.jpg"
-            alt="Open Caddie"
-            fill
-            sizes="(min-width: 896px) 896px, 100vw"
-            priority
-            className="object-cover object-bottom"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/50 via-black/15 to-black/30"
-          />
+        <HeroFrame
+          media={
+            <Image
+              src="/poipu-bay.jpg"
+              alt="Open Caddie"
+              fill
+              sizes="(min-width: 896px) 896px, 100vw"
+              priority
+              className="object-cover object-bottom"
+            />
+          }
+        >
           <div className="absolute inset-0 flex items-center justify-center">
             <h1
               className={cn(
@@ -75,7 +75,7 @@ export default async function Home() {
               Open Caddie
             </h1>
           </div>
-        </div>
+        </HeroFrame>
       </section>
 
       <p className="text-center text-lg text-foreground/80">

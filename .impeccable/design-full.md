@@ -6,7 +6,8 @@ colors:
   fairway-green-ink: "oklch(0.979 0.021 166.113)"
   fairway-green-bright: "oklch(0.596 0.145 163.225)"
   fairway-green-night: "oklch(0.432 0.095 166.913)"
-  greenie-green: "#16a34a"
+  greenie-green: "oklch(0.627 0.194 149.214)"
+  greenie-green-night: "oklch(0.792 0.209 151.711)"
   scorecard-white: "oklch(1 0 0)"
   clubhouse-ink: "oklch(0.147 0.004 49.3)"
   caddie-bag-taupe: "oklch(0.96 0.002 17.2)"
@@ -14,10 +15,9 @@ colors:
   card-line-taupe: "oklch(0.922 0.005 34.3)"
   focus-taupe: "oklch(0.714 0.014 41.2)"
   sidebar-linen: "oklch(0.986 0.002 67.8)"
-  cool-secondary: "oklch(0.967 0.001 286.375)"
   hazard-red: "oklch(0.577 0.245 27.325)"
-  bunker-amber-bg: "#fffbeb"
-  bunker-amber-ink: "#78350f"
+  bunker-amber-bg: "oklch(0.987 0.022 95.277)"
+  bunker-amber-ink: "oklch(0.414 0.112 45.904)"
   night-card: "oklch(0.214 0.009 43.1)"
   night-muted: "oklch(0.268 0.011 36.5)"
 typography:
@@ -168,30 +168,29 @@ A warm, low-chroma taupe neutral system with one confident green, plus red and a
 
 ### Secondary
 
-- **Greenie Green** (greenie-green, Tailwind `green-600` / `green-400` dark): marks Greenie holes in scorecard headers, under-par results and match winners (`emerald-600` in winner and four-ball views). It is a semantic "good result" signal, not a second brand color.
+- **Greenie Green** (greenie-green, the `--success` token; greenie-green-night in the dark theme): marks Greenie holes in scorecard headers and the winning side in winner and four-ball views, as `text-success`. It is a semantic "good result" signal, not a second brand color. `--success-foreground` is the ink for text on a Greenie Green fill.
 
 ### Neutral
 
 - **Scorecard White** (scorecard-white): page, card and popover background in light mode.
 - **Clubhouse Ink** (clubhouse-ink): body text, and the dark-theme page background. A warm near-black, not pure black.
-- **Caddie Bag Taupe** (caddie-bag-taupe): muted surfaces, accent/hover fills, stat tiles, and the tab track.
+- **Caddie Bag Taupe** (caddie-bag-taupe): muted surfaces, accent/hover fills, secondary buttons and count badges, stat tiles, and the tab track.
 - **Pencil Taupe** (pencil-taupe): secondary text such as descriptions, labels, the Hcp column and placeholders.
 - **Card Line Taupe** (card-line-taupe): borders, input strokes, table rules.
 - **Focus Taupe** (focus-taupe): focus rings, used at 50% alpha.
 - **Sidebar Linen** (sidebar-linen): the sidebar surface; also dark-theme foreground text.
-- **Cool Secondary** (cool-secondary): secondary button fill. This is the one cool gray in the system, inherited from shadcn.
-- **Night Card / Night Muted** (night-card, night-muted): dark-theme card and muted surfaces. Dark-theme borders are white at 10%, inputs white at 15%.
+- **Night Card / Night Muted** (night-card, night-muted): dark-theme card and muted surfaces; Night Muted also fills dark-theme secondary buttons and count badges. Dark-theme borders are white at 10%, inputs white at 15%.
 
 ### States
 
 - **Hazard Red** (hazard-red): destructive actions and invalid fields, always as a 10% tint behind red text rather than a solid fill.
-- **Bunker Amber** (bunker-amber-bg / bunker-amber-ink): warning alerts and import-review cautions (Tailwind `amber-50` / `amber-900`, with an `amber-200` border).
+- **Bunker Amber** (bunker-amber-bg / bunker-amber-ink, the `--warning` / `--warning-foreground` tokens): the `warning` Alert, which also carries the import-review cautions. The border is the ink at 20%.
 
 ### Named Rules
 
 **The One Green Rule.** Fairway Green is the only brand color. Greenie Green means "a good golf result" and never styles a button or navigation.
 
-**The Warm Gray Rule.** Neutrals carry a warm taupe hue (about 35–50). Don't introduce cool slate or zinc grays. The one exception is the image placeholder behind course heroes (`zinc-900`).
+**The Warm Gray Rule.** Neutrals carry a warm taupe hue (about 35–50). Don't introduce cool slate or zinc grays.
 
 ## Typography
 
@@ -311,7 +310,8 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 
 - **Course name:** bottom-left, white, Display size.
 - **Date:** top-right, white, 14–16px.
-- **No photo:** a `zinc-900` field with a muted golf-hole icon.
+- **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
+- **Frame:** `HeroFrame` holds the frame and scrim; the course hero and the home page hero both use it.
 
 ### Scorecard Table (signature)
 
@@ -338,5 +338,5 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 
 - **Don't** set anything but the "Open Caddie" wordmark in Damion.
 - **Don't** add a second brand hue. Greenie Green is a result signal, not an accent for buttons, nav or decoration.
-- **Don't** introduce cool slate or zinc neutrals (beyond the hero placeholder) or pure `#000` text. The system's grays are warm taupe.
+- **Don't** introduce cool slate or zinc neutrals or pure `#000` text. The system's grays are warm taupe.
 - **Don't** use solid red fills for destructive actions. Use the 10% Hazard Red tint.

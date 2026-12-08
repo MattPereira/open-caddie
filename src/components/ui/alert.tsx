@@ -19,7 +19,7 @@ const alertVariants = cva(
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
         info: "border-blue-200 bg-blue-50 text-blue-900 *:data-[slot=alert-description]:text-blue-900/80 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-50 dark:*:data-[slot=alert-description]:text-blue-50/80",
         warning:
-          "border-amber-200 bg-amber-50 text-amber-900 *:data-[slot=alert-description]:text-amber-900/80 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 dark:*:data-[slot=alert-description]:text-amber-50/80",
+          "border-warning-foreground/20 bg-warning text-warning-foreground *:data-[slot=alert-description]:text-warning-foreground/80",
         error:
           "border-red-200 bg-red-50 text-red-900 *:data-[slot=alert-description]:text-red-900/80 dark:border-red-900 dark:bg-red-950 dark:text-red-50 dark:*:data-[slot=alert-description]:text-red-50/80",
       },

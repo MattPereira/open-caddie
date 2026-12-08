@@ -127,8 +127,7 @@ function DesktopRoundScoresTable({
                   key={hole}
                   className={cn(
                     "w-8 px-1 text-center",
-                    greenieHoles.has(hole) &&
-                      "text-green-600 dark:text-green-400",
+                    greenieHoles.has(hole) && "text-success",
                   )}
                 >
                   {hole}
@@ -142,8 +141,7 @@ function DesktopRoundScoresTable({
                   key={hole}
                   className={cn(
                     "w-8 px-1 text-center",
-                    greenieHoles.has(hole) &&
-                      "text-green-600 dark:text-green-400",
+                    greenieHoles.has(hole) && "text-success",
                   )}
                 >
                   {hole}

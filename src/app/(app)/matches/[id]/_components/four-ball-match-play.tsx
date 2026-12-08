@@ -60,8 +60,7 @@ function FourBallTeamCard({
           <span
             className={cn(
               "text-base tabular-nums",
-              tone === "winning" &&
-                "font-medium text-emerald-600 dark:text-emerald-500",
+              tone === "winning" && "font-medium text-success",
               tone === "losing" && "font-medium text-red-600 dark:text-red-500",
             )}
           >

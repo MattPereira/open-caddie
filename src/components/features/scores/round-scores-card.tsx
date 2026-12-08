@@ -214,8 +214,7 @@ function MobileScoreLine({
             key={`${roundId}-${hole}-header`}
             className={cn(
               "min-w-0 bg-muted px-1 py-1 text-center text-xs font-medium text-muted-foreground",
-              greenieHoles.has(hole) &&
-                "font-bold text-green-600 dark:text-green-400",
+              greenieHoles.has(hole) && "font-bold text-success",
             )}
           >
             {hole}

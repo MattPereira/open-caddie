@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
 import { Input } from "@/components/ui/input";
@@ -417,16 +418,21 @@ export function CourseImportReview({
         );
       })}
       {warningPrompts.length > 0 ? (
-        <p className="rounded-md border border-amber-400/50 bg-amber-50 p-3 text-sm text-amber-900">
-          Submitting acknowledges {warningPrompts.length} scorecard warning(s).
-        </p>
+        <Alert variant="warning">
+          <AlertDescription>
+            Submitting acknowledges {warningPrompts.length} scorecard
+            warning(s).
+          </AlertDescription>
+        </Alert>
       ) : null}
       {needsParseRetry ? (
         <>
-          <p className="rounded-md border border-amber-400/50 bg-amber-50 p-3 text-sm text-amber-900">
-            The scorecard could not be parsed. Retry after confirming the image
-            is available, or replace it.
-          </p>
+          <Alert variant="warning">
+            <AlertDescription>
+              The scorecard could not be parsed. Retry after confirming the
+              image is available, or replace it.
+            </AlertDescription>
+          </Alert>
           <ImageUploadField
             value={null}
             onChange={replaceScorecardImage}

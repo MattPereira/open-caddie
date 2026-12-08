@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T20:20:34.984375+00:00",
+  "title": "Design System: Open Caddie",
+  "extensions": {
+    "colorMeta": {
+      "fairway-green": {
+        "role": "primary",
+        "displayName": "Fairway Green",
+        "canonical": "oklch(0.508 0.118 165.612)",
+        "tonalRamp": [
+          "oklch(0.25 0.059 165.6)",
+          "oklch(0.35 0.091 165.6)",
+          "oklch(0.45 0.117 165.6)",
+          "oklch(0.55 0.13 165.6)",
+          "oklch(0.65 0.123 165.6)",
+          "oklch(0.75 0.104 165.6)",
+          "oklch(0.86 0.065 165.6)",
+          "oklch(0.95 0.026 165.6)"
+        ]
+      },
+      "fairway-green-ink": {
+        "role": "primary",
+        "displayName": "Fairway Green Ink",
+        "canonical": "oklch(0.979 0.021 166.113)",
+        "tonalRamp": [
+          "oklch(0.25 0.018 166.1)",
+          "oklch(0.35 0.028 166.1)",
+          "oklch(0.45 0.036 166.1)",
+          "oklch(0.55 0.04 166.1)",
+          "oklch(0.65 0.038 166.1)",
+          "oklch(0.75 0.032 166.1)",
+          "oklch(0.86 0.02 166.1)",
+          "oklch(0.95 0.008 166.1)"
+        ]
+      },
+      "fairway-green-bright": {
+        "role": "primary",
+        "displayName": "Fairway Green Bright",
+        "canonical": "oklch(0.596 0.145 163.225)",
+        "tonalRamp": [
+          "oklch(0.25 0.068 163.2)",
+          "oklch(0.35 0.105 163.2)",
+          "oklch(0.45 0.135 163.2)",
+          "oklch(0.55 0.15 163.2)",
+          "oklch(0.65 0.142 163.2)",
+          "oklch(0.75 0.12 163.2)",
+          "oklch(0.86 0.075 163.2)",
+          "oklch(0.95 0.03 163.2)"
+        ]
+      },
+      "fairway-green-night": {
+        "role": "primary",
+        "displayName": "Fairway Green Night",
+        "canonical": "oklch(0.432 0.095 166.913)",
+        "tonalRamp": [
+          "oklch(0.25 0.045 166.9)",
+          "oklch(0.35 0.07 166.9)",
+          "oklch(0.45 0.09 166.9)",
+          "oklch(0.55 0.1 166.9)",
+          "oklch(0.65 0.095 166.9)",
+          "oklch(0.75 0.08 166.9)",
+          "oklch(0.86 0.05 166.9)",
+          "oklch(0.95 0.02 166.9)"
+        ]
+      },
+      "greenie-green": {
+        "role": "secondary",
+        "displayName": "Greenie Green",
+        "canonical": "#16a34a",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "scorecard-white": {
+        "role": "neutral",
+        "displayName": "Scorecard White",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)",
+          "oklch(0.922 0.005 34.3)",
+          "oklch(0.96 0.002 17.2)"
+        ]
+      },
+      "clubhouse-ink": {
+        "role": "neutral",
+        "displayName": "Clubhouse Ink",
+        "canonical": "oklch(0.147 0.004 49.3)",
+        "tonalRamp": [
+          "oklch(0.147 0.004 49.3)",
+          "oklch(0.214 0.009 43.1)",
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)"
+        ]
+      },
+      "caddie-bag-taupe": {
+        "role": "neutral",
+        "displayName": "Caddie Bag Taupe",
+        "canonical": "oklch(0.96 0.002 17.2)",
+        "tonalRamp": [
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)",
+          "oklch(0.922 0.005 34.3)",
+          "oklch(0.96 0.002 17.2)"
+        ]
+      },
+      "pencil-taupe": {
+        "role": "neutral",
+        "displayName": "Pencil Taupe",
+        "canonical": "oklch(0.547 0.021 43.1)",
+        "tonalRamp": [
+          "oklch(0.147 0.004 49.3)",
+          "oklch(0.214 0.009 43.1)",
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)"
+        ]
+      },
+      "card-line-taupe": {
+        "role": "neutral",
+        "displayName": "Card Line Taupe",
+        "canonical": "oklch(0.922 0.005 34.3)",
+        "tonalRamp": [
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)",
+          "oklch(0.922 0.005 34.3)",
+          "oklch(0.96 0.002 17.2)"
+        ]
+      },
+      "focus-taupe": {
+        "role": "neutral",
+        "displayName": "Focus Taupe",
+        "canonical": "oklch(0.714 0.014 41.2)",
+        "tonalRamp": [
+          "oklch(0.147 0.004 49.3)",
+          "oklch(0.214 0.009 43.1)",
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)"
+        ]
+      },
+      "sidebar-linen": {
+        "role": "neutral",
+        "displayName": "Sidebar Linen",
+        "canonical": "oklch(0.986 0.002 67.8)",
+        "tonalRamp": [
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)",
+          "oklch(0.922 0.005 34.3)",
+          "oklch(0.96 0.002 17.2)"
+        ]
+      },
+      "cool-secondary": {
+        "role": "neutral",
+        "displayName": "Cool Secondary",
+        "canonical": "oklch(0.967 0.001 286.375)",
+        "tonalRamp": [
+          "oklch(0.25 0.005 286)",
+          "oklch(0.35 0.007 286)",
+          "oklch(0.45 0.009 286)",
+          "oklch(0.55 0.01 286)",
+          "oklch(0.65 0.009 286)",
+          "oklch(0.75 0.008 286)",
+          "oklch(0.86 0.005 286)",
+          "oklch(0.95 0.002 286)"
+        ]
+      },
+      "hazard-red": {
+        "role": "error",
+        "displayName": "Hazard Red",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.25 0.099 27.3)",
+          "oklch(0.35 0.154 27.3)",
+          "oklch(0.45 0.198 27.3)",
+          "oklch(0.55 0.22 27.3)",
+          "oklch(0.65 0.209 27.3)",
+          "oklch(0.75 0.176 27.3)",
+          "oklch(0.86 0.11 27.3)",
+          "oklch(0.95 0.044 27.3)"
+        ]
+      },
+      "bunker-amber-bg": {
+        "role": "warning",
+        "displayName": "Bunker Amber (surface)",
+        "canonical": "#fffbeb",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "bunker-amber-ink": {
+        "role": "warning",
+        "displayName": "Bunker Amber (ink)",
+        "canonical": "#78350f",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "canonical": "oklch(0.214 0.009 43.1)",
+        "tonalRamp": [
+          "oklch(0.147 0.004 49.3)",
+          "oklch(0.214 0.009 43.1)",
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "oklch(0.268 0.011 36.5)",
+        "tonalRamp": [
+          "oklch(0.147 0.004 49.3)",
+          "oklch(0.214 0.009 43.1)",
+          "oklch(0.268 0.011 36.5)",
+          "oklch(0.367 0.016 35.7)",
+          "oklch(0.438 0.017 39.3)",
+          "oklch(0.547 0.021 43.1)",
+          "oklch(0.714 0.014 41.2)",
+          "oklch(0.868 0.007 39.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "brand": {
+        "displayName": "Brand (Damion)",
+        "purpose": "The 'Open Caddie' wordmark only."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Course names over hero photography; 1.25rem mobile, 2.25rem from sm."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles with a 26px Hugeicon."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI and table text; page descriptions use 1rem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges, stat-tile labels, metadata."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Scores, totals, indexes, points; always tabular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hairline-ring",
+        "value": "0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent)",
+        "purpose": "Card edge in flow (ring-1 ring-foreground/10); not a shadow in effect."
+      },
+      {
+        "name": "tab-active",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Active tab pill (shadow-sm)."
+      },
+      {
+        "name": "floating-md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Popovers and dropdowns."
+      },
+      {
+        "name": "floating-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Dialogs and sheets."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent)",
+        "purpose": "Focus-visible on buttons, inputs, badges."
+      },
+      {
+        "name": "hero-scrim",
+        "value": "linear-gradient(to bottom, rgb(0 0 0 / .5), rgb(0 0 0 / .15), rgb(0 0 0 / .3))",
+        "purpose": "Legibility layer over course photos."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind default transition for button, input and card hover/focus."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px)",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "fast",
+        "value": "100ms",
+        "purpose": "Small UI transitions (duration-100)."
+      },
+      {
+        "name": "overlay",
+        "value": "200ms",
+        "purpose": "Sheet/dialog enter-exit via tw-animate-css."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action; Fairway Green, compact 32px.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add players</button>",
+      "css": ".ds-btn-primary{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:var(--primary,oklch(0.508 0.118 165.612));color:var(--primary-foreground,oklch(0.979 0.021 166.113));font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-primary:hover{background:color-mix(in oklch,var(--primary,oklch(0.508 0.118 165.612)) 80%,transparent)}.ds-btn-primary:focus-visible{outline:none;border-color:var(--ring,oklch(0.714 0.014 41.2));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.714 0.014 41.2)) 50%,transparent)}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions such as Upload scores.",
+      "html": "<button class=\"ds-btn-outline\">Upload scores</button>",
+      "css": ".ds-btn-outline{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;height:32px;padding:0 10px;border:1px solid var(--border,oklch(0.922 0.005 34.3));border-radius:10px;background:var(--background,#fff);color:var(--foreground,oklch(0.147 0.004 49.3));font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-outline:hover{background:var(--muted,oklch(0.96 0.002 17.2))}.ds-btn-outline:focus-visible{outline:none;border-color:var(--ring,oklch(0.714 0.014 41.2));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.714 0.014 41.2)) 50%,transparent)}.ds-btn-outline:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Destructive actions as a red tint, never solid.",
+      "html": "<button class=\"ds-btn-destructive\">Delete round</button>",
+      "css": ".ds-btn-destructive{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 10%,transparent);color:var(--destructive,oklch(0.577 0.245 27.325));font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-destructive:hover{background:color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 20%,transparent)}.ds-btn-destructive:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive,oklch(0.577 0.245 27.325)) 20%,transparent)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline field; 16px text on mobile.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search players\">",
+      "css": ".ds-input{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;width:240px;height:32px;padding:4px 10px;border:1px solid var(--input,oklch(0.922 0.005 34.3));border-radius:10px;background:transparent;color:var(--foreground,oklch(0.147 0.004 49.3));font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:var(--muted-foreground,oklch(0.547 0.021 43.1))}.ds-input:focus-visible{border-color:var(--ring,oklch(0.714 0.014 41.2));box-shadow:0 0 0 3px color-mix(in oklch,var(--ring,oklch(0.714 0.014 41.2)) 50%,transparent)}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge-outline",
+      "description": "Pill metadata on media cards.",
+      "html": "<span class=\"ds-badge\">Season 5</span> <span class=\"ds-badge ds-badge-outline\">Par 72</span>",
+      "css": ".ds-badge{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;height:20px;padding:2px 8px;border:1px solid transparent;border-radius:26px;background:var(--primary,oklch(0.508 0.118 165.612));color:var(--primary-foreground,oklch(0.979 0.021 166.113));font-size:12px;font-weight:500}.ds-badge-outline{background:transparent;border-color:var(--border,oklch(0.922 0.005 34.3));color:var(--foreground,oklch(0.147 0.004 49.3));font-weight:300}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat surface with a 10% ink hairline ring.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Contra Costa Golf Club</div><div class=\"ds-card-desc\">Season 5 · 12 tournaments</div></div>",
+      "css": ".ds-card{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:flex;flex-direction:column;gap:8px;width:280px;padding:16px;border-radius:14px;background:var(--card,#fff);color:var(--card-foreground,oklch(0.147 0.004 49.3));box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground,oklch(0.147 0.004 49.3)) 10%,transparent);font-size:14px}.ds-card-title{font-size:16px;font-weight:500;line-height:1.375}.ds-card-desc{color:var(--muted-foreground,oklch(0.547 0.021 43.1))}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "custom",
+      "refersTo": "stat-tile",
+      "description": "Label/value tile for round stats.",
+      "html": "<div class=\"ds-stat\"><span class=\"ds-stat-label\">Index</span><span class=\"ds-stat-value\">14.1</span></div>",
+      "css": ".ds-stat{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:flex;flex-direction:column;width:96px;padding:4px 8px;border:1px solid var(--border,oklch(0.922 0.005 34.3));border-radius:10px;background:var(--muted,oklch(0.96 0.002 17.2))}.ds-stat-label{font-size:12px;color:var(--muted-foreground,oklch(0.547 0.021 43.1))}.ds-stat-value{text-align:end;font-size:14px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Scorecard Marks",
+      "kind": "custom",
+      "refersTo": "scorecard-notation",
+      "description": "Paper-scorecard notation: eagle, birdie, par, bogey, double bogey.",
+      "html": "<div class=\"ds-marks\"><span class=\"ds-mark ds-dcircle\">2</span><span class=\"ds-mark ds-circle\">3</span><span class=\"ds-mark\">4</span><span class=\"ds-mark ds-square\">5</span><span class=\"ds-mark ds-dsquare\">6</span></div>",
+      "css": ".ds-marks{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;display:flex;gap:10px;color:var(--foreground,oklch(0.147 0.004 49.3))}.ds-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;border:1px solid transparent}.ds-circle{border-color:currentColor;border-radius:9999px}.ds-dcircle{border:3px double currentColor;border-radius:9999px}.ds-square{border-color:currentColor;border-radius:6px}.ds-dsquare{border:3px double currentColor;border-radius:6px}"
+    },
+    {
+      "name": "Course Hero",
+      "kind": "custom",
+      "refersTo": "course-hero",
+      "description": "Course photo under a black scrim with white display name.",
+      "html": "<div class=\"ds-hero\"><div class=\"ds-hero-scrim\"></div><p class=\"ds-hero-date\">09/22/24</p><p class=\"ds-hero-name\">Yocha Dehe Golf Club</p></div>",
+      "css": ".ds-hero{font-family: var(--font-geist-sans, Geist), ui-sans-serif, system-ui, sans-serif;position:relative;width:480px;aspect-ratio:3/1;overflow:hidden;border-radius:14px;background:linear-gradient(160deg,#3f6b3a,#1f3d24 60%,#18181b)}.ds-hero-scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,.15),rgba(0,0,0,.3))}.ds-hero-name{position:absolute;left:0;bottom:0;margin:0;padding:16px;color:#fff;font-size:28px;font-weight:500;text-shadow:0 8px 16px rgba(0,0,0,.35)}.ds-hero-date{position:absolute;right:0;top:0;margin:0;padding:16px;color:#fff;font-size:14px;font-weight:500;text-shadow:0 8px 16px rgba(0,0,0,.35)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Clubhouse Scorecard",
+    "overview": "Open Caddie is the paper scorecard and the clubhouse board, carried onto a phone. The interface is calm, precise and outdoorsy. Warm taupe grays and white surfaces give the numbers room. One Fairway Green accent marks what you can act on. Real course photography supplies the outdoors, so the chrome doesn't have to. Every screen should read cleanly in a cart at midday and feel familiar to anyone who has ever penciled a 5 into a box.\n\nDensity follows the task. Scoring tables are tight and fixed-width, like a real card. Lists and setup flows breathe at a 16–24px rhythm inside a single column no wider than 896px. Personality shows up in two places only: the Damion script wordmark, and the scorecard's own notation, with circles for under par and squares for over. Everything else is quiet shadcn craft on a warm base.",
+    "keyCharacteristics": [
+      "Warm taupe neutrals with a single green accent (Fairway Green)",
+      "Geist for all UI; Damion script reserved for the \"Open Caddie\" wordmark",
+      "Tabular numerals everywhere a score, total, index or point appears",
+      "Flat surfaces with hairline rings; depth comes from tone, not shadow",
+      "Course photography as the only large imagery, under a dark scrim",
+      "Mobile-first single column; tables scroll horizontally rather than reflow",
+      "Full light and dark themes driven by the same token names"
+    ],
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "Fairway Green is the only brand color. Greenie Green means \"a good golf result\" and never styles a button or navigation.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Gray Rule",
+        "body": "Neutrals carry a warm taupe hue (about 35–50). Don't introduce cool slate or zinc grays. The one exception is the image placeholder behind course heroes (`zinc-900`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Wordmark-Only Script Rule",
+        "body": "Damion appears only as \"Open Caddie\". Setting any other text in it turns the brand into decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lined-Up Numbers Rule",
+        "body": "Any column of numbers uses tabular figures. A scorecard whose digits wobble is a broken scorecard.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Not Shadow Rule",
+        "body": "A surface that sits in the page flow gets a hairline ring or border. Shadows are only for layers that float above the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Fairway Green for primary actions and selection only.",
+      "**Do** set every score, total, index and point in tabular numerals.",
+      "**Do** separate in-flow surfaces with a 1px ring or border (Card Line Taupe, or ink at 10%), and keep shadows for floating layers.",
+      "**Do** use the paper-scorecard notation for scores relative to par: circle, double circle, square, double square, nothing for par.",
+      "**Do** design for a phone first, inside a 896px single column. Let wide tables scroll horizontally instead of cramming or reflowing them.",
+      "**Do** put white text over course photography only with the black scrim and text-shadow.",
+      "**Do** use Hugeicons (`@hugeicons/react`) for every icon, at 16px in controls and 26px beside page headings.",
+      "**Do** keep tokens shared across themes: every color has a dark-theme value under the same variable name."
+    ],
+    "donts": [
+      "**Don't** set anything but the \"Open Caddie\" wordmark in Damion.",
+      "**Don't** add a second brand hue. Greenie Green is a result signal, not an accent for buttons, nav or decoration.",
+      "**Don't** introduce cool slate or zinc neutrals (beyond the hero placeholder) or pure `#000` text. The system's grays are warm taupe.",
+      "**Don't** use solid red fills for destructive actions. Use the 10% Hazard Red tint."
+    ]
+  }
+}

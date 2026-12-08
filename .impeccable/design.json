@@ -244,6 +244,36 @@
           "#fffbeb"
         ]
       },
+      "bunker-amber-night-bg": {
+        "role": "warning",
+        "displayName": "Bunker Amber Night (surface)",
+        "canonical": "oklch(0.279 0.077 45.635)",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "bunker-amber-night-ink": {
+        "role": "warning",
+        "displayName": "Bunker Amber Night (ink)",
+        "canonical": "oklch(0.987 0.022 95.277)",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
       "night-card": {
         "role": "neutral",
         "displayName": "Night Card",

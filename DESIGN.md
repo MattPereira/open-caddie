@@ -18,6 +18,8 @@ colors:
   hazard-red: "oklch(0.577 0.245 27.325)"
   bunker-amber-bg: "oklch(0.987 0.022 95.277)"
   bunker-amber-ink: "oklch(0.414 0.112 45.904)"
+  bunker-amber-night-bg: "oklch(0.279 0.077 45.635)"
+  bunker-amber-night-ink: "oklch(0.987 0.022 95.277)"
   night-card: "oklch(0.214 0.009 43.1)"
   night-muted: "oklch(0.268 0.011 36.5)"
 typography:
@@ -140,7 +142,7 @@ components:
 <!-- impeccable:design-map -->
 
 Name: Open Caddie
-Colors: primary: fairway-green oklch(0.508 0.118 165.612); secondary: greenie-green oklch(0.627 0.194 149.214); neutral: scorecard-white oklch(1 0 0); error: hazard-red oklch(0.577 0.245 27.325) (+14 more in the sidecar)
+Colors: primary: fairway-green oklch(0.508 0.118 165.612); secondary: greenie-green oklch(0.627 0.194 149.214); neutral: scorecard-white oklch(1 0 0); error: hazard-red oklch(0.577 0.245 27.325) (+16 more in the sidecar)
 Fonts: Damion (brand); Geist (display, headline, title, body, label, numeric)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
 Radius: sm 6px, md 8px, lg 10px, xl 14px, 2xl 18px, pill 26px, full 9999px

@@ -18,6 +18,8 @@ colors:
   hazard-red: "oklch(0.577 0.245 27.325)"
   bunker-amber-bg: "oklch(0.987 0.022 95.277)"
   bunker-amber-ink: "oklch(0.414 0.112 45.904)"
+  bunker-amber-night-bg: "oklch(0.279 0.077 45.635)"
+  bunker-amber-night-ink: "oklch(0.987 0.022 95.277)"
   night-card: "oklch(0.214 0.009 43.1)"
   night-muted: "oklch(0.268 0.011 36.5)"
 typography:
@@ -184,7 +186,7 @@ A warm, low-chroma taupe neutral system with one confident green, plus red and a
 ### States
 
 - **Hazard Red** (hazard-red): destructive actions and invalid fields, always as a 10% tint behind red text rather than a solid fill.
-- **Bunker Amber** (bunker-amber-bg / bunker-amber-ink, the `--warning` / `--warning-foreground` tokens): the `warning` Alert, which also carries the import-review cautions. The border is the ink at 20%.
+- **Bunker Amber** (bunker-amber-bg / bunker-amber-ink, the `--warning` / `--warning-foreground` tokens; bunker-amber-night-bg / bunker-amber-night-ink in the dark theme): the `warning` Alert, which also carries the import-review cautions. The border is the ink at 20%.
 
 ### Named Rules
 

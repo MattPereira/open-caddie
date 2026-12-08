@@ -39,12 +39,11 @@ Make one call for every card in the Triage column. Skip a `needs-info` card unle
 | Call | When |
 | --- | --- |
 | `→ ready-for-agent` | Specified well enough for an agent to build without asking |
-| `→ ready-for-human` | Buildable, but the human has to drive it |
+| `→ ready-for-human` | The human has to drive it: building it, or a product decision too big for one question (`/grilling`), or a loose idea too big for one session (`/wayfinder`); Why names the session |
 | `→ ready-for-*` + `blocked by #n` | Buildable after open work; add the native blocker so the board shows it Blocked |
 | `→ needs-info` | Missing something only the reporter can supply; the call carries the question |
 | `→ agent:explore` | The call depends on what the code does; a billed factory run checks it |
 | `close` | Done by a merged PR, a duplicate, or not worth doing; the call names why |
-| `grill` | A product decision too big for one question; leave it in Triage for a `grilling` session |
 
 A product call that one answer settles goes in the table as a question, with your recommended answer as the call.
 
@@ -68,7 +67,7 @@ Category labels (`bug`, `enhancement`) stay as they are. Print one table, Triage
 
 What is about 8 words in your own words; Why is about 5. Reply with yes or edits ("T3 → ready-for-human", "drop T2").
 
-Done when the human has approved the table, as proposed or edited, and every approved call is applied: `gh issue edit <n> --add-label … --remove-label needs-triage`, `gh issue edit <n> --add-blocked-by <m>`, or `gh issue close <n> --comment "<why>"`. Post a `needs-info` question as a comment before labelling.
+Done when the human has approved the table, as proposed or edited, and every approved call is applied: `gh issue edit <n> --add-label … --remove-label needs-triage`, `gh issue edit <n> --add-blocked-by <m>`, or `gh issue close <n> --comment "<why>"`. Post a `needs-info` question as a comment before labelling, and on a `ready-for-human` card routed to a session, a one-line comment naming it (`Next: /wayfinder`).
 
 ## 2. Rank
 
@@ -86,7 +85,7 @@ Rank every card in Ready and Blocked, including the ones Triage just routed: re-
 - **S**: one file.
 - **M**: one module.
 - **L**: several modules, or a migration.
-- **XL**: too big for one run. Propose splitting it with `to-tickets` and leave it unranked; its children get ranked once they exist.
+- **XL**: too big for one run. Propose splitting it with `to-tickets` and leave it unranked; its children get ranked once they exist. A card routed to `/wayfinder` is the exception: that session is its split, so give it a Priority.
 
 A card too vague to size gets `?` and stays unranked.
 
@@ -99,7 +98,7 @@ A card's current Priority and Size are the default. Propose a change only for a 
 | --- | --- | --- | --- | --- | --- |
 | R1 | [#101](…) | tied players share a position | P1 | S | follows [#410](…) |
 | R2 | [#152](…) | authedAction wrapper for route actions | P2 → P0 | M | blocks [#415](…) |
-| R3 | [#60](…) | tournament coordination planning | — | XL | split first |
+| R3 | [#143](…) | guests in Club Tournaments | — | XL | split first |
 ```
 
 Reply with yes or edits ("R1 P0", "R3 M").
@@ -112,6 +111,6 @@ node .agents/skills/prioritize/board.ts set 101=P1,S 152=P0
 
 ## 3. Print the queue
 
-Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`), the XL cards to split, and the cards left in Triage for a grilling.
+Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`) and the XL cards to split.
 
 Done when the queue is printed.

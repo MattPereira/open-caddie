@@ -134,13 +134,15 @@ const matchesFilters = (
     options.workflows.includes(artifact.workflow)) &&
   !(options.since && new Date(artifact.createdAt) < options.since);
 
+const DEFAULT_LAST = 10;
+
 /** Newest first. Expects artifacts newest first. */
 export const selectRunIds = (
   artifacts: RemoteAgentRunArtifact[],
   options: RemoteAgentRunsOptions,
 ): string[] => {
   if (options.runIds.length > 0) return options.runIds;
-  const last = options.last ?? 10;
+  const last = options.last ?? DEFAULT_LAST;
   const ids: string[] = [];
   for (const artifact of artifacts) {
     if (!matchesFilters(artifact, options)) continue;
@@ -152,17 +154,22 @@ export const selectRunIds = (
 
 const runAttemptKey = (runId: string, attempt: number) => `${runId}/${attempt}`;
 
-/**
- * The run attempts (`<run-id>/<attempt>`) listed under `runs:` in a Retro
- * page's front matter. A page with no front matter lists none.
- */
+// A page with no front matter lists none.
 const retroedRunAttempts = (retroPage: string): string[] => {
   const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
   if (!frontMatter) return [];
   const runAttempts: string[] = [];
   let inRuns = false;
   for (const line of frontMatter[1].split(/\r?\n/)) {
-    if (/^\S/.test(line)) inRuns = /^runs:\s*$/.test(line);
+    if (/^\S/.test(line)) {
+      const runs = /^runs:(.*)$/.exec(line);
+      inRuns = Boolean(runs);
+      // Inline: runs: [123/1, 124/2]
+      for (const [runAttempt] of runs?.[1].matchAll(/\d+\/\d+/g) ?? []) {
+        runAttempts.push(runAttempt);
+      }
+      continue;
+    }
     const item = inRuns && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
     if (item) runAttempts.push(item[1]);
   }
@@ -195,15 +202,15 @@ export const selectNotRetroed = (
   }
   const warnings: string[] = [];
   for (const attemptArtifacts of attempts.values()) {
-    const expiring = attemptArtifacts.reduce((soonest, artifact) =>
+    const soonest = attemptArtifacts.reduce((soonest, artifact) =>
       artifact.expiresAt < soonest.expiresAt ? artifact : soonest,
     );
     if (
-      new Date(expiring.expiresAt).getTime() - now.getTime() <=
+      new Date(soonest.expiresAt).getTime() - now.getTime() <=
       EXPIRY_WARNING_MS
     ) {
       warnings.push(
-        `Run ${expiring.runId} attempt ${expiring.attempt} (${expiring.workflow}) expires ${expiring.expiresAt}: Retro it before then.`,
+        `Run ${soonest.runId} attempt ${soonest.attempt} (${soonest.workflow}) expires ${soonest.expiresAt}: Retro it before then.`,
       );
     }
   }
@@ -481,7 +488,6 @@ function main() {
   }
 
   const archive = remoteAgentRunsDir(process.env, homedir());
-  // Run id → the artifact names to pull, or undefined for all of them.
   const runs = new Map<string, string[] | undefined>();
   const warnings: string[] = [];
   if (options.notRetroed) {
@@ -511,6 +517,9 @@ function main() {
     process.exit(options.notRetroed ? 0 : 1);
   }
 
+  // Before pulling, so a missing age key or failed decrypt can't hide them.
+  for (const warning of warnings) console.warn(`Warning: ${warning}`);
+
   const dirs = [...runs].flatMap(([runId, only]) =>
     pullRun(archive, runId, only),
   );
@@ -531,7 +540,6 @@ function main() {
     ) as RemoteAgentRunManifest;
     console.log(runSummary(dir, manifest));
   }
-  for (const warning of warnings) console.warn(`Warning: ${warning}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();

@@ -36,7 +36,7 @@ describe("parseSince", () => {
 });
 
 describe("parseRemoteAgentRunsArgs", () => {
-  it("defaults to the last 10 runs of every workflow", () => {
+  it("defaults to every workflow, with no --last given", () => {
     expect(parseRemoteAgentRunsArgs([], now)).toEqual({
       runIds: [],
       last: undefined,
@@ -268,10 +268,21 @@ describe("selectNotRetroed", () => {
     ).toEqual(["remote-agent-run.review.review.1"]);
   });
 
-  it("reads quoted run attempts", () => {
-    const artifacts = [artifact("5", "review", "2026-11-29T10:00:00Z")];
+  it("reads quoted run attempts and inline lists", () => {
+    const artifacts = [
+      artifact("6", "review", "2026-11-29T10:00:00Z"),
+      artifact("5", "review", "2026-11-29T10:00:00Z"),
+      artifact("4", "review", "2026-11-28T10:00:00Z"),
+    ];
     expect(
-      names(selectNotRetroed(artifacts, options, [retroPage('"5/1"')], now)),
+      names(
+        selectNotRetroed(
+          artifacts,
+          options,
+          [retroPage('"6/1"'), "---\nruns: [5/1, '4/1']\n---\n"],
+          now,
+        ),
+      ),
     ).toEqual([]);
   });
 
@@ -306,18 +317,13 @@ describe("selectNotRetroed", () => {
       artifact("2", "review", "2026-11-20T10:00:00Z"),
     ];
     expect(
-      names(
-        selectNotRetroed(
-          artifacts,
-          { ...options, workflows: ["review"] },
-          [],
-          now,
-        ),
-      ),
-    ).toEqual([
-      "remote-agent-run.review.review.1",
-      "remote-agent-run.review.review.1",
-    ]);
+      selectNotRetroed(
+        artifacts,
+        { ...options, workflows: ["review"] },
+        [],
+        now,
+      ).artifacts.map(({ runId }) => runId),
+    ).toEqual(["5", "2"]);
     expect(
       selectNotRetroed(
         artifacts,
@@ -431,11 +437,11 @@ describe("runSummary", () => {
     };
     expect(
       runSummary(
-        ".remote-agent-runs/4/remote-agent-run.implement.implement.1",
+        "/archive/4/remote-agent-run.implement.implement.1",
         manifest,
       ),
     ).toBe(
-      ".remote-agent-runs/4/remote-agent-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
+      "/archive/4/remote-agent-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
     );
   });
 });

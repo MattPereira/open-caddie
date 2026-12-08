@@ -313,7 +313,7 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 - **Course name:** bottom-left, white, Display size.
 - **Date:** top-right, white, 14–16px.
 - **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
-- **Frame:** `HeroFrame` holds the frame and scrim; the course hero and the home page hero both use it.
+- **Frame:** `HeroFrame` (`src/components/domain/hero-frame.tsx`) holds the frame and scrim; the course hero and the home page hero both use it.
 
 ### Scorecard Table (signature)
 

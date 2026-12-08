@@ -6,7 +6,7 @@ import { ChampionIcon, GolfBallIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
 import { EventCard } from "@/components/domain/event-card";
-import { HeroFrame } from "@/components/domain/course-hero";
+import { HeroFrame } from "@/components/domain/hero-frame";
 import { InstallAppBanner } from "@/components/features/install-app/install-app-banner";
 import { PageContent } from "@/components/layout/page-content";
 import { PlayRoundButton } from "@/components/domain/play-round-button";

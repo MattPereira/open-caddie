@@ -2,27 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { CourseHero, HeroFrame } from "./course-hero";
-
-describe("HeroFrame", () => {
-  it("lays the scrim between the media and the text, on the hero token", () => {
-    const html = renderToStaticMarkup(
-      createElement(
-        HeroFrame,
-        { media: createElement("img", { alt: "media" }) },
-        createElement("h1", null, "Title"),
-      ),
-    );
-
-    expect(html).toMatch(/^<div class="[^"]*\bbg-hero\b/);
-    const media = html.indexOf("<img");
-    const scrim = html.indexOf('aria-hidden="true"');
-    const title = html.indexOf("<h1>");
-    expect(media).toBeGreaterThan(-1);
-    expect(scrim).toBeGreaterThan(media);
-    expect(title).toBeGreaterThan(scrim);
-  });
-});
+import { CourseHero } from "./course-hero";
 
 describe("CourseHero", () => {
   it("shows a placeholder icon on the hero token when the course has no photo", () => {

@@ -67,7 +67,22 @@
       "greenie-green": {
         "role": "secondary",
         "displayName": "Greenie Green",
-        "canonical": "#16a34a",
+        "canonical": "oklch(0.627 0.194 149.214)",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "greenie-green-night": {
+        "role": "secondary",
+        "displayName": "Greenie Green Night",
+        "canonical": "oklch(0.792 0.209 151.711)",
         "tonalRamp": [
           "#052e16",
           "#14532d",
@@ -184,21 +199,6 @@
           "oklch(0.96 0.002 17.2)"
         ]
       },
-      "cool-secondary": {
-        "role": "neutral",
-        "displayName": "Cool Secondary",
-        "canonical": "oklch(0.967 0.001 286.375)",
-        "tonalRamp": [
-          "oklch(0.25 0.005 286)",
-          "oklch(0.35 0.007 286)",
-          "oklch(0.45 0.009 286)",
-          "oklch(0.55 0.01 286)",
-          "oklch(0.65 0.009 286)",
-          "oklch(0.75 0.008 286)",
-          "oklch(0.86 0.005 286)",
-          "oklch(0.95 0.002 286)"
-        ]
-      },
       "hazard-red": {
         "role": "error",
         "displayName": "Hazard Red",
@@ -217,7 +217,7 @@
       "bunker-amber-bg": {
         "role": "warning",
         "displayName": "Bunker Amber (surface)",
-        "canonical": "#fffbeb",
+        "canonical": "oklch(0.987 0.022 95.277)",
         "tonalRamp": [
           "#451a03",
           "#78350f",
@@ -232,7 +232,37 @@
       "bunker-amber-ink": {
         "role": "warning",
         "displayName": "Bunker Amber (ink)",
-        "canonical": "#78350f",
+        "canonical": "oklch(0.414 0.112 45.904)",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "bunker-amber-night-bg": {
+        "role": "warning",
+        "displayName": "Bunker Amber Night (surface)",
+        "canonical": "oklch(0.279 0.077 45.635)",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "bunker-amber-night-ink": {
+        "role": "warning",
+        "displayName": "Bunker Amber Night (ink)",
+        "canonical": "oklch(0.987 0.022 95.277)",
         "tonalRamp": [
           "#451a03",
           "#78350f",
@@ -472,7 +502,7 @@
       },
       {
         "name": "The Warm Gray Rule",
-        "body": "Neutrals carry a warm taupe hue (about 35–50). Don't introduce cool slate or zinc grays. The one exception is the image placeholder behind course heroes (`zinc-900`).",
+        "body": "Neutrals carry a warm taupe hue (about 35–50). Don't introduce cool slate or zinc grays.",
         "section": "colors"
       },
       {
@@ -504,7 +534,7 @@
     "donts": [
       "**Don't** set anything but the \"Open Caddie\" wordmark in Damion.",
       "**Don't** add a second brand hue. Greenie Green is a result signal, not an accent for buttons, nav or decoration.",
-      "**Don't** introduce cool slate or zinc neutrals (beyond the hero placeholder) or pure `#000` text. The system's grays are warm taupe.",
+      "**Don't** introduce cool slate or zinc neutrals or pure `#000` text. The system's grays are warm taupe.",
       "**Don't** use solid red fills for destructive actions. Use the 10% Hazard Red tint."
     ]
   }

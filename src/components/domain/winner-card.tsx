@@ -53,8 +53,7 @@ export function WinnerCard({
             className={cn(
               "text-lg leading-snug tabular-nums",
               primaryValueAdjusted && "text-red-600 dark:text-red-500",
-              primaryValueTone === "winning" &&
-                "font-medium text-emerald-600 dark:text-emerald-500",
+              primaryValueTone === "winning" && "font-medium text-success",
               primaryValueTone === "losing" &&
                 "font-medium text-red-600 dark:text-red-500",
             )}

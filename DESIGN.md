@@ -6,7 +6,8 @@ colors:
   fairway-green-ink: "oklch(0.979 0.021 166.113)"
   fairway-green-bright: "oklch(0.596 0.145 163.225)"
   fairway-green-night: "oklch(0.432 0.095 166.913)"
-  greenie-green: "#16a34a"
+  greenie-green: "oklch(0.627 0.194 149.214)"
+  greenie-green-night: "oklch(0.792 0.209 151.711)"
   scorecard-white: "oklch(1 0 0)"
   clubhouse-ink: "oklch(0.147 0.004 49.3)"
   caddie-bag-taupe: "oklch(0.96 0.002 17.2)"
@@ -14,10 +15,11 @@ colors:
   card-line-taupe: "oklch(0.922 0.005 34.3)"
   focus-taupe: "oklch(0.714 0.014 41.2)"
   sidebar-linen: "oklch(0.986 0.002 67.8)"
-  cool-secondary: "oklch(0.967 0.001 286.375)"
   hazard-red: "oklch(0.577 0.245 27.325)"
-  bunker-amber-bg: "#fffbeb"
-  bunker-amber-ink: "#78350f"
+  bunker-amber-bg: "oklch(0.987 0.022 95.277)"
+  bunker-amber-ink: "oklch(0.414 0.112 45.904)"
+  bunker-amber-night-bg: "oklch(0.279 0.077 45.635)"
+  bunker-amber-night-ink: "oklch(0.987 0.022 95.277)"
   night-card: "oklch(0.214 0.009 43.1)"
   night-muted: "oklch(0.268 0.011 36.5)"
 typography:
@@ -140,7 +142,7 @@ components:
 <!-- impeccable:design-map -->
 
 Name: Open Caddie
-Colors: primary: fairway-green oklch(0.508 0.118 165.612); secondary: greenie-green #16a34a; neutral: scorecard-white oklch(1 0 0); error: hazard-red oklch(0.577 0.245 27.325) (+14 more in the sidecar)
+Colors: primary: fairway-green oklch(0.508 0.118 165.612); secondary: greenie-green oklch(0.627 0.194 149.214); neutral: scorecard-white oklch(1 0 0); error: hazard-red oklch(0.577 0.245 27.325) (+16 more in the sidecar)
 Fonts: Damion (brand); Geist (display, headline, title, body, label, numeric)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
 Radius: sm 6px, md 8px, lg 10px, xl 14px, 2xl 18px, pill 26px, full 9999px
@@ -155,7 +157,7 @@ Rules:
   Don't:
 - Don't set anything but the "Open Caddie" wordmark in Damion.
 - Don't add a second brand hue.
-- Don't introduce cool slate or zinc neutrals (beyond the hero placeholder) or pure `#000` text.
+- Don't introduce cool slate or zinc neutrals or pure `#000` text.
 - Don't use solid red fills for destructive actions.
   Do:
 - Do use Fairway Green for primary actions and selection only.

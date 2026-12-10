@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export type DesktopStanding = {
   playerId: string;
   playerName: string;
-  position: string;
+  positionLabel: string;
   points: Record<PointKey, number> & { total: number };
   countedRounds: Array<{
     roundId: number;
@@ -44,7 +44,7 @@ export function StandingsDesktopRowGroup({
       <TableBody>
         <TableRow>
           <TableCell className="text-center font-semibold tabular-nums">
-            {standing.position}
+            {standing.positionLabel}
           </TableCell>
           <TableCell className="sticky left-0 z-10 bg-card font-medium">
             <CollapsibleTrigger asChild>

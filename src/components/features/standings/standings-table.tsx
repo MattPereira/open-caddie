@@ -120,7 +120,7 @@ function toDesktopStanding(standing: Standing): DesktopStanding {
   return {
     playerId: standing.playerId,
     playerName: displayName(standing),
-    position: formatStandingPosition(standing),
+    positionLabel: formatStandingPosition(standing),
     points: standing.points,
     countedRounds: standing.roundBreakdown
       .filter((round) => round.counted)

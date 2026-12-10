@@ -216,11 +216,11 @@ function playerStandings(
     })
     .sort(
       (a, b) =>
-        compareStandingTotals(a, b) || a.playerId.localeCompare(b.playerId),
+        compareStandingRank(a, b) || a.playerId.localeCompare(b.playerId),
     )
     .map((standing, _, standings) => {
       const tiedWith = standings.filter(
-        (other) => compareStandingTotals(other, standing) === 0,
+        (other) => compareStandingRank(other, standing) === 0,
       );
 
       return {
@@ -233,7 +233,7 @@ function playerStandings(
 
 type RankedStanding = Pick<PlayerStanding, "points" | "countedRounds">;
 
-function compareStandingTotals(a: RankedStanding, b: RankedStanding) {
+function compareStandingRank(a: RankedStanding, b: RankedStanding) {
   return comparePointTotals(a, b) || b.countedRounds - a.countedRounds;
 }
 

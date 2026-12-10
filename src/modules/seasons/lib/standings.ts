@@ -219,35 +219,28 @@ function playerStandings(
         compareStandingTotals(a, b) || a.playerId.localeCompare(b.playerId),
     )
     .map((standing, _, standings) => {
-      const firstTied = standings.findIndex(
+      const tiedWith = standings.filter(
         (other) => compareStandingTotals(other, standing) === 0,
       );
-      const tiedCount = standings.filter(
-        (other) => compareStandingTotals(other, standing) === 0,
-      ).length;
 
       return {
         ...standing,
-        position: firstTied + 1,
-        tied: tiedCount > 1,
+        position: standings.indexOf(tiedWith[0]) + 1,
+        tied: tiedWith.length > 1,
       };
     });
 }
 
-function compareStandingTotals(
-  a: { points: RoundPoints; countedRounds: number },
-  b: { points: RoundPoints; countedRounds: number },
-) {
+type RankedStanding = Pick<PlayerStanding, "points" | "countedRounds">;
+
+function compareStandingTotals(a: RankedStanding, b: RankedStanding) {
   return comparePointTotals(a, b) || b.countedRounds - a.countedRounds;
 }
 
 export function formatStandingPosition({
   position,
   tied,
-}: {
-  position: number;
-  tied: boolean;
-}) {
+}: Pick<PlayerStanding, "position" | "tied">) {
   return tied ? `T${position}` : String(position);
 }
 

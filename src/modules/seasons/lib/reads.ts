@@ -2,12 +2,13 @@ import { cache } from "react";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 
-import { clubMembers, clubs, courses, seasons, tournaments } from "@/db/schema";
+import { clubs, courses, seasons, tournaments } from "@/db/schema";
 import type { PointRules } from "@/modules/clubs";
 import {
   computeSeasonStandings,
   type ComputedSeasonStandings,
 } from "./standings";
+import { getClubMemberIds } from "@/modules/clubs/server";
 import { getSeasonRounds } from "@/modules/rounds/server";
 
 // Single declaration so it can later become a Club setting on the read side.
@@ -106,11 +107,3 @@ export const getSeasonStandings = cache(
     };
   },
 );
-
-async function getClubMemberIds(clubId: number) {
-  const rows = await db
-    .select({ playerId: clubMembers.playerId })
-    .from(clubMembers)
-    .where(eq(clubMembers.clubId, clubId));
-  return new Set(rows.map((row) => row.playerId));
-}

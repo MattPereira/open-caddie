@@ -153,6 +153,29 @@ describe("Club Members", () => {
     });
   });
 
+  describe("getClubMemberIds", () => {
+    it("holds the Club's current Club Members and no one else's", async () => {
+      const [one, other] = await Promise.all([
+        clubs.createClub(admin.id, input()),
+        clubs.createClub(admin.id, input()),
+      ]);
+      if (!one.ok) throw new Error(one.error);
+      if (!other.ok) throw new Error(other.error);
+      await clubs.addClubMember(admin.id, {
+        clubId: one.id,
+        playerId: player.id,
+      });
+      await clubs.addClubMember(admin.id, {
+        clubId: other.id,
+        playerId: admin.id,
+      });
+
+      expect(await clubs.getClubMemberIds(one.id)).toEqual(
+        new Set([player.id]),
+      );
+    });
+  });
+
   async function club({ seasons = 0 } = {}) {
     const created = await fixtures.club({ pointRules: POINT_RULES });
     const seasonIds: Record<number, number> = {};

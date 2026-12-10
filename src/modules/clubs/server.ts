@@ -4,6 +4,7 @@ export {
   getAllClubsFull,
   getAllClubsWithSeasons,
   getClubByHandle,
+  getClubMemberIds,
   getClubMembersByHandle,
 } from "./lib/reads";
 export {

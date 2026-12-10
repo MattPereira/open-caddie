@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { clubMembers, clubs } from "@/db/schema";
@@ -89,6 +89,26 @@ export async function addClubMember(
     }
     throw e;
   }
+
+  return { ok: true };
+}
+
+/** Removing a Player who isn't a Club Member is a no-op. */
+export async function removeClubMember(
+  actingPlayerId: string,
+  { clubId, playerId }: { clubId: number; playerId: string },
+): Promise<ClubWriteResult> {
+  const admin = await requirePlatformAdmin(
+    actingPlayerId,
+    "Only Platform Admins can remove Club Members.",
+  );
+  if (!admin.ok) return admin;
+
+  await db
+    .delete(clubMembers)
+    .where(
+      and(eq(clubMembers.clubId, clubId), eq(clubMembers.playerId, playerId)),
+    );
 
   return { ok: true };
 }

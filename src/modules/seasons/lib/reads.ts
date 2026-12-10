@@ -2,7 +2,7 @@ import { cache } from "react";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 
-import { clubs, courses, seasons, tournaments } from "@/db/schema";
+import { clubMembers, clubs, courses, seasons, tournaments } from "@/db/schema";
 import type { PointRules } from "@/modules/clubs";
 import {
   computeSeasonStandings,
@@ -51,33 +51,36 @@ export const getSeasonStandings = cache(
     clubId: number;
     season: number;
   }): Promise<SeasonStandings | null> => {
-    const [[club], tournamentRows, seasonRounds] = await Promise.all([
-      db
-        .select({
-          id: clubs.id,
-          handle: clubs.handle,
-          name: clubs.name,
-          pointRules: clubs.pointRules,
-        })
-        .from(clubs)
-        .where(eq(clubs.id, clubId))
-        .limit(1),
-      db
-        .select({
-          id: tournaments.id,
-          date: tournaments.date,
-          season: seasons.number,
-          courseId: tournaments.courseId,
-          courseHandle: courses.handle,
-          courseName: courses.name,
-        })
-        .from(tournaments)
-        .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
-        .innerJoin(courses, eq(tournaments.courseId, courses.id))
-        .where(and(eq(seasons.clubId, clubId), eq(seasons.number, season)))
-        .orderBy(desc(tournaments.date), desc(tournaments.id)),
-      getSeasonRounds(clubId, season),
-    ]);
+    const [[club], tournamentRows, seasonRounds, memberIds] = await Promise.all(
+      [
+        db
+          .select({
+            id: clubs.id,
+            handle: clubs.handle,
+            name: clubs.name,
+            pointRules: clubs.pointRules,
+          })
+          .from(clubs)
+          .where(eq(clubs.id, clubId))
+          .limit(1),
+        db
+          .select({
+            id: tournaments.id,
+            date: tournaments.date,
+            season: seasons.number,
+            courseId: tournaments.courseId,
+            courseHandle: courses.handle,
+            courseName: courses.name,
+          })
+          .from(tournaments)
+          .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
+          .innerJoin(courses, eq(tournaments.courseId, courses.id))
+          .where(and(eq(seasons.clubId, clubId), eq(seasons.number, season)))
+          .orderBy(desc(tournaments.date), desc(tournaments.id)),
+        getSeasonRounds(clubId, season),
+        getClubMemberIds(clubId),
+      ],
+    );
 
     if (!club) return null;
 
@@ -96,8 +99,18 @@ export const getSeasonStandings = cache(
         pointRules,
         countedRoundLimit: COUNTED_ROUND_LIMIT,
         tournaments: tournamentRows,
-        rounds: seasonRounds,
+        // Guests earn no points and take none from Club Members: the
+        // Standings are computed as though their Rounds weren't played.
+        rounds: seasonRounds.filter((round) => memberIds.has(round.playerId)),
       }),
     };
   },
 );
+
+async function getClubMemberIds(clubId: number) {
+  const rows = await db
+    .select({ playerId: clubMembers.playerId })
+    .from(clubMembers)
+    .where(eq(clubMembers.clubId, clubId));
+  return new Set(rows.map((row) => row.playerId));
+}

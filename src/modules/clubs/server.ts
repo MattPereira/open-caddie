@@ -9,6 +9,7 @@ export {
 export {
   addClubMember,
   createClub,
+  removeClubMember,
   updateClub,
   type ClubWriteInput,
 } from "./lib/writes";

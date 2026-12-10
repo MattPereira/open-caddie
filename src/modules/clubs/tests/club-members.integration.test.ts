@@ -113,6 +113,46 @@ describe("Club Members", () => {
     });
   });
 
+  describe("removeClubMember", () => {
+    async function withMember() {
+      const values = input();
+      const created = await clubs.createClub(admin.id, values);
+      if (!created.ok) throw new Error(created.error);
+      const membership = { clubId: created.id, playerId: player.id };
+      await clubs.addClubMember(admin.id, membership);
+      return { handle: values.handle, membership };
+    }
+
+    const memberIds = async (handle: string) =>
+      (await clubs.getClubMembersByHandle(handle)).map((m) => m.id);
+
+    it("removes the Player from the Club", async () => {
+      const { handle, membership } = await withMember();
+      expect(await clubs.removeClubMember(admin.id, membership)).toEqual({
+        ok: true,
+      });
+      expect(await memberIds(handle)).toEqual([]);
+    });
+
+    it("is a no-op for a Player not in the Club", async () => {
+      const { handle, membership } = await withMember();
+      await clubs.removeClubMember(admin.id, membership);
+      expect(await clubs.removeClubMember(admin.id, membership)).toEqual({
+        ok: true,
+      });
+      expect(await memberIds(handle)).toEqual([]);
+    });
+
+    it("refuses a Player who isn't a Platform Admin", async () => {
+      const { handle, membership } = await withMember();
+      expect(await clubs.removeClubMember(player.id, membership)).toEqual({
+        ok: false,
+        error: expect.stringMatching(/Platform Admin/),
+      });
+      expect(await memberIds(handle)).toEqual([player.id]);
+    });
+  });
+
   async function club({ seasons = 0 } = {}) {
     const created = await fixtures.club({ pointRules: POINT_RULES });
     const seasonIds: Record<number, number> = {};

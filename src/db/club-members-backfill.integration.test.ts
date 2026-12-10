@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { db } from "@/db";
@@ -34,11 +34,11 @@ async function backfillTwice() {
     .catch((e: unknown) => {
       if (!(e instanceof Rollback)) throw e;
     });
-  const member = (clubId: number, playerId: string) =>
+  const findMember = (clubId: number, playerId: string) =>
     result.members.find(
       (row) => row.clubId === clubId && row.playerId === playerId,
     );
-  return { inserted: result.inserted, member };
+  return { inserted: result.inserted, findMember };
 }
 
 describe("Club Members backfill from Tournament Rounds", () => {
@@ -61,15 +61,15 @@ describe("Club Members backfill from Tournament Rounds", () => {
     await fixtures.tournamentPlayer(elsewhere, player);
     await fixtures.tournamentPlayer(later, admin);
 
-    const { member } = await backfillTwice();
+    const { findMember } = await backfillTwice();
 
-    expect(member(first.club.id, player.id)?.joinedAt).toEqual(
+    expect(findMember(first.club.id, player.id)?.joinedAt).toEqual(
       new Date("2025-03-01T00:00:00Z"),
     );
-    expect(member(elsewhere.club.id, player.id)?.joinedAt).toEqual(
+    expect(findMember(elsewhere.club.id, player.id)?.joinedAt).toEqual(
       new Date("2025-01-01T00:00:00Z"),
     );
-    expect(member(first.club.id, admin.id)?.joinedAt).toEqual(
+    expect(findMember(first.club.id, admin.id)?.joinedAt).toEqual(
       new Date("2025-05-01T00:00:00Z"),
     );
   });
@@ -82,11 +82,11 @@ describe("Club Members backfill from Tournament Rounds", () => {
     const [before] = await db
       .select()
       .from(clubMembers)
-      .where(sql`${clubMembers.playerId} = ${existing.id}`);
+      .where(eq(clubMembers.playerId, existing.id));
 
-    const { inserted, member } = await backfillTwice();
+    const { inserted, findMember } = await backfillTwice();
 
     expect(inserted[1]).toBe(0);
-    expect(member(t.club.id, existing.id)).toEqual(before);
+    expect(findMember(t.club.id, existing.id)).toEqual(before);
   });
 });

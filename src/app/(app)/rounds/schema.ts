@@ -21,8 +21,6 @@ export const RoundScoreSchema = holeScoreChangeSchema.extend({
   roundId: z.number().int().positive(),
 });
 
-export type RoundScoreValues = z.infer<typeof RoundScoreSchema>;
-
 export const RoundScorecardChangesSchema = z.object({
   roundId: z.number().int().positive(),
   scores: z.array(holeScoreChangeSchema).max(HOLE_COUNT),
@@ -52,14 +50,10 @@ export const RoundGreenieSchema = z.object({
   inches: z.number().int().min(0).max(11),
 });
 
-export type RoundGreenieValues = z.infer<typeof RoundGreenieSchema>;
-
 export const RoundGreenieDeleteSchema = RoundGreenieSchema.pick({
   roundId: true,
   hole: true,
 });
-
-export type RoundGreenieDeleteValues = z.infer<typeof RoundGreenieDeleteSchema>;
 
 function optionalInt(label: string, min: number, max?: number) {
   const numberSchema = z

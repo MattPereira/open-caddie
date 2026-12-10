@@ -47,8 +47,6 @@ const AddPlayersSchema = z.object({
   playerIds: z.array(z.string().min(1)).min(1),
 });
 
-export type AddPlayersValues = z.infer<typeof AddPlayersSchema>;
-
 export const addPlayersToTournament = authedAction(
   AddPlayersSchema,
   async (actor, values) => {
@@ -79,12 +77,6 @@ const PairingAssignSchema = z.object({
 const PairingUnassignSchema = z.object({
   roundId: z.number().int().positive(),
 });
-
-export type PairingCreateValues = z.infer<typeof PairingCreateSchema>;
-export type PairingRenameValues = z.infer<typeof PairingRenameSchema>;
-export type PairingDeleteValues = z.infer<typeof PairingDeleteSchema>;
-export type PairingAssignValues = z.infer<typeof PairingAssignSchema>;
-export type PairingUnassignValues = z.infer<typeof PairingUnassignSchema>;
 
 export const createPairing = authedAction(
   PairingCreateSchema,

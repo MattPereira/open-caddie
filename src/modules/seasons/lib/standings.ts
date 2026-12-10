@@ -46,6 +46,7 @@ type StandingsRound = SeasonStandingsRoundInput & {
 
 type PlayerStanding = StandingPlayer & {
   position: number;
+  tied: boolean;
   roundsPlayed: number;
   countedRounds: number;
   droppedRounds: number;
@@ -197,7 +198,6 @@ function playerStandings(
         playerRounds[0];
 
       return {
-        position: 0,
         playerId,
         email,
         firstName,
@@ -216,11 +216,39 @@ function playerStandings(
     })
     .sort(
       (a, b) =>
-        comparePointTotals(a, b) ||
-        b.countedRounds - a.countedRounds ||
-        a.playerId.localeCompare(b.playerId),
+        compareStandingTotals(a, b) || a.playerId.localeCompare(b.playerId),
     )
-    .map((standing, index) => ({ ...standing, position: index + 1 }));
+    .map((standing, _, standings) => {
+      const firstTied = standings.findIndex(
+        (other) => compareStandingTotals(other, standing) === 0,
+      );
+      const tiedCount = standings.filter(
+        (other) => compareStandingTotals(other, standing) === 0,
+      ).length;
+
+      return {
+        ...standing,
+        position: firstTied + 1,
+        tied: tiedCount > 1,
+      };
+    });
+}
+
+function compareStandingTotals(
+  a: { points: RoundPoints; countedRounds: number },
+  b: { points: RoundPoints; countedRounds: number },
+) {
+  return comparePointTotals(a, b) || b.countedRounds - a.countedRounds;
+}
+
+export function formatStandingPosition({
+  position,
+  tied,
+}: {
+  position: number;
+  tied: boolean;
+}) {
+  return tied ? `T${position}` : String(position);
 }
 
 function emptyPointTotals() {

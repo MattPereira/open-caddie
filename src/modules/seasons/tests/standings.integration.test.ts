@@ -266,6 +266,7 @@ describe("Standings", () => {
     expect(
       read?.players.map((standing) => ({
         position: standing.position,
+        tied: standing.tied,
         playerId: standing.playerId,
         roundsPlayed: standing.roundsPlayed,
         countedRounds: standing.countedRounds,
@@ -275,6 +276,7 @@ describe("Standings", () => {
     ).toEqual([
       {
         position: 1,
+        tied: false,
         playerId: x.id,
         roundsPlayed: 11,
         countedRounds: 10,
@@ -283,6 +285,7 @@ describe("Standings", () => {
       },
       {
         position: 2,
+        tied: false,
         playerId: y.id,
         roundsPlayed: 2,
         countedRounds: 2,
@@ -291,6 +294,7 @@ describe("Standings", () => {
       },
       {
         position: 3,
+        tied: false,
         playerId: z.id,
         roundsPlayed: 1,
         countedRounds: 1,

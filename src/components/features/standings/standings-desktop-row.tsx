@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export type DesktopStanding = {
   playerId: string;
   playerName: string;
-  position: number;
+  position: string;
   points: Record<PointKey, number> & { total: number };
   countedRounds: Array<{
     roundId: number;

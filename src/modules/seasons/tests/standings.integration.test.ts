@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { removeClubMember } from "@/modules/clubs/server";
-import { getTournamentRounds } from "@/modules/rounds/server";
-import { deleteTournament } from "@/modules/tournaments/server";
+import {
+  deleteTournament,
+  getTournamentById,
+} from "@/modules/tournaments/server";
 import { createFixtures, fixturePar } from "@/test/fixtures";
 import * as seasons from "../server";
 
@@ -569,14 +571,21 @@ describe("Standings", () => {
       expect(await memberStanding(clubId, player.id)).toBeUndefined();
     });
 
+    // The Tournament's Ranking, Leaderboard and Skins are computed from
+    // these Rounds, so a Guest still plays in them.
     it("leaves Guests in the Tournament's own Rounds", async () => {
       const { t } = await club();
       const guest = await fixtures.player();
       const guestRound = await enterAsGuest(t, guest);
 
-      const { rounds } = await getTournamentRounds(t.tournament.id);
+      const tournament = required(
+        await getTournamentById(t.tournament.id),
+        "Tournament",
+      );
 
-      expect(rounds.map((round) => round.id)).toContain(guestRound.id);
+      expect(tournament.rounds.map((round) => round.id)).toContain(
+        guestRound.id,
+      );
     });
   });
 

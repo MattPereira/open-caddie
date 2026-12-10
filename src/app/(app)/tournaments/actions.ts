@@ -3,70 +3,44 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getSignedInPlayer } from "@/modules/players/server";
+import { authedAction, getSignedInPlayer } from "@/modules/players/server";
 import * as tournaments from "@/modules/tournaments/server";
 import {
   roundScorecardImporter,
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
-import {
-  TournamentCreateSchema,
-  TournamentUpdateSchema,
-  type TournamentCreateValues,
-  type TournamentUpdateValues,
-} from "./schema";
+import { TournamentCreateSchema, TournamentUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
 export type ActionResult =
   | { ok: true; id?: number }
   | { ok: false; error: string };
 
-export async function createTournament(
-  values: TournamentCreateValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
+export const createTournament = authedAction(
+  TournamentCreateSchema,
+  async (actor, values) => {
+    const { seasonId, ...rest } = values;
+    return refreshIfOk(
+      await tournaments.createTournament(actor.id, {
+        ...rest,
+        seasonId: seasonId === "" ? null : seasonId,
+      }),
+    );
+  },
+);
 
-  const parsed = TournamentCreateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
+export const updateTournament = authedAction(
+  TournamentUpdateSchema,
+  async (actor, values) => {
+    return refreshIfOk(await tournaments.updateTournament(actor.id, values));
+  },
+);
 
-  const { seasonId, ...rest } = parsed.data;
-  return refreshIfOk(
-    await tournaments.createTournament(actor.id, {
-      ...rest,
-      seasonId: seasonId === "" ? null : seasonId,
-    }),
-  );
-}
-
-export async function updateTournament(
-  values: TournamentUpdateValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
-
-  const parsed = TournamentUpdateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await tournaments.updateTournament(actor.id, parsed.data));
-}
-
-export async function deleteTournament(id: number): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
-
-  return refreshIfOk(await tournaments.deleteTournament(actor.id, id));
-}
+export const deleteTournament = authedAction(
+  z.number().int().positive(),
+  async (actor, id) =>
+    refreshIfOk(await tournaments.deleteTournament(actor.id, id)),
+);
 
 const AddPlayersSchema = z.object({
   tournamentId: z.number().int().positive(),
@@ -75,23 +49,14 @@ const AddPlayersSchema = z.object({
 
 export type AddPlayersValues = z.infer<typeof AddPlayersSchema>;
 
-export async function addPlayersToTournament(
-  values: AddPlayersValues,
-): Promise<{ ok: true; added: number } | { ok: false; error: string }> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
-
-  const parsed = AddPlayersSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(
-    await tournaments.addPlayersToTournament(actor.id, parsed.data),
-  );
-}
+export const addPlayersToTournament = authedAction(
+  AddPlayersSchema,
+  async (actor, values) => {
+    return refreshIfOk(
+      await tournaments.addPlayersToTournament(actor.id, values),
+    );
+  },
+);
 
 const PairingCreateSchema = z.object({
   tournamentId: z.number().int().positive(),
@@ -121,89 +86,44 @@ export type PairingDeleteValues = z.infer<typeof PairingDeleteSchema>;
 export type PairingAssignValues = z.infer<typeof PairingAssignSchema>;
 export type PairingUnassignValues = z.infer<typeof PairingUnassignSchema>;
 
-export async function createPairing(
-  values: PairingCreateValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "Only admins can manage Pairings." };
-  }
+export const createPairing = authedAction(
+  PairingCreateSchema,
+  async (actor, values) => {
+    return refreshIfOk(await tournaments.createPairing(actor.id, values));
+  },
+);
 
-  const parsed = PairingCreateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
+export const renamePairing = authedAction(
+  PairingRenameSchema,
+  async (actor, values) => {
+    return refreshIfOk(await tournaments.renamePairing(actor.id, values));
+  },
+);
 
-  return refreshIfOk(await tournaments.createPairing(actor.id, parsed.data));
-}
+export const deletePairing = authedAction(
+  PairingDeleteSchema,
+  async (actor, values) => {
+    return refreshIfOk(await tournaments.deletePairing(actor.id, values));
+  },
+);
 
-export async function renamePairing(
-  values: PairingRenameValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "Only admins can manage Pairings." };
-  }
+export const assignRoundToPairing = authedAction(
+  PairingAssignSchema,
+  async (actor, values) => {
+    return refreshIfOk(
+      await tournaments.assignRoundToPairing(actor.id, values),
+    );
+  },
+);
 
-  const parsed = PairingRenameSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await tournaments.renamePairing(actor.id, parsed.data));
-}
-
-export async function deletePairing(
-  values: PairingDeleteValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "Only admins can manage Pairings." };
-  }
-
-  const parsed = PairingDeleteSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await tournaments.deletePairing(actor.id, parsed.data));
-}
-
-export async function assignRoundToPairing(
-  values: PairingAssignValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "Only admins can manage Pairings." };
-  }
-
-  const parsed = PairingAssignSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(
-    await tournaments.assignRoundToPairing(actor.id, parsed.data),
-  );
-}
-
-export async function removeRoundFromPairing(
-  values: PairingUnassignValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "Only admins can manage Pairings." };
-  }
-
-  const parsed = PairingUnassignSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(
-    await tournaments.removeRoundFromPairing(actor.id, parsed.data),
-  );
-}
+export const removeRoundFromPairing = authedAction(
+  PairingUnassignSchema,
+  async (actor, values) => {
+    return refreshIfOk(
+      await tournaments.removeRoundFromPairing(actor.id, values),
+    );
+  },
+);
 
 export async function uploadTournamentRoundScorecard(
   tournamentId: number,

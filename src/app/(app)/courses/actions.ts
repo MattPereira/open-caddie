@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 import * as courses from "@/modules/courses/server";
 import {
   courseScorecardImporter,
@@ -9,12 +10,11 @@ import {
   type CourseScorecardImportView,
   type TeeCorrection,
 } from "@/modules/courses/server";
-import { getCurrentPlayer, getSignedInPlayer } from "@/modules/players/server";
+import { authedAction, getCurrentPlayer } from "@/modules/players/server";
 import {
   CourseCreateInputSchema,
   CourseUpdateSchema,
   type CourseCreateInputValues,
-  type CourseUpdateValues,
 } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
@@ -24,8 +24,6 @@ export type CourseScorecardImportResult =
   | { outcome: "stale"; import: CourseScorecardImportView }
   | { outcome: "cancelled" }
   | { outcome: "rejected"; error: string };
-
-const SIGNED_OUT = { ok: false, error: "You must be signed in." } as const;
 
 function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
   if (result.outcome === "published")
@@ -175,25 +173,13 @@ export async function inspectCourseScorecardImport(
   return toActionResult(result);
 }
 
-export async function updateCourse(
-  values: CourseUpdateValues,
-): Promise<courses.CourseUpdateResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) return SIGNED_OUT;
+export const updateCourse = authedAction(
+  CourseUpdateSchema,
+  async (actor, values) =>
+    refreshIfOk(await courses.updateCourse(actor.id, values)),
+);
 
-  const parsed = CourseUpdateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await courses.updateCourse(actor.id, parsed.data));
-}
-
-export async function deleteCourse(
-  id: number,
-): Promise<courses.CourseDeleteResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) return SIGNED_OUT;
-
-  return refreshIfOk(await courses.deleteCourse(actor.id, id));
-}
+export const deleteCourse = authedAction(
+  z.number().int().positive(),
+  async (actor, id) => refreshIfOk(await courses.deleteCourse(actor.id, id)),
+);

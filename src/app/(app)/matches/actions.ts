@@ -1,63 +1,33 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
-import { getSignedInPlayer } from "@/modules/players/server";
+import { authedAction, getSignedInPlayer } from "@/modules/players/server";
 import * as matches from "@/modules/matches/server";
 import {
   roundScorecardImporter,
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
-import {
-  MatchCreateSchema,
-  MatchUpdateSchema,
-  type MatchCreateValues,
-  type MatchUpdateValues,
-} from "./schema";
+import { MatchCreateSchema, MatchUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
-type ActionResult = { ok: true; id?: number } | { ok: false; error: string };
+export const createMatch = authedAction(
+  MatchCreateSchema,
+  async (actor, values) =>
+    refreshIfOk(await matches.createMatch(actor.id, values)),
+);
 
-export async function createMatch(
-  values: MatchCreateValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
+export const updateMatch = authedAction(
+  MatchUpdateSchema,
+  async (actor, values) =>
+    refreshIfOk(await matches.updateMatch(actor.id, values)),
+);
 
-  const parsed = MatchCreateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await matches.createMatch(actor.id, parsed.data));
-}
-
-export async function updateMatch(
-  values: MatchUpdateValues,
-): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
-
-  const parsed = MatchUpdateSchema.safeParse(values);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
-  }
-
-  return refreshIfOk(await matches.updateMatch(actor.id, parsed.data));
-}
-
-export async function deleteMatch(id: number): Promise<ActionResult> {
-  const actor = await getSignedInPlayer();
-  if (!actor) {
-    return { ok: false, error: "You must be signed in." };
-  }
-
-  return refreshIfOk(await matches.deleteMatch(actor.id, id));
-}
+export const deleteMatch = authedAction(
+  z.number().int().positive(),
+  async (actor, id) => refreshIfOk(await matches.deleteMatch(actor.id, id)),
+);
 
 export async function uploadMatchRoundScorecard(
   matchId: number,

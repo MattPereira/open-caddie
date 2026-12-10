@@ -31,9 +31,8 @@ export const createTournament = authedAction(
 
 export const updateTournament = authedAction(
   TournamentUpdateSchema,
-  async (actor, values) => {
-    return refreshIfOk(await tournaments.updateTournament(actor.id, values));
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.updateTournament(actor.id, values)),
 );
 
 export const deleteTournament = authedAction(
@@ -49,11 +48,8 @@ const AddPlayersSchema = z.object({
 
 export const addPlayersToTournament = authedAction(
   AddPlayersSchema,
-  async (actor, values) => {
-    return refreshIfOk(
-      await tournaments.addPlayersToTournament(actor.id, values),
-    );
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.addPlayersToTournament(actor.id, values)),
 );
 
 const PairingCreateSchema = z.object({
@@ -80,41 +76,32 @@ const PairingUnassignSchema = z.object({
 
 export const createPairing = authedAction(
   PairingCreateSchema,
-  async (actor, values) => {
-    return refreshIfOk(await tournaments.createPairing(actor.id, values));
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.createPairing(actor.id, values)),
 );
 
 export const renamePairing = authedAction(
   PairingRenameSchema,
-  async (actor, values) => {
-    return refreshIfOk(await tournaments.renamePairing(actor.id, values));
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.renamePairing(actor.id, values)),
 );
 
 export const deletePairing = authedAction(
   PairingDeleteSchema,
-  async (actor, values) => {
-    return refreshIfOk(await tournaments.deletePairing(actor.id, values));
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.deletePairing(actor.id, values)),
 );
 
 export const assignRoundToPairing = authedAction(
   PairingAssignSchema,
-  async (actor, values) => {
-    return refreshIfOk(
-      await tournaments.assignRoundToPairing(actor.id, values),
-    );
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.assignRoundToPairing(actor.id, values)),
 );
 
 export const removeRoundFromPairing = authedAction(
   PairingUnassignSchema,
-  async (actor, values) => {
-    return refreshIfOk(
-      await tournaments.removeRoundFromPairing(actor.id, values),
-    );
-  },
+  async (actor, values) =>
+    refreshIfOk(await tournaments.removeRoundFromPairing(actor.id, values)),
 );
 
 export async function uploadTournamentRoundScorecard(

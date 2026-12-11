@@ -11,7 +11,8 @@ const oversized = oversizedFiles(
   process.argv
     .slice(2)
     .map((file) => relative(process.cwd(), file).split(sep).join("/")),
-  (file) => statSync(file).size,
+  // A tracked file deleted but not yet staged is still listed by git ls-files.
+  (file) => statSync(file, { throwIfNoEntry: false })?.size ?? 0,
 );
 
 if (oversized.length === 0) process.exit(0);

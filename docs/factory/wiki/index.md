@@ -4,7 +4,7 @@ Every page, one line each. Terms: [../README.md](../README.md). Kept up to date 
 
 ## Findings
 
-- [agents-reach-for-prettier](findings/agents-reach-for-prettier.md): `open`. Agents run prettier; the repo formats with oxfmt.
+- [agents-reach-for-prettier](findings/agents-reach-for-prettier.md): `fixing`. Agents run prettier; the repo formats with oxfmt.
 
 ## Retros
 

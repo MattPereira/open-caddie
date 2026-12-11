@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixing
 issue: 450
 first-seen: 2026-12-09
 last-seen: 2026-12-09

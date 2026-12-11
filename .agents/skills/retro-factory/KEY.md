@@ -6,7 +6,7 @@ Decrypting needs [age](https://github.com/FiloSottile/age) and the private key, 
 
 ## Rotating
 
-If the key is lost or leaks, make a new pair and replace `recipients.txt`. Artifacts encrypted to the old key become unreadable, which costs at most 30 days of runs.
+If the key is lost or leaks, make a new pair and replace `recipients.txt`. Artifacts encrypted to the old key become unreadable, which costs at most 90 days of runs.
 
 ```bash
 age-keygen -o ~/.config/age/remote-agent-runs.txt

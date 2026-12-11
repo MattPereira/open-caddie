@@ -1,6 +1,6 @@
 # Factory wiki
 
-Every page, one line each. Terms: [../README.md](../README.md). Kept up to date by each [Retro](../retro.md).
+Every page, one line each. Terms: [../README.md](../README.md). Kept up to date by each [Retro](../../../.agents/skills/retro-factory/SKILL.md).
 
 ## Findings
 

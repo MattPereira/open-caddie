@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PointRules } from "@/modules/clubs";
 import {
   computeSeasonStandings,
+  formatStandingPosition,
   type SeasonStandingsRoundInput,
   type SeasonStandingsTournamentInput,
 } from "../index";
@@ -361,11 +362,11 @@ describe("computeSeasonStandings", () => {
     );
 
     expect(
-      players.map((p) => [p.position, p.playerId, p.points.total]),
+      players.map((p) => [p.position, p.tied, p.playerId, p.points.total]),
     ).toEqual([
-      [1, "leader", 22],
-      [2, "two-rounds", 21],
-      [3, "one-round", 17],
+      [1, false, "leader", 22],
+      [2, false, "two-rounds", 21],
+      [3, false, "one-round", 17],
     ]);
   });
 
@@ -388,22 +389,58 @@ describe("computeSeasonStandings", () => {
       { tournaments },
     );
 
-    expect(players.map((p) => [p.playerId, p.points.total])).toEqual([
-      ["two-rounds", 20],
-      ["one-round", 20],
+    expect(
+      players.map((p) => [p.position, p.tied, p.playerId, p.points.total]),
+    ).toEqual([
+      [1, false, "two-rounds", 20],
+      [2, false, "one-round", 20],
     ]);
   });
 
-  it("breaks a remaining tie by Player id, not name", () => {
+  it("shares a position between Players equal on points and Counted Rounds", () => {
+    const tournaments = [tournament(1), tournament(2)];
+    const { players } = compute(
+      [
+        round("leader", 1),
+        round("leader", 2),
+        round("b", 1, { lastName: "Adams" }),
+        round("a", 1, { lastName: "Zed" }),
+        round("third", 1, { greenies: [greenie(20)] }),
+      ],
+      { tournaments },
+    );
+
+    expect(
+      players.map((p) => [p.position, p.tied, p.playerId, p.points.total]),
+    ).toEqual([
+      [1, false, "leader", 20],
+      [2, false, "third", 11],
+      [3, true, "a", 10],
+      [3, true, "b", 10],
+    ]);
+  });
+
+  it("numbers the Player after a shared position by how many Players are ahead", () => {
     const { players } = compute([
-      round("b", 1, { lastName: "Adams" }),
-      round("a", 1, { lastName: "Zed" }),
+      round("a", 1),
+      round("b", 1),
+      round("c", 1, { greenies: [greenie(20)] }),
+      round("d", 1, { greenies: [greenie(20)] }),
+      round("e", 1, { greenies: [greenie(1)] }),
     ]);
 
-    expect(players.map((p) => [p.position, p.playerId])).toEqual([
-      [1, "a"],
-      [2, "b"],
+    expect(players.map((p) => [p.position, p.tied, p.playerId])).toEqual([
+      [1, false, "e"],
+      [2, true, "c"],
+      [2, true, "d"],
+      [4, true, "a"],
+      [4, true, "b"],
     ]);
+  });
+
+  it("formats a shared position with a T", () => {
+    expect(formatStandingPosition({ position: 3, tied: true })).toBe("T3");
+    expect(formatStandingPosition({ position: 5, tied: false })).toBe("5");
   });
 
   it("returns empty Standings for an empty Season", () => {

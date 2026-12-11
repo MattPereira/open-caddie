@@ -1,4 +1,5 @@
 import { displayName } from "@/modules/players";
+import { formatStandingPosition } from "@/modules/seasons";
 import {
   ResponsiveTable,
   TableFrame,
@@ -119,7 +120,7 @@ function toDesktopStanding(standing: Standing): DesktopStanding {
   return {
     playerId: standing.playerId,
     playerName: displayName(standing),
-    position: standing.position,
+    positionLabel: formatStandingPosition(standing),
     points: standing.points,
     countedRounds: standing.roundBreakdown
       .filter((round) => round.counted)

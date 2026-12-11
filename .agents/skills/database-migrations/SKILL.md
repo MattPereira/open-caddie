@@ -22,7 +22,7 @@ Classify every statement the change needs against [Breaking statements](#breakin
 A table rename also needs:
 
 - **A test on main that writes the table.** `db:check-deploy-safe` proves old code still writes through expand's view only by running main's integration tests. If none writes the table through its module, the chain's first step adds one: a feature test, kept after the chain.
-- **New names free of export collisions.** `pnpm lint:boundaries` fails when a module entry point exports a name `src/db/schema.ts` exports. Pick the new table and export names so that the rename passes it.
+- **New names free of export collisions.** `pnpm check:export-collisions` fails when a module entry point exports a name `src/db/schema.ts` exports. Pick the new table and export names so that the rename passes it.
 
 Write the first step concretely. Write each later step as **intent**: what it drops or removes, and its done-when checks, in terms of behaviour and schema, since the earlier step's code does not exist yet. File the parent, then each step in order, each blocked by the one before:
 

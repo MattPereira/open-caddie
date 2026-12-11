@@ -51,9 +51,21 @@ jobs:
         if: *after-install
         run: pnpm lint
 
+      - name: File tokens
+        if: *after-install
+        run: pnpm check:file-tokens
+
       - name: Lint boundaries
         if: *after-install
         run: pnpm lint:boundaries
+
+      - name: Module tests
+        if: *after-install
+        run: pnpm check:module-tests
+
+      - name: Export collisions
+        if: *after-install
+        run: pnpm check:export-collisions
 
       - name: Dead code
         if: *after-install

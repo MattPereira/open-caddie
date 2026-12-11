@@ -44,3 +44,12 @@ it("check runs the dead code check", () => {
   expect(scripts.check).toContain("pnpm run lint:deadcode");
   expect(scripts["lint:deadcode"]).toMatch(/^knip\b/);
 });
+
+it("check runs the file-size check", () => {
+  expect(scripts.check).toContain("pnpm run check:file-tokens");
+});
+
+it("check runs the module tests and export collision checks", () => {
+  expect(scripts.check).toContain("pnpm run check:module-tests");
+  expect(scripts.check).toContain("pnpm run check:export-collisions");
+});

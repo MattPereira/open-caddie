@@ -39,7 +39,9 @@ Do these checks in this order before you report a change to `src/` as complete:
 
 Or run the first three with `pnpm check`.
 
-`pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm format` formats it with oxfmt (`.oxfmtrc.json`).
+`pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`).
+
+`pnpm format` formats the whole repository with oxfmt (`.oxfmtrc.json`).
 
 ### About agent-browser
 

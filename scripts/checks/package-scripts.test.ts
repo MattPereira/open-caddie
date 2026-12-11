@@ -45,9 +45,6 @@ it("check runs the dead code check", () => {
   expect(scripts["lint:deadcode"]).toMatch(/^knip\b/);
 });
 
-it("check runs the file-size check over every tracked file", () => {
+it("check runs the file-size check", () => {
   expect(scripts.check).toContain("pnpm run check:file-tokens");
-  expect(scripts["check:file-tokens"]).toMatch(/^git ls-files -z /);
-  for (const extension of ["js", "mjs", "cjs", "ts", "tsx"])
-    expect(scripts["check:file-tokens"]).toContain(`'*.${extension}'`);
 });

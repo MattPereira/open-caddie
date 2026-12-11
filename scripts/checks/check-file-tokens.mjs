@@ -1,16 +1,30 @@
 #!/usr/bin/env node
 // Rejects source files too big for an agent to read in one go. The pre-commit
-// hook passes staged files; `pnpm check:file-tokens` passes every tracked one.
-// Usage: node scripts/checks/check-file-tokens.mjs <file>...
+// hook passes staged files; with no arguments it checks every tracked one.
+// Usage: node scripts/checks/check-file-tokens.mjs [file...]
+import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { relative, sep } from "node:path";
 
-import { BYTES_PER_TOKEN, MAX_TOKENS, oversizedFiles } from "./file-tokens.mjs";
+import {
+  BYTES_PER_TOKEN,
+  MAX_TOKENS,
+  SOURCE_PATHSPECS,
+  oversizedFiles,
+} from "./file-tokens.mjs";
+
+const args = process.argv.slice(2);
+const files =
+  args.length > 0
+    ? args.map((file) => relative(process.cwd(), file).split(sep).join("/"))
+    : execFileSync("git", ["ls-files", "-z", "--", ...SOURCE_PATHSPECS], {
+        encoding: "utf8",
+      })
+        .split("\0")
+        .filter(Boolean);
 
 const oversized = oversizedFiles(
-  process.argv
-    .slice(2)
-    .map((file) => relative(process.cwd(), file).split(sep).join("/")),
+  files,
   // A tracked file deleted but not yet staged is still listed by git ls-files.
   (file) => statSync(file, { throwIfNoEntry: false })?.size ?? 0,
 );

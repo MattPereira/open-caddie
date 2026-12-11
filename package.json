@@ -12,7 +12,7 @@
     "start": "next start",
     "check": "pnpm run format:check && pnpm run lint && pnpm run check:file-tokens && pnpm run lint:boundaries && pnpm run lint:deadcode && pnpm run typecheck && pnpm run test",
     "lint": "oxlint -c .oxlintrc.json",
-    "check:file-tokens": "git ls-files -z '*.js' '*.mjs' '*.cjs' '*.ts' '*.tsx' | xargs -0 node scripts/checks/check-file-tokens.mjs",
+    "check:file-tokens": "node scripts/checks/check-file-tokens.mjs",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint:boundaries": "depcruise --output-type err-long --cache --cache-strategy content src scripts/seed scripts/dev e2e && depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src && node scripts/checks/check-module-tests.mjs && node scripts/checks/check-export-collisions.mjs",

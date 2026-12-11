@@ -1,6 +1,7 @@
 ---
 name: prioritize
 description: Prioritize the board: route its Triage column, then give every Ready for Agent, Ready for Human and Blocked card a Priority and a Size. Use when the human asks to prioritize, triage the board or rank the backlog.
+disable-model-invocation: true
 ---
 
 # Prioritize

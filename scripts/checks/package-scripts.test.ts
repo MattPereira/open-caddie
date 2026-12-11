@@ -44,3 +44,11 @@ it("check runs the dead code check", () => {
   expect(scripts.check).toContain("pnpm run lint:deadcode");
   expect(scripts["lint:deadcode"]).toMatch(/^knip\b/);
 });
+
+// CI's Lint step runs `pnpm lint`, so the file-size check rides along with it.
+it("lint runs the file-size check over every tracked file", () => {
+  expect(scripts.lint).toContain("pnpm run check:file-tokens");
+  expect(scripts["check:file-tokens"]).toMatch(/^git ls-files -z /);
+  for (const extension of ["js", "mjs", "cjs", "ts", "tsx"])
+    expect(scripts["check:file-tokens"]).toContain(`'*.${extension}'`);
+});

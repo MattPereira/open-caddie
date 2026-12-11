@@ -41,6 +41,8 @@ Or run the first three with `pnpm check`.
 
 `pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`).
 
+`pnpm format` formats the whole repository with oxfmt (`.oxfmtrc.json`).
+
 ### About agent-browser
 
 Drive the app in a real browser to check a change tests can't see, or to answer a question about a page yourself rather than asking: `docs/agents/agent-browser.md`.

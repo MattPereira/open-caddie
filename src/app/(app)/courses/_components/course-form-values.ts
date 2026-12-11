@@ -47,10 +47,6 @@ export function toFormValues(course: CourseForEdit): CourseFormValues {
   };
 }
 
-export function toNumberInputValue(value: number | "") {
-  return value === "" ? "" : value;
-}
-
 export function sumPars(
   holes: CourseFormValues["holes"],
   start: number,

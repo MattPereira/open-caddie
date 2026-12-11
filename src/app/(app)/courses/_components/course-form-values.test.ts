@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CourseForEdit } from "@/modules/courses/server";
-import {
-  sumPars,
-  sumYardages,
-  toFormValues,
-  toNumberInputValue,
-} from "./course-form-values";
+import { sumPars, sumYardages, toFormValues } from "./course-form-values";
 
 const course = {
   id: 1,
@@ -86,12 +81,5 @@ describe("sumYardages", () => {
 
   it("is zero for a tee with no yardages yet", () => {
     expect(sumYardages(undefined, 0, 9)).toBe(0);
-  });
-});
-
-describe("toNumberInputValue", () => {
-  it("keeps numbers and blanks as they are", () => {
-    expect(toNumberInputValue(0)).toBe(0);
-    expect(toNumberInputValue("")).toBe("");
   });
 });

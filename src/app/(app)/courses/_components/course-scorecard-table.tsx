@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { HOLE_COUNT } from "@/modules/courses";
 import type { CourseFormValues, TeeFormValues } from "../schema";
-import { sumPars, sumYardages, toNumberInputValue } from "./course-form-values";
+import { sumPars, sumYardages } from "./course-form-values";
 
 type ScorecardTableProps = {
   control: Control<CourseFormValues>;
@@ -68,7 +68,6 @@ export function ScorecardTable({
                     step={1}
                     className="mx-auto h-8 w-14 text-center tabular-nums"
                     {...field}
-                    value={toNumberInputValue(field.value)}
                     onChange={(e) =>
                       field.onChange(
                         e.target.value === "" ? "" : Number(e.target.value),
@@ -96,7 +95,6 @@ export function ScorecardTable({
                     step={1}
                     className="mx-auto h-8 w-14 text-center tabular-nums"
                     {...field}
-                    value={toNumberInputValue(field.value)}
                     onChange={(e) =>
                       field.onChange(
                         e.target.value === "" ? "" : Number(e.target.value),
@@ -125,7 +123,6 @@ export function ScorecardTable({
                       step={1}
                       className="mx-auto h-8 w-20 text-center tabular-nums"
                       {...field}
-                      value={toNumberInputValue(field.value)}
                       onChange={(e) =>
                         field.onChange(
                           e.target.value === "" ? "" : Number(e.target.value),

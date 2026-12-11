@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import type { CourseFormValues } from "../schema";
-import { toNumberInputValue } from "./course-form-values";
 
 type TeeEditCardProps = {
   control: Control<CourseFormValues>;
@@ -66,7 +65,6 @@ export function TeeEditCard({ control, index }: TeeEditCardProps) {
                 step={1}
                 className="tabular-nums"
                 {...field}
-                value={toNumberInputValue(field.value)}
                 onChange={(e) =>
                   field.onChange(
                     e.target.value === "" ? "" : Number(e.target.value),

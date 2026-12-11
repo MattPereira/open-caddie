@@ -1,6 +1,7 @@
 ---
 name: allocate
 description: Allocate a work session: fill each Lane's free Capacity with the top Ready cards on the board, after the Interrupts. Use when the human starts a session or asks what to work on next.
+disable-model-invocation: true
 ---
 
 # Allocate

@@ -51,6 +51,10 @@ jobs:
         if: *after-install
         run: pnpm lint
 
+      - name: File tokens
+        if: *after-install
+        run: pnpm check:file-tokens
+
       - name: Lint boundaries
         if: *after-install
         run: pnpm lint:boundaries

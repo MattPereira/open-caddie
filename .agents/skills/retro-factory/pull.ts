@@ -2,7 +2,7 @@
 // Downloads and decrypts the CI agent workflows' Remote Agent Runs, writes a
 // timeline.txt beside each one's transcripts, and prints where they are.
 // Runs on Node's type stripping: no imports of other .ts files, no enums.
-//   node .agents/skills/remote-agent-runs/pull.ts [run-id ...] [options]
+//   node .agents/skills/retro-factory/pull.ts [run-id ...] [options]
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -41,7 +41,7 @@ export const ageIdentityPath = (
 
 const RETROS_DIR = "docs/factory/wiki/retros";
 
-const USAGE = `Usage: node .agents/skills/remote-agent-runs/pull.ts [run-id ...] [options]
+const USAGE = `Usage: node .agents/skills/retro-factory/pull.ts [run-id ...] [options]
 
   --last N           the N most recent Remote Agent Runs (default 10, or every
                      one with --not-retroed; ignored with run ids)
@@ -410,7 +410,7 @@ const decrypt = (dir: string): void => {
   const identity = ageIdentityPath(process.env, homedir());
   if (!existsSync(identity)) {
     throw new Error(
-      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/remote-agent-runs/KEY.md.`,
+      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/retro-factory/KEY.md.`,
     );
   }
   if (spawnSync("age", ["--version"]).error) {

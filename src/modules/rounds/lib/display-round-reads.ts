@@ -84,7 +84,7 @@ export type MatchRound = RoundBase & {
   playingHandicap: number;
 };
 
-export type CasualRound = RoundBase & {
+type CasualRound = RoundBase & {
   kind: "casual";
   playingHandicap: null;
   netStrokes: null;
@@ -142,7 +142,7 @@ export type RoundsRead<R extends DisplayRound> = {
   rounds: R[];
 };
 
-export type PriorHandicapRound = {
+type PriorHandicapRound = {
   id: number;
   date: Date;
   courseHandle: string;
@@ -154,7 +154,7 @@ export type PriorHandicapRound = {
   usedForPlayerIndex: boolean;
 };
 
-export type HandicapDetails = {
+type HandicapDetails = {
   priorRounds: PriorHandicapRound[];
   playerIndex: number | null;
   courseHandicap: number | null;

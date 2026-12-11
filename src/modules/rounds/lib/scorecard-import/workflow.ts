@@ -52,11 +52,11 @@ export async function getScorecardImportPlayers(
     }));
 }
 
-export type ImportRoundScorecardResult =
+type ImportRoundScorecardResult =
   | { ok: true; redirectPath: string }
   | { ok: false; error: string };
 
-export type ImportRoundScorecardInput = {
+type ImportRoundScorecardInput = {
   playerId: string;
   eventKind: EventKind;
   eventId: number;

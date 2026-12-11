@@ -173,7 +173,7 @@ export function warningIdFor(index: number) {
   return `warning:${index}`;
 }
 
-export function normalizedTeeName(value: string) {
+function normalizedTeeName(value: string) {
   return value.trim().toLowerCase();
 }
 
@@ -181,7 +181,7 @@ export function isPlaceholderTee(value: string) {
   return ["unknown", "unkown"].includes(normalizedTeeName(value));
 }
 
-export function exactMatches(document: ImportDocument, tee: ParsedTee) {
+function exactMatches(document: ImportDocument, tee: ParsedTee) {
   return (document.existingTees ?? []).filter(
     (existing) =>
       normalizedTeeName(existing.name) === normalizedTeeName(tee.name),
@@ -433,7 +433,7 @@ export function toView(row: {
   };
 }
 
-export function validTee(tee: ParsedTee) {
+function validTee(tee: ParsedTee) {
   return (
     Boolean(tee.name.trim()) &&
     tee.rating != null &&
@@ -448,7 +448,7 @@ export function validTee(tee: ParsedTee) {
   );
 }
 
-export function validTeeForCourse(
+function validTeeForCourse(
   tee: ParsedTee,
   document: ImportDocument,
   excluded: Set<number>,
@@ -515,11 +515,7 @@ export function isHoleCorrection(value: unknown): value is HoleCorrection {
   );
 }
 
-export function validHole(
-  hole: ParsedHole,
-  index: number,
-  holes: ParsedHole[],
-) {
+function validHole(hole: ParsedHole, index: number, holes: ParsedHole[]) {
   return (
     hole.hole === index + 1 &&
     hole.par >= 2 &&

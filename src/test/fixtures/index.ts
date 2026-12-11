@@ -71,7 +71,7 @@ export type FixturePlayer = {
   lastName: string;
   isPlatformAdmin: boolean;
 };
-export type FixtureRound = {
+type FixtureRound = {
   id: number;
   playerId: string;
   courseId: number;

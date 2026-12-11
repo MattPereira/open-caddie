@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { deleteTournament } from "@/modules/tournaments/server";
+import { removeClubMember } from "@/modules/clubs/server";
+import {
+  deleteTournament,
+  getTournamentById,
+} from "@/modules/tournaments/server";
 import { createFixtures, fixturePar } from "@/test/fixtures";
 import * as seasons from "../server";
 
@@ -51,6 +55,11 @@ describe("Standings", () => {
   }
 
   async function enter(t: Tournament, player: Player) {
+    await fixtures.clubMember(t.club.id, player.id);
+    return enterAsGuest(t, player);
+  }
+
+  async function enterAsGuest(t: Tournament, player: Player) {
     return (await fixtures.tournamentPlayer(t, player)).round;
   }
 
@@ -266,6 +275,7 @@ describe("Standings", () => {
     expect(
       read?.players.map((standing) => ({
         position: standing.position,
+        tied: standing.tied,
         playerId: standing.playerId,
         roundsPlayed: standing.roundsPlayed,
         countedRounds: standing.countedRounds,
@@ -275,6 +285,7 @@ describe("Standings", () => {
     ).toEqual([
       {
         position: 1,
+        tied: false,
         playerId: x.id,
         roundsPlayed: 11,
         countedRounds: 10,
@@ -283,6 +294,7 @@ describe("Standings", () => {
       },
       {
         position: 2,
+        tied: false,
         playerId: y.id,
         roundsPlayed: 2,
         countedRounds: 2,
@@ -291,6 +303,7 @@ describe("Standings", () => {
       },
       {
         position: 3,
+        tied: false,
         playerId: z.id,
         roundsPlayed: 1,
         countedRounds: 1,
@@ -434,6 +447,7 @@ describe("Standings", () => {
   it("reads the given Club and only its Tournaments and Rounds", async () => {
     const { t, clubId } = await club();
     const own = await fixtures.tournamentPlayer(t);
+    await fixtures.clubMember(clubId, own.player.id);
     // Another Club with its own Season 1 on the same date.
     await fixtures.tournamentPlayer(await fixtures.tournament());
 
@@ -469,6 +483,114 @@ describe("Standings", () => {
     const read = await seasons.getSeasonStandings({ clubId, season: 1 });
 
     expect(read).toMatchObject({ tournaments: [], players: [] });
+  });
+
+  describe("with Guests", () => {
+    async function memberStanding(clubId: number, playerId: string) {
+      const read = required(
+        await seasons.getSeasonStandings({ clubId, season: 1 }),
+        "Season standings",
+      );
+      return read.players.find((standing) => standing.playerId === playerId);
+    }
+
+    it("gives a Guest no Standings row and their position points to the best Club Member", async () => {
+      const { t, clubId } = await club();
+      const [guest, best, second] = await Promise.all([
+        fixtures.player(),
+        fixtures.player(),
+        fixtures.player(),
+      ]);
+      const guestRound = await enterAsGuest(t, guest);
+      await card(guestRound.id, { strokes: () => 3, putts: () => 1 });
+      const bestRound = await enter(t, best);
+      await card(bestRound.id, { strokes: () => 4, putts: () => 1 });
+      const secondRound = await enter(t, second);
+      await card(secondRound.id, { strokes: () => 5, putts: () => 2 });
+
+      const read = await seasons.getSeasonStandings({ clubId, season: 1 });
+
+      expect(read?.players.map((standing) => standing.playerId)).toEqual([
+        best.id,
+        second.id,
+      ]);
+      expect(read?.tournaments[0].rounds.map((round) => round.id)).toEqual([
+        bestRound.id,
+        secondRound.id,
+      ]);
+      expect(read?.players[0].points).toMatchObject({
+        strokes: 20,
+        putts: 8,
+      });
+      expect(read?.players[1].points).toMatchObject({
+        strokes: 10,
+        putts: 4,
+      });
+    });
+
+    it("keeps a Club Member's Greenie points when a Guest is closer on that hole", async () => {
+      const { t, clubId } = await club();
+      const [guest, member] = await Promise.all([
+        fixtures.player(),
+        fixtures.player(),
+      ]);
+      const guestRound = await enterAsGuest(t, guest);
+      await card(guestRound.id);
+      await greenie(guestRound.id, 3, 1, 0);
+      const memberRound = await enter(t, member);
+      await card(memberRound.id);
+      await greenie(memberRound.id, 3, 8, 0);
+
+      expect((await memberStanding(clubId, member.id))?.points.greenies).toBe(
+        3,
+      );
+      expect(await memberStanding(clubId, guest.id)).toBeUndefined();
+    });
+
+    it("counts a Guest's earlier Rounds once they become a Club Member", async () => {
+      const { t, clubId } = await club();
+      const player = await fixtures.player();
+      await card((await enterAsGuest(t, player)).id);
+      expect(await memberStanding(clubId, player.id)).toBeUndefined();
+
+      await fixtures.clubMember(clubId, player.id);
+
+      expect(await memberStanding(clubId, player.id)).toMatchObject({
+        roundsPlayed: 1,
+        points: { participation: 10, strokes: 20, pars: 18 },
+      });
+    });
+
+    it("stops counting a removed Club Member's Rounds", async () => {
+      const { t, clubId } = await club();
+      const player = await fixtures.player();
+      await card((await enter(t, player)).id);
+      expect(await memberStanding(clubId, player.id)).toBeDefined();
+
+      await removeClubMember(await fixtures.admin(), {
+        clubId,
+        playerId: player.id,
+      });
+
+      expect(await memberStanding(clubId, player.id)).toBeUndefined();
+    });
+
+    // The Tournament's Ranking, Leaderboard and Skins are computed from
+    // these Rounds, so a Guest still plays in them.
+    it("leaves Guests in the Tournament's own Rounds", async () => {
+      const { t } = await club();
+      const guest = await fixtures.player();
+      const guestRound = await enterAsGuest(t, guest);
+
+      const tournament = required(
+        await getTournamentById(t.tournament.id),
+        "Tournament",
+      );
+
+      expect(tournament.rounds.map((round) => round.id)).toContain(
+        guestRound.id,
+      );
+    });
   });
 
   it("returns nothing for an unknown Club", async () => {

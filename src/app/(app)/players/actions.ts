@@ -6,11 +6,11 @@ import { headers } from "next/headers";
 import { signIn } from "@/auth";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as players from "@/modules/players/server";
-import { PlayerCreateSchema, PlayerUpdateSchema } from "./schema";
+import { PlayerFormSchema, PlayerUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
 export const createPlayer = players.authedAction(
-  PlayerCreateSchema,
+  PlayerFormSchema,
   async (actor, values) => {
     const result = await players.createPlayer(actor.id, values);
     if (!result.ok) return result;

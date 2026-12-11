@@ -47,13 +47,13 @@ import { cn } from "@/lib/utils";
 import { createRound } from "../../actions";
 import { RoundConfigSchema, type RoundConfigValues } from "../../schema";
 
-export type TeeOption = {
+type TeeOption = {
   id: number;
   name: string;
   totalYards: number | null;
 };
 
-export type CourseOption = {
+type CourseOption = {
   handle: string;
   name: string;
   rating: string;
@@ -62,7 +62,7 @@ export type CourseOption = {
   tees: TeeOption[];
 };
 
-export type TournamentOption = {
+type TournamentOption = {
   id: number;
   date: Date;
   season: number;

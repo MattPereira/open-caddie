@@ -26,7 +26,7 @@ export type RoundScoresTableRound = Pick<
 
 export type ScoreMetric = "strokes" | "putts";
 
-export type MetricValues = {
+type MetricValues = {
   scores: (number | null)[];
   out: number | null;
   in: number | null;

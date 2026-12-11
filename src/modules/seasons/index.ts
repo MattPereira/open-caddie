@@ -1,6 +1,6 @@
 export {
   computeSeasonStandings,
-  type ComputedSeasonStandings,
+  formatStandingPosition,
   type SeasonStandingsRoundInput,
   type SeasonStandingsTournamentInput,
 } from "./lib/standings";

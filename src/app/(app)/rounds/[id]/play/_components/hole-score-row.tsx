@@ -4,7 +4,7 @@ import { HoleScore } from "@/components/features/scores/round-scores-card";
 import { cn } from "@/lib/utils";
 import { selfColumnClassName } from "./self-column";
 
-export type HoleRowCell = {
+type HoleRowCell = {
   id: number;
   playerName: string;
   isSelf: boolean;

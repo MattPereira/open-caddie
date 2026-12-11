@@ -21,10 +21,7 @@ export {
   createPlayer,
   deletePlayer,
   updatePlayer,
-  type FirstPlatformAdminInput,
-  type OnboardingResult,
   type PlayerCreateInput,
   type PlayerCreateResult,
   type PlayerUpdateInput,
-  type PlayerWriteResult,
 } from "./lib/writes";

@@ -18,14 +18,14 @@ import { required } from "@/lib/required";
  * A change to one hole. A field left out keeps its stored value; an explicit
  * null clears it.
  */
-export type HoleScoreChange = {
+type HoleScoreChange = {
   roundId: number;
   hole: number;
   strokes?: number | null;
   putts?: number | null;
 };
 
-export type GreenieChange = {
+type GreenieChange = {
   roundId: number;
   hole: number;
   distance: { feet: number; inches: number } | null;
@@ -36,7 +36,7 @@ export type ScorecardChanges = {
   greenies?: GreenieChange[];
 };
 
-export type ScorecardWriteFailure =
+type ScorecardWriteFailure =
   | { ok: false; reason: "not_found"; error: string }
   | { ok: false; reason: "score_out_of_range"; error: string }
   | { ok: false; reason: "greenie_out_of_range"; error: string }
@@ -51,7 +51,7 @@ export type RoundSettingsChange = {
   playerIndexOverride?: number | null;
 };
 
-export type RoundSettingsFailure =
+type RoundSettingsFailure =
   | RoundManageFailure
   | { ok: false; reason: "tee_not_on_course"; error: string }
   | { ok: false; reason: "override_not_match"; error: string }

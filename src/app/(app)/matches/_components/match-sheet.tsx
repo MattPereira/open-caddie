@@ -4,17 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Calendar01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 
-import {
-  PlayerCard,
-  type PlayerCardPlayer,
-} from "@/components/domain/player-card";
-import { displayName } from "@/modules/players";
-import { SearchInput } from "@/components/shared/search-input";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { type PlayerCardPlayer } from "@/components/domain/player-card";
 import {
   Form,
   FormControl,
@@ -24,11 +15,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Sheet,
   SheetContent,
@@ -42,10 +28,18 @@ import {
   SheetDiscardConfirm,
   SheetFooterActions,
 } from "@/components/shared/sheet-actions";
-import { formatDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import { matchFormatPolicy } from "@/modules/matches";
 import { createMatch, deleteMatch, updateMatch } from "../actions";
+import { DatePickerField, toIsoDate } from "./date-picker-field";
+import { MatchExistingTeams } from "./match-existing-teams";
+import { MatchPlayerPicker } from "./match-player-picker";
+import { selectClass } from "./select-class";
+import {
+  addToOpenTeam,
+  assignToTeam,
+  removeFromTeams,
+  type Teams,
+} from "./team-assignment";
 import {
   MatchCreateSchema,
   MatchFormSchema,
@@ -76,7 +70,7 @@ export type MatchSheetRound = PlayerCardPlayer & {
   teeId: number;
 };
 
-export type MatchSheetTeam = {
+type MatchSheetTeam = {
   id: number;
   name: string;
   rounds: { id: number; playerId: string }[];
@@ -92,11 +86,12 @@ export type CourseOption = {
   }[];
 };
 
-type MatchSheetProps = {
+type MatchSheetProps = (
+  | { mode: "create"; match?: never }
+  | { mode: "edit"; match: MatchSheetMatch }
+) & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mode: "create" | "edit";
-  match?: MatchSheetMatch;
   courses: CourseOption[];
   players?: MatchPlayerOption[];
   redirectOnCreate?: boolean;
@@ -113,59 +108,6 @@ const emptyDefaults: MatchFormValues = {
   teamOneRoundIds: [],
   teamTwoRoundIds: [],
 };
-
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
-function toIsoDate(date: Date): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(date.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function fromIsoDate(value: string): Date | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  return new Date(`${value}T00:00:00.000Z`);
-}
-
-function DatePickerField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const selected = fromIsoDate(value);
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className={cn(
-            "w-full justify-start font-normal",
-            !selected && "text-muted-foreground",
-          )}
-        >
-          <HugeiconsIcon icon={Calendar01Icon} aria-hidden />
-          {selected ? formatDate(selected, "standard") : "Pick a date"}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={selected}
-          onSelect={(d) => {
-            if (d) onChange(toIsoDate(d));
-          }}
-          captionLayout="dropdown"
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 function toFormValues(match?: MatchSheetMatch): MatchFormValues {
   if (!match) return emptyDefaults;
@@ -249,13 +191,6 @@ export function MatchSheet({
   const selectedCourse = courses.find(
     (course) => course.handle === selectedCourseHandle,
   );
-  const selectedPlayers = players.filter((player) =>
-    selectedPlayerIds.includes(player.id),
-  );
-  const filteredPlayers = useMemo(
-    () => filterPlayers(players, playerQuery.trim().toLowerCase()),
-    [players, playerQuery],
-  );
   const requiredPlayerCount = matchFormatPolicy(selectedFormat).playerCount;
   const existingMatchPlayerIds = useMemo(
     () => new Set(match?.rounds.map((round) => round.playerId) ?? []),
@@ -322,7 +257,7 @@ export function MatchSheet({
       const result =
         mode === "create"
           ? await createMatch(values as MatchCreateValues)
-          : await updateMatch({ ...values, id: match!.id });
+          : await updateMatch({ ...values, id: match.id });
 
       if (!result.ok) {
         form.setError("root.server", {
@@ -383,86 +318,30 @@ export function MatchSheet({
     }
   };
 
-  const removePlayerFromTeams = (playerId: string) => {
-    setArrayValue(
-      "teamOnePlayerIds",
-      teamOnePlayerIds.filter((id) => id !== playerId),
-    );
-    setArrayValue(
-      "teamTwoPlayerIds",
-      teamTwoPlayerIds.filter((id) => id !== playerId),
-    );
+  const setPlayerTeams = (teams: Teams<string>) => {
+    setArrayValue("teamOnePlayerIds", teams.one);
+    setArrayValue("teamTwoPlayerIds", teams.two);
   };
+  const playerTeams = { one: teamOnePlayerIds, two: teamTwoPlayerIds };
 
   const setPlayerTeam = (playerId: string, team: 1 | 2) => {
     if (!selectedPlayerIds.includes(playerId)) return;
-
-    const currentTeam = teamOnePlayerIds.includes(playerId)
-      ? 1
-      : teamTwoPlayerIds.includes(playerId)
-        ? 2
-        : null;
-    if (currentTeam === team) return;
-
-    let nextTeamOne = teamOnePlayerIds.filter((id) => id !== playerId);
-    let nextTeamTwo = teamTwoPlayerIds.filter((id) => id !== playerId);
-
-    if (team === 1) {
-      if (nextTeamOne.length >= 2) {
-        if (currentTeam !== 2) return;
-        const [displaced, ...remaining] = nextTeamOne;
-        nextTeamOne = remaining;
-        nextTeamTwo.push(displaced);
-      }
-      nextTeamOne.push(playerId);
-    } else {
-      if (nextTeamTwo.length >= 2) {
-        if (currentTeam !== 1) return;
-        const [displaced, ...remaining] = nextTeamTwo;
-        nextTeamTwo = remaining;
-        nextTeamOne.push(displaced);
-      }
-      nextTeamTwo.push(playerId);
-    }
-
-    setArrayValue("teamOnePlayerIds", nextTeamOne);
-    setArrayValue("teamTwoPlayerIds", nextTeamTwo);
+    const next = assignToTeam(playerTeams, playerId, team);
+    if (next) setPlayerTeams(next);
   };
 
   const setRoundTeam = (roundId: number, team: 1 | 2) => {
-    const currentTeam = teamOneRoundIds.includes(roundId)
-      ? 1
-      : teamTwoRoundIds.includes(roundId)
-        ? 2
-        : null;
-    if (currentTeam === team) return;
-
-    let nextTeamOne = teamOneRoundIds.filter((id) => id !== roundId);
-    let nextTeamTwo = teamTwoRoundIds.filter((id) => id !== roundId);
-
-    if (team === 1) {
-      if (nextTeamOne.length >= 2) {
-        if (currentTeam !== 2) return;
-        const [displaced, ...remaining] = nextTeamOne;
-        nextTeamOne = remaining;
-        nextTeamTwo.push(displaced);
-      }
-      nextTeamOne.push(roundId);
-    } else {
-      if (nextTeamTwo.length >= 2) {
-        if (currentTeam !== 1) return;
-        const [displaced, ...remaining] = nextTeamTwo;
-        nextTeamTwo = remaining;
-        nextTeamOne.push(displaced);
-      }
-      nextTeamTwo.push(roundId);
-    }
-
-    form.setValue("teamOneRoundIds", nextTeamOne, {
+    const next = assignToTeam(
+      { one: teamOneRoundIds, two: teamTwoRoundIds },
+      roundId,
+      team,
+    );
+    if (!next) return;
+    form.setValue("teamOneRoundIds", next.one, {
       shouldDirty: true,
       shouldValidate: false,
     });
-    form.setValue("teamTwoRoundIds", nextTeamTwo, {
+    form.setValue("teamTwoRoundIds", next.two, {
       shouldDirty: true,
       shouldValidate: false,
     });
@@ -478,7 +357,7 @@ export function MatchSheet({
         "playerIds",
         selectedPlayerIds.filter((id) => id !== playerId),
       );
-      removePlayerFromTeams(playerId);
+      setPlayerTeams(removeFromTeams(playerTeams, playerId));
       return;
     }
 
@@ -487,11 +366,7 @@ export function MatchSheet({
     setArrayValue("playerIds", [...selectedPlayerIds, playerId]);
     if (selectedFormat !== "four_ball_match_play") return;
 
-    if (teamOnePlayerIds.length < 2) {
-      setArrayValue("teamOnePlayerIds", [...teamOnePlayerIds, playerId]);
-    } else if (teamTwoPlayerIds.length < 2) {
-      setArrayValue("teamTwoPlayerIds", [...teamTwoPlayerIds, playerId]);
-    }
+    setPlayerTeams(addToOpenTeam(playerTeams, playerId));
   };
   const showPlayerPicker = mode === "create" || canRepairFourBallTeams;
   const showCreateTeamPicker =
@@ -621,227 +496,29 @@ export function MatchSheet({
                 />
 
                 {showPlayerPicker ? (
-                  <>
-                    <FormField
-                      control={form.control}
-                      name="teeId"
-                      render={({ field }) => {
-                        const tees = selectedCourse?.tees ?? [];
-                        const disabled =
-                          !selectedCourseHandle || tees.length === 0;
-
-                        return (
-                          <FormItem>
-                            <FormLabel>Tees</FormLabel>
-                            <FormControl>
-                              <select
-                                className={selectClass}
-                                disabled={disabled || mode === "edit"}
-                                value={
-                                  field.value === 0 ? "" : String(field.value)
-                                }
-                                onBlur={field.onBlur}
-                                ref={field.ref}
-                                name={field.name}
-                                onChange={(e) =>
-                                  field.onChange(
-                                    e.target.value === ""
-                                      ? 0
-                                      : Number(e.target.value),
-                                  )
-                                }
-                              >
-                                <option value="">
-                                  {selectedCourseHandle
-                                    ? tees.length === 0
-                                      ? "No tees configured for this course"
-                                      : "Select a tee..."
-                                    : "Select a course first"}
-                                </option>
-                                {tees.map((tee) => (
-                                  <option key={tee.id} value={tee.id}>
-                                    {tee.totalYards != null
-                                      ? `${tee.name} - ${tee.totalYards.toLocaleString()} yds`
-                                      : tee.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        );
-                      }}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="playerIds"
-                      render={() => (
-                        <FormItem>
-                          <div className="flex items-center justify-between gap-3">
-                            <FormLabel>Players</FormLabel>
-                            <span className="text-sm text-muted-foreground">
-                              {selectedPlayerIds.length}/{requiredPlayerCount}
-                            </span>
-                          </div>
-                          <SearchInput
-                            placeholder="Search players..."
-                            value={playerQuery}
-                            onValueChange={setPlayerQuery}
-                          />
-                          <div className="flex max-h-56 flex-col gap-2 overflow-y-auto px-1 py-1">
-                            {filteredPlayers.length === 0 ? (
-                              <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                                No players match your search.
-                              </p>
-                            ) : (
-                              filteredPlayers.map((player) => {
-                                const selected = selectedPlayerIds.includes(
-                                  player.id,
-                                );
-
-                                return (
-                                  <div
-                                    key={player.id}
-                                    className={cn(
-                                      "relative rounded-xl",
-                                      selected && "ring-2 ring-primary",
-                                    )}
-                                  >
-                                    <PlayerCard
-                                      player={player}
-                                      size="sm"
-                                      onClick={() => togglePlayer(player.id)}
-                                    />
-                                    {selected ? (
-                                      <div className="pointer-events-none absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                                        <HugeiconsIcon
-                                          icon={Tick02Icon}
-                                          aria-hidden
-                                        />
-                                      </div>
-                                    ) : null}
-                                  </div>
-                                );
-                              })
-                            )}
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {showCreateTeamPicker ? (
-                      <FormField
-                        control={form.control}
-                        name="teamOnePlayerIds"
-                        render={() => (
-                          <FormItem>
-                            <FormLabel>Teams</FormLabel>
-                            <div className="flex flex-col gap-2">
-                              {selectedPlayers.length === 0 ? (
-                                <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-                                  Select 4 players to assign teams.
-                                </p>
-                              ) : (
-                                selectedPlayers.map((player) => (
-                                  <div
-                                    key={player.id}
-                                    className="flex items-center justify-between gap-2 rounded-md border p-2"
-                                  >
-                                    <span className="min-w-0 truncate text-sm font-medium">
-                                      {displayName(player)}
-                                    </span>
-                                    <div className="flex shrink-0 gap-1">
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                          teamOnePlayerIds.includes(player.id)
-                                            ? "default"
-                                            : "outline"
-                                        }
-                                        onClick={() =>
-                                          setPlayerTeam(player.id, 1)
-                                        }
-                                      >
-                                        Team A
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                          teamTwoPlayerIds.includes(player.id)
-                                            ? "default"
-                                            : "outline"
-                                        }
-                                        onClick={() =>
-                                          setPlayerTeam(player.id, 2)
-                                        }
-                                      >
-                                        Team B
-                                      </Button>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    ) : null}
-                  </>
+                  <MatchPlayerPicker
+                    tees={selectedCourse?.tees ?? []}
+                    hasCourse={Boolean(selectedCourseHandle)}
+                    teesLocked={mode === "edit"}
+                    players={players}
+                    selectedPlayerIds={selectedPlayerIds}
+                    requiredPlayerCount={requiredPlayerCount}
+                    playerQuery={playerQuery}
+                    onPlayerQueryChange={setPlayerQuery}
+                    onTogglePlayer={togglePlayer}
+                    showTeamPicker={showCreateTeamPicker}
+                    teamOnePlayerIds={teamOnePlayerIds}
+                    teamTwoPlayerIds={teamTwoPlayerIds}
+                    onSetPlayerTeam={setPlayerTeam}
+                  />
                 ) : null}
 
                 {canAssignExistingTeams ? (
-                  <FormField
-                    control={form.control}
-                    name="teamOneRoundIds"
-                    render={() => (
-                      <FormItem>
-                        <FormLabel>Teams</FormLabel>
-                        <div className="flex flex-col gap-2">
-                          {match.rounds.map((round) => (
-                            <div
-                              key={round.id}
-                              className="flex items-center justify-between gap-2 rounded-md border p-2"
-                            >
-                              <span className="min-w-0 truncate text-sm font-medium">
-                                {displayName(round)}
-                              </span>
-                              <div className="flex shrink-0 gap-1">
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant={
-                                    teamOneRoundIds.includes(round.id)
-                                      ? "default"
-                                      : "outline"
-                                  }
-                                  onClick={() => setRoundTeam(round.id, 1)}
-                                >
-                                  Team A
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant={
-                                    teamTwoRoundIds.includes(round.id)
-                                      ? "default"
-                                      : "outline"
-                                  }
-                                  onClick={() => setRoundTeam(round.id, 2)}
-                                >
-                                  Team B
-                                </Button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                  <MatchExistingTeams
+                    rounds={match.rounds}
+                    teamOneRoundIds={teamOneRoundIds}
+                    teamTwoRoundIds={teamTwoRoundIds}
+                    onSetRoundTeam={setRoundTeam}
                   />
                 ) : mode === "edit" &&
                   selectedFormat === "four_ball_match_play" &&
@@ -898,22 +575,4 @@ export function MatchSheet({
       </SheetContent>
     </Sheet>
   );
-}
-
-function filterPlayers(players: MatchPlayerOption[], query: string) {
-  if (!query) return players;
-
-  return players.filter((player) => {
-    const haystack = [
-      displayName(player),
-      player.email ?? "",
-      player.username ?? "",
-      player.firstName ?? "",
-      player.lastName ?? "",
-    ]
-      .join(" ")
-      .toLowerCase();
-
-    return haystack.includes(query);
-  });
 }

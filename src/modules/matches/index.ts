@@ -6,7 +6,5 @@ export {
   type MatchSkinHoleResult,
   type MatchSkinsResult,
   type ScoredContest,
-  type ScoringHole,
   type ScoringRound,
-  type ScoringTeam,
 } from "./lib/scoring";

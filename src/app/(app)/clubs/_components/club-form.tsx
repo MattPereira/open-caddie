@@ -23,7 +23,7 @@ import {
 } from "../schema";
 import { PointRulesFields } from "./point-rules-fields";
 
-export type AdminClub = {
+type AdminClub = {
   handle: string;
   name: string;
   logo: string | null;

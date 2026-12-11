@@ -6,12 +6,12 @@ import {
 
 import type { PointRules } from "@/modules/clubs";
 
-export type StandingPlayer = SortablePlayer & {
+type StandingPlayer = SortablePlayer & {
   email: string | null;
   image: string | null;
 };
 
-export type RoundPoints = Record<PointCategory, number> & { total: number };
+type RoundPoints = Record<PointCategory, number> & { total: number };
 
 export type SeasonStandingsTournamentInput = {
   id: number;
@@ -40,12 +40,13 @@ export type SeasonStandingsRoundInput = StandingPlayer & {
   greenies: Array<{ feet: number; inches: number }>;
 };
 
-export type StandingsRound = SeasonStandingsRoundInput & {
+type StandingsRound = SeasonStandingsRoundInput & {
   points: RoundPoints;
 };
 
-export type PlayerStanding = StandingPlayer & {
+type PlayerStanding = StandingPlayer & {
   position: number;
+  tied: boolean;
   roundsPlayed: number;
   countedRounds: number;
   droppedRounds: number;
@@ -197,7 +198,6 @@ function playerStandings(
         playerRounds[0];
 
       return {
-        position: 0,
         playerId,
         email,
         firstName,
@@ -216,11 +216,32 @@ function playerStandings(
     })
     .sort(
       (a, b) =>
-        comparePointTotals(a, b) ||
-        b.countedRounds - a.countedRounds ||
-        a.playerId.localeCompare(b.playerId),
+        compareStandingRank(a, b) || a.playerId.localeCompare(b.playerId),
     )
-    .map((standing, index) => ({ ...standing, position: index + 1 }));
+    .map((standing, _, standings) => {
+      const tiedWith = standings.filter(
+        (other) => compareStandingRank(other, standing) === 0,
+      );
+
+      return {
+        ...standing,
+        position: standings.indexOf(tiedWith[0]) + 1,
+        tied: tiedWith.length > 1,
+      };
+    });
+}
+
+type RankedStanding = Pick<PlayerStanding, "points" | "countedRounds">;
+
+function compareStandingRank(a: RankedStanding, b: RankedStanding) {
+  return comparePointTotals(a, b) || b.countedRounds - a.countedRounds;
+}
+
+export function formatStandingPosition({
+  position,
+  tied,
+}: Pick<PlayerStanding, "position" | "tied">) {
+  return tied ? `T${position}` : String(position);
 }
 
 function emptyPointTotals() {

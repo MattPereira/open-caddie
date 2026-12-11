@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { clubMembers, clubs } from "@/db/schema";
@@ -8,6 +8,8 @@ import type { PointRules } from "./point-rules";
 
 // Club writes. Plain module: route actions authenticate and parse untrusted
 // input, then pass the acting Player's id in (CODING_STANDARDS.md).
+
+type ClubMembership = { clubId: number; playerId: string };
 
 export type ClubWriteResult = { ok: true } | { ok: false; error: string };
 
@@ -73,7 +75,7 @@ export async function updateClub(
 /** Joining twice is a no-op. */
 export async function addClubMember(
   actingPlayerId: string,
-  values: { clubId: number; playerId: string },
+  values: ClubMembership,
 ): Promise<ClubWriteResult> {
   const admin = await requirePlatformAdmin(
     actingPlayerId,
@@ -89,6 +91,26 @@ export async function addClubMember(
     }
     throw e;
   }
+
+  return { ok: true };
+}
+
+/** Removing a Player who isn't a Club Member is a no-op. */
+export async function removeClubMember(
+  actingPlayerId: string,
+  { clubId, playerId }: ClubMembership,
+): Promise<ClubWriteResult> {
+  const admin = await requirePlatformAdmin(
+    actingPlayerId,
+    "Only Platform Admins can remove Club Members.",
+  );
+  if (!admin.ok) return admin;
+
+  await db
+    .delete(clubMembers)
+    .where(
+      and(eq(clubMembers.clubId, clubId), eq(clubMembers.playerId, playerId)),
+    );
 
   return { ok: true };
 }

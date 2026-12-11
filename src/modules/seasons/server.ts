@@ -12,5 +12,4 @@ export {
   getOrCreateCurrentSeason,
   requireClubSeason,
   startNextSeason,
-  type Season,
 } from "./lib/writes";

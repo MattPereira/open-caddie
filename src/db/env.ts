@@ -8,7 +8,7 @@ import { type ConnectionEnv, isLocalConnection } from "./connection";
 // The local seed every checkout's env file names. Linked worktrees swap it for
 // a database of their own, so one branch's migrations or `db:reset` can't break
 // another's; the prod copy (`open_caddie_prod`) stays shared on purpose.
-export const SEED_DATABASE = "open_caddie";
+const SEED_DATABASE = "open_caddie";
 export const WORKTREE_DATABASE_PREFIX = "oc_dev_";
 
 export type Checkout = { path: string; linked: boolean };

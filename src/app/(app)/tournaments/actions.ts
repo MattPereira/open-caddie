@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { authedAction } from "@/modules/players/server";
 import * as tournaments from "@/modules/tournaments/server";
-import { TournamentCreateSchema, TournamentUpdateSchema } from "./schema";
+import { TournamentFormSchema, TournamentUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 import { roundScorecardUploadFor } from "../_lib/round-scorecard-upload";
 
@@ -13,7 +13,7 @@ export type ActionResult =
   | { ok: false; error: string };
 
 export const createTournament = authedAction(
-  TournamentCreateSchema,
+  TournamentFormSchema,
   async (actor, values) => {
     const { seasonId, ...rest } = values;
     return refreshIfOk(

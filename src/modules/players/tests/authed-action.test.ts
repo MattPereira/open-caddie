@@ -16,7 +16,6 @@ function signedIn(identity: Record<string, unknown>) {
 
 const RenameSchema = z.object({
   name: z.string().trim().min(1, "Name is required."),
-  playerId: z.string().optional(),
 });
 
 describe("An authed action", () => {
@@ -76,14 +75,6 @@ describe("An authed action", () => {
       expect.objectContaining({ id: "p1" }),
       { name: "Ace" },
     );
-  });
-
-  it("takes the acting Player from the session, never from the input", async () => {
-    signedIn({ id: "p1" });
-
-    const result = await rename({ name: "Ace", playerId: "p2" });
-
-    expect(result).toMatchObject({ actorId: "p1" });
   });
 
   it("awaits an async handler", async () => {

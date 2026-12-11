@@ -1,7 +1,13 @@
+import type { z } from "zod";
 import { required } from "@/lib/required";
 import type { Scorecard, ScorecardWarning } from "./parser";
 import { HOLE_COUNT } from "../holes";
 import { TEE_RATING_MIN, TEE_SLOPE_MIN, TEE_SLOPE_MAX } from "../tee-limits";
+import type {
+  HoleCorrectionSchema,
+  ResolveCourseScorecardImportSchema,
+  TeeCorrectionSchema,
+} from "./requests";
 
 export const IMPORT_DOCUMENT_VERSION = 1;
 export const IMPORT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -11,14 +17,8 @@ export type ParsedTee = Pick<
   "name" | "color" | "rating" | "slope" | "yardages"
 >;
 export type ParsedHole = Scorecard["holes"][number];
-export type TeeCorrection = {
-  name?: string;
-  color?: string;
-  rating?: number;
-  slope?: number;
-  yardages?: number[];
-};
-export type HoleCorrection = { hole?: number; par?: number; handicap?: number };
+export type TeeCorrection = z.output<typeof TeeCorrectionSchema>;
+export type HoleCorrection = z.output<typeof HoleCorrectionSchema>;
 
 export type ImportDocument = {
   version: typeof IMPORT_DOCUMENT_VERSION;
@@ -141,24 +141,10 @@ export type ContinueCourseScorecardImportInput = {
     | { kind: "cancel" }
     | { kind: "retry_parsing" }
     | { kind: "replace_scorecard_image"; stagedScorecardImageHandle: string }
-    | {
-        kind: "resolve";
-        teeMetadata?: Record<string, { rating: number; slope: number }>;
-        acknowledgeWarnings?: string[];
-        corrections?: {
-          tees?: Record<string, TeeCorrection>;
-          holes?: Record<string, HoleCorrection>;
-        };
-        excludeTees?: string[];
-        teeResolutions?: Record<
-          string,
-          { kind: "new" } | { kind: "existing"; teeId: number }
-        >;
-        placeholderResolutions?: Record<
-          string,
-          { kind: "keep" } | { kind: "map"; teeId: string }
-        >;
-      };
+    | ({ kind: "resolve" } & Omit<
+        z.output<typeof ResolveCourseScorecardImportSchema>,
+        "importId" | "expectedRevision"
+      >);
 };
 
 export type ScorecardImportDependencies = {

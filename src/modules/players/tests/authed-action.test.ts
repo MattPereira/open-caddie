@@ -7,7 +7,7 @@ vi.mock("@/auth", () => ({ auth: () => auth() }));
 // Never connected to: authedAction reads only the session.
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
-const { authedAction } = await import("../server");
+const { authedAction, authedFormAction } = await import("../server");
 
 function signedIn(identity: Record<string, unknown>) {
   // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
@@ -86,5 +86,127 @@ describe("An authed action", () => {
     );
 
     expect(await remove(7)).toEqual({ ok: true, removed: 7, by: "p1" });
+  });
+
+  describe("with a refuse option", () => {
+    const refuse = vi.fn(
+      ({ reason, error }: { reason: string; error: string }) => ({
+        outcome: "rejected" as const,
+        reason,
+        error,
+      }),
+    );
+    const shaped = authedAction(RenameSchema, handler, { refuse });
+
+    beforeEach(() => {
+      refuse.mockClear();
+    });
+
+    it("shapes a signed-out refusal", async () => {
+      auth.mockResolvedValue(null);
+
+      expect(await shaped({ name: "Ace" })).toEqual({
+        outcome: "rejected",
+        reason: "signed-out",
+        error: "You must be signed in.",
+      });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("shapes an invalid-input refusal with the first issue", async () => {
+      signedIn({ id: "p1" });
+
+      expect(await shaped({ name: "" })).toEqual({
+        outcome: "rejected",
+        reason: "invalid-input",
+        error: "Name is required.",
+      });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("leaves the handler's result alone", async () => {
+      signedIn({ id: "p1" });
+
+      expect(await shaped({ name: "Ace" })).toEqual({
+        ok: true,
+        actorId: "p1",
+        name: "Ace",
+      });
+      expect(refuse).not.toHaveBeenCalled();
+    });
+  });
+});
+
+type UploadState = {
+  error: string | null;
+  actorId?: string;
+  eventId?: number;
+  note?: FormDataEntryValue | null;
+};
+
+describe("An authed form action", () => {
+  const formHandler = vi.fn(
+    (
+      actor: { id: string },
+      eventId: number,
+      formData: FormData,
+    ): UploadState => ({
+      error: null,
+      actorId: actor.id,
+      eventId,
+      note: formData.get("note"),
+    }),
+  );
+  const upload = authedFormAction(z.number().int().positive(), formHandler, {
+    refuse: ({ error }) => ({ error }),
+  });
+  const form = () => {
+    const data = new FormData();
+    data.set("note", "front nine");
+    return data;
+  };
+
+  beforeEach(() => {
+    auth.mockReset();
+    formHandler.mockClear();
+  });
+
+  it("hands the handler the session's Player, the parsed bound id and the form", async () => {
+    signedIn({ id: "p1" });
+
+    expect(await upload(7, { error: null }, form())).toEqual({
+      error: null,
+      actorId: "p1",
+      eventId: 7,
+      note: "front nine",
+    });
+  });
+
+  it("refuses when nobody is signed in, without running the handler", async () => {
+    auth.mockResolvedValue(null);
+
+    expect(await upload(7, { error: null }, form())).toEqual({
+      error: "You must be signed in.",
+    });
+    expect(formHandler).not.toHaveBeenCalled();
+  });
+
+  it("refuses a bound id that doesn't parse", async () => {
+    signedIn({ id: "p1" });
+
+    expect(await upload(-1, { error: null }, form())).toEqual({
+      error: expect.stringMatching(/>0|positive/),
+    });
+    expect(formHandler).not.toHaveBeenCalled();
+  });
+
+  it("refuses as { ok: false, error } without a refuse option", async () => {
+    auth.mockResolvedValue(null);
+    const bare = authedFormAction(z.number(), formHandler);
+
+    expect(await bare(7, { error: null }, form())).toEqual({
+      ok: false,
+      error: "You must be signed in.",
+    });
   });
 });

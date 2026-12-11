@@ -2,7 +2,8 @@ import { z } from "zod";
 
 // The client shows a refused import's error as-is, and the importer reports a
 // resolution it can't apply as "invalid_resolution". A malformed one reads the
-// same, so a correction typed as "abc" (NaN) still shows the same error.
+// same. z.number() refuses NaN, so a correction typed as "abc" is refused here
+// rather than stored.
 const INVALID_RESOLUTION = { error: "invalid_resolution" } as const;
 
 const number = () => z.number(INVALID_RESOLUTION);
@@ -14,12 +15,15 @@ export const CourseScorecardImportIdSchema = z
   .string()
   .min(1, "Import id is required.");
 
+const StagedScorecardImageHandleSchema = z
+  .string()
+  .min(1, "Scorecard image is required.");
+
 export const StartExistingCourseScorecardImportSchema = z.object({
   courseId: z.number().int().positive(),
-  stagedScorecardImageHandle: z.string().min(1, "Scorecard image is required."),
+  stagedScorecardImageHandle: StagedScorecardImageHandleSchema,
 });
 
-/** Names the import and the revision the client last saw. */
 export const CourseScorecardImportRevisionSchema = z.object({
   importId: CourseScorecardImportIdSchema,
   expectedRevision: z.number().int().nonnegative(),
@@ -27,9 +31,7 @@ export const CourseScorecardImportRevisionSchema = z.object({
 
 export const ReplaceCourseScorecardImportSchema =
   CourseScorecardImportRevisionSchema.extend({
-    stagedScorecardImageHandle: z
-      .string()
-      .min(1, "Scorecard image is required."),
+    stagedScorecardImageHandle: StagedScorecardImageHandleSchema,
   });
 
 const TeeCorrectionSchema = z.object(

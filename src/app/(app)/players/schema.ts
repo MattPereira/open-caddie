@@ -19,5 +19,3 @@ export const PlayerUpdateSchema = PlayerFormSchema.extend({
 });
 
 export type PlayerFormValues = z.infer<typeof PlayerFormSchema>;
-export type PlayerCreateValues = z.infer<typeof PlayerCreateSchema>;
-export type PlayerUpdateValues = z.infer<typeof PlayerUpdateSchema>;

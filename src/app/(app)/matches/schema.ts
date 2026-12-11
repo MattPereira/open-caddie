@@ -89,4 +89,3 @@ export type MatchFormValues = z.infer<typeof MatchFormSchema>;
 export type MatchUpdateFormValues = z.input<typeof MatchBaseSchema>;
 export type MatchFormat = z.infer<typeof MatchFormatSchema>;
 export type MatchCreateValues = z.infer<typeof MatchCreateSchema>;
-export type MatchUpdateValues = z.infer<typeof MatchUpdateSchema>;

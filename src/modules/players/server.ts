@@ -1,5 +1,6 @@
 import "server-only";
 
+export { authedAction } from "./lib/authed-action";
 export {
   getAllPlayers,
   getCurrentPlayer,

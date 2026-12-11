@@ -30,5 +30,3 @@ export const TournamentUpdateSchema = TournamentFormSchema.extend({
 });
 
 export type TournamentFormValues = z.input<typeof TournamentFormSchema>;
-export type TournamentCreateValues = z.input<typeof TournamentCreateSchema>;
-export type TournamentUpdateValues = z.input<typeof TournamentUpdateSchema>;

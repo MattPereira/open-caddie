@@ -110,6 +110,5 @@ export const CourseCreateInputSchema = z.object({
 });
 
 export type CourseFormValues = z.input<typeof CourseFormSchema>;
-export type CourseUpdateValues = z.input<typeof CourseUpdateSchema>;
 export type CourseCreateInputValues = z.input<typeof CourseCreateInputSchema>;
 export type TeeFormValues = z.input<typeof teeSchema>;

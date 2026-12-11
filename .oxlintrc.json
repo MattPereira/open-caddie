@@ -177,7 +177,10 @@
     },
     {
       "files": ["src/app/**/actions.ts"],
-      "rules": { "local/use-server-only-in-actions": "off" }
+      "rules": {
+        "local/use-server-only-in-actions": "off",
+        "local/no-direct-session-read-in-actions": "error"
+      }
     },
     {
       "files": ["src/modules/*/server.ts"],

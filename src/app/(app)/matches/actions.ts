@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { authedAction, getSignedInPlayer } from "@/modules/players/server";
+import { authedAction, authedFormAction } from "@/modules/players/server";
 import * as matches from "@/modules/matches/server";
 import {
   roundScorecardImporter,
@@ -29,20 +29,17 @@ export const deleteMatch = authedAction(
   async (actor, id) => refreshIfOk(await matches.deleteMatch(actor.id, id)),
 );
 
-export async function uploadMatchRoundScorecard(
-  matchId: number,
-  _state: UploadRoundScorecardState,
-  formData: FormData,
-): Promise<UploadRoundScorecardState> {
-  const actor = await getSignedInPlayer();
-  if (!actor) return { error: "You must be signed in." };
-
-  const result = await roundScorecardImporter.importRoundScorecard({
-    playerId: actor.id,
-    eventKind: "match",
-    eventId: matchId,
-    formData,
-  });
-  if (!result.ok) return { error: result.error };
-  redirect(result.redirectPath);
-}
+export const uploadMatchRoundScorecard = authedFormAction(
+  z.number().int().positive(),
+  async (actor, matchId, formData): Promise<UploadRoundScorecardState> => {
+    const result = await roundScorecardImporter.importRoundScorecard({
+      playerId: actor.id,
+      eventKind: "match",
+      eventId: matchId,
+      formData,
+    });
+    if (!result.ok) return { error: result.error };
+    redirect(result.redirectPath);
+  },
+  { refuse: ({ error }): UploadRoundScorecardState => ({ error }) },
+);

@@ -1,6 +1,10 @@
 import "server-only";
 
-export { authedAction } from "./lib/authed-action";
+export {
+  authedAction,
+  authedFormAction,
+  type AuthedActionRefusal,
+} from "./lib/authed-action";
 export {
   getAllPlayers,
   getCurrentPlayer,

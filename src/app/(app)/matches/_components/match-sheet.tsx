@@ -86,11 +86,12 @@ export type CourseOption = {
   }[];
 };
 
-type MatchSheetProps = {
+type MatchSheetProps = (
+  | { mode: "create"; match?: never }
+  | { mode: "edit"; match: MatchSheetMatch }
+) & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mode: "create" | "edit";
-  match?: MatchSheetMatch;
   courses: CourseOption[];
   players?: MatchPlayerOption[];
   redirectOnCreate?: boolean;
@@ -256,7 +257,7 @@ export function MatchSheet({
       const result =
         mode === "create"
           ? await createMatch(values as MatchCreateValues)
-          : await updateMatch({ ...values, id: match!.id });
+          : await updateMatch({ ...values, id: match.id });
 
       if (!result.ok) {
         form.setError("root.server", {

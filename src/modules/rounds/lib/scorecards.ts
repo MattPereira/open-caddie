@@ -23,7 +23,7 @@ import {
 
 // `par` is left-joined and so nullable: a Round may hold a score for a hole its
 // Course has no row for.
-export function readScoresByRounds(where: SQL) {
+function readScoresByRounds(where: SQL) {
   return db
     .select({
       roundId: roundScores.roundId,
@@ -48,7 +48,7 @@ export function readScoresByRounds(where: SQL) {
 
 // Ordered closest-first within a hole, which is the order the Tournament and
 // Match Greenies tabs render. Callers that group by Round ignore it.
-export function readGreeniesByRounds(where: SQL) {
+function readGreeniesByRounds(where: SQL) {
   return db
     .select({
       roundId: greenies.roundId,

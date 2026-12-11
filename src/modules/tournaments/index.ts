@@ -5,13 +5,8 @@ export {
   tournamentRankingByStrokes,
   tournamentSkins,
   tournamentSkinsTable,
-  type GreenieResult,
-  type PuttsRankingRound,
-  type StrokesRankingRound,
-  type TournamentSkin,
   type TournamentSkinsCell,
   type TournamentSkinsHoleResult,
   type TournamentSkinsRow,
-  type TournamentSkinsTable,
   type TournamentSkinsRound,
 } from "./lib/results";

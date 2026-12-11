@@ -9,7 +9,7 @@ import {
   roundScorecardImporter,
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
-import { TournamentCreateSchema, TournamentUpdateSchema } from "./schema";
+import { TournamentFormSchema, TournamentUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
 export type ActionResult =
@@ -17,7 +17,7 @@ export type ActionResult =
   | { ok: false; error: string };
 
 export const createTournament = authedAction(
-  TournamentCreateSchema,
+  TournamentFormSchema,
   async (actor, values) => {
     const { seasonId, ...rest } = values;
     return refreshIfOk(

@@ -6,6 +6,4 @@ export {
   deleteMatch,
   updateMatch,
   type MatchCreateInput,
-  type MatchUpdateInput,
-  type MatchWriteResult,
 } from "./lib/writes";

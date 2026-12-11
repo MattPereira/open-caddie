@@ -17,10 +17,7 @@ export {
   deleteCourse,
   updateCourse,
   type CourseCreateInput,
-  type CourseCreateResult,
-  type CourseDeleteResult,
   type CourseUpdateInput,
-  type CourseUpdateResult,
 } from "./lib/writes";
 export { courseScorecardImporter } from "./lib/scorecard-import/production";
 export {

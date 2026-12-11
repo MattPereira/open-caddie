@@ -14,7 +14,6 @@ import type {
 import { HOLE_NUMBERS } from "@/modules/courses";
 
 export type {
-  MetricValues,
   RoundScoreRow,
   RoundScoresTableRound,
   ScoreMetric,

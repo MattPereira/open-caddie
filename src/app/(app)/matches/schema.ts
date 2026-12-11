@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { matchFormatPolicy } from "@/modules/matches";
 
-export const MatchFormatSchema = z.enum([
+const MatchFormatSchema = z.enum([
   "singles_match_play",
   "three_ball_match_play",
   "four_ball_match_play",
 ]);
 
-export const MatchBaseSchema = z.object({
+const MatchBaseSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required"),
   courseHandle: z.string().trim().min(1, "Course is required"),
   format: MatchFormatSchema,
@@ -86,6 +86,5 @@ export const MatchUpdateSchema = MatchBaseSchema.extend({
 });
 
 export type MatchFormValues = z.infer<typeof MatchFormSchema>;
-export type MatchUpdateFormValues = z.input<typeof MatchBaseSchema>;
 export type MatchFormat = z.infer<typeof MatchFormatSchema>;
 export type MatchCreateValues = z.infer<typeof MatchCreateSchema>;

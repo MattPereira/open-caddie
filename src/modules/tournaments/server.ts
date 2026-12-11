@@ -16,9 +16,6 @@ export {
   createTournament,
   deleteTournament,
   updateTournament,
-  type TournamentCreateInput,
-  type TournamentUpdateInput,
-  type TournamentWriteResult,
 } from "./lib/writes";
 export {
   assignRoundToPairing,

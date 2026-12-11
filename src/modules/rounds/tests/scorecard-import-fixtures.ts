@@ -12,7 +12,7 @@ export type ParsedCard = Awaited<ReturnType<ParseImage>>["parsed"];
 export type ParsedHole = ParsedCard["rounds"][number]["holes"][number];
 type EventRef = { kind: "tournament" | "match"; id: number };
 
-export const IMAGE_URL =
+const IMAGE_URL =
   "https://example.public.blob.vercel-storage.com/round-scorecards/card.jpg";
 
 /** Every hole of a card, filled in by `hole(n)`. */
@@ -24,7 +24,7 @@ export function cardHoles(hole: (n: number) => Omit<ParsedHole, "hole">) {
 }
 
 /** Reads back every selected Round with a 4 on each hole. */
-export function allFours(
+function allFours(
   context: Parameters<ParseImage>[2],
 ): Awaited<ReturnType<ParseImage>> {
   return {

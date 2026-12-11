@@ -23,7 +23,6 @@ export const TournamentFormSchema = z.object({
   teeId: requiredId("Tee is required"),
 });
 
-export const TournamentCreateSchema = TournamentFormSchema;
 export const TournamentUpdateSchema = TournamentFormSchema.extend({
   id: z.number().int().positive(),
   seasonId: requiredId("Season is required"),

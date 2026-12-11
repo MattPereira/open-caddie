@@ -70,7 +70,7 @@ export type MatchSheetRound = PlayerCardPlayer & {
   teeId: number;
 };
 
-export type MatchSheetTeam = {
+type MatchSheetTeam = {
   id: number;
   name: string;
   rounds: { id: number; playerId: string }[];

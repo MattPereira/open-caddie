@@ -55,6 +55,10 @@ jobs:
         if: *after-install
         run: pnpm lint:boundaries
 
+      - name: Dead code
+        if: *after-install
+        run: pnpm lint:deadcode
+
       - name: Typecheck
         if: *after-install
         run: pnpm typecheck

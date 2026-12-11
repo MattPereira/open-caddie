@@ -11,12 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { TournamentForm, type TournamentFormHandle } from "./tournament-form";
 
-export type {
-  ClubOption,
-  CourseOption,
-  TeeOption,
-  TournamentSheetTournament,
-} from "./tournament-form";
+export type { ClubOption, CourseOption } from "./tournament-form";
 
 import type { ClubOption, CourseOption } from "./tournament-form";
 

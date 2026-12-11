@@ -14,7 +14,7 @@ const standardSlopeRating = 113;
 export const PLAYER_INDEX_ROUND_LIMIT = 4;
 const playerIndexDifferentialsUsed = 2;
 
-export type PriorHandicapRound = {
+type PriorHandicapRound = {
   id: number;
   date: Date;
   scoreDifferential: number;

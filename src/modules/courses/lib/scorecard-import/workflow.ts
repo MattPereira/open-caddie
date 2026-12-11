@@ -18,12 +18,7 @@ import {
 } from "./document";
 import { createImportLifecycle, existingCourseSnapshot } from "./lifecycle";
 
-export type {
-  CourseScorecardImportView,
-  HoleCorrection,
-  ImportOutcome,
-  TeeCorrection,
-} from "./document";
+export type { CourseScorecardImportView, ImportOutcome } from "./document";
 
 export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
   const now = deps.now ?? (() => new Date());

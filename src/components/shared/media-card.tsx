@@ -108,13 +108,7 @@ export function MediaCard({
   );
 }
 
-export function MediaCardImage({
-  src,
-  alt,
-}: {
-  src: string | null;
-  alt: string;
-}) {
+function MediaCardImage({ src, alt }: { src: string | null; alt: string }) {
   return (
     <div className={"w-2/5 shrink-0"}>
       <AspectRatio

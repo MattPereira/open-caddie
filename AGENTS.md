@@ -39,7 +39,7 @@ Do these checks in this order before you report a change to `src/` as complete:
 
 Or run the first three with `pnpm check`.
 
-`pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`).
+`pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm lint:deadcode` runs knip (`knip.jsonc`), which fails on unused files, exports and dependencies; `pnpm check` runs both.
 
 `pnpm format` formats the whole repository with oxfmt (`.oxfmtrc.json`).
 

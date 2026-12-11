@@ -39,3 +39,8 @@ it("lint:boundaries prints depcruise rule comments", () => {
   expect(calls.length).toBeGreaterThan(0);
   for (const call of calls) expect(call).toContain("--output-type err-long");
 });
+
+it("check runs the dead code check", () => {
+  expect(scripts.check).toContain("pnpm run lint:deadcode");
+  expect(scripts["lint:deadcode"]).toMatch(/^knip\b/);
+});

@@ -13,7 +13,6 @@ export const PlayerFormSchema = z.object({
   isPlatformAdmin: z.boolean(),
 });
 
-export const PlayerCreateSchema = PlayerFormSchema;
 export const PlayerUpdateSchema = PlayerFormSchema.extend({
   id: z.string().min(1),
 });

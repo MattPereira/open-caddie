@@ -75,7 +75,7 @@ export function GreenieCard({
   );
 }
 
-export function formatGreeniePlayerName(greenie: GreenieCardGreenie) {
+function formatGreeniePlayerName(greenie: GreenieCardGreenie) {
   const fullName = [greenie.firstName, greenie.lastName]
     .filter(Boolean)
     .join(" ")
@@ -93,7 +93,7 @@ function getInitials(greenie: GreenieCardGreenie) {
   return fallback.slice(0, 2).toUpperCase();
 }
 
-export function formatGreenieDistance(
+function formatGreenieDistance(
   greenie: Pick<GreenieCardGreenie, "feet" | "inches">,
 ) {
   if (greenie.inches === 0) {

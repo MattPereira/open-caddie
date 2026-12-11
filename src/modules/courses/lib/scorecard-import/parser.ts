@@ -7,7 +7,7 @@ import { HOLE_COUNT, HOLE_NUMBERS } from "../holes";
 
 export const DEFAULT_COURSE_SCORECARD_MODEL = "google/gemini-3.1-flash-lite";
 
-export const ScorecardSchema = z.object({
+const ScorecardSchema = z.object({
   tees: z
     .array(
       z.object({
@@ -83,7 +83,7 @@ export const ScorecardSchema = z.object({
 
 export type Scorecard = z.infer<typeof ScorecardSchema>;
 
-export const SYSTEM_PROMPT = `You extract structured data from cropped photos of printed golf scorecards.
+const SYSTEM_PROMPT = `You extract structured data from cropped photos of printed golf scorecards.
 
 GENERAL RULES
 - Read values exactly as printed; do not infer or fix apparent typos.
@@ -109,7 +109,7 @@ STACKED NUMBERS IN A CELL
 - If a single tee's cell shows two yardages stacked vertically (alternate tee marker positions), use the LARGER of the two numbers — these scorecards default to the back position of the alternate marker.
 - Never concatenate stacked numbers (e.g. "196" over "167" is two separate values, not "196167").`;
 
-export const USER_PROMPT =
+const USER_PROMPT =
   "Parse this scorecard. Return every tee set (name, color if shown, rating, slope, 18 yardages) and per-hole par + handicap.";
 
 function sum(ns: number[]) {
@@ -118,7 +118,7 @@ function sum(ns: number[]) {
 
 export type ScorecardWarning = { scope: "hole" | "tee"; message: string };
 
-export function verifySums(parsed: Scorecard): ScorecardWarning[] {
+function verifySums(parsed: Scorecard): ScorecardWarning[] {
   const issues: ScorecardWarning[] = [];
   const pars = parsed.holes.map((h) => h.par);
   const outPar = sum(pars.slice(0, 9));

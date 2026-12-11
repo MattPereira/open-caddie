@@ -5,7 +5,7 @@ import { z } from "zod";
 import { withGatewayFallback } from "@/lib/ai/gateway-fallback";
 import { HOLE_COUNT } from "@/modules/courses";
 
-export const DEFAULT_ROUND_SCORECARD_MODEL = "google/gemini-3.1-flash-lite";
+const DEFAULT_ROUND_SCORECARD_MODEL = "google/gemini-3.1-flash-lite";
 
 const HoleScoreSchema = z.object({
   hole: z.number().int().min(1).max(HOLE_COUNT),
@@ -26,7 +26,7 @@ const HoleScoreSchema = z.object({
     ),
 });
 
-export const RoundScorecardSchema = z.object({
+const RoundScorecardSchema = z.object({
   rounds: z
     .array(
       z.object({
@@ -61,7 +61,7 @@ export type RoundScorecardContext = {
   additionalContext?: string;
 };
 
-export const ROUND_SCORECARD_SYSTEM_PROMPT = `You extract handwritten golf scores from scorecard photos.
+const ROUND_SCORECARD_SYSTEM_PROMPT = `You extract handwritten golf scores from scorecard photos.
 
 GENERAL RULES
 - Output JSON matching the schema exactly.
@@ -82,7 +82,7 @@ ROW AND COLUMN LAYOUT
 - Some cards have extra columns for initials, handicap, net, adjusted score, points, or signatures. Do not shift hole alignment because of these columns.
 - The selected players may be a subset of rows on the scorecard. Ignore unselected players.`;
 
-export function buildRoundScorecardUserPrompt(context: RoundScorecardContext) {
+function buildRoundScorecardUserPrompt(context: RoundScorecardContext) {
   const promptContext = {
     players: context.rounds,
     holes: context.holes,
@@ -108,7 +108,7 @@ function sumKnownScores(scores: { strokes: number | null }[]) {
   return scores.reduce((total, score) => total + (score.strokes ?? 0), 0);
 }
 
-export function verifyRoundScorecardSums(parsed: RoundScorecard): string[] {
+function verifyRoundScorecardSums(parsed: RoundScorecard): string[] {
   const issues: string[] = [];
 
   for (const round of parsed.rounds) {

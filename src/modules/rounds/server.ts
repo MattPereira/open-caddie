@@ -19,7 +19,6 @@ export {
   type RoundHoleGreenie,
   type RoundHoleScore,
   type StrokeIndexHole,
-  type TournamentRound,
 } from "./lib/display-round-reads";
 export {
   getEventRoundAccess,
@@ -37,7 +36,6 @@ export { roundScorecardImporter } from "./lib/scorecard-import/production";
 export {
   createRoundScorecardImport,
   getScorecardImportPlayers,
-  type ImportRoundScorecardResult,
   type RoundScorecardImportDependencies,
   type ScorecardImportPlayer,
   type UploadRoundScorecardState,

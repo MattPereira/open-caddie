@@ -46,7 +46,7 @@ import { TournamentFormSchema, type TournamentFormValues } from "../schema";
 
 type TournamentFormOutput = z.output<typeof TournamentFormSchema>;
 
-export type TournamentSheetTournament = {
+type TournamentSheetTournament = {
   id: number;
   clubHandle: string;
   clubName: string;
@@ -65,7 +65,7 @@ export type ClubOption = {
   seasons: Array<{ id: number; number: number }>;
   currentSeasonId: number | null;
 };
-export type TeeOption = {
+type TeeOption = {
   id: number;
   name: string;
   totalYards: number | null;

@@ -6,12 +6,12 @@ import {
 
 import type { PointRules } from "@/modules/clubs";
 
-export type StandingPlayer = SortablePlayer & {
+type StandingPlayer = SortablePlayer & {
   email: string | null;
   image: string | null;
 };
 
-export type RoundPoints = Record<PointCategory, number> & { total: number };
+type RoundPoints = Record<PointCategory, number> & { total: number };
 
 export type SeasonStandingsTournamentInput = {
   id: number;
@@ -40,11 +40,11 @@ export type SeasonStandingsRoundInput = StandingPlayer & {
   greenies: Array<{ feet: number; inches: number }>;
 };
 
-export type StandingsRound = SeasonStandingsRoundInput & {
+type StandingsRound = SeasonStandingsRoundInput & {
   points: RoundPoints;
 };
 
-export type PlayerStanding = StandingPlayer & {
+type PlayerStanding = StandingPlayer & {
   position: number;
   roundsPlayed: number;
   countedRounds: number;

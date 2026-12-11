@@ -140,3 +140,14 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
     .where(eq(clubs.handle, handle))
     .orderBy(asc(users.firstName), asc(users.lastName), asc(users.email));
 });
+
+/** The Players who are this Club's Club Members now. */
+export const getClubMemberIds = cache(
+  async (clubId: number): Promise<Set<string>> => {
+    const rows = await db
+      .select({ playerId: clubMembers.playerId })
+      .from(clubMembers)
+      .where(eq(clubMembers.clubId, clubId));
+    return new Set(rows.map((row) => row.playerId));
+  },
+);

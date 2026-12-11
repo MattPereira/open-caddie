@@ -4,11 +4,13 @@ export {
   getAllClubsFull,
   getAllClubsWithSeasons,
   getClubByHandle,
+  getClubMemberIds,
   getClubMembersByHandle,
 } from "./lib/reads";
 export {
   addClubMember,
   createClub,
+  removeClubMember,
   updateClub,
   type ClubWriteInput,
 } from "./lib/writes";

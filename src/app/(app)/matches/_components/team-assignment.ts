@@ -9,11 +9,13 @@ export function assignToTeam<T>(
   id: T,
   team: 1 | 2,
 ): Teams<T> | null {
-  if ((team === 1 ? teams.one : teams.two).includes(id)) return null;
+  const [chosen, opposite] =
+    team === 1 ? [teams.one, teams.two] : [teams.two, teams.one];
+  if (chosen.includes(id)) return null;
 
-  const wasOnOtherTeam = (team === 1 ? teams.two : teams.one).includes(id);
-  let target = (team === 1 ? teams.one : teams.two).filter((m) => m !== id);
-  const other = (team === 1 ? teams.two : teams.one).filter((m) => m !== id);
+  const wasOnOtherTeam = opposite.includes(id);
+  let target = [...chosen];
+  const other = opposite.filter((member) => member !== id);
 
   if (target.length >= TEAM_SIZE) {
     if (!wasOnOtherTeam) return null;

@@ -29,6 +29,13 @@ describe("assignToTeam", () => {
     });
   });
 
+  it("swaps the other way too", () => {
+    expect(assignToTeam({ one: ["a"], two: ["c", "d"] }, "a", 2)).toEqual({
+      one: ["c"],
+      two: ["d", "a"],
+    });
+  });
+
   it("moves across to a team with room without displacing anyone", () => {
     expect(assignToTeam({ one: ["a", "b"], two: ["c"] }, "a", 2)).toEqual({
       one: ["b"],

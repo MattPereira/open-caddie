@@ -10,11 +10,9 @@ runs:
 
 # Modules query other modules' tables
 
-A Review Agent Rule Request ("no rule says which module owns a table") with a violation already on main, so a Finding from its first Retro.
-
 ## What goes wrong
 
-A module reads another module's table directly instead of calling that module's read. Nothing flags it: `src/modules/README.md` enforces how a module is imported (through its entry points) but not whose tables it may touch, and layering in `.dependency-cruiser.cjs` is a commented stub. A storage change in the owning module then breaks modules that never import it.
+A module reads another module's table directly instead of calling that module's read. Nothing flags it: `src/modules/README.md` enforces how a module is imported (through its entry points) but not whose tables it may touch, and layering in `.dependency-cruiser.cjs` is a commented stub. A storage change in the owning module then breaks modules that never import it. A review asked for the rule (a Review Agent Rule Request), and `tournaments` already breaks it on main, so it is a Finding from its first sighting.
 
 ## Evidence
 

@@ -34,7 +34,7 @@ export const ReplaceCourseScorecardImportSchema =
     stagedScorecardImageHandle: StagedScorecardImageHandleSchema,
   });
 
-const TeeCorrectionSchema = z.object(
+export const TeeCorrectionSchema = z.object(
   {
     name: string().optional(),
     color: string().optional(),
@@ -45,7 +45,7 @@ const TeeCorrectionSchema = z.object(
   INVALID_RESOLUTION,
 );
 
-const HoleCorrectionSchema = z.object(
+export const HoleCorrectionSchema = z.object(
   {
     hole: number().optional(),
     par: number().optional(),

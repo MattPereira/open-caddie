@@ -35,6 +35,12 @@ import { MatchExistingTeams } from "./match-existing-teams";
 import { MatchPlayerPicker } from "./match-player-picker";
 import { selectClass } from "./select-class";
 import {
+  addToOpenTeam,
+  assignToTeam,
+  removeFromTeams,
+  type Teams,
+} from "./team-assignment";
+import {
   MatchCreateSchema,
   MatchFormSchema,
   type MatchCreateValues,
@@ -311,86 +317,30 @@ export function MatchSheet({
     }
   };
 
-  const removePlayerFromTeams = (playerId: string) => {
-    setArrayValue(
-      "teamOnePlayerIds",
-      teamOnePlayerIds.filter((id) => id !== playerId),
-    );
-    setArrayValue(
-      "teamTwoPlayerIds",
-      teamTwoPlayerIds.filter((id) => id !== playerId),
-    );
+  const setPlayerTeams = (teams: Teams<string>) => {
+    setArrayValue("teamOnePlayerIds", teams.one);
+    setArrayValue("teamTwoPlayerIds", teams.two);
   };
+  const playerTeams = { one: teamOnePlayerIds, two: teamTwoPlayerIds };
 
   const setPlayerTeam = (playerId: string, team: 1 | 2) => {
     if (!selectedPlayerIds.includes(playerId)) return;
-
-    const currentTeam = teamOnePlayerIds.includes(playerId)
-      ? 1
-      : teamTwoPlayerIds.includes(playerId)
-        ? 2
-        : null;
-    if (currentTeam === team) return;
-
-    let nextTeamOne = teamOnePlayerIds.filter((id) => id !== playerId);
-    let nextTeamTwo = teamTwoPlayerIds.filter((id) => id !== playerId);
-
-    if (team === 1) {
-      if (nextTeamOne.length >= 2) {
-        if (currentTeam !== 2) return;
-        const [displaced, ...remaining] = nextTeamOne;
-        nextTeamOne = remaining;
-        nextTeamTwo.push(displaced);
-      }
-      nextTeamOne.push(playerId);
-    } else {
-      if (nextTeamTwo.length >= 2) {
-        if (currentTeam !== 1) return;
-        const [displaced, ...remaining] = nextTeamTwo;
-        nextTeamTwo = remaining;
-        nextTeamOne.push(displaced);
-      }
-      nextTeamTwo.push(playerId);
-    }
-
-    setArrayValue("teamOnePlayerIds", nextTeamOne);
-    setArrayValue("teamTwoPlayerIds", nextTeamTwo);
+    const next = assignToTeam(playerTeams, playerId, team);
+    if (next) setPlayerTeams(next);
   };
 
   const setRoundTeam = (roundId: number, team: 1 | 2) => {
-    const currentTeam = teamOneRoundIds.includes(roundId)
-      ? 1
-      : teamTwoRoundIds.includes(roundId)
-        ? 2
-        : null;
-    if (currentTeam === team) return;
-
-    let nextTeamOne = teamOneRoundIds.filter((id) => id !== roundId);
-    let nextTeamTwo = teamTwoRoundIds.filter((id) => id !== roundId);
-
-    if (team === 1) {
-      if (nextTeamOne.length >= 2) {
-        if (currentTeam !== 2) return;
-        const [displaced, ...remaining] = nextTeamOne;
-        nextTeamOne = remaining;
-        nextTeamTwo.push(displaced);
-      }
-      nextTeamOne.push(roundId);
-    } else {
-      if (nextTeamTwo.length >= 2) {
-        if (currentTeam !== 1) return;
-        const [displaced, ...remaining] = nextTeamTwo;
-        nextTeamTwo = remaining;
-        nextTeamOne.push(displaced);
-      }
-      nextTeamTwo.push(roundId);
-    }
-
-    form.setValue("teamOneRoundIds", nextTeamOne, {
+    const next = assignToTeam(
+      { one: teamOneRoundIds, two: teamTwoRoundIds },
+      roundId,
+      team,
+    );
+    if (!next) return;
+    form.setValue("teamOneRoundIds", next.one, {
       shouldDirty: true,
       shouldValidate: false,
     });
-    form.setValue("teamTwoRoundIds", nextTeamTwo, {
+    form.setValue("teamTwoRoundIds", next.two, {
       shouldDirty: true,
       shouldValidate: false,
     });
@@ -406,7 +356,7 @@ export function MatchSheet({
         "playerIds",
         selectedPlayerIds.filter((id) => id !== playerId),
       );
-      removePlayerFromTeams(playerId);
+      setPlayerTeams(removeFromTeams(playerTeams, playerId));
       return;
     }
 
@@ -415,11 +365,7 @@ export function MatchSheet({
     setArrayValue("playerIds", [...selectedPlayerIds, playerId]);
     if (selectedFormat !== "four_ball_match_play") return;
 
-    if (teamOnePlayerIds.length < 2) {
-      setArrayValue("teamOnePlayerIds", [...teamOnePlayerIds, playerId]);
-    } else if (teamTwoPlayerIds.length < 2) {
-      setArrayValue("teamTwoPlayerIds", [...teamTwoPlayerIds, playerId]);
-    }
+    setPlayerTeams(addToOpenTeam(playerTeams, playerId));
   };
   const showPlayerPicker = mode === "create" || canRepairFourBallTeams;
   const showCreateTeamPicker =

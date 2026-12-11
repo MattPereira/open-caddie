@@ -160,6 +160,14 @@ describe("Course scorecard import requests", () => {
       ["a text rating", { corrections: { tees: { t: { rating: "70" } } } }],
       ["a text slope", { corrections: { tees: { t: { slope: "120" } } } }],
       ["a text handicap", { corrections: { holes: { h: { handicap: "1" } } } }],
+      [
+        "an unknown tee correction field",
+        { corrections: { tees: { t: { tint: "blue" } } } },
+      ],
+      [
+        "an unknown hole correction field",
+        { corrections: { holes: { h: { length: 400 } } } },
+      ],
       ["corrections as a list", { corrections: [] }],
       ["tee corrections as a list", { corrections: { tees: [] } }],
       ["a tee correction as text", { corrections: { tees: { t: "Blue" } } }],

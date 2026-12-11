@@ -1,16 +1,12 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { authedAction, authedFormAction } from "@/modules/players/server";
+import { authedAction } from "@/modules/players/server";
 import * as tournaments from "@/modules/tournaments/server";
-import {
-  roundScorecardImporter,
-  type UploadRoundScorecardState,
-} from "@/modules/rounds/server";
 import { TournamentCreateSchema, TournamentUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
+import { roundScorecardUploadFor } from "../_lib/round-scorecard-upload";
 
 export type ActionResult =
   | { ok: true; id?: number }
@@ -104,17 +100,5 @@ export const removeRoundFromPairing = authedAction(
     refreshIfOk(await tournaments.removeRoundFromPairing(actor.id, values)),
 );
 
-export const uploadTournamentRoundScorecard = authedFormAction(
-  z.number().int().positive(),
-  async (actor, tournamentId, formData): Promise<UploadRoundScorecardState> => {
-    const result = await roundScorecardImporter.importRoundScorecard({
-      playerId: actor.id,
-      eventKind: "tournament",
-      eventId: tournamentId,
-      formData,
-    });
-    if (!result.ok) return { error: result.error };
-    redirect(result.redirectPath);
-  },
-  { refuse: ({ error }): UploadRoundScorecardState => ({ error }) },
-);
+export const uploadTournamentRoundScorecard =
+  roundScorecardUploadFor("tournament");

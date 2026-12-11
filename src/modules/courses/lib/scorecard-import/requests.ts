@@ -34,7 +34,8 @@ export const ReplaceCourseScorecardImportSchema =
     stagedScorecardImageHandle: StagedScorecardImageHandleSchema,
   });
 
-export const TeeCorrectionSchema = z.object(
+// Strict so an unknown correction field is refused, not silently dropped.
+export const TeeCorrectionSchema = z.strictObject(
   {
     name: string().optional(),
     color: string().optional(),
@@ -45,7 +46,7 @@ export const TeeCorrectionSchema = z.object(
   INVALID_RESOLUTION,
 );
 
-export const HoleCorrectionSchema = z.object(
+export const HoleCorrectionSchema = z.strictObject(
   {
     hole: number().optional(),
     par: number().optional(),

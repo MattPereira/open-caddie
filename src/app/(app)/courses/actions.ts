@@ -46,7 +46,10 @@ function refreshIfProgressed(
   return toActionResult(result);
 }
 
-/** The importer's own refusal code for a session it can't act for. */
+/**
+ * A signed-out refusal reads as the importer's own "forbidden"; invalid input
+ * keeps its schema message.
+ */
 function rejectImport({
   reason,
   error,

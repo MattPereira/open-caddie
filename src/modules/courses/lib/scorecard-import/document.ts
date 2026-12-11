@@ -7,7 +7,7 @@ import type {
   HoleCorrectionSchema,
   ResolveCourseScorecardImportSchema,
   TeeCorrectionSchema,
-} from "./inputs";
+} from "./requests";
 
 export const IMPORT_DOCUMENT_VERSION = 1;
 export const IMPORT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;

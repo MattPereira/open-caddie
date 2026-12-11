@@ -7,4 +7,4 @@ export {
   ReplaceCourseScorecardImportSchema,
   ResolveCourseScorecardImportSchema,
   StartExistingCourseScorecardImportSchema,
-} from "./lib/scorecard-import/inputs";
+} from "./lib/scorecard-import/requests";

@@ -9,7 +9,9 @@ first time the code changes.
 
 ## Actions are thin
 
-A route's `actions.ts` reads the session, parses input with zod, does
+A route's `actions.ts` is built with `authedAction` (or `authedFormAction` for
+a `useActionState` form), which reads the session and parses input with zod;
+`local/no-direct-session-read-in-actions` forbids reading it by hand. It does
 request-only work (headers, sign-in email), calls one module write, then
 either `redirect`s or returns the result through `refreshIfOk` so the page
 shows the write (ADR 0009).

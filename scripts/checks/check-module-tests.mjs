@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Rejects a module under src/modules/ with no tests/*.test.ts. dependency-cruiser
-// checks imports, not whether files exist, so this runs beside it in lint:boundaries.
+// checks imports, not whether files exist, so this runs as its own check.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 

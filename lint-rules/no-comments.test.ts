@@ -19,8 +19,18 @@ const REJECTED: [string, string, number][] = [
     2,
   ],
   [
-    "@internal with a reason",
-    "/** @internal The seed and tests call it. */\nexport const a = 1;\n",
+    "@internal followed by another JSDoc tag",
+    "/**\n * @internal Tests call it.\n * @param id the round\n */\nexport const a = (id: string) => id;\n",
+    1,
+  ],
+  [
+    "a tag that only starts with @internal",
+    "/** @internals Tests call it. */\nexport const a = 1;\n",
+    1,
+  ],
+  [
+    "@internal after a description",
+    "/** Loads the round. @internal */\nexport const a = 1;\n",
     1,
   ],
   ["@internal in a line comment", "// @internal\nexport const a = 1;\n", 1],
@@ -59,6 +69,14 @@ const ALLOWED: [string, string][] = [
   [
     "multi-line bare @internal",
     "/**\n * @internal\n */\nexport const a = 1;\n",
+  ],
+  [
+    "@internal with a reason",
+    "/** @internal Tests and the seed create Courses through it. */\nexport const a = 1;\n",
+  ],
+  [
+    "multi-line @internal with a reason",
+    "/**\n * @internal Tests and the seed create Courses\n * through it.\n */\nexport const a = 1;\n",
   ],
   ["no comments", "export const url = 'https://example.com/a/*b*/';\n"],
 ];
@@ -105,7 +123,7 @@ describe("no-comments lint rule (#435)", () => {
     const [diagnostic] = hits(file("rejected", 0));
     expect(diagnostic?.message).toContain("commit message");
     expect(diagnostic?.message).toContain("ADR");
-    expect(diagnostic?.message).toContain("/** @internal */");
+    expect(diagnostic?.message).toContain("/** @internal <who uses it> */");
   });
 
   it("rejects a JSX comment", () => {

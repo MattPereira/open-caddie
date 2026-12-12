@@ -31,7 +31,7 @@ Modules are flat: one tier under `src/modules`, and a module never contains anot
 
 **No barrel files.** An entry point exports only what callers need, not everything under `lib/`.
 
-**Production code is the caller that counts.** `knip --production` reports an export only tests, the seed or tooling reach. Keep one only when it's a setup write tests and the seed create state with, an injected-dependency seam, a pure core worth unit-testing, or a tooling helper. Tag it with a bare `/** @internal */` on the entry point's export (and on the `lib/` declaration if only that export imports it), and say who uses it in the commit message; `local/no-comments` rejects anything after the tag. Otherwise test through what production calls, or delete it: a read or write with no production caller yet is added by the issue that adds its caller.
+**Production code is the caller that counts.** `knip --production` reports an export only tests, the seed or tooling reach. Keep one only when it's a setup write tests and the seed create state with, an injected-dependency seam, a pure core worth unit-testing, or a tooling helper. Tag it with `/** @internal <who uses it> */` on the entry point's export (and on the `lib/` declaration if only that export imports it), e.g. `/** @internal Tests and the seed create Courses through it. */`; the reason is what test-audit reads to find Seams. Otherwise test through what production calls, or delete it: a read or write with no production caller yet is added by the issue that adds its caller.
 
 ## File names
 

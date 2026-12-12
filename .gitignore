@@ -73,3 +73,6 @@ stryker.log
 # Claude Code agent worktrees, created under the main checkout even when the
 # session runs in another worktree
 /.claude/worktrees/
+
+# chief-of-staff wiki, kept local
+/docs/chief-of-staff/

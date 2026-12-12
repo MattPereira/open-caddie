@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Terms (Remote Agent Run, run attempt, Retro, Finding, Review Agent Rule Request, Chain): [docs/factory/README.md](../../../docs/factory/README.md).
 
-- **No arguments**: run a Retro, steps 1 to 7.
+- **No arguments**: run a Retro, steps 1 to 8.
 - **Run ids**: pull them (`pull.ts <run-id> ...`) and answer what happened in them, using [Reading a run](#reading-a-run). Write no wiki pages.
 
 ## Remote Agent Runs
@@ -172,6 +172,10 @@ The fix lands where agents already look: a skill, `AGENTS.md`, a doc under `docs
 - Merge duplicate Findings into one, keeping all evidence.
 - Fix broken links.
 
-### 7. Open a PR
+### 7. Check upstream
+
+For each `.agents/skills/*/UPSTREAM.md`, run its check and sort the changes as [adapted-skills.md](../../../docs/agents/adapted-skills.md#checking-upstream) says. Add an `## Upstream` section to the Retro page with one line per adapted skill: the commits reviewed, and what was taken, skipped and noted.
+
+### 8. Open a PR
 
 The whole Retro (its page, Finding changes, index) lands as one PR for the maintainer to review. Use the `pr` skill.

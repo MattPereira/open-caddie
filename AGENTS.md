@@ -12,6 +12,10 @@ Canonical triage labels use their default names. See `docs/agents/triage-labels.
 
 Before reading or moving a card on the Kanban board, or when Lane, Capacity or Interrupt comes up: `docs/agents/project-board.md`.
 
+### Adapted skills
+
+Before copying a skill from another author's repo into `.agents/skills`, or editing one with an `UPSTREAM.md`: `docs/agents/adapted-skills.md`.
+
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

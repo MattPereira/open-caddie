@@ -104,48 +104,6 @@
       "source": "MattPereira/skills",
       "sourceType": "github"
     },
-    "neon": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon/SKILL.md",
-      "computedHash": "c2cc99203a8569b068e7503e956138600a61bbbb772d43c795ab1382cc61723d"
-    },
-    "neon-ai-gateway": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-ai-gateway/SKILL.md",
-      "computedHash": "263e14fec71917513f1c99fa60e466c99f0777c973b68084b0310490f847f285"
-    },
-    "neon-auth": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-auth/SKILL.md",
-      "computedHash": "8ab034b6b60917b99184bb6f3319ffd8158602addba705c49c6426e3f688f4ca"
-    },
-    "neon-functions": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-functions/SKILL.md",
-      "computedHash": "1faa0a6418765501480c9e2cac51de38b5586dfe1a11c1bac79783ac5fcddc24"
-    },
-    "neon-object-storage": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-object-storage/SKILL.md",
-      "computedHash": "257069dffd0080b5265b9d3d2162d3e45d6581bd26d25449d8de05bb7a2ac687"
-    },
-    "neon-postgres": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-postgres/SKILL.md",
-      "computedHash": "692a5436b9f23caae7887cedc93f0e3eb099e5da72794b9c0c902030e180b687"
-    },
-    "neon-realtime": {
-      "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/neon-realtime/SKILL.md",
-      "computedHash": "0c53a628305df36d3c5926683bf5ae2b9ca8969bfb86f8e2bc4835b5fe7cf521"
-    },
     "pr": {
       "commit": "bc6c12a718c5aba217b91bf6789104b2ac162969",
       "computedHash": "8ed9128a77fabcd59369df01c07e73a2af39cb3d6475549334879ab517267b7c",

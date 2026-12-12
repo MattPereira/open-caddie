@@ -38,15 +38,11 @@ Work the worklist file by file. Give each comment its category, then:
 - **Excuse**: delete it, and file a `needs-triage` issue that names the hack and its file, following `docs/agents/issue-tracker.md`. Leave the hack itself alone.
 - **Hidden Rule**: delete it, and file a `needs-triage` issue that names the rule, its file, and how code could enforce it, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body.
 - **Rationale**: delete it, and move its why to the most specific place an agent working in that area will read. Take the first that fits:
-  1. A name: rename the function, variable or test title so it carries the why. If the rename would change behaviour, file it as a Hidden Rule instead.
-  2. The area's README (e.g. `src/modules/<name>/README.md`) when the why applies to the whole module.
-  3. The skill that owns the tooling (e.g. `database-migrations`, `local-dev`) when the why explains how a script or tool behaves.
-  4. `CODING_STANDARDS.md` for a repo-wide convention.
-  5. `GLOSSARY.md` for the meaning of a domain term only, in the `domain-modeling` skill's glossary format, with no implementation detail.
-  6. An ADR, when the why is hard to reverse, surprising without context, and the result of a real trade-off. Stop and ask the human first, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
-  7. Otherwise, the commit message.
+  1. A name: rename the function, variable or test title so it carries the why, only when the rename changes no behaviour.
+  2. The nearest doc an agent already reads in that area: the module README, the skill that owns the tooling, or `CODING_STANDARDS.md`. Add it only when it reads as a durable fact about that area.
+  3. Otherwise, the commit message.
 
-  A doc edit must read as a durable fact about that area, written in the doc's own voice. When it would read as a comment pasted elsewhere, take the next destination down.
+  If the why is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Stop and ask the human before writing an ADR, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
 
 Remove any JSX `{/* */}` wrapper and any blank line the deletion leaves behind. Change no code beyond a Rationale rename.
 
@@ -64,7 +60,7 @@ Commit. The message body holds the why of every Rationale that went to the commi
 
 - Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
 - The count in each category, with Hidden Rule and Rationale counted separately.
-- Where the Rationales went: the count per destination.
+- Where the Rationales went: the count per destination (name, doc, commit message).
 - The issues filed (Excuse and Hidden Rule, each labelled with its category) and any ADRs written.
 
 Then run `gh pr checks <pr> --watch` and fix whatever goes red.

@@ -48,17 +48,7 @@ A test that fails at baseline is a bug report: file it and keep the test.
 
 ## Workflow
 
-### 1. Branch
-
-`git fetch origin`, then create the branch in its own Orca worktree, never the main checkout, and work from the `path` it prints:
-
-```bash
-orca worktree create --name test-audit-<unit> --branch test-audit/<unit> --base-branch origin/main --json
-```
-
-Done when `git status -sb` in the worktree shows the new branch, clean, at `origin/main`, and `.env.test` is present.
-
-### 2. Baseline
+### 1. Baseline
 
 Run the unit's tests, then grade every line of the unit and save the report, since later runs overwrite it:
 
@@ -74,13 +64,13 @@ Count mutants by status for files under the unit path only. `pnpm test:mutation`
 
 Done when the ledger header holds the `origin/main` SHA, the per-status mutant counts, and every test file's pass/fail state.
 
-### 3. Read
+### 2. Read
 
 Read every test file in the unit in full, including `it.each` tables and shared helpers. For each, read the production owner it exercises, the module's entry points (`index.ts`, `server.ts`), and the owner's callers outside the unit. Before marking a test C or D, read its history (`git log -L` or `git log --follow`) for the bug it was written for.
 
 Done when every test declaration and shared helper in the unit has a row in the ledger.
 
-### 4. Ledger
+### 3. Ledger
 
 Fill the ledger from [references/ledger.md](references/ledger.md).
 
@@ -91,13 +81,13 @@ Fill the ledger from [references/ledger.md](references/ledger.md).
 
 Done when every row has a mark and an evidence line, every line of `baseline.tsv` has a mutant row, and every C and D names a keeper that asserts what it proved.
 
-### 5. File issues
+### 4. File issues
 
 File each baseline failure as a bug, and each follow-up mutant as its own issue, with `gh issue create --label needs-triage`. Put the issue number in its ledger row.
 
 Done when every baseline failure and follow-up row has an issue number.
 
-### 6. Cut
+### 5. Cut
 
 Apply the ledger in this order, under the authoring gate:
 
@@ -112,7 +102,7 @@ When applying a row shows its mark was wrong, change the row and its evidence be
 
 Done when every ledger row is applied and `pnpm vitest run <unit path>` passes.
 
-### 7. Prove
+### 6. Prove
 
 Rerun mutation and compare against the baseline:
 
@@ -128,7 +118,7 @@ Then run the verification checks in AGENTS.md in order, and call the Skill tool 
 
 Done when `comm` prints nothing, `pnpm lint:deadcode` is clean, every AGENTS.md check passes, and the review has nothing left open.
 
-### 8. PR
+### 7. PR
 
 Commit, push, and open a ready PR. Write the body with the `pr` skill, and add a `## Test audit` section:
 

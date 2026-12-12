@@ -48,7 +48,7 @@ echo "$H"
 
 ### `references/audit.md`
 
-- Candidate evidence (owners, callers, history) → step 3, read for every test; history before any C or D.
+- Candidate evidence (owners, callers, history) → step 2, read for every test; history before any C or D.
 - `deadcode:*` scans → `pnpm lint:deadcode`.
 
 ### Dropped

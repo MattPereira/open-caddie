@@ -31,6 +31,7 @@ export function assertLocalConnection(
   }
 }
 
+/** @internal For the db tooling in `src/db/env.ts`. */
 export function isLocalConnection(config: ClientConfig, env: ConnectionEnv) {
   const host = connectionHost(config, env);
   return (

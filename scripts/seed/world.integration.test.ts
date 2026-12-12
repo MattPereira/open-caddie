@@ -11,12 +11,9 @@ import { scoreMatchSkins } from "@/modules/matches";
 import { getAllMatches } from "@/modules/matches/server";
 import { getAllPlayers } from "@/modules/players/server";
 import { getMatchRounds, getTournamentRounds } from "@/modules/rounds/server";
-import {
-  getClubSeasonNumbers,
-  getSeasonStandings,
-} from "@/modules/seasons/server";
-import { tournamentSkins } from "@/modules/tournaments";
-import { getTournamentsByClubHandle } from "@/modules/tournaments/server";
+import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
+import { tournamentSkinsTable } from "@/modules/tournaments";
+import { getAllTournaments } from "@/modules/tournaments/server";
 import { seedWorld } from "./world";
 import type { SeededRoute } from "./world/routes";
 
@@ -47,6 +44,12 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     ).id;
   }
 
+  async function clubTournaments(clubHandle: string) {
+    return (await getAllTournaments()).filter(
+      (t) => t.clubHandle === clubHandle,
+    );
+  }
+
   async function standings(clubHandle: string, season: number) {
     const club = required(await getClubByHandle(clubHandle), clubHandle);
     return required(
@@ -71,7 +74,10 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
 
   it("gives Mulligan Mafia a Past Season and a Current Season with Standings", async () => {
     const club = required(await getClubByHandle("mulligan-mafia"), "club");
-    expect(await getClubSeasonNumbers(club.id)).toEqual([1, 2]);
+    expect(await getClubSeasons(club.id)).toEqual([
+      { season: 2 },
+      { season: 1 },
+    ]);
     expect((await standings("mulligan-mafia", 1)).players).toHaveLength(12);
     expect((await standings("mulligan-mafia", 2)).players).toHaveLength(13);
   });
@@ -90,22 +96,21 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
 
   it("seeds a Tournament whose Skins have dead holes and one Player winning several", async () => {
     const tournament = required(
-      (await getTournamentsByClubHandle("mulligan-mafia")).find(
+      (await clubTournaments("mulligan-mafia")).find(
         (t) => t.courseHandle === "bethpage-black",
       ),
       "Bethpage Tournament",
     );
     const { rounds } = await getTournamentRounds(tournament.id);
-    const skins = tournamentSkins(rounds);
-    expect(skins).toHaveLength(12);
-    const skinsByPlayer = Map.groupBy(skins, (skin) => skin.round.playerId);
-    const philSkins = skinsByPlayer.get(await playerId("Phil Nickelson")) ?? [];
-    expect(philSkins).toHaveLength(4);
+    const { rows } = tournamentSkinsTable(rounds);
+    expect(rows.reduce((sum, row) => sum + row.skinsWon, 0)).toBe(12);
+    const phil = await playerId("Phil Nickelson");
+    expect(rows.find((row) => row.round.playerId === phil)?.skinsWon).toBe(4);
   });
 
   it("starts a Player with one prior Tournament Round off scratch", async () => {
     const tournament = required(
-      (await getTournamentsByClubHandle("mulligan-mafia")).find(
+      (await clubTournaments("mulligan-mafia")).find(
         (t) => t.courseHandle === "tpc-sawgrass" && t.season === 2,
       ),
       "today's Sawgrass Tournament",
@@ -151,8 +156,8 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     const paths = routes.map((route) => route.path);
 
     const tournaments = [
-      ...(await getTournamentsByClubHandle("mulligan-mafia")),
-      ...(await getTournamentsByClubHandle("handicap-hustlers")),
+      ...(await clubTournaments("mulligan-mafia")),
+      ...(await clubTournaments("handicap-hustlers")),
     ];
     for (const { id } of tournaments)
       expect(paths).toContain(`/tournaments/${id}`);

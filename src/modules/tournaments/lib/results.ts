@@ -32,7 +32,7 @@ export type TournamentSkinsRound = ResultsPlayer & {
   }[];
 };
 
-export type TournamentSkin<T extends TournamentSkinsRound> = {
+type TournamentSkin<T extends TournamentSkinsRound> = {
   hole: number;
   round: T;
   strokes: number;
@@ -96,17 +96,6 @@ export type TournamentSkinsTable<T extends TournamentSkinsRound> = {
   /** Complete Rounds by skins won then name, then incomplete Rounds by name. */
   rows: TournamentSkinsRow<T>[];
 };
-
-export function tournamentSkins<T extends TournamentSkinsRound>(
-  rounds: readonly T[],
-): TournamentSkin<T>[] {
-  const completeRounds = rounds.filter((round) => round.isComplete);
-
-  return HOLE_NUMBERS.flatMap((hole) => {
-    const { winner } = scoreSkinsHole(completeRounds, hole);
-    return winner ? [winner] : [];
-  });
-}
 
 export function tournamentSkinsTable<T extends TournamentSkinsRound>(
   rounds: readonly T[],

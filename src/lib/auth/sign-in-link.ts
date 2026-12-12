@@ -52,7 +52,10 @@ export async function createSignInLink({
   return mintLink(email, origin);
 }
 
-/** For local and CI sign-in (`pnpm db:sign-in`), where there is no inbox. */
+/**
+ * For local and CI sign-in (`pnpm db:sign-in`), where there is no inbox.
+ * @internal
+ */
 export async function createSignInLinkForEmail({
   email,
   origin,

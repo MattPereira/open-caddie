@@ -8,9 +8,9 @@ export {
   getClubMembersByHandle,
 } from "./lib/reads";
 export {
+  /** @internal Tests and the seed add Club Members through it. */
   addClubMember,
   createClub,
-  removeClubMember,
   updateClub,
   type ClubWriteInput,
 } from "./lib/writes";

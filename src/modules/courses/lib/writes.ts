@@ -57,6 +57,7 @@ const NAME_TAKEN = {
   error: "A course or tee with that name already exists.",
 } as const;
 
+/** @internal See `server.ts`. */
 export async function createCourse(
   actingPlayerId: string,
   values: CourseCreateInput,

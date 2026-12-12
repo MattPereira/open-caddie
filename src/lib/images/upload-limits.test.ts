@@ -3,22 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   getImageUploadMaxBytes,
   IMAGE_UPLOAD_MAX_BYTES,
-  SCORECARD_IMAGE_UPLOAD_MAX_BYTES,
 } from "./upload-limits";
 
-it("caps images at 2 MB and scorecards at 4 MB", () => {
+it("caps images at 2 MB", () => {
   expect(IMAGE_UPLOAD_MAX_BYTES).toBe(2_097_152);
-  expect(SCORECARD_IMAGE_UPLOAD_MAX_BYTES).toBe(4_194_304);
 });
 
 describe("getImageUploadMaxBytes", () => {
   it.each([
     "round-scorecards/abc.png",
     "courses/pebble-beach/scorecards/front.png",
-  ])("allows a scorecard's limit for %s", (pathname) => {
-    expect(getImageUploadMaxBytes(pathname)).toBe(
-      SCORECARD_IMAGE_UPLOAD_MAX_BYTES,
-    );
+  ])("allows a scorecard 4 MB for %s", (pathname) => {
+    expect(getImageUploadMaxBytes(pathname)).toBe(4_194_304);
   });
 
   it.each([

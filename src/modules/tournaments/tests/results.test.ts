@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { comparePlayers } from "@/modules/players";
 
 import {
-  tournamentSkins,
   tournamentSkinsTable,
   greenieWinners,
   tournamentRankingByPutts,
@@ -179,21 +178,36 @@ function skinsRound(
   };
 }
 
-describe("tournamentSkins", () => {
+// The skins each Round won, hole order, read off the table production shows.
+function skinsWon(rounds: Parameters<typeof tournamentSkinsTable>[0]) {
+  return tournamentSkinsTable(rounds)
+    .rows.flatMap((row) =>
+      row.cells
+        .filter((c) => c.wonSkin)
+        .map((c) => ({
+          hole: c.hole,
+          round: row.round,
+          netStrokes: c.netStrokes,
+        })),
+    )
+    .sort((a, b) => a.hole - b.hole);
+}
+
+describe("skins won", () => {
   it("awards a hole to a unique low net score", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 18: 3 }),
       skinsRound("b", 0, {}),
     ]);
 
     expect(skins).toEqual([
-      expect.objectContaining({ hole: 18, strokes: 3, netStrokes: 3 }),
+      expect.objectContaining({ hole: 18, netStrokes: 3 }),
     ]);
     expect(skins[0].round.playerId).toBe("a");
   });
 
   it("does not carry tied holes forward", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 1: 3, 2: 3 }),
       skinsRound("b", 0, { 1: 3 }),
     ]);
@@ -204,7 +218,7 @@ describe("tournamentSkins", () => {
   });
 
   it("voids a hole when any complete Round has no score on it", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 1: 2 }),
       skinsRound("b", 0, { 1: null }),
     ]);
@@ -213,7 +227,7 @@ describe("tournamentSkins", () => {
   });
 
   it("voids a hole for a missing score even where that Round gets a stroke", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 1: 3 }),
       skinsRound("b", 2, { 1: null }),
     ]);
@@ -223,7 +237,7 @@ describe("tournamentSkins", () => {
 
   it("voids a hole when a complete Round has no score row for it", () => {
     const missingHoleOne = skinsRound("b", 0, {});
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 1: 3 }),
       { ...missingHoleOne, scores: missingHoleOne.scores.slice(1) },
     ]);
@@ -233,7 +247,7 @@ describe("tournamentSkins", () => {
 
   it("voids a hole with no Stroke Index", () => {
     const noStrokeIndex = skinsRound("a", 2, { 1: 3 });
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       {
         ...noStrokeIndex,
         scores: noStrokeIndex.scores.map((score) =>
@@ -247,7 +261,7 @@ describe("tournamentSkins", () => {
   });
 
   it("ignores incomplete Rounds", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 0, { 1: 3 }),
       skinsRound("b", 0, {}),
       skinsRound("c", 0, { 1: 2, 2: null }, false),
@@ -259,7 +273,7 @@ describe("tournamentSkins", () => {
   });
 
   it("gives one stroke on holes up to half the Playing Handicap, rounded down", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 5, { 2: 4, 3: 4 }),
       skinsRound("b", 0, { 2: 5, 3: 3 }),
     ]);
@@ -275,7 +289,7 @@ describe("tournamentSkins", () => {
   });
 
   it("caps strokes at one per hole", () => {
-    const skins = tournamentSkins([
+    const skins = skinsWon([
       skinsRound("a", 54, {}),
       skinsRound("b", 0, { 18: 2 }),
     ]);
@@ -325,24 +339,6 @@ describe("tournamentSkinsTable", () => {
         ["a", 1],
         ["b", 0],
       ],
-    );
-  });
-
-  it("agrees with tournamentSkins on every hole", () => {
-    const rounds = [
-      skinsRound("a", 5, { 1: 5, 2: 4, 3: 4, 7: null }),
-      skinsRound("b", 0, { 2: 5, 3: 3, 4: 3 }),
-      skinsRound("c", 12, { 4: 4, 5: 3 }),
-      skinsRound("d", 0, { 1: 2 }, false),
-    ];
-    const won = tournamentSkinsTable(rounds).rows.flatMap((row) =>
-      row.cells
-        .filter((c) => c.wonSkin)
-        .map((c) => [c.hole, row.round.playerId]),
-    );
-
-    expect(won.sort((x, y) => Number(x[0]) - Number(y[0]))).toEqual(
-      tournamentSkins(rounds).map((skin) => [skin.hole, skin.round.playerId]),
     );
   });
 
@@ -449,7 +445,7 @@ describe("Skins Strokes scenarios", () => {
   // Level on gross with a scratch Player, a Player wins exactly the holes
   // where they get a Skins Stroke.
   function strokedStrokeIndexes(playingHandicap: number) {
-    return tournamentSkins([
+    return skinsWon([
       evenRound("player", playingHandicap),
       evenRound("scratch", 0),
     ])

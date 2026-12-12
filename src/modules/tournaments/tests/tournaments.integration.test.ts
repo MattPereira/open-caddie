@@ -317,21 +317,6 @@ describe("Tournaments", () => {
         { id: t.tournament.id, playerCount: 2 },
       ]);
     });
-
-    it("lists only one Club's Tournaments by its handle", async () => {
-      const t = await fixtures.tournament();
-      const later = await sibling(t, "2026-02-01");
-      await fixtures.tournament();
-
-      const byClub = await tournaments.getTournamentsByClubHandle(
-        t.club.handle,
-      );
-
-      expect(byClub.map((row) => row.id)).toEqual([
-        later.tournament.id,
-        t.tournament.id,
-      ]);
-    });
   });
 
   describe("upcoming for a player", () => {

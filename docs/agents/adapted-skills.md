@@ -30,6 +30,8 @@ A Retro runs this for every `.agents/skills/*/UPSTREAM.md`. You can also run it 
 ````markdown
 # Upstream
 
+Adapted skill: before editing it or syncing upstream, read [adapted-skills.md](../../../docs/agents/adapted-skills.md).
+
 |                 |                                    |
 | --------------- | ---------------------------------- |
 | Repo            | `<owner>/<repo>`                   |

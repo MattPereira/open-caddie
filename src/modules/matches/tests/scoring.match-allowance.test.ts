@@ -116,6 +116,9 @@ describe("Match Allowance scenarios", () => {
     expect(result.players.map((player) => player.receivedStrokes)).toEqual([
       18, 12, 6, 0,
     ]);
+    expect(result.holes.map((hole) => hole.strokeIndex)).toEqual(
+      strokeIndexByHole,
+    );
   });
 
   it("S9: Three-Ball 3 / 10 / 18 measures each Contest from its lower Player: 7, 15, 8", () => {
@@ -125,6 +128,13 @@ describe("Match Allowance scenarios", () => {
       rounds: [fullRound(1, 3), fullRound(2, 10), fullRound(3, 18)],
     });
 
+    expect(
+      result.contests.map((contest) => contest.sides.map((side) => side.id)),
+    ).toEqual([
+      ["player-1", "player-2"],
+      ["player-1", "player-3"],
+      ["player-2", "player-3"],
+    ]);
     expect(
       result.contests.map((contest) =>
         contest.sides.map((side) => side.receivedStrokes),

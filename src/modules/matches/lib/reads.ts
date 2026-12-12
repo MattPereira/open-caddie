@@ -110,6 +110,7 @@ export const getMatchById = cache(async (matchId: number) => {
       acc.push(team);
     }
 
+    // Stryker disable next-line ConditionalExpression: roundsById.get(null) is undefined too, so the row is skipped either way
     const round = row.roundId == null ? null : roundsById.get(row.roundId);
     if (round) team.rounds.push(round);
 

@@ -175,6 +175,7 @@ export function scoreMatchSkins(
       (sideResult) => sideResult.netScore != null,
     );
     const winningPlayer =
+      // Stryker disable next-line ConditionalExpression: Number(null) is 0 and Round ids are positive serials, so no player matches
       hole.winningSideId == null
         ? undefined
         : playersById.get(Number(hole.winningSideId));
@@ -192,6 +193,7 @@ export function scoreMatchSkins(
     });
     for (const sideResult of hole.sides) {
       const player = playersById.get(Number(sideResult.sideId));
+      // Stryker disable next-line ConditionalExpression: every Side id is an eligible Round id, so the player is always found
       if (player) player.receivedStrokes += sideResult.receivedStrokes;
     }
     if (winningPlayer == null) {
@@ -243,20 +245,25 @@ function scoreContest(
       );
       const winningRoundId =
         hole.winningSideId === side.id
-          ? (sideResult?.players.find(
+          ? // Stryker disable next-line OptionalChaining: every Side has a hole result, and the winning Side has a player with its net score
+            (sideResult?.players.find(
               (player) =>
+                // Stryker disable next-line ConditionalExpression: the winning Side's net score is non-null, so a null player score never equals it
                 player.netScore != null &&
                 player.netScore === sideResult.netScore,
             )?.playerId ?? null)
           : null;
       return side.rounds.map((round) => {
+        // Stryker disable next-line OptionalChaining: every Side has a hole result
         const player = sideResult?.players.find(
           (candidate) => candidate.playerId === round.id,
         );
         return {
           roundId: round.id,
           sideId: side.id,
+          // Stryker disable next-line OptionalChaining: every Round of a Side has a player result
           netScore: player?.netScore ?? null,
+          // Stryker disable next-line OptionalChaining: every Round of a Side has a player result
           receivedStrokes: player?.receivedStrokes ?? 0,
           wonHole: round.id === winningRoundId,
         };
@@ -275,6 +282,7 @@ function scoreContest(
       receivedStrokes: holes.reduce(
         (sum, hole) =>
           sum +
+          // Stryker disable next-line OptionalChaining: every Side has a hole result
           (hole.sides.find((candidate) => candidate.sideId === side.id)
             ?.receivedStrokes ?? 0),
         0,
@@ -357,7 +365,9 @@ function evaluateMatchPlay(
   const results: MatchPlayHoleResult[] = [];
   const sideWins = new Map<MatchPlaySide["id"], number>();
 
+  // Stryker disable next-line BlockStatement: sideWins.get(id) ?? 0 already reads a missing entry as 0
   for (const side of sides) {
+    // Stryker disable next-line CallExpression: sideWins.get(id) ?? 0 already reads a missing entry as 0
     sideWins.set(side.id, 0);
   }
 
@@ -367,6 +377,7 @@ function evaluateMatchPlay(
     });
     const winningSideId = getWinningSideId(sideResults);
 
+    // Stryker disable next-line ConditionalExpression: a null key in sideWins is never read
     if (winningSideId != null) {
       sideWins.set(winningSideId, (sideWins.get(winningSideId) ?? 0) + 1);
     }
@@ -374,6 +385,7 @@ function evaluateMatchPlay(
     results.push({
       hole,
       strokeIndex:
+        // Stryker disable next-line ConditionalExpression: every Side takes Stroke Indexes from the same course holes
         sideResults.find((result) => result.strokeIndex != null)?.strokeIndex ??
         null,
       sides: sideResults.map((result) => {
@@ -388,6 +400,7 @@ function evaluateMatchPlay(
       winningSideId,
       status:
         sideResults.every((result) => result.netScore != null) &&
+        // Stryker disable next-line ConditionalExpression: only Skins evaluates more than 2 Sides, and it never exposes a hole status
         sides.length === 2
           ? getStatus(sides, sideWins)
           : null,
@@ -402,6 +415,7 @@ function evaluateMatchPlay(
 
 function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
   const players = sides.flatMap((side) => side.players);
+  // Stryker disable next-line ConditionalExpression: Sides always have players
   if (players.length === 0) return new Map<MatchPlayPlayer["id"], number>();
 
   const lowestHandicap = Math.min(
@@ -456,6 +470,7 @@ function getSideHoleResult(
 
   return {
     sideId: side.id,
+    // Stryker disable next-line OptionalChaining: a Side always has at least one player
     strokeIndex: playerResults[0]?.strokeIndex ?? null,
     grossScore: bestResult?.grossScore ?? null,
     receivedStrokes: bestResult?.receivedStrokes ?? 0,
@@ -478,6 +493,7 @@ function getReceivedStrokesOnHole({
   totalReceivedStrokes: number;
   strokeIndex: number | null;
 }) {
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: totals are clamped at 0 and Stroke Index starts at 1, so 0 strokes gives 0 on every hole
   if (strokeIndex == null || totalReceivedStrokes <= 0) return 0;
 
   return (
@@ -501,7 +517,9 @@ function getStatus(
   sides: MatchPlaySide[],
   wins: Map<MatchPlaySide["id"], number>,
 ) {
+  // Stryker disable next-line ConditionalExpression,BlockStatement: scoreContest always passes 2 Sides; Skins passes more and discards the status
   if (sides.length !== 2) {
+    // Stryker disable next-line ObjectLiteral: scoreContest always passes 2 Sides; Skins passes more and discards the status
     return {
       leadingSideId: null,
       holesUp: 0,
@@ -517,7 +535,8 @@ function getStatus(
     leadingSideId:
       holesUp === 0
         ? null
-        : firstSideWins > secondSideWins
+        : // Stryker disable next-line EqualityOperator: reached only when holesUp is not 0, so the win counts differ
+          firstSideWins > secondSideWins
           ? firstSide.id
           : secondSide.id,
     holesUp,

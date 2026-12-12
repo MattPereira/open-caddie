@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Terms (Remote Agent Run, run attempt, Retro, Finding, Review Agent Rule Request, Chain): [docs/factory/README.md](../../../docs/factory/README.md).
 
-- **No arguments**: run a Retro, steps 1 to 8.
+- **No arguments**: run a Retro, steps 1 to 7.
 - **Run ids**: pull them (`pull.ts <run-id> ...`) and answer what happened in them, using [Reading a run](#reading-a-run). Write no wiki pages.
 
 ## Remote Agent Runs
@@ -119,10 +119,6 @@ What implement and review did, and what went wrong.
 ## Findings
 
 - Created [slug](../findings/slug.md), updated ..., reopened ...
-
-## Upstream
-
-- `test-audit`: synced to `1d823ecb`, see its [sync log](../../../../.agents/skills/test-audit/UPSTREAM.md#sync-log).
 ```
 
 `runs` lists every run attempt this Retro covered, as `<run-id>/<attempt>`, one per line. That list, and nothing else, marks them retroed: list exactly the attempts `--not-retroed` returned. With none: `runs: []`.
@@ -176,10 +172,6 @@ The fix lands where agents already look: a skill, `AGENTS.md`, a doc under `docs
 - Merge duplicate Findings into one, keeping all evidence.
 - Fix broken links.
 
-### 7. Check upstream
+### 7. Open a PR
 
-For each `.agents/skills/*/UPSTREAM.md`, run its check and sort the changes as [adapted-skills.md](../../../docs/agents/adapted-skills.md#checking-upstream) says. The Retro page's `## Upstream` section gets one line per adapted skill: the new synced-to SHA and a link to its sync log. With no `UPSTREAM.md`, leave the section out.
-
-### 8. Open a PR
-
-The whole Retro (its page, Finding changes, index, `UPSTREAM.md` updates and ported upstream changes) lands as one PR for the maintainer to review. Use the `pr` skill.
+The whole Retro (its page, Finding changes, index) lands as one PR for the maintainer to review. Use the `pr` skill.

@@ -16,7 +16,7 @@ This covers adapting a skill from an app repo. Changing a skill from a skills re
 
 ## Checking upstream
 
-A Retro runs this for every `.agents/skills/*/UPSTREAM.md`. You can also run it any time.
+Run on request, for one adapted skill or every `.agents/skills/*/UPSTREAM.md`.
 
 1. Run the check command in `UPSTREAM.md`. It lists the upstream commits that touched the skill since the synced-to commit (the synced-to commit itself may close the list), diffs each drawn-from file, lists the skill directory's top level, and prints upstream's HEAD SHA last. A name in that listing missing from "Drawn from" is a new upstream file: read it. It diffs file by file because the GitHub compare API returns at most 300 files, which truncates any busy repo. Re-read the sync log's open notes alongside the diff.
 2. Sort each change:

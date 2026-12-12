@@ -1,0 +1,5 @@
+interface:
+  display_name: "Test Audit"
+  short_description: "Audit one unit's tests and cut the low-value ones"
+policy:
+  allow_implicit_invocation: false

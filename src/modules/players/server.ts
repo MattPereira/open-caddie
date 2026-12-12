@@ -17,6 +17,7 @@ export {
 export { isPlatformAdmin, requirePlatformAdmin } from "./lib/platform-admin";
 export {
   completeOnboarding,
+  /** @internal The seed and tests call it. */
   createFirstPlatformAdmin,
   createPlayer,
   deletePlayer,

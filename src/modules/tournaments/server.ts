@@ -5,7 +5,6 @@ export {
   getAllTournaments,
   getPairingsForTournament,
   getTournamentById,
-  getTournamentsByClubHandle,
   getUnassignedRoundsForTournament,
   getUpcomingTournamentsForPlayer,
   type TournamentPairing,

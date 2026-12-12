@@ -68,6 +68,7 @@ export type FirstPlatformAdminInput = {
 /**
  * Every other Player write needs an acting Platform Admin, so a new database
  * gets its first one here. Refuses once any Platform Admin exists.
+ * @internal See `server.ts`.
  */
 export async function createFirstPlatformAdmin(
   values: FirstPlatformAdminInput,

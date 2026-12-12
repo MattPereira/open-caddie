@@ -26,10 +26,12 @@ const parse = (raw: string | null): readonly number[] | null => {
 // `null` means the player has never chosen for this Round, which is the only
 // condition that lets a caller prefill; an empty array means they chose nobody
 // and must survive a reload as such.
+/** @internal Exported for its unit test. */
 export function readDelegateRoundIds(roundId: number) {
   return parse(window.localStorage.getItem(storageKey(roundId)));
 }
 
+/** @internal Exported for its unit test. */
 export function writeDelegateRoundIds(
   roundId: number,
   delegateRoundIds: readonly number[],

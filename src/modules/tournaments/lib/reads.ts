@@ -48,40 +48,6 @@ export const getAllTournaments = cache(async () => {
     .orderBy(desc(tournaments.date), desc(tournaments.id));
 });
 
-export const getTournamentsByClubHandle = cache(async (clubHandle: string) => {
-  return db
-    .select({
-      id: tournaments.id,
-      clubId: seasons.clubId,
-      clubHandle: clubs.handle,
-      clubName: clubs.name,
-      date: tournaments.date,
-      season: seasons.number,
-      seasonId: seasons.id,
-      courseId: tournaments.courseId,
-      courseHandle: courses.handle,
-      courseName: courses.name,
-      courseImgUrl: courses.imgUrl,
-      playerCount: count(rounds.id).mapWith(Number),
-    })
-    .from(tournaments)
-    .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
-    .innerJoin(clubs, eq(seasons.clubId, clubs.id))
-    .leftJoin(courses, eq(tournaments.courseId, courses.id))
-    .leftJoin(rounds, eq(rounds.tournamentId, tournaments.id))
-    .where(eq(clubs.handle, clubHandle))
-    .groupBy(
-      tournaments.id,
-      seasons.id,
-      clubs.handle,
-      clubs.name,
-      courses.handle,
-      courses.name,
-      courses.imgUrl,
-    )
-    .orderBy(desc(tournaments.date), desc(tournaments.id));
-});
-
 export const getTournamentById = cache(async (tournamentId: number) => {
   const [[tournament], { course, rounds: tournamentRounds }] =
     await Promise.all([

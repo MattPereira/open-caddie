@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 import {
-  getClubSeasonNumbers,
   getClubSeasons,
   getOrCreateCurrentSeason,
   requireClubSeason,
@@ -33,8 +32,8 @@ describe("Seasons", () => {
 
     it("serializes concurrent starts", async () => {
       const c = await club();
-      await Promise.all([startNext(c.id), startNext(c.id)]);
-      expect(await getClubSeasonNumbers(c.id)).toEqual([1, 2]);
+      const started = await Promise.all([startNext(c.id), startNext(c.id)]);
+      expect(started.map((s) => s.number).sort()).toEqual([1, 2]);
     });
   });
 
@@ -42,7 +41,7 @@ describe("Seasons", () => {
     it("creates Season 1 when the Club has none", async () => {
       const c = await club();
       expect(await current(c.id)).toMatchObject({ clubId: c.id, number: 1 });
-      expect(await getClubSeasonNumbers(c.id)).toEqual([1]);
+      expect(await startNext(c.id)).toMatchObject({ number: 2 });
     });
 
     it("returns the highest-numbered Season without creating one", async () => {
@@ -50,14 +49,14 @@ describe("Seasons", () => {
       await startNext(c.id);
       const second = await startNext(c.id);
       expect(await current(c.id)).toEqual(second);
-      expect(await getClubSeasonNumbers(c.id)).toEqual([1, 2]);
+      expect(await startNext(c.id)).toMatchObject({ number: 3 });
     });
 
     it("serializes concurrent first calls", async () => {
       const c = await club();
       const [a, b] = await Promise.all([current(c.id), current(c.id)]);
       expect(a).toEqual(b);
-      expect(await getClubSeasonNumbers(c.id)).toEqual([1]);
+      expect(await startNext(c.id)).toMatchObject({ number: 2 });
     });
   });
 

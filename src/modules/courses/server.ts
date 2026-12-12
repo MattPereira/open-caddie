@@ -13,6 +13,7 @@ export {
 } from "./lib/reads";
 export { getCourseIdByHandle, isTeeForCourse } from "./lib/tees";
 export {
+  /** @internal Tests and the seed create Courses through it. */
   createCourse,
   deleteCourse,
   updateCourse,
@@ -21,6 +22,7 @@ export {
 } from "./lib/writes";
 export { courseScorecardImporter } from "./lib/scorecard-import/production";
 export {
+  /** @internal Integration tests inject fakes; production uses `courseScorecardImporter`. */
   createCourseScorecardImport,
   type CourseScorecardImportView,
   type ImportOutcome,

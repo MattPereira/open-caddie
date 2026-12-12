@@ -45,7 +45,7 @@ describe("Tournament Seasons", () => {
     const { club, course, tee } = await fixture();
     const f = { club, course, tee };
     const tournament = await create(f);
-    expect(await seasons.getClubSeasonNumbers(club.id)).toEqual([1]);
+    expect(await seasons.getClubSeasons(club.id)).toEqual([{ season: 1 }]);
     expect(tournament).toMatchObject({ clubId: club.id, season: 1 });
     expect(await tournaments.getAllTournaments()).toContainEqual(
       expect.objectContaining({
@@ -64,7 +64,10 @@ describe("Tournament Seasons", () => {
       startNextSeason: true,
       date: "2025-01-01",
     });
-    expect(await seasons.getClubSeasonNumbers(club.id)).toEqual([1, 2]);
+    expect(await seasons.getClubSeasons(club.id)).toEqual([
+      { season: 2 },
+      { season: 1 },
+    ]);
     expect(tournament.season).toBe(2);
   });
 

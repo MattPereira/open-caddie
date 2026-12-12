@@ -10,8 +10,10 @@
     "src/db/{check-breaking-migrations,check-deploy-safe,check-migrations}.ts",
   ],
   // Module entry points (index.ts, server.ts) are deliberately not entries,
-  // so an export nothing imports is reported. `!` marks production files,
-  // for `knip --production` (not yet run; see #453).
+  // so an export nothing imports is reported. `!` marks production files for
+  // the `knip --production` run in `lint:deadcode`; the seed is not one. An
+  // export only tests or tooling use is tagged `@internal`: see "Production
+  // code is the caller that counts" in src/modules/README.md.
   "project": [
     "src/**/*.{ts,tsx,css}!",
     "!src/test/**!",

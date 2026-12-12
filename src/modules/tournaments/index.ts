@@ -3,7 +3,6 @@ export {
   greenieWinners,
   tournamentRankingByPutts,
   tournamentRankingByStrokes,
-  tournamentSkins,
   tournamentSkinsTable,
   type TournamentSkinsCell,
   type TournamentSkinsHoleResult,

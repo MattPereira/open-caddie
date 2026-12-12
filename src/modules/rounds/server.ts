@@ -34,6 +34,7 @@ export { createRound, deleteRound, editEvent } from "./lib/writes";
 export { deleteEventRounds, insertEventRounds } from "./lib/writes";
 export { roundScorecardImporter } from "./lib/scorecard-import/production";
 export {
+  /** @internal Integration tests inject fakes; production uses `roundScorecardImporter`. */
   createRoundScorecardImport,
   getScorecardImportPlayers,
   type RoundScorecardImportDependencies,

@@ -17,7 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Switch } from "@/components/ui/switch";
 import type { ClubFormValues } from "../schema";
 
@@ -26,7 +26,6 @@ type Props = {
 };
 
 const numberInputProps = {
-  type: "number" as const,
   inputMode: "numeric" as const,
   step: 1,
   min: 0,
@@ -54,16 +53,7 @@ function NumberField({
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <Input
-              {...numberInputProps}
-              {...field}
-              value={field.value ?? ""}
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? "" : Number(e.target.value),
-                )
-              }
-            />
+            <NumberInput {...numberInputProps} {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -118,16 +108,7 @@ function PositionsSection({
                 render={({ field: f }) => (
                   <FormItem className="flex-1">
                     <FormControl>
-                      <Input
-                        {...numberInputProps}
-                        {...f}
-                        value={f.value ?? ""}
-                        onChange={(e) =>
-                          f.onChange(
-                            e.target.value === "" ? "" : Number(e.target.value),
-                          )
-                        }
-                      />
+                      <NumberInput {...numberInputProps} {...f} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -207,17 +188,11 @@ function GreeniesSection({ control }: Props) {
                         <FormLabel>Max feet</FormLabel>
                         <div className="flex items-center gap-3">
                           <FormControl>
-                            <Input
+                            <NumberInput
                               {...numberInputProps}
                               disabled={noMax}
                               value={noMax ? "" : (f.value ?? "")}
-                              onChange={(e) =>
-                                f.onChange(
-                                  e.target.value === ""
-                                    ? ""
-                                    : Number(e.target.value),
-                                )
-                              }
+                              onChange={f.onChange}
                             />
                           </FormControl>
                           <label className="flex shrink-0 items-center gap-2 text-sm">
@@ -242,18 +217,7 @@ function GreeniesSection({ control }: Props) {
                     <FormItem>
                       <FormLabel>Points</FormLabel>
                       <FormControl>
-                        <Input
-                          {...numberInputProps}
-                          {...f}
-                          value={f.value ?? ""}
-                          onChange={(e) =>
-                            f.onChange(
-                              e.target.value === ""
-                                ? ""
-                                : Number(e.target.value),
-                            )
-                          }
-                        />
+                        <NumberInput {...numberInputProps} {...f} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

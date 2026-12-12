@@ -7,6 +7,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { NumberInput } from "@/components/shared/number-input";
 import { Input } from "@/components/ui/input";
 import type { CourseFormValues } from "../schema";
 
@@ -58,18 +59,12 @@ export function TeeEditCard({ control, index }: TeeEditCardProps) {
           <FormItem>
             <FormLabel>Slope</FormLabel>
             <FormControl>
-              <Input
-                type="number"
+              <NumberInput
                 min={55}
                 max={155}
                 step={1}
                 className="tabular-nums"
                 {...field}
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value === "" ? "" : Number(e.target.value),
-                  )
-                }
               />
             </FormControl>
             <FormMessage />

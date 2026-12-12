@@ -85,9 +85,11 @@ jobs:
 
       - name: Lint shell scripts
         if: ${{ !cancelled() }}
-        run: >-
-          git ls-files -z '*.sh' | xargs -0
-          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0
+        # Installed skills are vendored: `skills install` reverts any edit, so their findings belong upstream.
+        run: |
+          mapfile -t installed < <(jq -r '.skills | keys[] | ":!.agents/skills/\(.)/**"' skills-lock.json)
+          git ls-files -z '*.sh' "${installed[@]}" | xargs -0 -r \
+            docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0
 
       - name: Save tsc/boundaries cache
         if: *after-install

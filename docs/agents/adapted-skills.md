@@ -18,7 +18,7 @@ This covers adapting a skill from an app repo. Changing a skill from a skills re
 
 A Retro runs this for every `.agents/skills/*/UPSTREAM.md`. You can also run it any time.
 
-1. Run the check command in `UPSTREAM.md`. It lists the upstream commits after the synced-to commit, diffs the upstream skill directory, and prints upstream's HEAD SHA last. It uses a blobless clone because the GitHub compare API returns at most 300 files, which truncates any busy repo. Re-read the sync log's open notes alongside the diff.
+1. Run the check command in `UPSTREAM.md`. It lists the upstream commits that touched the skill since the synced-to commit (the synced-to commit itself may close the list), diffs each drawn-from file, lists the skill directory's top level, and prints upstream's HEAD SHA last. A name in that listing missing from "Drawn from" is a new upstream file: read it. It diffs file by file because the GitHub compare API returns at most 300 files, which truncates any busy repo. Re-read the sync log's open notes alongside the diff.
 2. Sort each change:
    - **Take**: port it, adapted to our version. If it changes something we diverged on and you still take it, update that divergence's why.
    - **Skip**: our divergence or dropped item still holds against it, or it applies only to upstream's repo.
@@ -44,10 +44,17 @@ Drawn from: `<file>`, `<file>`, ...
 ## Check
 
 ```bash
-d=$(mktemp -d) && git clone -q --filter=blob:none --no-checkout https://github.com/<owner>/<repo>.git "$d" \
-  && git -C "$d" log --format='%h %ad %s' --date=short <synced-to SHA>..HEAD -- <path/to/skill> \
-  && git -C "$d" diff <synced-to SHA> HEAD -- <path/to/skill> \
-  && git -C "$d" rev-parse HEAD; rm -rf "$d"
+R=<owner>/<repo>; D=<path/to/skill>; S=<synced-to SHA>
+since=$(gh api "repos/$R/commits/$S" --jq .commit.committer.date)
+gh api "repos/$R/commits?path=$D&since=$since" --jq '.[] | .sha[:11] + " " + (.commit.message | split("\n")[0])'
+H=$(gh api "repos/$R/commits/HEAD" --jq .sha)
+for f in <each drawn-from file, relative to $D>; do
+  diff -u --label "$f@$S" --label "$f@$H" \
+    <(gh api -H 'Accept: application/vnd.github.raw' "repos/$R/contents/$D/$f?ref=$S") \
+    <(gh api -H 'Accept: application/vnd.github.raw' "repos/$R/contents/$D/$f?ref=$H")
+done
+gh api "repos/$R/contents/$D?ref=$H" --jq '.[] | .name'
+echo "$H"
 ```
 
 ## Divergences

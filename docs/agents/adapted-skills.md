@@ -7,7 +7,7 @@ Terms:
 - **Upstream**: the original skill in the author's repo, at the commit `UPSTREAM.md` records.
 - **Tweaked skill**: an installed skill whose source is our fork of a skills repo, with a change small enough to keep merging upstream into it. The fork's `open-caddie` branch holds the change; `skills-lock.json` records the fork as `source` and `open-caddie` as `ref`.
 
-Adapt a skill from an app repo, or when the change is a rewrite. Tweak a skill from a skills repo (mattpocock/skills, neondatabase/agent-skills) when the change is a few lines.
+Adapt a skill from an app repo, or when the change is a rewrite. Tweak a skill from a skills repo (such as mattpocock/skills) when the change is a few lines.
 
 ## Tweaking an installed skill
 

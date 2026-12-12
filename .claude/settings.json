@@ -4,7 +4,8 @@
     "pr": ""
   },
   "enabledPlugins": {
-    "neon@claude-plugins-official": true
+    "neon@claude-plugins-official": true,
+    "mattpocock-skills@mattpocock": false
   },
   "disableClaudeAiConnectors": true,
   "permissions": {

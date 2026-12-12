@@ -29,7 +29,6 @@ describe("integration test isolation", () => {
     expect(name).toMatch(workerNamePattern(runName));
   });
 
-  // These run in order: each later one proves the earlier one's row was cleared.
   it("lets a test insert a row", async () => {
     await db
       .insert(schema.courses)

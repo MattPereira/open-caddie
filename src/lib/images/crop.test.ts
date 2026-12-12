@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCroppedBlob } from "./crop";
 
-// Unit tests run in Node, so the browser's Image, canvas and object URLs are
-// stand-ins that record what getCroppedBlob asked of them.
 const OBJECT_URL = "blob:http://localhost/photo";
 const file = new File(["png bytes"], "photo.png", { type: "image/png" });
 const area = { x: 10.4, y: 20.6, width: 99.5, height: 50.4 };

@@ -40,8 +40,6 @@ export function InstallAppBanner() {
     <Alert
       variant="default"
       icon={null}
-      // Alert reserves right padding for its action on every row; only the
-      // title row needs it, so the Install button can span the full width.
       className="has-data-[slot=alert-action]:pr-2.5"
     >
       <AlertTitle className="pr-8">Install mobile app</AlertTitle>

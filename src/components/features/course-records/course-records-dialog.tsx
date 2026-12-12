@@ -17,8 +17,6 @@ export function CourseRecordsDialog({
 }: {
   courseName?: string | null;
   trigger: ReactNode;
-  // The records themselves, rendered on the server so the dialog needs no
-  // fetch of its own when opened.
   children: ReactNode;
 }) {
   return (

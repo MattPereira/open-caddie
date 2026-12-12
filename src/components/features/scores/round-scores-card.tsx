@@ -30,10 +30,6 @@ type ScoreSymbol =
   | "square"
   | "double-square";
 
-/**
- * Layered over the card color rather than a translucent fill, so the sticky
- * Player cell stays opaque while scores scroll beneath it.
- */
 export const viewerRoundTint =
   "bg-card bg-linear-to-r from-primary/10 to-primary/10 dark:from-primary/25 dark:to-primary/25";
 
@@ -265,9 +261,6 @@ export function HoleScore({
         "inline-flex shrink-0 items-center justify-center border-current leading-none tabular-nums",
         size === "sm" && "size-6 text-sm",
         size === "default" && "size-7 text-sm",
-        // A shade under the 2.25rem the type would suggest: the play grid tucks
-        // a putts count into the cell's top-right corner, and a size-9 ring
-        // runs under it.
         size === "lg" && "size-8 text-base font-medium",
         symbol === "circle" && "rounded-full border",
         symbol === "double-circle" && "rounded-full border-[3px] border-double",

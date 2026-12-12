@@ -64,7 +64,6 @@ export function GreenieCard({
         </div>
       }
     >
-      {/* Blank line keeps the name level with the distance, which sits above the hole. */}
       <CardDescription
         className="truncate text-sm leading-snug"
         aria-hidden={!subtext}

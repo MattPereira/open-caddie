@@ -14,8 +14,6 @@ import {
   withMaintenanceClient,
 } from "./databases";
 
-// Fail, never skip: a db run without a database would be a green run that
-// proved nothing.
 export default async function setup(project: TestProject) {
   const env = project.config.env;
   if (!env.TEST_DATABASE_URL) {
@@ -40,7 +38,6 @@ export default async function setup(project: TestProject) {
       migrationsFolder: "./src/db/migrations",
     });
   } finally {
-    // Workers clone the template, which fails while anything is connected.
     await templateClient.end();
   }
 

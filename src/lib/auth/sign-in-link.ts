@@ -5,12 +5,7 @@ import { hasPlayerWithEmail } from "@/modules/players/server";
 
 const LINK_TTL_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Auth.js stores the sha256 of `${token}${AUTH_SECRET}` and looks the row up by
- * that hash when the email callback runs. See @auth/core
- * `lib/actions/callback/index.js`.
- */
-async function hashToken(token: string, secret: string) {
+async function hashTokenAsAuthJs(token: string, secret: string) {
   const data = new TextEncoder().encode(`${token}${secret}`);
   const hash = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hash))
@@ -22,11 +17,6 @@ type SignInLinkResult =
   | { ok: true; url: string }
   | { ok: false; error: string };
 
-/**
- * Mints a one-time sign-in link for a player so an admin can text it to them.
- * The link redeems through the existing Resend email callback, so no extra
- * route or table is involved.
- */
 export async function createSignInLink({
   playerId,
   origin,
@@ -80,7 +70,7 @@ async function mintLink(
   const token = crypto.randomUUID().replace(/-/g, "");
   await db.insert(verificationTokens).values({
     identifier: email,
-    token: await hashToken(token, secret),
+    token: await hashTokenAsAuthJs(token, secret),
     expires: new Date(Date.now() + LINK_TTL_MS),
   });
 

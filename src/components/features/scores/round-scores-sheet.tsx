@@ -71,7 +71,6 @@ export type EditableRound = Pick<
     | Pick<MatchRound, "kind" | "playerIndexOverride">
   );
 
-/** The course the Round is played on: its holes for Greenies, tees to pick. */
 export type EditableCourse = {
   holes: Pick<CourseHole, "hole" | "par">[];
   tees: Pick<
@@ -140,7 +139,6 @@ export function RoundScoresSheet({
   round,
   course,
 }: {
-  /** Shows the tee, override and delete controls. Any Scorer may edit scores. */
   canManage: boolean;
   initialTab?: RoundScoresTab;
   onDeleted?: () => void;
@@ -245,8 +243,6 @@ export function RoundScoresSheet({
         values,
         { canManage },
       );
-      // Two writes, not one transaction: each is idempotent, so saving again
-      // after a settings failure only repeats what already landed.
       for (const write of [
         scorecard && (() => recordRoundScorecardChanges(scorecard)),
         settings && (() => changeRoundSettings(settings)),

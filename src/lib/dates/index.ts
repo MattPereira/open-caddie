@@ -55,7 +55,6 @@ export function fromIsoDate(value: string): Date | undefined {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-/** A validated yyyy-mm-dd string as midnight UTC. */
 export function parseDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }

@@ -91,7 +91,6 @@ function ok<T extends { ok: boolean }>(
   return result as Extract<T, { ok: true }>;
 }
 
-/** The par of `hole` on every fixture course. */
 export function fixturePar(hole: number) {
   return PAR_THREE_HOLES.includes(hole) ? 3 : 4;
 }
@@ -108,10 +107,6 @@ function blankYardages() {
   return Array.from({ length: HOLE_COUNT }, () => "" as const);
 }
 
-/**
- * Arranges data through module entry points only. Every write acts as the
- * first Platform Admin, created on first use in each test.
- */
 export function createFixtures() {
   let seeded: Promise<{ id: string }> | undefined;
   beforeEach(() => {
@@ -227,7 +222,6 @@ export function createFixtures() {
     return current.id;
   }
 
-  /** Adds a tee to the course, keeping its existing tees and holes. */
   async function tee(
     courseHandle: string,
     name = "White",
@@ -290,9 +284,7 @@ export function createFixtures() {
   }: {
     date?: string;
     club?: { id: number; handle: string };
-    /** Defaults to a new course. */
     on?: { course: FixtureCourse; tee: FixtureTee };
-    /** Null places it in the Club's Current Season. */
     seasonId?: number | null;
     startNextSeason?: boolean;
   } = {}) {
@@ -353,7 +345,6 @@ export function createFixtures() {
     return { player: tournamentEntrant, round };
   }
 
-  /** A new player and course stand in for any not given. */
   async function casualRound({
     playerId,
     date = EVENT_DATE,
@@ -398,8 +389,6 @@ export function createFixtures() {
     return pairingId;
   }
 
-  // The creator plays unless `creatorPlays` is false, in which case every
-  // player is someone else.
   async function match(
     playerCount: number,
     {
@@ -409,7 +398,6 @@ export function createFixtures() {
     }: {
       creatorPlays?: boolean;
       format?: MatchCreateInput["format"];
-      /** Four-Ball teams, as indexes into the Match's players. */
       teams?: [number[], number[]];
     } = {},
   ) {

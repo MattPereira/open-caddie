@@ -11,10 +11,7 @@ function run(env: Record<string, string>) {
   } as unknown as TestProject);
 }
 
-// Matching "Refusing" matters: a connect attempt would also fail and name the
-// host, but as a DNS error after reaching for the server.
 describe("integration project global setup", () => {
-  // setup() prints its cleanup hint before the guard under test refuses.
   beforeEach(() => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     return () => log.mockRestore();

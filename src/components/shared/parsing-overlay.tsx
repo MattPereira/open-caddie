@@ -10,10 +10,6 @@ type ParsingOverlayProps = {
   messages: string[];
 };
 
-/**
- * Full-screen blocking overlay shown while an AI parse runs. The messages are
- * purely cosmetic — they rotate to signal progress, not report it.
- */
 export function ParsingOverlay({
   active,
   title,

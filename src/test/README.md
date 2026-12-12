@@ -36,3 +36,21 @@ Components or a module-level memo would break that.
 
 Unit tests (`*.test.ts`) keep per-file isolation and may mock modules
 themselves.
+
+## Resetting the database
+
+`src/test/db/setup.ts` empties every app table with `DELETE` and `setval`,
+not `TRUNCATE`. `TRUNCATE` gives every table, index and sequence a new file
+that the next checkpoint fsyncs, and hundreds of tests' worth made the
+`DROP DATABASE` at teardown wait 30s or more. Tables come from the catalog, so
+a new one needs no upkeep, and drizzle's migrations schema survives. The reset
+runs as the `replica` role so foreign-key triggers don't fire and table order
+doesn't matter; that needs a superuser, which local and CI Postgres both
+connect as.
+
+## server-only
+
+`src/test/setup.ts` mocks `server-only` for every test, because it throws
+unless resolved with Next's `react-server` condition, which vitest doesn't
+set. The Next build and the depcruise `index-runs-anywhere` rule own the
+client/server boundary, so tests don't check it.

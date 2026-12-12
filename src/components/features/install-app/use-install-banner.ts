@@ -39,7 +39,6 @@ function isTouchDevice() {
 function isIos() {
   return (
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    // iPadOS reports itself as a Mac, so touch support tells them apart.
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
   );
 }
@@ -48,8 +47,6 @@ function isDismissed() {
   return window.localStorage.getItem(DISMISSED_KEY) === "true";
 }
 
-// `null` on the server and during hydration, so the banner renders only once
-// the browser can say whether it belongs.
 function useBrowserFlag(
   read: () => boolean,
   subscribe: (onChange: () => void) => () => void = neverChanges,

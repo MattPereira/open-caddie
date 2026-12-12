@@ -24,10 +24,6 @@ Follow [CODING_STANDARDS.md](./CODING_STANDARDS.md).
 
 Domain code is moving into deep modules: see [src/modules/README.md](./src/modules/README.md) before adding or importing one. `pnpm lint:boundaries`, `pnpm check:module-tests` and `pnpm check:export-collisions` enforce it.
 
-### Worktrees
-
-Create a worktree with `orca worktree create`, never `git worktree add`: Orca copies the gitignored files in `.worktreeinclude` (env files, Vercel link) and runs the `orca.yaml` setup hook. See the `orca-cli` skill.
-
 ### Integration tests
 
 Integration test files share modules, so they must not mock one themselves: see [src/test/README.md](./src/test/README.md) before writing one.

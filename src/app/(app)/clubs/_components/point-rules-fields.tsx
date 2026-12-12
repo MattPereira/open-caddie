@@ -191,7 +191,7 @@ function GreeniesSection({ control }: Props) {
                             <NumberInput
                               {...numberInputProps}
                               disabled={noMax}
-                              value={noMax ? "" : (f.value ?? "")}
+                              value={noMax ? "" : f.value}
                               onChange={f.onChange}
                             />
                           </FormControl>

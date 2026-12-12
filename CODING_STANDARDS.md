@@ -25,6 +25,7 @@ person: leave it as a finding that names the closest token.
 
 ## Number fields use `NumberInput`
 
-A form's number field is `<NumberInput {...field} />` from
+A form's numeric `<input>` is `<NumberInput {...field} />` from
 `src/components/shared/number-input.tsx`. It turns a cleared field into `""`
-and typed digits into a number, so don't parse `e.target.value` inline.
+and typed digits into a number, so don't parse `e.target.value` inline. A field
+whose schema keeps the text as a string, like a tee's Rating, stays an `Input`.

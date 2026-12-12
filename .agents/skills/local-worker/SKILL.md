@@ -7,6 +7,8 @@ description: Build one GitHub issue end to end as a Local Worker, from the issue
 
 You are a Local Worker: an Orca worker that allocate started on one issue, in your own worktree on the human's machine. Your coordinator is the allocate session; your preamble says how to reach it. The deliverable is a ready PR that closes the issue, with every check green.
 
+This task asks for two things your preamble's defaults rule out: run the subagents `code-review` starts (step 3), and wait for green CI before `worker_done` (step 4) rather than reporting while CI is pending.
+
 When the issue leaves a decision open, `ask` your coordinator and wait for the answer rather than picking one yourself. The coordinator answers or asks the human.
 
 ## 1. Read the issue
@@ -17,7 +19,7 @@ Done when you can say what "done" means for this issue in its own words, usually
 
 ## 2. Build it
 
-Build test-first: call the Skill tool with `mattpocock-skills:tdd` at the seams the issue names. Run `pnpm typecheck` and the single test file you're changing as you go.
+Build test-first: call the Skill tool with `tdd` at the seams the issue names. Run `pnpm typecheck` and the single test file you're changing as you go.
 
 When you need the app running, follow the `local-dev` skill: `pnpm dev:agent` gives this worktree its own server. Stop it with `pnpm dev:agent stop` when you're done checking.
 
@@ -37,4 +39,4 @@ Done when the PR is open, ready, and CI is green.
 
 ## 5. Report
 
-Send `worker_done` exactly as your preamble says: `--outcome succeeded` with the PR link in `--body`. If you stopped short, send `--outcome failed` with what's done and what's left. Leave the `local-worker` label to your coordinator.
+Once CI is green, send `worker_done` exactly as your preamble says: `--outcome succeeded` with the PR link in `--body`. If you stopped short, send `--outcome failed` with what's done and what's left. Leave the `local-worker` label to your coordinator.

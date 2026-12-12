@@ -2,10 +2,12 @@
 
 ## Let the code explain itself
 
-Name and extract until a comment is unnecessary. A comment earns its place
-only for a _why_ the code cannot express: a constraint, a decision, a link to
-the ADR behind it. A comment that restates _what_ the code does goes stale the
-first time the code changes.
+Name and extract until the code needs no comment: `src/` has none.
+`local/no-comments` enforces it, allowing only tool directives
+(`oxlint-disable*`, `@vitest-environment`, `@ts-expect-error`) and a bare
+`/** @internal */` for knip. A decision's _why_ goes in the commit message, or
+an ADR when it is hard to reverse, surprising, and the result of a real
+trade-off.
 
 ## Actions are thin
 

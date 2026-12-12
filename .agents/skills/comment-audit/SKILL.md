@@ -1,0 +1,60 @@
+---
+name: comment-audit
+description: Sweep every comment out of the given src/ paths, take them off the #435 ratchet, and open a PR.
+disable-model-invocation: true
+---
+
+# Comment audit
+
+`/comment-audit <path>...` sweeps the comments out of one or more paths under `src/` and opens a ready PR. `src/` has no comments (`local/no-comments`, see CODING_STANDARDS.md). The **ratchet** is the last override in `.oxlintrc.json`: the files that still have comments, with the rule off. Each sweep shrinks it.
+
+A sweep is deletion only: behaviour stays the same and no hack gets fixed, so there is nothing to build test-first. Only JS and TS are in scope. `.sql` and `.css` comments stay, because oxlint never parses them.
+
+## Categories
+
+Sort every comment into one of these:
+
+- **Tautology**: repeats what the code already says.
+- **Stale**: describes code or behaviour that is no longer true.
+- **Excuse**: explains away a hack, such as a workaround, a TODO or "for now".
+- **Decision Record**: a non-obvious _why_ the code can't show.
+
+A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here. Leave it alone. An `@internal <reason>` becomes a bare `/** @internal */`, and its reason is treated as a Decision Record.
+
+## 1. Take the paths off the ratchet
+
+Check that you're in your own worktree on a branch made from `origin/main` (`git status -sb`). Then delete every ratchet entry under the given paths. Entries escape `[` and `]` as `\\[` and `\\]`. If the list ends up empty, delete the whole override block.
+
+Run `pnpm lint`. Its `local/no-comments` errors are your worklist.
+
+Done when the paths are off the ratchet and you have the full worklist.
+
+## 2. Sort and delete
+
+Work the worklist file by file. Give each comment its category, then:
+
+- **Tautology** or **Stale**: delete it.
+- **Excuse**: delete it, and file a `needs-triage` issue that names the hack and its file, following `docs/agents/issue-tracker.md`. Leave the hack itself alone.
+- **Decision Record**: delete it, and note its why for the commit message. If it is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Stop and ask the human before writing an ADR, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
+
+Remove any JSX `{/* */}` wrapper and any blank line the deletion leaves behind. Rename nothing and change no code.
+
+Done when `pnpm lint` is green and every comment on the worklist is accounted for.
+
+## 3. Verify
+
+Run `pnpm format`, then the verification checks in AGENTS.md, in order.
+
+Done when every check passes.
+
+## 4. Open the PR
+
+Commit. The message body holds every Decision Record's why, one line each, prefixed with its file. Push and open a ready PR, with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
+
+- Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
+- The count in each category.
+- The issues filed and any ADRs written.
+
+Then run `gh pr checks <pr> --watch` and fix whatever goes red.
+
+Done when the PR is open, ready, and CI is green.

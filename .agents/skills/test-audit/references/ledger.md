@@ -58,5 +58,5 @@ A helper copied across test files is C, with the module's shared fixture as keep
 Mutants, one row per line of `baseline.tsv`:
 
 - **kill**: name the test you will strengthen to kill it.
-- **accept**: say why the mutant is equivalent or the behavior is unspecified. This becomes the Stryker disable comment's reason.
+- **accept**: say why the mutant is equivalent or the behavior is unspecified. The PR's Test audit section lists it with this reason, unless the mutant is in unreachable code you delete.
 - **follow-up**: name the missing harness piece, such as a fault helper in `src/test/db/faults.ts`, and file it.

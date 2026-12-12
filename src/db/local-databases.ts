@@ -4,10 +4,6 @@ import { Client } from "pg";
 import { assertLocalConnection, type ConnectionEnv } from "./connection";
 import { WORKTREE_DATABASE_PREFIX } from "./env";
 
-// The local databases tooling creates for itself, and how `pnpm db:prune`
-// decides one is stale. Each is stamped with a COMMENT ON DATABASE naming what
-// keeps it alive: a worktree's checkout path, or the process that created it.
-
 export type LocalDatabase = {
   name: string;
   comment: string | null;
@@ -30,15 +26,11 @@ export function ownerComment(owner: Owner) {
   return JSON.stringify({ owner } satisfies Stamp);
 }
 
-// Without `worktrees` it can't tell a gone worktree from a live one, so it
-// keeps every worktree database and judges only test runs' databases.
 export function staleDatabases(
   databases: LocalDatabase[],
   live: { worktrees?: Set<string>; ownerAlive: (owner: Owner) => boolean },
 ) {
   const comments = new Map(databases.map((d) => [d.name, d.comment]));
-  // A worker creates its database and only then stamps it, so in between it
-  // belongs to its run: the run's template carries the owner.
   const owner = (name: string) => {
     const run = RUN_WORKER.exec(name)?.[1];
     return (
@@ -48,8 +40,6 @@ export function staleDatabases(
         : undefined)
     );
   };
-  // CREATE DATABASE and its COMMENT are separate statements, so an unstamped
-  // database may be one another process is creating right now: keep it.
   return databases
     .filter((database) => database.connections === 0)
     .filter(({ name, comment }) => {
@@ -125,7 +115,6 @@ export function dropDatabases(
 ) {
   return withServerClient(url, env, async (client) => {
     for (const name of names) {
-      // No FORCE: a connection that opened since the listing means it's in use.
       await client.query(
         `DROP DATABASE IF EXISTS ${client.escapeIdentifier(name)}`,
       );
@@ -143,8 +132,6 @@ export function currentOwner(pid = process.pid): Owner {
   return { pid, start: processStart(pid) };
 }
 
-// Linux only: elsewhere `start` is undefined and a live pid is taken at its
-// word, so a reused pid can keep a stale database until the next sweep.
 export function ownerAlive(owner: Owner) {
   if (!pidExists(owner.pid)) return false;
   return owner.start === undefined || processStart(owner.pid) === owner.start;
@@ -153,8 +140,6 @@ export function ownerAlive(owner: Owner) {
 function processStart(pid: number) {
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    // Field 22, counted after the parenthesised command name, which may itself
-    // hold spaces.
     return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
   } catch {
     return undefined;
@@ -174,8 +159,6 @@ function databaseName(url: string) {
   return decodeURIComponent(new URL(url).pathname.slice(1));
 }
 
-// CREATE and DROP DATABASE can't run while connected to the target, so these
-// connect to the server's `postgres` database.
 async function withServerClient<T>(
   url: string,
   env: ConnectionEnv,

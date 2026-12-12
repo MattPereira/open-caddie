@@ -12,7 +12,7 @@ The app runs on a local Postgres, never on Neon. Two databases, one per dev serv
 | the seed (below)   | the seed (default) | `pnpm dev:agent`        | `pnpm -s db:sign-in <who>`      |
 | `open_caddie_prod` | a copy of prod     | `pnpm dev:agent --prod` | `pnpm -s db:sign-in:prod <who>` |
 
-The seed is `open_caddie` in the main checkout. A linked worktree (an Orca workspace) has a seed of its own, `oc_dev_<hash of its path>`. `pnpm dev:agent` creates, migrates and seeds it on first start, and migrates it on every start after. The `db:*` commands use it too. The prod copy is shared by every checkout.
+The seed is `open_caddie` in the main checkout. A linked worktree (an Orca workspace) has a seed of its own, `oc_dev_<hash of its path>`, so one branch's migrations or `db:reset` can't break another's. `pnpm dev:agent` creates, migrates and seeds it on first start, and migrates it on every start after. The `db:*` commands use it too. The prod copy is shared by every checkout on purpose.
 
 `pnpm dev` and `pnpm dev:prod` are the human's. In a linked worktree, `pnpm dev` still reads `open_caddie`.
 
@@ -38,7 +38,7 @@ Done when the server answers at its address and the human has a fresh link minte
 
 ## Cleanup
 
-Orca's archive hook (`orca.yaml`) drops a worktree's seed when Orca deletes the worktree. `pnpm db:prune` drops the rest: seeds whose worktree is gone, and test databases whose run was killed. Orca's setup hook runs it for every new worktree. It drops only databases named `oc_*`, and none with a connection.
+Orca's archive hook (`orca.yaml`) drops a worktree's seed when Orca deletes the worktree. `pnpm db:prune` drops the rest: seeds whose worktree is gone, and test databases whose run was killed. Orca's setup hook runs it for every new worktree. It drops only databases named `oc_*`, and none with a connection. It judges staleness by the `COMMENT ON DATABASE` stamped on each database the tooling creates, naming what keeps it alive: a worktree's checkout path, or the process that created it.
 
 ## Setup, once per machine
 

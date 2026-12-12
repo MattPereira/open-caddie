@@ -18,8 +18,6 @@ const config = nodePostgres
     )
   : { connectionString: process.env.DATABASE_URL };
 
-// Tests must never reach prod. Scoped to vitest on purpose: whether dev and
-// deploy get a guard is a separate decision (#111).
 if (process.env.VITEST) assertLocalConnection(config, process.env);
 
 export const db = nodePostgres

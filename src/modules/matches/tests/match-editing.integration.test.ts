@@ -2,59 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
-import { deleteRound, getMatchRounds } from "@/modules/rounds/server";
+import { deleteRound } from "@/modules/rounds/server";
 import { createFixtures } from "@/test/fixtures";
+import { withMatchFixtures } from "./match-fixtures";
 
 describe("Match editing", () => {
-  const fixtures = createFixtures();
-
-  type MatchFormat = matches.MatchCreateInput["format"];
-  type Course = Awaited<ReturnType<typeof fixtures.course>>;
-
-  async function players(count: number) {
-    const list = [];
-    for (let i = 0; i < count; i += 1) list.push(await fixtures.player());
-    return list;
-  }
-
-  async function create(
-    creatorId: string,
-    c: Course,
-    format: MatchFormat,
-    playerIds: string[],
-    teams: [string[], string[]] = [[], []],
-  ) {
-    const result = await matches.createMatch(creatorId, {
-      date: "2026-01-01",
-      courseHandle: c.course.handle,
-      format,
-      teeId: c.tee.id,
-      playerIds: playerIds,
-      teamOnePlayerIds: teams[0],
-      teamTwoPlayerIds: teams[1],
-    });
-    return result;
-  }
-
-  async function matchRounds(matchId: number) {
-    const { rounds } = await getMatchRounds(matchId);
-    return rounds.toSorted((a, b) => a.id - b.id);
-  }
-
-  async function matchRow(matchId: number) {
-    return (await matches.getMatchById(matchId)) ?? null;
-  }
-
-  // Team name → sorted Player ids.
-  async function teams(matchId: number) {
-    const match = required(await matches.getMatchById(matchId), "match");
-    return Object.fromEntries(
-      match.teams.map((team) => [
-        team.name,
-        team.rounds.map((round) => round.playerId).sort(),
-      ]),
-    );
-  }
+  const fixtures = withMatchFixtures(createFixtures());
+  const { players, create, matchRounds, matchRow, teams } = fixtures;
 
   function updateInput(
     m: Awaited<ReturnType<typeof fixtures.match>>,
@@ -387,6 +341,55 @@ describe("Match editing", () => {
           error: "One or more selected players no longer exist.",
         });
         expect(rounds).toHaveLength(3);
+      });
+
+      // Players a, b, d have Rounds; x and y don't. Each roster breaks exactly
+      // one rule, so dropping any one check lets it in.
+      it.each([
+        ["5 player ids", ["a", "b", "d", "x", "x"], ["a", "x"], ["b", "d"]],
+        ["3 on team one", ["a", "b", "d", "x"], ["a", "b", "x"], ["d", "d"]],
+        ["3 on team two", ["a", "b", "d", "x"], ["d", "d"], ["a", "b", "x"]],
+        [
+          "a player on both teams",
+          ["a", "b", "d", "x"],
+          ["a", "b"],
+          ["a", "x"],
+        ],
+        [
+          "a team player off the roster",
+          ["a", "b", "d", "x"],
+          ["a", "b"],
+          ["d", "y"],
+        ],
+      ] as const)("with %s", async (_, roster, teamOne, teamTwo) => {
+        const m = await fixtures.match(3);
+        const [round] = await matchRounds(m.match.id);
+        const [x, y] = await players(2);
+        const ids: Record<string, string> = {
+          a: m.players[0].player.id,
+          b: m.players[1].player.id,
+          d: m.players[2].player.id,
+          x: x.id,
+          y: y.id,
+        };
+        const toIds = (keys: readonly string[]) => keys.map((key) => ids[key]);
+
+        const result = await matches.updateMatch(
+          m.creator.id,
+          updateInput(m, m.match.courseHandle, round.teeId, {
+            format: "four_ball_match_play",
+            playerIds: toIds(roster),
+            teamOnePlayerIds: toIds(teamOne),
+            teamTwoPlayerIds: toIds(teamTwo),
+          }),
+        );
+
+        expect(result).toEqual({
+          ok: false,
+          error: "Four-ball match play requires 4 rounds split into 2 teams.",
+        });
+        expect(await matchRounds(m.match.id)).toHaveLength(3);
+        expect(await teams(m.match.id)).toEqual({});
       });
     });
 

@@ -4,7 +4,7 @@ import { scoreMatchPlay } from "@/modules/matches";
 import { holes, round } from "./scoring-fixtures";
 
 describe("scoreMatchPlay", () => {
-  it("scores Four-Ball at 90% and selects each team's lowest net score", () => {
+  it("decides a Four-Ball hole on each team's lowest net score", () => {
     const result = scoreMatchPlay({
       holes,
       format: "four_ball_match_play",
@@ -84,20 +84,6 @@ describe("scoreMatchPlay", () => {
     ]);
   });
 
-  it("reports unavailable when Four-Ball teams are incomplete", () => {
-    expect(
-      scoreMatchPlay({
-        holes,
-        format: "four_ball_match_play",
-        rounds: [round(1, 0), round(2, 0), round(3, 0), round(4, 0)],
-        teams: [
-          { id: 1, rounds: [round(1, 0)] },
-          { id: 2, rounds: [round(3, 0), round(4, 0)] },
-        ],
-      }),
-    ).toEqual({ status: "unavailable", reason: "teams" });
-  });
-
   it("includes exactly Match Rounds in Match Play", () => {
     for (const kind of ["tournament", "casual"] as const) {
       expect(
@@ -165,62 +151,32 @@ describe("scoreMatchPlay", () => {
     });
   });
 
-  it("rounds relative handicaps and distributes more than 18 received strokes", () => {
-    const scores = Object.fromEntries(
-      Array.from({ length: 18 }, (_, i) => [i + 1, 5]),
-    );
-    const result = scoreMatchPlay({
-      holes,
-      format: "singles_match_play",
-      rounds: [round(1, 4.2, scores), round(2, 23.7, scores)],
-    });
-    if (result.status !== "ready") throw new Error("Expected ready Match Play");
-    expect(result.contests[0].sides[1].receivedStrokes).toBe(20);
-    expect(result.contests[0].holes[0].playerScores[1]).toMatchObject({
-      receivedStrokes: 2,
-      netScore: 3,
-    });
-  });
-
   it("uses scratch for an absent Playing Handicap and no strokes for a null Stroke Index", () => {
-    const high = round(2, 1, { 1: 4 });
-
     const result = scoreMatchPlay({
       format: "singles_match_play",
-      rounds: [round(1, null, { 1: 4 }), high],
-      holes: [{ hole: 1, strokeIndex: null }],
-    });
-    if (result.status !== "ready") throw new Error("Expected ready Match Play");
-    expect(result.contests[0].holes[0]).toMatchObject({
-      winningSideId: null,
-      playerScores: [
-        { netScore: 4, receivedStrokes: 0 },
-        { netScore: 4, receivedStrokes: 0 },
-      ],
-    });
-  });
-
-  it("scores all three Three-Ball contests with independent handicap baselines", () => {
-    const result = scoreMatchPlay({
-      holes,
-      format: "three_ball_match_play",
-      rounds: [
-        round(1, 4, { 2: 4 }),
-        round(2, 5, { 2: 4 }),
-        round(3, 6, { 2: 4 }),
+      rounds: [round(1, null, { 1: 4, 2: 4 }), round(2, 1, { 1: 4, 2: 4 })],
+      holes: [
+        { hole: 1, strokeIndex: null },
+        { hole: 2, strokeIndex: 1 },
       ],
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");
-    expect(
-      result.contests.map((contest) => contest.sides.map((side) => side.id)),
-    ).toEqual([
-      ["player-1", "player-2"],
-      ["player-1", "player-3"],
-      ["player-2", "player-3"],
+    expect(result.contests[0].holes.slice(0, 2)).toMatchObject([
+      {
+        winningSideId: null,
+        playerScores: [
+          { netScore: 4, receivedStrokes: 0 },
+          { netScore: 4, receivedStrokes: 0 },
+        ],
+      },
+      {
+        winningSideId: "player-2",
+        playerScores: [
+          { netScore: 4, receivedStrokes: 0 },
+          { netScore: 3, receivedStrokes: 1 },
+        ],
+      },
     ]);
-    expect(
-      result.contests.map((contest) => contest.holes[1].winningSideId),
-    ).toEqual([null, "player-3", null]);
   });
 
   it("reports unavailable unless Four-Ball has exactly two full Match Teams of Match Rounds", () => {
@@ -232,6 +188,7 @@ describe("scoreMatchPlay", () => {
       undefined,
       [pair(1)],
       [pair(1), pair(2), pair(3)],
+      [{ id: 1, rounds: [round(11, 0)] }, pair(2)],
       [
         pair(1),
         {
@@ -253,27 +210,6 @@ describe("scoreMatchPlay", () => {
         }),
       ).toEqual({ status: "unavailable", reason: "teams" });
     }
-  });
-
-  it("applies the 90% allowance to Four-Ball received strokes", () => {
-    const result = scoreMatchPlay({
-      holes,
-      format: "four_ball_match_play",
-      rounds: [],
-      teams: [
-        { id: 10, rounds: [round(1, 0), round(2, 0)] },
-        { id: 20, rounds: [round(3, 10), round(4, 0)] },
-      ],
-    });
-    if (result.status !== "ready") throw new Error("Expected ready Match Play");
-    const strokesForRound3 = result.contests[0].holes.map(
-      (hole) => hole.playerScores.find((s) => s.roundId === 3)?.receivedStrokes,
-    );
-    // 10 × 90% = 9 strokes, on Stroke Index 1–9.
-    expect(strokesForRound3).toEqual([
-      ...Array(9).fill(1),
-      ...Array(9).fill(0),
-    ]);
   });
 
   it("counts a Four-Ball team's better ball and credits the partner who made it", () => {

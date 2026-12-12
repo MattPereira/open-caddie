@@ -131,7 +131,7 @@ export async function updateMatch(
   const mayRefill =
     // Stryker disable next-line ConditionalExpression,LogicalOperator: running the refill checks on every edit only refuses a tee or roster the edit ignores; unspecified
     format === "four_ball_match_play" && isFourBallRoster(values);
-  // Stryker disable next-line ConditionalExpression: running the refill checks on every edit only refuses a tee or roster the edit ignores; unspecified
+  // Stryker disable next-line ConditionalExpression: same reason as the comment above
   if (mayRefill) {
     if (!(await isTeeForCourse(teeId, courseId))) {
       return {
@@ -241,7 +241,7 @@ async function canManageMatch(
 }
 
 async function playersExist(playerIds: string[]) {
-  // Stryker disable ObjectLiteral: the query only counts rows
+  // Stryker disable ObjectLiteral: the query only counts rows. A block, since next-line misses a mutant inside a method chain
   const existing = await db
     .select({ id: users.id })
     .from(users)
@@ -349,7 +349,7 @@ async function insertMatchTeams(
   await tx.insert(matchTeamMembers).values(
     teamRoundIds.flatMap((roundIds, index) => {
       const matchTeamId = teamIdBySortOrder.get(index);
-      // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: unreachable; the NOT NULL constraint on match_team_members still rejects it
+      // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: unreachable from validated input; the NOT NULL constraint on match_team_members still rejects it
       if (matchTeamId == null) throw new Error("Failed to create match teams.");
       return roundIds.map((roundId) => ({ matchTeamId, roundId }));
     }),

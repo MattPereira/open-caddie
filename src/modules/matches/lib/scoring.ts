@@ -377,7 +377,7 @@ function evaluateMatchPlay(
     });
     const winningSideId = getWinningSideId(sideResults);
 
-    // Stryker disable next-line ConditionalExpression: a null key in sideWins is never read
+    // Stryker disable next-line ConditionalExpression: a null key in sideWins is never read; status reads only Side ids
     if (winningSideId != null) {
       sideWins.set(winningSideId, (sideWins.get(winningSideId) ?? 0) + 1);
     }
@@ -415,7 +415,7 @@ function evaluateMatchPlay(
 
 function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
   const players = sides.flatMap((side) => side.players);
-  // Stryker disable next-line ConditionalExpression: Sides always have players
+  // Stryker disable next-line ConditionalExpression: Sides always have players, and with none Math.min() and an empty map give the same empty result
   if (players.length === 0) return new Map<MatchPlayPlayer["id"], number>();
 
   const lowestHandicap = Math.min(

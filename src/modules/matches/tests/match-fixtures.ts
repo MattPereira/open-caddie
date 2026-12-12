@@ -1,4 +1,4 @@
-// Stryker disable all: test helpers moved out of *.test.ts files, which are never mutated
+// Stryker disable all: test helpers, not production code
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
 import { getMatchRounds } from "@/modules/rounds/server";

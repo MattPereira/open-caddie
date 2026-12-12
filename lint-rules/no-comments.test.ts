@@ -1,0 +1,133 @@
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { lintFixtures, type Diagnostic } from "./lint-fixtures";
+import { required } from "../src/lib/required";
+
+const RULE = "local/no-comments";
+
+const REJECTED: [string, string, number][] = [
+  ["a line comment", "// Loads the round.\nexport const a = 1;\n", 1],
+  ["a block comment", "/* Loads the round. */\nexport const a = 1;\n", 1],
+  [
+    "descriptive JSDoc",
+    "/**\n * Loads the round.\n * @param id the round\n */\nexport const a = (id: string) => id;\n",
+    1,
+  ],
+  [
+    "a trailing comment",
+    "export const a = 1; // one\nexport const b = 2; /* two */\n",
+    2,
+  ],
+  [
+    "@internal with a reason",
+    "/** @internal The seed and tests call it. */\nexport const a = 1;\n",
+    1,
+  ],
+  ["@internal in a line comment", "// @internal\nexport const a = 1;\n", 1],
+  [
+    "an eslint-disable, which oxlint ignores here",
+    "// eslint-disable-next-line no-console\nexport const a = 1;\n",
+    1,
+  ],
+  ["@ts-ignore", "// @ts-ignore\nexport const a: number = 1;\n", 1],
+  [
+    "a directive word mid-comment",
+    "// see oxlint-disable docs\nexport const a = 1;\n",
+    1,
+  ],
+];
+
+const ALLOWED: [string, string][] = [
+  [
+    "oxlint-disable-next-line with a reason",
+    "// oxlint-disable-next-line no-debugger -- reason\ndebugger;\n",
+  ],
+  [
+    "an oxlint-disable / oxlint-enable block",
+    "/* oxlint-disable no-debugger */\ndebugger;\n/* oxlint-enable no-debugger */\n",
+  ],
+  ["oxlint-disable-line", "debugger; // oxlint-disable-line no-debugger\n"],
+  [
+    "@vitest-environment",
+    "// @vitest-environment jsdom\nexport const a = 1;\n",
+  ],
+  [
+    "@ts-expect-error with a description",
+    "// @ts-expect-error: wrong on purpose\nexport const a: number = 'x';\n",
+  ],
+  ["bare @internal", "/** @internal */\nexport const a = 1;\n"],
+  [
+    "multi-line bare @internal",
+    "/**\n * @internal\n */\nexport const a = 1;\n",
+  ],
+  ["no comments", "export const url = 'https://example.com/a/*b*/';\n"],
+];
+
+const JSX_FILE = "src/components/no-comments/jsx.tsx";
+const JSX_DIRECTIVE_FILE = "src/components/no-comments/jsx-directive.tsx";
+const SHADCN_FILE = "src/components/ui/no-comments.tsx";
+const OUTSIDE_SRC = "scripts/no-comments.ts";
+
+const file = (kind: string, i: number) => `src/lib/no-comments/${kind}-${i}.ts`;
+
+const FIXTURES: Record<string, string> = {
+  ...Object.fromEntries(
+    REJECTED.map(([, code], i) => [file("rejected", i), code]),
+  ),
+  ...Object.fromEntries(
+    ALLOWED.map(([, code], i) => [file("allowed", i), code]),
+  ),
+  [JSX_FILE]:
+    "export const x = (\n  <div>\n    {/* the header */}\n  </div>\n);\n",
+  [JSX_DIRECTIVE_FILE]:
+    "export const x = (\n  <div>\n    {/* oxlint-disable-next-line nextjs/no-img-element */}\n    <img src='/a.png' alt='' />\n  </div>\n);\n",
+  [SHADCN_FILE]: "// Vendored from shadcn.\nexport const a = 1;\n",
+  [OUTSIDE_SRC]: "// A script comment.\nexport const a = 1;\n",
+};
+
+let results: Map<string, Diagnostic[]>;
+beforeAll(async () => {
+  results = await lintFixtures(FIXTURES);
+}, 30_000);
+
+const hits = (path: string) =>
+  required(results.get(path), path).filter((d) => d.rule === RULE);
+
+describe("no-comments lint rule (#435)", () => {
+  it.each(REJECTED.map((c, i) => [...c, i] as const))(
+    "rejects %s in src/",
+    (_name, _code, count, i) => {
+      expect(hits(file("rejected", i))).toHaveLength(count);
+    },
+  );
+
+  it("tells the author where the why goes and what is allowed", () => {
+    const [diagnostic] = hits(file("rejected", 0));
+    expect(diagnostic?.message).toContain("commit message");
+    expect(diagnostic?.message).toContain("ADR");
+    expect(diagnostic?.message).toContain("/** @internal */");
+  });
+
+  it("rejects a JSX comment", () => {
+    expect(hits(JSX_FILE)).toHaveLength(1);
+  });
+
+  it.each(ALLOWED.map((c, i) => [...c, i] as const))(
+    "allows %s",
+    (_name, _code, i) => {
+      expect(hits(file("allowed", i))).toEqual([]);
+    },
+  );
+
+  it("allows a directive in a JSX comment", () => {
+    expect(hits(JSX_DIRECTIVE_FILE)).toEqual([]);
+  });
+
+  it("leaves vendored shadcn components alone", () => {
+    expect(hits(SHADCN_FILE)).toEqual([]);
+  });
+
+  it("leaves code outside src/ alone", () => {
+    expect(hits(OUTSIDE_SRC)).toEqual([]);
+  });
+});

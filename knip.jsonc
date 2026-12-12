@@ -12,8 +12,8 @@
   // Module entry points (index.ts, server.ts) are deliberately not entries,
   // so an export nothing imports is reported. `!` marks production files for
   // the `knip --production` run in `lint:deadcode`; the seed is not one. An
-  // export only tests or tooling use is tagged `@internal`: see "Production
-  // code is the caller that counts" in src/modules/README.md.
+  // export only tests or tooling use is tagged `@internal` with who uses it:
+  // see "Production code is the caller that counts" in src/modules/README.md.
   "project": [
     "src/**/*.{ts,tsx,css}!",
     "!src/test/**!",

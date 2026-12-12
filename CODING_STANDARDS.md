@@ -4,10 +4,10 @@
 
 Name and extract until the code needs no comment: `src/` has none.
 `local/no-comments` enforces it, allowing only tool directives
-(`oxlint-disable*`, `@vitest-environment`, `@ts-expect-error`) and a bare
-`/** @internal */` for knip. A decision's _why_ goes in the commit message, or
-an ADR when it is hard to reverse, surprising, and the result of a real
-trade-off.
+(`oxlint-disable*`, `@vitest-environment`, `@ts-expect-error`) and
+`/** @internal <who uses it> */` for knip, whose reason stays. A decision's
+_why_ goes in the commit message, or an ADR when it is hard to reverse,
+surprising, and the result of a real trade-off.
 
 ## Actions are thin
 

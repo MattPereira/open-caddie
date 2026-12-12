@@ -20,7 +20,7 @@ Sort every comment into one of these:
 - **Hidden Rule**: a rule the code, a type, a test or a lint rule could enforce or express, such as "expects the email already lowercased", "must change with HOLE_COUNT", "may be stale, use X instead", or a test's "written last-to-first so ordering comes from the read".
 - **Rationale**: a fact about the outside world or a design choice the code cannot express, such as "iPadOS reports itself as a Mac" or "container queries, not viewport breakpoints".
 
-A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here. Leave it alone. An `@internal <reason>` becomes a bare `/** @internal */`, and its reason gets sorted as a Hidden Rule or a Rationale.
+A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here, and neither is an `@internal <reason>`: its reason stays. Leave both alone.
 
 ## 1. Take the paths off the ratchet
 

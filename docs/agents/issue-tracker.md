@@ -14,7 +14,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-Issues are vertical slices (see `/to-tickets`): an issue that adds a read or write ships its production caller (route, action or UI) too, or `pnpm lint:deadcode` fails. An expand step of an expand–contract moves at least one caller.
+Issues are vertical slices (see the `to-tickets` skill): an issue that adds a read or write ships its production caller (route, action or UI) too, or `pnpm lint:deadcode` fails. An expand step of an expand–contract moves at least one caller.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 

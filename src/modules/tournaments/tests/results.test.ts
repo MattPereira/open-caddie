@@ -193,7 +193,7 @@ function skinsWon(rounds: Parameters<typeof tournamentSkinsTable>[0]) {
     .sort((a, b) => a.hole - b.hole);
 }
 
-describe("skins won", () => {
+describe("Tournament Skins", () => {
   it("awards a hole to a unique low net score", () => {
     const skins = skinsWon([
       skinsRound("a", 0, { 18: 3 }),

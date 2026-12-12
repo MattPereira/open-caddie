@@ -119,6 +119,10 @@ What implement and review did, and what went wrong.
 ## Findings
 
 - Created [slug](../findings/slug.md), updated ..., reopened ...
+
+## Upstream
+
+- `test-audit`: synced to `1d823ecb`, see its [sync log](../../../../.agents/skills/test-audit/UPSTREAM.md#sync-log).
 ```
 
 `runs` lists every run attempt this Retro covered, as `<run-id>/<attempt>`, one per line. That list, and nothing else, marks them retroed: list exactly the attempts `--not-retroed` returned. With none: `runs: []`.
@@ -174,8 +178,8 @@ The fix lands where agents already look: a skill, `AGENTS.md`, a doc under `docs
 
 ### 7. Check upstream
 
-For each `.agents/skills/*/UPSTREAM.md`, run its check and sort the changes as [adapted-skills.md](../../../docs/agents/adapted-skills.md#checking-upstream) says. Add an `## Upstream` section to the Retro page with one line per adapted skill: the commits reviewed, and what was taken, skipped and noted.
+For each `.agents/skills/*/UPSTREAM.md`, run its check and sort the changes as [adapted-skills.md](../../../docs/agents/adapted-skills.md#checking-upstream) says. The Retro page's `## Upstream` section gets one line per adapted skill: the new synced-to SHA and a link to its sync log. With no `UPSTREAM.md`, leave the section out.
 
 ### 8. Open a PR
 
-The whole Retro (its page, Finding changes, index) lands as one PR for the maintainer to review. Use the `pr` skill.
+The whole Retro (its page, Finding changes, index, `UPSTREAM.md` updates and ported upstream changes) lands as one PR for the maintainer to review. Use the `pr` skill.

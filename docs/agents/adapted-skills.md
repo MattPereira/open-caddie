@@ -4,9 +4,9 @@ Terms:
 
 - **Installed skill**: a skill the `skills` CLI manages, listed in `skills-lock.json`. `npx skills update` overwrites it, and `install --frozen-lockfile` fails if its files differ from the lock's `computedHash`, so its files stay exactly as installed.
 - **Adapted skill**: a skill copied from another author's repo into `.agents/skills/<name>/` and rewritten for Open Caddie. We own it. It is absent from `skills-lock.json`, and its `UPSTREAM.md` records where it came from.
-- **Upstream**: the original skill in the author's repo.
+- **Upstream**: the original skill in the author's repo, at the commit `UPSTREAM.md` records.
 
-To change a skill from a skills repo (mattpocock/skills, neondatabase/agent-skills), fork that repo and install from the fork, so it stays an installed skill. Adapt a skill when it lives in an app repo, or when the rewrite is too heavy to merge upstream.
+This covers adapting a skill from an app repo. Changing a skill from a skills repo (mattpocock/skills, neondatabase/agent-skills) has no workflow yet: settle one when the first such change comes up.
 
 ## Adapting a skill
 
@@ -18,12 +18,12 @@ To change a skill from a skills repo (mattpocock/skills, neondatabase/agent-skil
 
 A Retro runs this for every `.agents/skills/*/UPSTREAM.md`. You can also run it any time.
 
-1. Run the check command in `UPSTREAM.md`. It lists the upstream commits after the synced-to commit, then diffs the upstream skill directory. It uses a blobless sparse clone because the GitHub compare API returns at most 300 files, which truncates any busy repo.
+1. Run the check command in `UPSTREAM.md`. It lists the upstream commits after the synced-to commit, diffs the upstream skill directory, and prints upstream's HEAD SHA last. It uses a blobless clone because the GitHub compare API returns at most 300 files, which truncates any busy repo. Re-read the sync log's open notes alongside the diff.
 2. Sort each change:
-   - **Take**: port it, adapted to our version. If it collides with a divergence, update that divergence's why.
-   - **Skip**: it touches a divergence or dropped item, or applies only to upstream's repo.
-   - **Note**: undecided. Record it in the log and decide on a later check.
-3. Set the synced-to commit to the upstream commit you reviewed, even when you take nothing, and add a dated log line listing what you took, skipped and noted.
+   - **Take**: port it, adapted to our version. If it changes something we diverged on and you still take it, update that divergence's why.
+   - **Skip**: our divergence or dropped item still holds against it, or it applies only to upstream's repo.
+   - **Note**: undecided. Record it in the sync log; the next check re-reads it.
+3. Set the synced-to commit to the HEAD SHA the check printed, even when you take nothing, and add a dated log line listing what you took, skipped and noted.
 
 ## `UPSTREAM.md` template
 
@@ -44,9 +44,10 @@ Drawn from: `<file>`, `<file>`, ...
 ## Check
 
 ```bash
-d=$(mktemp -d) && git clone -q --filter=blob:none --no-checkout --sparse https://github.com/<owner>/<repo>.git "$d" \
+d=$(mktemp -d) && git clone -q --filter=blob:none --no-checkout https://github.com/<owner>/<repo>.git "$d" \
   && git -C "$d" log --format='%h %ad %s' --date=short <synced-to SHA>..HEAD -- <path/to/skill> \
-  && git -C "$d" diff <synced-to SHA> HEAD -- <path/to/skill>
+  && git -C "$d" diff <synced-to SHA> HEAD -- <path/to/skill> \
+  && git -C "$d" rev-parse HEAD; rm -rf "$d"
 ```
 
 ## Divergences

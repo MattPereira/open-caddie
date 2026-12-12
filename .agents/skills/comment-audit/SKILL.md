@@ -17,9 +17,10 @@ Sort every comment into one of these:
 - **Tautology**: repeats what the code already says.
 - **Stale**: describes code or behaviour that is no longer true.
 - **Excuse**: explains away a hack, such as a workaround, a TODO or "for now".
-- **Decision Record**: a non-obvious _why_ the code can't show.
+- **Hidden Rule**: a rule the code, a type, a test or a lint rule could enforce or express, such as "expects the email already lowercased", "must change with HOLE_COUNT", "may be stale, use X instead", or a test's "written last-to-first so ordering comes from the read".
+- **Rationale**: a fact about the outside world or a design choice the code cannot express, such as "iPadOS reports itself as a Mac" or "container queries, not viewport breakpoints".
 
-A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here. Leave it alone. An `@internal <reason>` becomes a bare `/** @internal */`, and its reason is treated as a Decision Record.
+A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here. Leave it alone. An `@internal <reason>` becomes a bare `/** @internal */`, and its reason gets sorted as a Hidden Rule or a Rationale.
 
 ## 1. Take the paths off the ratchet
 
@@ -35,7 +36,8 @@ Work the worklist file by file. Give each comment its category, then:
 
 - **Tautology** or **Stale**: delete it.
 - **Excuse**: delete it, and file a `needs-triage` issue that names the hack and its file, following `docs/agents/issue-tracker.md`. Leave the hack itself alone.
-- **Decision Record**: delete it, and note its why for the commit message. If it is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Stop and ask the human before writing an ADR, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
+- **Hidden Rule**: delete it, and file a `needs-triage` issue that names the rule, its file, and how code could enforce it, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body.
+- **Rationale**: delete it, and note its why for the commit message. If it is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Stop and ask the human before writing an ADR, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
 
 Remove any JSX `{/* */}` wrapper and any blank line the deletion leaves behind. Rename nothing and change no code.
 
@@ -49,11 +51,11 @@ Done when every check passes.
 
 ## 4. Open the PR
 
-Commit. The message body holds every Decision Record's why, one line each, prefixed with its file. Push and open a ready PR, with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
+Commit. The message body holds every Rationale's why, one line each, prefixed with its file. Push and open a ready PR, with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
 
 - Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
-- The count in each category.
-- The issues filed and any ADRs written.
+- The count in each category, with Hidden Rule and Rationale counted separately.
+- The issues filed (Excuse and Hidden Rule, each labelled with its category) and any ADRs written.
 
 Then run `gh pr checks <pr> --watch` and fix whatever goes red.
 

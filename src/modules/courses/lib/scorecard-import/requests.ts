@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-// The client shows a refused import's error as-is, and the importer reports a
-// resolution it can't apply as "invalid_resolution". A malformed one reads the
-// same. z.number() refuses NaN, so a correction typed as "abc" is refused here
-// rather than stored.
 const INVALID_RESOLUTION = { error: "invalid_resolution" } as const;
 
 const number = () => z.number(INVALID_RESOLUTION);
@@ -34,7 +30,6 @@ export const ReplaceCourseScorecardImportSchema =
     stagedScorecardImageHandle: StagedScorecardImageHandleSchema,
   });
 
-// Strict so an unknown correction field is refused, not silently dropped.
 export const TeeCorrectionSchema = z.strictObject(
   {
     name: string().optional(),
@@ -73,10 +68,6 @@ const PlaceholderResolutionSchema = z.discriminatedUnion(
   INVALID_RESOLUTION,
 );
 
-/**
- * The shape of a resolve request. Whether each id, value and resolution fits
- * the import is the importer's check, against the stored document.
- */
 export const ResolveCourseScorecardImportSchema =
   CourseScorecardImportRevisionSchema.extend({
     teeMetadata: recordOf(

@@ -18,7 +18,6 @@ export const getPlayerById = cache(async (id: string) => {
   return row ?? null;
 });
 
-/** `email` must already be trimmed and lowercased, as stored. */
 export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   const [row] = await db
     .select({ id: users.id })
@@ -28,9 +27,6 @@ export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   return row !== undefined;
 }
 
-// The one place the session becomes a Player (ADR 0007). Reads only the
-// session token, so `isPlatformAdmin` and names may be stale; use
-// getCurrentPlayer for the stored row.
 export const getSignedInPlayer = cache(async () => {
   const session = await auth();
   return session?.user?.id ? session.user : null;

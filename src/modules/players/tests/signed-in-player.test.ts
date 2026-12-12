@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.fn();
 vi.mock("@/auth", () => ({ auth: () => auth() }));
 
-// Never connected to: getSignedInPlayer reads only the session.
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
 const { getSignedInPlayer } = await import("../server");

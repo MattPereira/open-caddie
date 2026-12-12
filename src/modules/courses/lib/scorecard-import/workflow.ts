@@ -204,7 +204,6 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
           .set({ document, revision: 1, updatedAt: now(), expiresAt })
           .where(eq(courseScorecardImports.id, id));
       } catch {
-        // The persisted empty draft is intentionally inspectable and retryable.
         await db
           .update(courseScorecardImports)
           .set({

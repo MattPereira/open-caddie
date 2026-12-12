@@ -10,8 +10,7 @@ import { importActors } from "./scorecard-import-fixtures";
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 
-// Front nine par 36, back nine par 37, so a swapped nine changes the sums.
-const PARS = [...Array<number>(17).fill(4), 5];
+const PARS_WITH_UNEVEN_NINES = [...Array<number>(17).fill(4), 5];
 
 function card() {
   return {
@@ -27,7 +26,7 @@ function card() {
         printedTotalYards: 7300,
       },
     ],
-    holes: PARS.map((par, index) => ({
+    holes: PARS_WITH_UNEVEN_NINES.map((par, index) => ({
       hole: index + 1,
       par,
       handicap: index + 1,
@@ -40,9 +39,6 @@ function card() {
 
 type Card = ReturnType<typeof card>;
 
-// The production import with the model and blob store swapped out: string
-// model ids resolve through AI_SDK_DEFAULT_PROVIDER, so the real prompt,
-// schema, sum checks and image fetch run.
 describe("Course Scorecard Import, through the model", () => {
   const fixtures = createFixtures();
   const run = importActors(fixtures);

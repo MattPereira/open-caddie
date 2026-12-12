@@ -7,19 +7,13 @@ export type SignedInPlayer = NonNullable<
 
 export type ActionRefusal = { ok: false; error: string };
 
-/** Why an authed action refused before its handler ran. */
 export type AuthedActionRefusal = {
   reason: "signed-out" | "invalid-input";
   error: string;
 };
 
 export type AuthedActionOptions<Refused> = {
-  /** Shapes a refusal into the action's own result type. */
   refuse?: (refusal: AuthedActionRefusal) => Refused;
-  /**
-   * Also refuses a session whose Player row is gone. The session token
-   * outlives a deleted Player, so a write that must not run for one opts in.
-   */
   requireStoredPlayer?: boolean;
 };
 
@@ -64,16 +58,11 @@ async function authenticate<Schema extends z.ZodType>(
 function refuserFor<Refused>(
   options: AuthedActionOptions<Refused> | undefined,
 ): (refusal: AuthedActionRefusal) => Refused {
-  // Without a `refuse` option, `Refused` keeps its ActionRefusal default.
   return (
     options?.refuse ?? (refuseAsNotOk as (r: AuthedActionRefusal) => Refused)
   );
 }
 
-/**
- * Builds a Server Action whose acting Player comes only from the session, so
- * a route action can't hand a module write a client-supplied id.
- */
 export function authedAction<
   Schema extends z.ZodType,
   Result,
@@ -98,11 +87,6 @@ export function authedAction<
   };
 }
 
-/**
- * The `useActionState` form of authedAction: the page binds the first
- * argument, which is parsed like any other input, and the form's FormData
- * goes to the handler untouched for the module to parse.
- */
 export function authedFormAction<
   Schema extends z.ZodType,
   State,

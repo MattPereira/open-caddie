@@ -45,14 +45,13 @@ describe("Onboarding", () => {
       });
     });
 
-    it("caps a long username at 20 characters, suffix included", async () => {
+    it("caps a long username at 20 characters, suffix included, dropping a dash left at the cut", async () => {
       expect(
         (await onboard("Maximiliano", "De La Cruz Garcia")).result,
       ).toEqual({
         ok: true,
         username: "maximiliano-de-la-cr",
       });
-      // The 18-character base ends in a dash, which is dropped before the suffix.
       expect(
         (await onboard("Maximiliano", "De La Cruz Garcia")).result,
       ).toEqual({
@@ -78,9 +77,8 @@ describe("Onboarding", () => {
       expect((await stored(player.id)).username).toBeNull();
     });
 
-    it("throws a database error that isn't a taken username", async () => {
+    it("throws a database error that isn't a taken username, such as a NUL byte Postgres refuses", async () => {
       const player = await fixtures.player();
-      // Postgres refuses NUL bytes in text.
       await expect(
         players.completeOnboarding(player.id, {
           firstName: "Ann\u0000",

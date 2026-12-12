@@ -154,8 +154,6 @@ export function createImportLifecycle(
         .values({
           handle: required(row.reservedHandle, "reserved handle"),
           name: document.name,
-          // Blob handles are opaque to this module. The production adapter's
-          // handles are the persisted blob URLs; test adapters use opaque ids.
           imgUrl: row.stagedCourseImageHandle,
           scorecardImgUrl: row.stagedScorecardImageHandle,
         })

@@ -7,17 +7,12 @@ import { pgCode } from "@/lib/pg-errors";
 import { isPlatformAdmin, requirePlatformAdmin } from "./platform-admin";
 import { slugify, usernameCandidate } from "./username";
 
-// Player writes. Plain module: route actions authenticate and parse untrusted
-// input, then pass the acting Player's id in (CODING_STANDARDS.md).
-
 export type PlayerWriteResult = { ok: true } | { ok: false; error: string };
 
-/** `email` is the stored address, so the caller's sign-in email matches it. */
 export type PlayerCreateResult =
   | { ok: true; id: string; email: string }
   | { ok: false; error: string };
 
-/** Form values; blank strings mean "none". */
 export type PlayerCreateInput = {
   email: string;
   firstName: string;
@@ -65,11 +60,7 @@ export type FirstPlatformAdminInput = {
   lastName: string;
 };
 
-/**
- * Every other Player write needs an acting Platform Admin, so a new database
- * gets its first one here. Refuses once any Platform Admin exists.
- * @internal See `server.ts`.
- */
+/** @internal See `server.ts`. */
 export async function createFirstPlatformAdmin(
   values: FirstPlatformAdminInput,
 ): Promise<PlayerCreateResult> {
@@ -82,7 +73,6 @@ export async function createFirstPlatformAdmin(
   const refused = await refuseIfTaken(fields);
   if (refused) return refused;
   const created = await db.transaction(async (tx) => {
-    // Serializes concurrent calls so the existence check can't race.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext('first-platform-admin'))`,
     );
@@ -167,7 +157,6 @@ export async function deletePlayer(
     return { ok: false, error: "You cannot delete your own account." };
   }
 
-  // Greenies belong to Rounds, so counting Rounds covers them.
   const [{ value: roundCount }] = await db
     .select({ value: count() })
     .from(rounds)
@@ -190,7 +179,6 @@ export type OnboardingResult =
 
 const MAX_USERNAME_ATTEMPTS = 10;
 
-/** Saves the Player's name and gives them a unique username derived from it. */
 export async function completeOnboarding(
   playerId: string,
   { firstName, lastName }: { firstName: string; lastName: string },
@@ -244,8 +232,6 @@ async function refuseIfTaken(
     checkEmail = true,
   }: { excludeId?: string; checkEmail?: boolean } = {},
 ): Promise<{ ok: false; error: string } | null> {
-  // Callers skip the email check when it's unchanged, so only the username
-  // query can match the Player being edited.
   if (checkEmail) {
     const [taken] = await db
       .select({ id: users.id })

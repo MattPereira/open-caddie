@@ -18,6 +18,13 @@ request-only work (headers, sign-in email), calls one module write, then
 either `redirect`s or returns the result through `refreshIfOk` so the page
 shows the write (ADR 0009).
 
+The acting Player comes only from the session, so a route action can't hand a
+module write a client-supplied id. The session token outlives a deleted
+Player, so a write that must not run for one passes `requireStoredPlayer`.
+`authedFormAction` parses the page's bound first argument like any other input
+and passes the form's FormData to the handler untouched for the module to
+parse.
+
 ## Style with the theme you have
 
 Color comes from the shadcn tokens in `src/app/globals.css`, with an opacity

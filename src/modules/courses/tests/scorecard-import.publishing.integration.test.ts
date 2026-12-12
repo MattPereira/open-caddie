@@ -17,7 +17,6 @@ describe("Course Scorecard Import publishing into an existing course", () => {
     return required(await getCourseForEdit(handle), "course");
   }
 
-  /** A course with Blue then White tees, 350 yards a hole. */
   async function blueAndWhite() {
     const { course } = await fixtures.course({
       name: `Publishing ${crypto.randomUUID()}`,

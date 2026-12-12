@@ -44,7 +44,7 @@ describe("Player stats", () => {
         date: "2026-02-01",
       });
       await card(tournamentRound.id, { strokes: 4, putts: 2 });
-      await fixtures.casualRound(); // someone else's
+      await fixtures.casualRound();
 
       expect(await players.getPlayerRoundsById(player.id)).toEqual([
         expect.objectContaining({
@@ -74,9 +74,9 @@ describe("Player stats", () => {
     it("averages strokes over Complete Rounds and putts over Rounds with all 18 putts", async () => {
       const player = await fixtures.player();
       const complete = await round(player);
-      await card(complete.id, { strokes: 4, putts: 2 }); // 72 strokes, 36 putts
+      await card(complete.id, { strokes: 4, putts: 2 });
       const missingPutt = await round(player);
-      await card(missingPutt.id, { strokes: 5, putts: null }); // 90 strokes, 17 putts recorded
+      await card(missingPutt.id, { strokes: 5, putts: null });
       const partial = await round(player);
       await card(partial.id, { strokes: 3, putts: 1, holes: 9 });
       await fixtures.greenie(complete.id, 3, { feet: 4, inches: 0 });

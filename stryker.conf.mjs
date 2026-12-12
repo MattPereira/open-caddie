@@ -19,6 +19,11 @@ const config = {
   // Each mutant runs only the tests that reached its line in the initial run
   // (about 2 per mutant), so a survivor no longer costs a whole suite rerun.
   coverageAnalysis: "perTest",
+  // With bail on, Vitest 4.1 can tear a worker down before it reports the
+  // failing test, so a killed mutant reads as 0 tests run and counts as
+  // Survived, a different set every run (#479). Each mutant runs ~2 tests, so
+  // bail saved nothing.
+  disableBail: true,
   // Each integration test runner builds its own template database. Four runners
   // kept Postgres connections and migrations manageable.
   concurrency: 4,

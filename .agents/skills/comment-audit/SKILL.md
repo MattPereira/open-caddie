@@ -56,7 +56,7 @@ Done when every check passes.
 
 ## 4. Open the PR
 
-Commit. The message body holds the why of every Rationale that went to the commit message, one line each, prefixed with its file. Push and open a ready PR, with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
+Commit. The message body holds the why of every Rationale that went to the commit message, one line each, prefixed with its file. Push and open a ready PR titled `Comment audit: <paths>` (e.g. `Comment audit: src/db`, or for modules `Comment audit: courses, players`), with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
 
 - Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
 - The count in each category, with Hidden Rule and Rationale counted separately.

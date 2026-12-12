@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { comparePlayers } from "@/modules/players";
-
 import {
   tournamentSkinsTable,
   greenieWinners,
@@ -43,26 +41,6 @@ function round(
 }
 
 const ids = (rounds: { playerId: string }[]) => rounds.map((r) => r.playerId);
-
-describe("comparePlayers (Tournament ranking tiebreak)", () => {
-  it("orders by last name, first name, username, then Player id", () => {
-    const players = [
-      { playerId: "4", lastName: "B", firstName: "A", username: "a" },
-      { playerId: "3", lastName: "A", firstName: "B", username: "a" },
-      { playerId: "2", lastName: "A", firstName: "A", username: "b" },
-      { playerId: "1", lastName: "A", firstName: "A", username: "b" },
-      { playerId: "0", lastName: "A", firstName: "A", username: "a" },
-    ];
-
-    expect(ids([...players].sort(comparePlayers))).toEqual([
-      "0",
-      "1",
-      "2",
-      "3",
-      "4",
-    ]);
-  });
-});
 
 describe("tournamentRankingByStrokes", () => {
   it("ranks complete Rounds by net, then gross, then player", () => {

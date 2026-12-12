@@ -69,6 +69,7 @@ export async function createTournament(
 
     return { ok: true, id: tournament.id };
   } catch (e: unknown) {
+    // Stryker disable next-line StringLiteral: fallback for a non-Error throw, which neither Drizzle nor pg produces
     return writeFailure(e, "Could not create Tournament.");
   }
 }
@@ -100,6 +101,7 @@ export async function updateTournament(
       return null;
     });
   } catch (e: unknown) {
+    // Stryker disable next-line StringLiteral: fallback for a non-Error throw, which neither Drizzle nor pg produces
     return writeFailure(e, "Could not update Tournament.");
   }
 }
@@ -139,19 +141,23 @@ export async function addPlayersToTournament(
 
   const { tournamentId, playerIds } = values;
 
+  // Stryker disable ObjectLiteral: existence check; an empty projection returns the same rows
   const [tournament] = await db
     .select({ id: tournaments.id })
     .from(tournaments)
     .where(eq(tournaments.id, tournamentId))
     .limit(1);
+  // Stryker restore ObjectLiteral
   if (!tournament) {
     return { ok: false, error: "Tournament not found." };
   }
 
+  // Stryker disable ObjectLiteral: only the row count is read; an empty projection returns the same rows
   const existingPlayers = await db
     .select({ id: users.id })
     .from(users)
     .where(inArray(users.id, playerIds));
+  // Stryker restore ObjectLiteral
   if (existingPlayers.length !== new Set(playerIds).size) {
     return {
       ok: false,

@@ -1,39 +1,19 @@
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { getTournamentRounds } from "@/modules/rounds/server";
+import * as seasons from "@/modules/seasons/server";
 import * as tournaments from "@/modules/tournaments/server";
+import { holdTransaction, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
 
 describe("Tournaments", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
 
-  async function fixture() {
-    const club = await fixtures.club();
-    const { course, tee } = await fixtures.course();
-    return { club, course, tee };
-  }
-
   async function stored(id: number) {
     return required(await tournaments.getTournamentById(id), "tournament");
-  }
-
-  async function create(
-    f: Awaited<ReturnType<typeof fixture>>,
-    input: { seasonId?: number; startNextSeason?: boolean; date?: string } = {},
-  ) {
-    const result = await tournaments.createTournament(admin.id, {
-      clubHandle: f.club.handle,
-      seasonId: input.seasonId ?? null,
-      startNextSeason: input.startNextSeason ?? false,
-      date: input.date ?? "2026-01-01",
-      courseHandle: f.course.handle,
-      teeId: f.tee.id,
-    });
-    if (!result.ok || result.id == null)
-      throw new Error(result.ok ? "Missing Tournament id" : result.error);
-    return stored(result.id);
   }
 
   async function tournamentRounds(id: number) {
@@ -45,17 +25,16 @@ describe("Tournaments", () => {
   });
 
   it("reports a Tournament that doesn't exist on update", async () => {
-    const f = await fixture();
-    const tournament = await create(f);
+    const t = await fixtures.tournament();
 
     expect(
       await tournaments.updateTournament(admin.id, {
         id: 999_999,
-        clubHandle: f.club.handle,
-        seasonId: tournament.seasonId,
+        clubHandle: t.club.handle,
+        seasonId: t.tournament.seasonId,
         date: "2026-02-02",
-        courseHandle: f.course.handle,
-        teeId: f.tee.id,
+        courseHandle: t.course.handle,
+        teeId: t.tee.id,
       }),
     ).toEqual({ ok: false, error: "Tournament not found." });
   });
@@ -64,12 +43,12 @@ describe("Tournaments", () => {
     type Fields = { clubHandle: string; courseHandle: string; teeId: number };
 
     async function attempt(fields: Partial<Fields>) {
-      const f = await fixture();
-      const tournament = await create(f);
+      const t = await fixtures.tournament();
+      const before = await stored(t.tournament.id);
       const values = {
-        clubHandle: f.club.handle,
-        courseHandle: f.course.handle,
-        teeId: f.tee.id,
+        clubHandle: t.club.handle,
+        courseHandle: t.course.handle,
+        teeId: t.tee.id,
         date: "2026-03-03",
         ...fields,
       };
@@ -82,10 +61,10 @@ describe("Tournaments", () => {
             })
           : await tournaments.updateTournament(admin.id, {
               ...values,
-              id: tournament.id,
-              seasonId: tournament.seasonId,
+              id: t.tournament.id,
+              seasonId: t.tournament.seasonId,
             });
-      expect(await stored(tournament.id)).toEqual(tournament);
+      expect(await stored(t.tournament.id)).toEqual(before);
       return result;
     }
 
@@ -115,8 +94,8 @@ describe("Tournaments", () => {
   });
 
   it("refuses every Tournament write from a non-admin", async () => {
-    const f = await fixture();
-    const tournament = await create(f);
+    const t = await fixtures.tournament();
+    const before = await stored(t.tournament.id);
     const player = await fixtures.player();
     const notAdmin = {
       ok: false,
@@ -125,36 +104,68 @@ describe("Tournaments", () => {
 
     expect(
       await tournaments.createTournament(player.id, {
-        clubHandle: f.club.handle,
+        clubHandle: t.club.handle,
         seasonId: null,
         startNextSeason: false,
         date: "2026-01-01",
-        courseHandle: f.course.handle,
-        teeId: f.tee.id,
+        courseHandle: t.course.handle,
+        teeId: t.tee.id,
       }),
     ).toEqual(notAdmin);
     expect(
       await tournaments.updateTournament(player.id, {
-        id: tournament.id,
-        clubHandle: f.club.handle,
-        seasonId: tournament.seasonId,
+        id: t.tournament.id,
+        clubHandle: t.club.handle,
+        seasonId: t.tournament.seasonId,
         date: "2020-01-01",
-        courseHandle: f.course.handle,
-        teeId: f.tee.id,
+        courseHandle: t.course.handle,
+        teeId: t.tee.id,
       }),
     ).toEqual(notAdmin);
     expect(
-      await tournaments.deleteTournament(player.id, tournament.id),
+      await tournaments.deleteTournament(player.id, t.tournament.id),
     ).toEqual(notAdmin);
     expect(
       await tournaments.addPlayersToTournament(player.id, {
-        tournamentId: tournament.id,
+        tournamentId: t.tournament.id,
         playerIds: [player.id],
       }),
     ).toEqual({ ok: false, error: "Only admins can add players." });
 
-    expect(await stored(tournament.id)).toEqual(tournament);
-    expect(await tournamentRounds(tournament.id)).toEqual([]);
+    expect(await stored(t.tournament.id)).toEqual(before);
+    expect(await tournamentRounds(t.tournament.id)).toEqual([]);
+  });
+
+  it("reports a course deleted mid-create as missing and starts no Season", async () => {
+    const t = await fixtures.tournament();
+    const doomed = await fixtures.course();
+    // The uncommitted delete holds the course row, so the insert's foreign-key
+    // check waits on it and fails once the delete commits.
+    const deletion = await holdTransaction((tx) =>
+      tx.execute(sql`delete from courses where id = ${doomed.course.id}`),
+    );
+    let create: ReturnType<typeof tournaments.createTournament> | undefined;
+    try {
+      create = tournaments.createTournament(admin.id, {
+        clubHandle: t.club.handle,
+        seasonId: null,
+        startNextSeason: true,
+        date: "2026-05-05",
+        courseHandle: doomed.course.handle,
+        teeId: doomed.tee.id,
+      });
+      await waitForLockWaits("tournaments", 1);
+    } finally {
+      deletion.release();
+      await deletion.done;
+    }
+
+    expect(await create).toEqual({
+      ok: false,
+      error: "Selected club or course does not exist.",
+    });
+    const next = await fixtures.tournament({ club: t.club });
+    expect(next.tournament.seasonId).toBe(t.tournament.seasonId);
   });
 
   describe("update refuses a locked course", () => {
@@ -337,6 +348,106 @@ describe("Tournaments", () => {
         today.tournament.id,
         soon.tournament.id,
       ]);
+    });
+  });
+
+  describe("Seasons", () => {
+    it("creates Season 1 for a Club's first Tournament", async () => {
+      const t = await fixtures.tournament();
+      const tournament = await stored(t.tournament.id);
+
+      expect(await seasons.getClubSeasons(t.club.id)).toEqual([{ season: 1 }]);
+      expect(tournament).toMatchObject({ clubId: t.club.id, season: 1 });
+      expect(await tournaments.getAllTournaments()).toContainEqual(
+        expect.objectContaining({
+          id: tournament.id,
+          clubId: t.club.id,
+          season: 1,
+        }),
+      );
+    });
+
+    it("starts the next Season with its Tournament", async () => {
+      const first = await fixtures.tournament();
+      const next = await fixtures.tournament({
+        club: first.club,
+        startNextSeason: true,
+        date: "2025-01-01",
+      });
+
+      expect(await seasons.getClubSeasons(first.club.id)).toEqual([
+        { season: 2 },
+        { season: 1 },
+      ]);
+      expect((await stored(next.tournament.id)).season).toBe(2);
+    });
+
+    it("reassigns a Tournament through its Season regardless of date", async () => {
+      const first = await fixtures.tournament({ date: "2030-01-01" });
+      const second = await fixtures.tournament({
+        club: first.club,
+        startNextSeason: true,
+        date: "2020-01-01",
+      });
+
+      const update = await tournaments.updateTournament(admin.id, {
+        id: second.tournament.id,
+        clubHandle: first.club.handle,
+        seasonId: first.tournament.seasonId,
+        date: "2010-01-01",
+        courseHandle: second.course.handle,
+        teeId: second.tee.id,
+      });
+
+      expect(update.ok).toBe(true);
+      expect(await stored(second.tournament.id)).toMatchObject({
+        seasonId: first.tournament.seasonId,
+        clubId: first.club.id,
+        season: 1,
+      });
+    });
+
+    it("defaults a new Tournament to the Club's Current Season", async () => {
+      const first = await fixtures.tournament();
+      const highest = await fixtures.tournament({
+        club: first.club,
+        startNextSeason: true,
+      });
+
+      const t = await fixtures.tournament({ club: first.club });
+
+      expect(t.tournament.seasonId).toBe(highest.tournament.seasonId);
+    });
+
+    it("refuses a Season from another Club on create and update, changing nothing", async () => {
+      const t = await fixtures.tournament();
+      const other = await fixtures.tournament();
+      const before = await stored(t.tournament.id);
+      const otherSeason = {
+        clubHandle: t.club.handle,
+        seasonId: other.tournament.seasonId,
+        date: "2026-01-01",
+        courseHandle: t.course.handle,
+        teeId: t.tee.id,
+      };
+      const refused = {
+        ok: false,
+        error: "Selected Season does not belong to this Club.",
+      };
+
+      expect(
+        await tournaments.createTournament(admin.id, {
+          ...otherSeason,
+          startNextSeason: false,
+        }),
+      ).toEqual(refused);
+      expect(
+        await tournaments.updateTournament(admin.id, {
+          ...otherSeason,
+          id: t.tournament.id,
+        }),
+      ).toEqual(refused);
+      expect(await stored(t.tournament.id)).toEqual(before);
     });
   });
 });

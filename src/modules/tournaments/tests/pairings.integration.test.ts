@@ -4,6 +4,7 @@ import { getRoundById } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
 import { warmConnections } from "@/test/db/connections";
+import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
 
 describe("Pairings", () => {
@@ -22,8 +23,8 @@ describe("Pairings", () => {
     return result.id;
   }
 
-  async function newPlayerId(isPlatformAdmin = false) {
-    return (await fixtures.player({ isPlatformAdmin })).id;
+  async function newPlayerId() {
+    return (await fixtures.player()).id;
   }
 
   beforeEach(async () => {
@@ -103,17 +104,26 @@ describe("Pairings", () => {
     ).toEqual(["Pairing 1", "Pairing 2"]);
   });
 
-  it("lists a Tournament's Pairings in the order they were created", async () => {
+  it("numbers two simultaneous creates apart", async () => {
     const { tournament } = await tournamentFixture();
-    const first = await createPairing(tournament.id);
-    const second = await createPairing(tournament.id);
-    const third = await createPairing(tournament.id);
+    const lock = await holdTransaction((tx) =>
+      lockRow(tx, "tournaments", tournament.id),
+    );
+    let creates: Promise<number>[] = [];
+    try {
+      creates = [createPairing(tournament.id), createPairing(tournament.id)];
+      await waitForLockWaits("tournaments", 2);
+    } finally {
+      lock.release();
+      await lock.done;
+    }
+    await Promise.all(creates);
 
     expect(
       (await tournaments.getPairingsForTournament(tournament.id)).map(
-        ({ id }) => id,
+        ({ name }) => name,
       ),
-    ).toEqual([first, second, third]);
+    ).toEqual(["Pairing 1", "Pairing 2"]);
   });
 
   it("numbers Pairings per Tournament", async () => {
@@ -156,22 +166,6 @@ describe("Pairings", () => {
         name: "x".repeat(60),
       }),
     ).toEqual({ ok: true, id: pairingId });
-  });
-
-  it("deletes a Pairing and leaves the Tournament's other Pairings ordered", async () => {
-    const { tournament } = await tournamentFixture();
-    const first = await createPairing(tournament.id);
-    const second = await createPairing(tournament.id);
-
-    expect(
-      await tournaments.deletePairing(adminId, { pairingId: first }),
-    ).toMatchObject({ ok: true });
-    expect(
-      await tournaments.getPairingsForTournament(tournament.id),
-    ).toMatchObject([{ id: second, name: "Pairing 2" }]);
-    expect(await tournaments.getTournamentById(tournament.id)).toMatchObject({
-      id: tournament.id,
-    });
   });
 
   it("assigns an unassigned Round to a Pairing", async () => {
@@ -281,9 +275,9 @@ describe("Pairings", () => {
       pairingId,
       roundId: field[4].id,
     });
-    expect(fifth).toMatchObject({
+    expect(fifth).toEqual({
       ok: false,
-      error: expect.stringContaining("4"),
+      error: "A Pairing holds at most 4 players.",
     });
     expect(
       await tournaments.getUnassignedRoundsForTournament(f.tournament.id),

@@ -36,7 +36,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Sheet,
@@ -58,11 +58,7 @@ import type {
   RoundHoleScore,
 } from "@/modules/rounds/server";
 import { toRoundSheetChanges } from "./round-sheet-changes";
-import {
-  GreenieInputRow,
-  ScoreInputRow,
-  toNumberInputValue,
-} from "./round-sheet-input-rows";
+import { GreenieInputRow, ScoreInputRow } from "./round-sheet-input-rows";
 
 export type EditableRound = Pick<
   DisplayRound,
@@ -392,8 +388,7 @@ export function RoundScoresSheet({
                               <FormItem className="grid grid-cols-[1fr_8rem] items-center gap-x-3 gap-y-1">
                                 <FormLabel>Player Index</FormLabel>
                                 <FormControl>
-                                  <Input
-                                    type="number"
+                                  <NumberInput
                                     min={-10}
                                     max={54}
                                     step={0.1}
@@ -401,14 +396,6 @@ export function RoundScoresSheet({
                                     placeholder="Auto"
                                     className="h-10 text-right"
                                     {...field}
-                                    value={toNumberInputValue(field.value)}
-                                    onChange={(e) =>
-                                      field.onChange(
-                                        e.target.value === ""
-                                          ? ""
-                                          : Number(e.target.value),
-                                      )
-                                    }
                                   />
                                 </FormControl>
                                 <FormMessage className="col-span-2" />

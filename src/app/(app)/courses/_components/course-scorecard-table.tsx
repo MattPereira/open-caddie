@@ -7,7 +7,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import {
   Table,
   TableBody,
@@ -61,18 +61,12 @@ export function ScorecardTable({
               <FormItem>
                 <FormLabel className="sr-only">Hole {hole} par</FormLabel>
                 <FormControl>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={2}
                     max={7}
                     step={1}
                     className="mx-auto h-8 w-14 text-center tabular-nums"
                     {...field}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.value === "" ? "" : Number(e.target.value),
-                      )
-                    }
                   />
                 </FormControl>
                 <FormMessage />
@@ -88,18 +82,12 @@ export function ScorecardTable({
               <FormItem>
                 <FormLabel className="sr-only">Hole {hole} handicap</FormLabel>
                 <FormControl>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={1}
                     max={HOLE_COUNT}
                     step={1}
                     className="mx-auto h-8 w-14 text-center tabular-nums"
                     {...field}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.value === "" ? "" : Number(e.target.value),
-                      )
-                    }
                   />
                 </FormControl>
                 <FormMessage />
@@ -116,18 +104,12 @@ export function ScorecardTable({
                 <FormItem>
                   <FormLabel className="sr-only">Hole {hole} yardage</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumberInput
                       inputMode="numeric"
                       min={1}
                       step={1}
                       className="mx-auto h-8 w-20 text-center tabular-nums"
                       {...field}
-                      onChange={(e) =>
-                        field.onChange(
-                          e.target.value === "" ? "" : Number(e.target.value),
-                        )
-                      }
                     />
                   </FormControl>
                   <FormMessage />

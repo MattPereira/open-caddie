@@ -22,3 +22,13 @@ Color comes from the shadcn tokens in `src/app/globals.css`, with an opacity
 modifier when it needs to be lighter: `bg-primary/10`. Each token is tuned for
 light and dark, so one class covers both. Any other color is a decision for a
 person: leave it as a finding that names the closest token.
+
+## Build on shadcn primitives
+
+Use the shadcn primitive in `src/components/ui/` directly. When every caller
+would add the same behaviour on top of it (a fixed `type`, parsing, an icon),
+wrap the primitive once in `src/components/shared/` and have callers use the
+wrapper. For example, a field whose form value is a number is
+`<NumberInput {...field} />`, which turns a cleared field into `""` and digits
+into a number. `src/components/ui/` holds only what `shadcn add` generates, so
+the CLI can overwrite it.

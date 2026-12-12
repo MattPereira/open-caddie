@@ -12,11 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-
-export function toNumberInputValue(value: number | "") {
-  return value === "" ? "" : value;
-}
+import { NumberInput } from "@/components/shared/number-input";
 
 export function ScoreInputRow({
   control,
@@ -38,18 +34,11 @@ export function ScoreInputRow({
           <FormItem>
             <FormLabel className="sr-only">Hole {hole} strokes</FormLabel>
             <FormControl>
-              <Input
-                type="number"
+              <NumberInput
                 min={1}
                 step={1}
                 className="h-10 text-center text-base"
                 {...field}
-                value={toNumberInputValue(field.value)}
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value === "" ? "" : Number(e.target.value),
-                  )
-                }
               />
             </FormControl>
             <FormMessage />
@@ -64,18 +53,11 @@ export function ScoreInputRow({
           <FormItem>
             <FormLabel className="sr-only">Hole {hole} putts</FormLabel>
             <FormControl>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 step={1}
                 className="h-10 text-center text-base"
                 {...field}
-                value={toNumberInputValue(field.value)}
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value === "" ? "" : Number(e.target.value),
-                  )
-                }
               />
             </FormControl>
             <FormMessage />
@@ -185,19 +167,12 @@ export function GreenieInputRow({
           <FormItem>
             <FormLabel>Feet</FormLabel>
             <FormControl>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 step={1}
                 className="text-center"
                 aria-label={`Hole ${greenie.hole} feet`}
                 {...field}
-                value={toNumberInputValue(field.value)}
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value === "" ? "" : Number(e.target.value),
-                  )
-                }
               />
             </FormControl>
             <FormMessage />
@@ -212,20 +187,13 @@ export function GreenieInputRow({
           <FormItem>
             <FormLabel>Inches</FormLabel>
             <FormControl>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 max={11}
                 step={1}
                 className="text-center"
                 aria-label={`Hole ${greenie.hole} inches`}
                 {...field}
-                value={toNumberInputValue(field.value)}
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value === "" ? "" : Number(e.target.value),
-                  )
-                }
               />
             </FormControl>
             <FormMessage />

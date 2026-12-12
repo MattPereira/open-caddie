@@ -120,7 +120,7 @@ Done when `comm` prints nothing, `pnpm lint:deadcode` is clean, every AGENTS.md 
 
 ### 7. PR
 
-Commit, push, and open a ready PR. Write the body with the `pr` skill, and add a `## Test audit` section:
+Commit, push, and open a ready PR titled `Test audit: <unit>` (e.g. `Test audit: matches`). Write the body with the `pr` skill, and add a `## Test audit` section:
 
 - Mutants before → after, by status, counted under the unit path.
 - Test and production LOC changes, counted separately: `git diff --numstat origin/main...HEAD | awk '{t = ($3 ~ /(\/tests\/|\.test\.tsx?$|^src\/test\/)/) ? "test" : "production"; a[t] += $1; d[t] += $2} END {for (t in a) print t, "+" a[t], "-" d[t]}'`

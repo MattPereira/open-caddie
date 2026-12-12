@@ -104,7 +104,7 @@ describe("Pairings", () => {
     ).toEqual(["Pairing 1", "Pairing 2"]);
   });
 
-  it("numbers two simultaneous creates apart", async () => {
+  it("gives two concurrent creates distinct numbers", async () => {
     const { tournament } = await tournamentFixture();
     const lock = await holdTransaction((tx) =>
       lockRow(tx, "tournaments", tournament.id),

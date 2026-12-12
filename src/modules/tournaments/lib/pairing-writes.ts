@@ -140,12 +140,11 @@ export async function assignRoundToPairing(
       return { ok: true as const, tournamentId: pairing.tournamentId };
     }
 
-    const [members] = await tx
+    const [{ value: memberCount }] = await tx
       .select({ value: count() })
       .from(pairingMembers)
       .where(eq(pairingMembers.pairingId, pairingId));
-    // Stryker disable next-line OptionalChaining: count() always returns one row
-    if ((members?.value ?? 0) >= PAIRING_MAX_MEMBERS) {
+    if (memberCount >= PAIRING_MAX_MEMBERS) {
       return {
         ok: false as const,
         error: `A Pairing holds at most ${PAIRING_MAX_MEMBERS} players.`,

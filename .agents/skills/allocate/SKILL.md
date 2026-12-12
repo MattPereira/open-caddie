@@ -12,6 +12,8 @@ Allocate takes the board's order as given. Ranking and triage belong to `priorit
 
 Every issue or PR number you print is a Markdown link to it: [#292](https://github.com/<owner>/<repo>/issues/292). `<owner>/<repo>` is the survey's `repo`; `/issues/<n>` redirects to `/pull/<n>` for PRs.
 
+Every `orca` command below means the Orca CLI as the orchestration guide's "Resolve the CLI for this session" picks it, `$ORCA_CLI_COMMAND` first. On Linux, bare `orca` outside Orca's terminals is the GNOME screen reader.
+
 ## 1. Survey
 
 Run it from the repo root:

@@ -94,7 +94,7 @@ Apply the ledger in this order, under the authoring gate:
 1. **C**: carry each assertion into its keeper, then delete the test.
 2. **D**: delete the test.
 3. **F** and **kill**: strengthen an existing test until it asserts the contract or kills the mutant. Add a test only when no existing test owns that contract.
-4. **accept**: add `// Stryker disable next-line <mutator>: <reason>` above the mutated line. The reason says why the mutant is equivalent or the behavior is unspecified.
+4. **accept**: if the mutant lives in code that cannot be reached, delete that code; otherwise leave it Survived and list it with its reason in the PR's Test audit section. Never add a `// Stryker disable` comment.
 5. **Seams**: delete the export, and its `lib/` declaration if nothing else uses it.
 6. Run `pnpm lint:deadcode` and delete the fixtures and helpers the cut orphaned.
 
@@ -126,7 +126,8 @@ Commit, push, and open a ready PR. Write the body with the `pr` skill, and add a
 - Test and production LOC changes, counted separately: `git diff --numstat origin/main...HEAD | awk '{t = ($3 ~ /(\/tests\/|\.test\.tsx?$|^src\/test\/)/) ? "test" : "production"; a[t] += $1; d[t] += $2} END {for (t in a) print t, "+" a[t], "-" d[t]}'`
 - Seams removed.
 - Each F, C and D test, with its evidence line.
-- Accepted mutants with their reasons, and the issues filed.
+- Accepted mutants: the unreachable code deleted, and each one left Survived with its reason.
+- The issues filed.
 
 Retained tests and kill rows stay in the ledger.
 

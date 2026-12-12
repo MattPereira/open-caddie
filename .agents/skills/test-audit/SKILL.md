@@ -50,9 +50,13 @@ A test that fails at baseline is a bug report: file it and keep the test.
 
 ### 1. Branch
 
-`git fetch origin`, then create `test-audit/<unit>` from `origin/main` in your own worktree, never the main checkout.
+`git fetch origin`, then create the branch in its own Orca worktree, never the main checkout, and work from the `path` it prints:
 
-Done when `git status -sb` shows the new branch, clean, at `origin/main`.
+```bash
+orca worktree create --name test-audit-<unit> --branch test-audit/<unit> --base-branch origin/main --json
+```
+
+Done when `git status -sb` in the worktree shows the new branch, clean, at `origin/main`, and `.env.test` is present.
 
 ### 2. Baseline
 

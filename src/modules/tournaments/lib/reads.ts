@@ -12,7 +12,6 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  clubMembers,
   clubs,
   courses,
   pairingMembers,
@@ -23,6 +22,7 @@ import {
   users,
 } from "@/db/schema";
 import { startOfTodayUtc } from "@/lib/dates";
+import { isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { getTournamentRounds } from "@/modules/rounds/server";
 
@@ -120,17 +120,7 @@ export const getUpcomingTournamentsForPlayer = cache(
         and(
           gte(tournaments.date, startOfTodayUtc()),
           or(
-            exists(
-              db
-                .select()
-                .from(clubMembers)
-                .where(
-                  and(
-                    eq(clubMembers.clubId, seasons.clubId),
-                    eq(clubMembers.playerId, playerId),
-                  ),
-                ),
-            ),
+            isClubMember(playerId, seasons.clubId),
             exists(
               db
                 .select()

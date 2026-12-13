@@ -2,7 +2,6 @@ import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
 import {
-  clubMembers,
   greenies,
   roundScores,
   rounds,
@@ -10,6 +9,7 @@ import {
   tournaments,
   users,
 } from "@/db/schema";
+import { isClubMember } from "@/modules/clubs/server";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly, startOfTodayUtc } from "@/lib/dates";
 import { required } from "@/lib/required";
@@ -130,17 +130,7 @@ async function refuseTournamentEntry(
             ),
           ),
       ),
-      isClubMember: exists(
-        tx
-          .select()
-          .from(clubMembers)
-          .where(
-            and(
-              eq(clubMembers.clubId, seasons.clubId),
-              eq(clubMembers.playerId, playerId),
-            ),
-          ),
-      ),
+      isClubMember: isClubMember(playerId, seasons.clubId),
     })
     .from(tournaments)
     .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))

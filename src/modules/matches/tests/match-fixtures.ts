@@ -1,4 +1,3 @@
-// Stryker disable all: test helpers, not production code
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
 import { getMatchRounds } from "@/modules/rounds/server";
@@ -7,7 +6,6 @@ import type { Fixtures } from "@/test/fixtures";
 type MatchFormat = matches.MatchCreateInput["format"];
 type Course = Awaited<ReturnType<Fixtures["course"]>>;
 
-/** The shared fixtures plus ones only Match tests use. */
 export function withMatchFixtures(fixtures: Fixtures) {
   async function players(count: number) {
     const list = [];
@@ -42,7 +40,6 @@ export function withMatchFixtures(fixtures: Fixtures) {
     return (await matches.getMatchById(matchId)) ?? null;
   }
 
-  /** Team name → sorted Player ids. */
   async function teams(matchId: number) {
     const match = required(await matches.getMatchById(matchId), "match");
     return Object.fromEntries(

@@ -69,8 +69,9 @@ describe("Match Allowance scenarios", () => {
       ...Array(6).fill(2),
       ...Array(12).fill(1),
     ]);
-    // Hole 4 is Stroke Index 1: two strokes take the 4 to a net 2.
-    expect(contest.holes[3].playerScores[0]).toMatchObject({
+    expect(
+      contest.holes.find((hole) => hole.strokeIndex === 1)?.playerScores[0],
+    ).toMatchObject({
       receivedStrokes: 2,
       netScore: 2,
     });
@@ -147,7 +148,6 @@ describe("Match Allowance scenarios", () => {
       [0, 15],
       [0, 8],
     ]);
-    // Every hole is a gross 4, so each received stroke wins its hole.
     expect(
       result.contests.map((contest) =>
         contest.sides.map((side) => side.holesWon),

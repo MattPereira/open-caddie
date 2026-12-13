@@ -343,8 +343,6 @@ describe("Match editing", () => {
         expect(rounds).toHaveLength(3);
       });
 
-      // Players a, b, d have Rounds; x and y don't. Each roster breaks exactly
-      // one rule, so dropping any one check lets it in.
       it.each([
         ["5 player ids", ["a", "b", "d", "x", "x"], ["a", "x"], ["b", "d"]],
         ["3 on team one", ["a", "b", "d", "x"], ["a", "b", "x"], ["d", "d"]],

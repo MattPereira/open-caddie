@@ -59,8 +59,16 @@ function findDiffBase(): string | null {
   return null;
 }
 
+/**
+ * A module's `tests/` folder holds fixtures as well as `*.test.ts` files. They
+ * are test code, so their mutants grade nothing and only pad the survivors.
+ */
 function isSource(file: string): boolean {
-  return /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file);
+  return (
+    /\.tsx?$/.test(file) &&
+    !/\.test\.tsx?$/.test(file) &&
+    !/(^|\/)tests\//.test(file)
+  );
 }
 
 function isTested(file: string): boolean {

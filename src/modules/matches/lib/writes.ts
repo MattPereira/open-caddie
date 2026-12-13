@@ -117,9 +117,7 @@ export async function updateMatch(
   }
 
   const mayRefill =
-    // Stryker disable next-line ConditionalExpression,LogicalOperator: running the refill checks on every edit only refuses a tee or roster the edit ignores; unspecified
     format === "four_ball_match_play" && isFourBallRoster(values);
-  // Stryker disable next-line ConditionalExpression: same reason as the comment above
   if (mayRefill) {
     if (!(await isTeeForCourse(teeId, courseId))) {
       return {
@@ -155,7 +153,6 @@ export async function updateMatch(
       }
 
       if (
-        // Stryker disable next-line ConditionalExpression: without a course change the submitted tee is unused, so refusing a foreign one is unspecified
         previous.courseId !== courseId &&
         !(await isTeeForCourse(teeId, courseId, tx))
       ) {
@@ -225,13 +222,8 @@ async function canManageMatch(
 }
 
 async function playersExist(playerIds: string[]) {
-  // Stryker disable ObjectLiteral: the query only counts rows. A block, since next-line misses a mutant inside a method chain
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(inArray(users.id, playerIds));
-  // Stryker restore ObjectLiteral
-  return existing.length === new Set(playerIds).size;
+  const existing = await db.$count(users, inArray(users.id, playerIds));
+  return existing === new Set(playerIds).size;
 }
 
 function isFourBallRoster(values: MatchInput) {
@@ -273,11 +265,8 @@ function planFourBallTeams(
   ) {
     return null;
   }
-  // Stryker disable next-line ArrowFunction: insertEventRounds skips Players who already have a Round in the event
-  const playing = new Set(matchRounds.map((r) => r.playerId));
   return {
-    // Stryker disable next-line MethodExpression: insertEventRounds skips Players who already have a Round in the event
-    refillPlayerIds: values.playerIds.filter((u) => !playing.has(u)),
+    refillPlayerIds: values.playerIds,
     teamPlayerIds: [values.teamOnePlayerIds, values.teamTwoPlayerIds],
   };
 }
@@ -302,7 +291,6 @@ function roundIdsFor(
   const [one, two] = teamPlayerIds.map((playerIds) =>
     playerIds.map((playerId) => {
       const roundId = roundIdByPlayerId.get(playerId);
-      // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: unreachable from validated input; the NOT NULL constraint on match_team_members still rejects it
       if (roundId == null) throw new Error("Failed to create match teams.");
       return roundId;
     }),
@@ -322,14 +310,13 @@ async function insertMatchTeams(
       { matchId, name: "Team B", sortOrder: 1 },
     ])
     .returning({ id: matchTeams.id, sortOrder: matchTeams.sortOrder });
-  const teamIdBySortOrder = new Map(inserted.map((t) => [t.sortOrder, t.id]));
 
   await tx.insert(matchTeamMembers).values(
-    teamRoundIds.flatMap((roundIds, index) => {
-      const matchTeamId = teamIdBySortOrder.get(index);
-      // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: unreachable from validated input; the NOT NULL constraint on match_team_members still rejects it
-      if (matchTeamId == null) throw new Error("Failed to create match teams.");
-      return roundIds.map((roundId) => ({ matchTeamId, roundId }));
-    }),
+    inserted.flatMap((team) =>
+      teamRoundIds[team.sortOrder].map((roundId) => ({
+        matchTeamId: team.id,
+        roundId,
+      })),
+    ),
   );
 }

@@ -1,8 +1,5 @@
 import type { ClientConfig } from "pg";
 
-// Shared by `@/db` and the db test setup so both connect, and check locality,
-// the same way. Not part of the app's db API: app code imports `@/db`.
-
 export type ConnectionEnv = Record<string, string | undefined>;
 
 export function nodePostgresConfig(
@@ -48,6 +45,5 @@ function connectionHost(config: ClientConfig, env: ConnectionEnv) {
   const host = (
     url.searchParams.get("host") ?? decodeURIComponent(url.hostname)
   ).replace(/^\[(.*)\]$/, "$1");
-  // pg fills an empty host from PGHOST, then localhost.
   return host || env.PGHOST || "localhost";
 }

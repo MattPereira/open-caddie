@@ -18,8 +18,6 @@ export function newestSnapshotPath(migrationsFolder: string) {
   return `${migrationsFolder}/meta/${index}_snapshot.json`;
 }
 
-// Rewriting a merged migration's snapshot would hide a schema.ts change that
-// has no migration, which the snapshot test exists to catch.
 export function assertMigrationIsNew(tag: string, mainTags: string[]) {
   if (mainTags.includes(tag)) {
     throw new Error(
@@ -28,13 +26,10 @@ export function assertMigrationIsNew(tag: string, mainTags: string[]) {
   }
 }
 
-// Keeps the newest snapshot's ids, so its place in the chain doesn't change.
 export function generateSnapshot(
   schema: Record<string, unknown>,
   ids: SnapshotIds,
 ): Snapshot {
-  // drizzle-kit reads `schema.ts` as a module namespace, whose keys are sorted
-  // by export name, and writes tables in that order. Bundlers keep source order.
   const exports = Object.fromEntries(
     Object.entries(schema).sort(([a], [b]) => (a < b ? -1 : 1)),
   );
@@ -43,8 +38,6 @@ export function generateSnapshot(
     prevId: _prevId,
     ...generated
   } = generateDrizzleJson(exports, ids.prevId);
-  // drizzle-kit writes the ids first and an empty `_meta`; matching both keeps
-  // the diff to real changes.
   return {
     id: ids.id,
     prevId: ids.prevId,
@@ -72,8 +65,6 @@ export function snapshotDrift(committed: object, generated: object) {
   });
 }
 
-// Compares what would be written: JSON drops the generated snapshot's
-// undefined properties.
 function asWritten(snapshot: object): Record<string, unknown> {
   const {
     id: _id,
@@ -101,8 +92,6 @@ type SnapshotTable = {
   indexes: Record<string, { name: string }>;
 };
 
-// Every name Postgres should hold per table once the migrations have run, in
-// the form the catalog lists them: `<kind>: <name>`, sorted.
 export function snapshotCatalog(snapshot: {
   tables: Record<string, SnapshotTable>;
 }) {
@@ -112,8 +101,6 @@ export function snapshotCatalog(snapshot: {
       const names = (kind: string, entries: Record<string, { name: string }>) =>
         Object.values(entries).map(({ name }) => `${kind}: ${name}`);
       const entries = [
-        // Postgres names a single-column primary key and a serial's sequence;
-        // the snapshot records neither.
         ...columns
           .filter((column) => column.primaryKey)
           .map(() => `primary key: ${table.name}_pkey`),

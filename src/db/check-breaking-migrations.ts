@@ -1,9 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
-// Lints only added migrations: applied ones are frozen, and edits to them are
-// db:check-migrations'. --no-renames keeps a new migration that git pairs with
-// a deleted file as "A". Rules live in .squawk.toml.
-
 const BASE = "origin/main";
 
 const MIGRATIONS = "src/db/migrations/*.sql";
@@ -11,8 +7,6 @@ const MIGRATIONS = "src/db/migrations/*.sql";
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
-// Diffs the working tree, not HEAD, so a local run sees a migration the agent
-// hasn't committed yet; untracked files need ls-files on top.
 const [mergeBase] = git("merge-base", BASE, "HEAD");
 const added = [
   ...git(

@@ -11,9 +11,6 @@ import {
 } from "./migration-drift";
 import { loadDatabaseUrl } from "./env";
 
-// Runs before `pnpm db:migrate` in the Vercel build (ADR 0006), against the
-// database drizzle-kit is about to migrate.
-
 const MIGRATIONS_FOLDER = "src/db/migrations";
 
 const drift = findMigrationDrift(
@@ -58,7 +55,6 @@ function readRepo(): RepoMigration[] {
   const journal = JSON.parse(
     readFileSync(`${MIGRATIONS_FOLDER}/meta/_journal.json`, "utf8"),
   ) as { entries: { tag: string }[] };
-  // readMigrationFiles hashes exactly as the migrator does, in journal order.
   return readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER }).map(
     (file, i) => ({
       tag: journal.entries[i].tag,

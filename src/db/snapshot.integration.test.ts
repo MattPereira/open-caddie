@@ -6,10 +6,6 @@ import { db } from "@/db";
 
 import { newestSnapshotPath, snapshotCatalog } from "./snapshot";
 
-// The snapshot test pins schema.ts to the snapshot; this pins the migrations'
-// SQL to it. Hand-written SQL (a table rename's expand) can run cleanly and
-// still leave a name drizzle-kit believes is different, which surfaces only
-// when a later migration drops or alters it by that name.
 describe("the migrated database", () => {
   it("has every table, constraint, index and sequence name the newest snapshot has", async () => {
     const snapshot = JSON.parse(

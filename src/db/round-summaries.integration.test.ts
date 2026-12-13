@@ -7,9 +7,6 @@ import { HOLE_NUMBERS } from "@/modules/courses";
 import { createFixtures } from "@/test/fixtures";
 import { scoreRound, type HoleScore } from "@/modules/rounds";
 
-// The round_summaries view scores Rounds in SQL for the reads that filter and
-// rank many Rounds; scoreRound scores them everywhere else. This pins the two
-// to the same rules.
 describe("round_summaries parity with scoreRound", () => {
   const fixtures = createFixtures();
 

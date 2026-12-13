@@ -16,8 +16,6 @@ const backfill = readFile(
 
 class Rollback extends Error {}
 
-// Runs the migration twice inside a transaction and rolls it back, so the rows
-// it would add to other tests' Clubs on this worker's database never commit.
 async function backfillTwice() {
   const statement = await backfill;
   let result = {

@@ -51,7 +51,6 @@ export const users = pgTable("user", {
   isPlatformAdmin: boolean("isPlatformAdmin").notNull().default(false),
 });
 
-// Auth.js adapter tables keep User naming (ADR 0007).
 /* oxlint-disable local/player-domain-term */
 export const accounts = pgTable(
   "account",
@@ -117,11 +116,6 @@ export const clubMembers = pgTable(
   (cm) => [primaryKey({ columns: [cm.clubId, cm.playerId] })],
 );
 
-// Club-owned Season records (ADR 0004). Numbers are Club-relative and begin at
-// 1. A Club's Current Season is its highest-numbered one rather than a stored
-// flag, so uniqueness of (club_id, number) is what keeps it single. That the
-// highest number only ever climbs rests on the app exposing no way to delete a
-// Season; nothing below enforces it, so see ADR 0004 before adding one.
 export const seasons = pgTable(
   "seasons",
   {
@@ -137,8 +131,6 @@ export const seasons = pgTable(
   ],
 );
 
-// A Tournament's Club is reached through its Season (ADR 0004); it is
-// deliberately not stored here.
 export const tournaments = pgTable("tournaments", {
   id: serial("id").primaryKey(),
   date: date("date", { mode: "date" }).notNull(),
@@ -161,8 +153,6 @@ export const courses = pgTable("courses", {
   scorecardImgUrl: text("scorecard_img_url"),
 });
 
-// Lifecycle data is relational so active-target constraints remain enforceable;
-// the versioned review document deliberately stays behind the import module.
 export const courseScorecardImports = pgTable(
   "course_scorecard_imports",
   {
@@ -341,7 +331,6 @@ export const rounds = pgTable(
     uniqueIndex("rounds_tournament_player_unique")
       .on(r.tournamentId, r.playerId)
       .where(sql`${r.tournamentId} IS NOT NULL`),
-    // Referenced by pairing_members so membership cannot cross Tournaments.
     uniqueIndex("rounds_id_tournament_unique").on(r.id, r.tournamentId),
     uniqueIndex("rounds_match_player_unique")
       .on(r.matchId, r.playerId)
@@ -369,7 +358,6 @@ export const matchTeamMembers = pgTable(
   ],
 );
 
-// A Pairing is an admin-defined set of Rounds within one Tournament.
 export const pairings = pgTable(
   "pairings",
   {
@@ -385,10 +373,6 @@ export const pairings = pgTable(
   ],
 );
 
-// Membership is keyed by Round, and carries the Tournament id so the composite
-// foreign keys below make a cross-Tournament assignment unrepresentable. Match
-// team membership relies on a single creating transaction instead; a Pairing is
-// edited repeatedly over a Tournament's life, so the invariant lives here.
 export const pairingMembers = pgTable(
   "pairing_members",
   {
@@ -512,20 +496,14 @@ export const roundSummaries = pgView("round_summaries").as((qb) =>
       totalPutts: sql<number>`coalesce(sum(${roundScores.putts}), 0)::int`
         .mapWith(Number)
         .as("total_putts"),
-      // isComplete and hasAllPutts mirror scoreRound in
-      // modules/rounds/lib/round-scoring.ts; round-summaries.integration.test.ts checks
-      // they agree.
       isComplete: sql<boolean>`count(${roundScores.strokes}) = 18`.as(
         "is_complete",
       ),
-      // Same completeness rule as isComplete above.
       scoreDifferential: sql<
         number | null
       >`case when count(${roundScores.strokes}) = 18 then ((113.0 / ${courseTees.slope}) * (sum(${roundScores.strokes}) - ${courseTees.rating}))::double precision else null end`
         .mapWith((value) => (value == null ? null : Number(value)))
         .as("score_differential"),
-      // Last so the migration can CREATE OR REPLACE the view: Postgres only
-      // lets a replaced view append columns.
       hasAllPutts: sql<boolean>`count(${roundScores.putts}) = 18`.as(
         "has_all_putts",
       ),

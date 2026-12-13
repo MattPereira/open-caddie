@@ -11,8 +11,6 @@ import {
 } from "./local-databases";
 
 const env = process.env;
-// A checkout `git worktree list` knows, so a `pnpm db:prune` running
-// alongside the suite leaves these databases alone.
 const checkout = realpathSync(process.cwd());
 const name = `oc_dev_${randomBytes(8).toString("hex")}`;
 const parsed = new URL(env.TEST_DATABASE_URL ?? "");
@@ -23,9 +21,6 @@ const find = async () =>
     (database) => database.name === name,
   );
 
-// One database for the file: DROP DATABASE forces a checkpoint, which takes
-// seconds while the rest of the suite is busy. The drop test ensures the
-// database itself and removes it, so this only matters when it doesn't run.
 afterAll(() => dropWorktreeDatabase(url, env), 60_000);
 
 it("creates a worktree's database once, stamped with its checkout", async () => {

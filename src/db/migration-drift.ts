@@ -5,10 +5,6 @@ export type MigrationDrift =
   | { kind: "missing"; createdAt: number }
   | { kind: "skipped"; tag: string };
 
-// Drizzle's migrator matches by timestamp alone: it applies only repo
-// migrations newer than the newest applied one and never compares hashes.
-// Each kind here is a change it would silently ignore. A `baseline:<tag>` hash
-// is a row inserted by hand to mark the prod schema snapshot as applied.
 export function findMigrationDrift(
   applied: AppliedMigration[],
   repo: RepoMigration[],

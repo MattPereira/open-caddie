@@ -72,7 +72,7 @@ describe("buildScoreBase", () => {
     const self = serverRound(1, empty(), 10, 400);
     const mate = serverRound(2, empty(), 10, 300);
 
-    const base = buildScoreBase([self, mate], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [mate] }, holes);
 
     expect(base[1][0]).toMatchObject({ hole: 1, par: 4, yards: 400 });
     expect(base[2][0]).toMatchObject({ hole: 1, par: 4, yards: 300 });
@@ -83,7 +83,7 @@ describe("projectLiveRounds", () => {
   it("shows a Pairing mate's unsaved edit on the Tournament leaderboard", () => {
     const self = serverRound(1, empty());
     const mate = serverRound(2, empty());
-    const base = buildScoreBase([self, mate], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [mate] }, holes);
 
     const live = projectLiveRounds({
       round: self,
@@ -100,7 +100,7 @@ describe("projectLiveRounds", () => {
   it("shows a mate's edit in both Match Rounds and the mate's team", () => {
     const self = serverRound(1, empty());
     const mate = serverRound(2, empty());
-    const base = buildScoreBase([self, mate], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [mate] }, holes);
 
     const live = projectLiveRounds({
       round: self,
@@ -116,7 +116,7 @@ describe("projectLiveRounds", () => {
 
   it("lowers totals and drops net when a complete Round's hole is cleared", () => {
     const self = serverRound(1, allFives(), 10);
-    const base = buildScoreBase([self], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [] }, holes);
 
     const live = projectLiveRounds({
       round: self,
@@ -134,7 +134,10 @@ describe("projectLiveRounds", () => {
     const partial = serverRound(1, [...allFives().slice(0, 17), null], 10);
     const complete = serverRound(2, allFives(), 10);
     const noHandicap = serverRound(3, allFives(), null);
-    const base = buildScoreBase([partial, complete, noHandicap], holes);
+    const base = buildScoreBase(
+      { round: partial, scorableRounds: [complete, noHandicap] },
+      holes,
+    );
 
     const live = projectLiveRounds({
       round: partial,
@@ -152,7 +155,7 @@ describe("projectLiveRounds", () => {
   it("passes a Round this device cannot score through untouched", () => {
     const self = serverRound(1, empty());
     const otherPairing = serverRound(9, allFives());
-    const base = buildScoreBase([self], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [] }, holes);
 
     const live = projectLiveRounds({
       round: self,
@@ -171,7 +174,7 @@ describe("projectLiveRounds", () => {
       ...empty().slice(9),
     ]);
     const mate = serverRound(2, allFives(), 12);
-    const base = buildScoreBase([self, mate], holes);
+    const base = buildScoreBase({ round: self, scorableRounds: [mate] }, holes);
 
     const live = projectLiveRounds({
       round: self,

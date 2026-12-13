@@ -82,7 +82,7 @@ export function RoundScoresForm({
   ) =>
     [player.firstName, player.lastName].filter(Boolean).join(" ") || fallback;
   const baseScoresByRoundId = useMemo(
-    () => buildScoreBase([serverRound, ...scorableRounds], holes),
+    () => buildScoreBase({ round: serverRound, scorableRounds }, holes),
     [serverRound, scorableRounds, holes],
   );
   const baseGreeniesByRoundId = useMemo(() => {

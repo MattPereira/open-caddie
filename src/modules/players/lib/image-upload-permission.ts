@@ -2,45 +2,31 @@ import { getPlayerById } from "./reads";
 
 type ImageUploadPermission = "allowed" | "forbidden" | "invalid-path";
 
-type UploadFolder =
-  | { kind: "course" }
-  | { kind: "player-image"; playerIdOrUsername: string }
-  | { kind: "round-scorecard"; playerId: string };
+type Uploader = { id: string; storedUsername: string | null | undefined };
+
+type UploadFolder = { isOwnedBy: (uploader: Uploader) => boolean };
 
 function uploadFolderOf(pathname: string): UploadFolder | null {
-  if (/^courses\/[^/]+\//.test(pathname)) return { kind: "course" };
+  if (/^courses\/[^/]+\//.test(pathname)) return { isOwnedBy: () => false };
 
   const playerImage = pathname.match(/^users\/([^/]+)\//);
   if (playerImage) {
-    return { kind: "player-image", playerIdOrUsername: playerImage[1] };
+    const [, playerIdOrUsername] = playerImage;
+    return {
+      isOwnedBy: ({ id, storedUsername }) =>
+        playerIdOrUsername === id || playerIdOrUsername === storedUsername,
+    };
   }
 
   const roundScorecard = pathname.match(
     /^round-scorecards\/(?:[^/]+\/)?([^/]+)\//,
   );
   if (roundScorecard) {
-    return { kind: "round-scorecard", playerId: roundScorecard[1] };
+    const [, playerId] = roundScorecard;
+    return { isOwnedBy: ({ id }) => playerId === id };
   }
 
   return null;
-}
-
-function ownsFolder(
-  folder: UploadFolder,
-  actorId: string,
-  storedUsername: string | null | undefined,
-): boolean {
-  switch (folder.kind) {
-    case "course":
-      return false;
-    case "player-image":
-      return (
-        folder.playerIdOrUsername === actorId ||
-        folder.playerIdOrUsername === storedUsername
-      );
-    case "round-scorecard":
-      return folder.playerId === actorId;
-  }
 }
 
 export async function getImageUploadPermission(
@@ -53,7 +39,10 @@ export async function getImageUploadPermission(
   const storedActor = await getPlayerById(actorId);
   if (storedActor?.isPlatformAdmin) return "allowed";
 
-  return ownsFolder(folder, actorId, storedActor?.username)
+  return folder.isOwnedBy({
+    id: actorId,
+    storedUsername: storedActor?.username,
+  })
     ? "allowed"
     : "forbidden";
 }

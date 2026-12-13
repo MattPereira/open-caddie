@@ -58,3 +58,9 @@ export function fromIsoDate(value: string): Date | undefined {
 export function parseDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
+
+export function startOfTodayUtc(now: Date = new Date()): Date {
+  const today = new Date(now);
+  today.setUTCHours(0, 0, 0, 0);
+  return today;
+}

@@ -283,10 +283,11 @@ export async function seedMulliganMafia(
     tee: "Resort",
     pairings: [
       ["panther", "john", "jack"],
-      ["phil", "jon"],
+      ["phil", "jon", "tyson"],
     ],
     holesScored: 0,
     salt: 9,
+    note: "Tyson plays as a Guest",
   });
   return routes;
 }

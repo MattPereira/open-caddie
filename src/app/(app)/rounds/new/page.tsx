@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSignedInPlayer } from "@/modules/players/server";
 import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
 import { getUpcomingTournamentsForPlayer } from "@/modules/tournaments/server";
-import { toIsoDate } from "@/lib/dates";
+import { startOfTodayUtc, toIsoDate } from "@/lib/dates";
 import { RoundSetupForm } from "./_components/round-setup-form";
 
 export default async function NewRoundPage() {
@@ -20,14 +20,11 @@ export default async function NewRoundPage() {
     coursesWithTees.map((c) => [c.handle, c.tees]),
   );
 
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-
   return (
     <main className="flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center p-5">
       <section className="flex w-full max-w-md flex-1 flex-col justify-center gap-6 sm:flex-none">
         <RoundSetupForm
-          defaultDateIso={toIsoDate(today)}
+          defaultDateIso={toIsoDate(startOfTodayUtc())}
           courses={courses.map((course) => ({
             handle: course.handle,
             name: course.name,

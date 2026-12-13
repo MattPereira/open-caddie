@@ -1,9 +1,17 @@
 import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
-import { greenies, roundScores, rounds, users } from "@/db/schema";
+import {
+  clubMembers,
+  greenies,
+  roundScores,
+  rounds,
+  seasons,
+  tournaments,
+  users,
+} from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
-import { parseDateOnly } from "@/lib/dates";
+import { parseDateOnly, startOfTodayUtc } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { pgCode } from "@/lib/pg-errors";
 import { displayName } from "@/modules/players";
@@ -71,9 +79,8 @@ export async function createRound(
     source = { kind: "tournament", tournamentId };
   }
 
-  let created: { id: number } | null;
   try {
-    created = await db.transaction(async (tx) => {
+    return await db.transaction(async (tx): Promise<CreateRoundResult> => {
       let roundValues: typeof rounds.$inferInsert;
       if (source.kind === "casual") {
         roundValues = source.values;
@@ -81,14 +88,19 @@ export async function createRound(
         const event = await readEventRoundValues(tx, {
           tournamentId: source.tournamentId,
         });
-        if (!event) return null;
+        if (!event) return { ok: false, error: "Tournament not found." };
+        const refusal = await refuseTournamentEntry(tx, playerId, {
+          tournamentId: source.tournamentId,
+          date: event.date,
+        });
+        if (refusal) return { ok: false, error: refusal };
         roundValues = { ...event, playerId };
       }
       const [row] = await tx
         .insert(rounds)
         .values(roundValues)
         .returning({ id: rounds.id });
-      return row;
+      return { ok: true, roundId: row.id };
     });
   } catch (e: unknown) {
     if (pgCode(e) === "23505") {
@@ -99,11 +111,36 @@ export async function createRound(
     }
     throw e;
   }
-  if (!created) {
-    return { ok: false, error: "Tournament not found." };
-  }
+}
 
-  return { ok: true, roundId: created.id };
+async function refuseTournamentEntry(
+  tx: Transaction,
+  playerId: string,
+  tournament: { tournamentId: number; date: Date },
+): Promise<string | null> {
+  if (tournament.date < startOfTodayUtc()) {
+    return "This Tournament has already been played.";
+  }
+  const [entry] = await tx
+    .select({
+      isClubMember: exists(
+        tx
+          .select()
+          .from(clubMembers)
+          .where(
+            and(
+              eq(clubMembers.clubId, seasons.clubId),
+              eq(clubMembers.playerId, playerId),
+            ),
+          ),
+      ),
+    })
+    .from(tournaments)
+    .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
+    .where(eq(tournaments.id, tournament.tournamentId));
+  return entry.isClubMember
+    ? null
+    : "Only Club Members can join this Tournament. Ask a Platform Admin to add you.";
 }
 
 export async function deleteRound(

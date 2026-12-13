@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
 
+import { startOfTodayUtc, toIsoDate } from "@/lib/dates";
 import { updateTournament } from "@/modules/tournaments/server";
 import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
 import * as rounds from "../server";
 
+const UPCOMING_DATE = "2099-06-01";
+
 describe("Rounds", () => {
   const fixtures = createFixtures();
+
+  async function upcomingTournament(date = UPCOMING_DATE) {
+    return fixtures.tournament({ date });
+  }
+
+  async function clubMemberOf(t: { club: { id: number } }) {
+    const player = await fixtures.player();
+    await fixtures.clubMember(t.club.id, player.id);
+    return player;
+  }
 
   async function roundRow(id: number) {
     return (await rounds.getRoundById(id)) ?? null;
@@ -80,9 +93,9 @@ describe("Rounds", () => {
       ).toEqual({ ok: false, error: "Tees are required." });
     });
 
-    it("joins a Tournament on its tee", async () => {
-      const t = await fixtures.tournament();
-      const player = await fixtures.player();
+    it("lets a Club Member join an upcoming Tournament of their Club on its tee", async () => {
+      const t = await upcomingTournament();
+      const player = await clubMemberOf(t);
 
       const result = await rounds.createRound(player.id, {
         courseHandle: t.course.handle,
@@ -101,9 +114,9 @@ describe("Rounds", () => {
     });
 
     it("joins a Tournament on its date and course whatever the form says", async () => {
-      const t = await fixtures.tournament();
+      const t = await upcomingTournament();
       const other = await fixtures.course();
-      const player = await fixtures.player();
+      const player = await clubMemberOf(t);
 
       const result = await rounds.createRound(player.id, {
         courseHandle: other.course.handle,
@@ -121,9 +134,9 @@ describe("Rounds", () => {
     });
 
     it("joins on the Tournament's new course when an edit of it is in flight", async () => {
-      const t = await fixtures.tournament();
+      const t = await upcomingTournament();
       const next = await fixtures.course();
-      const player = await fixtures.player();
+      const player = await clubMemberOf(t);
       const lock = await holdTransaction((tx) =>
         lockRow(tx, "tournaments", t.tournament.id),
       );
@@ -134,7 +147,7 @@ describe("Rounds", () => {
           id: t.tournament.id,
           clubHandle: t.club.handle,
           seasonId: t.tournament.seasonId,
-          date: "2026-01-01",
+          date: UPCOMING_DATE,
           courseHandle: next.course.handle,
           teeId: next.tee.id,
         });
@@ -160,9 +173,70 @@ describe("Rounds", () => {
       });
     });
 
+    it("lets a Club Member join a Tournament on its day", async () => {
+      const t = await upcomingTournament(toIsoDate(startOfTodayUtc()));
+      const player = await clubMemberOf(t);
+
+      const result = await rounds.createRound(player.id, {
+        courseHandle: t.course.handle,
+        date: UPCOMING_DATE,
+        tournamentId: t.tournament.id,
+        teeId: null,
+      });
+
+      if (!result.ok) throw new Error(result.error);
+      expect(await roundRow(result.roundId)).toMatchObject({
+        playerId: player.id,
+        tournamentId: t.tournament.id,
+      });
+    });
+
+    it("refuses a Player who isn't a Club Member of the Tournament's Club", async () => {
+      const t = await upcomingTournament();
+      const otherClub = await fixtures.club();
+      const player = await fixtures.player();
+      await fixtures.clubMember(otherClub.id, player.id);
+
+      expect(
+        await rounds.createRound(player.id, {
+          courseHandle: t.course.handle,
+          date: UPCOMING_DATE,
+          tournamentId: t.tournament.id,
+          teeId: null,
+        }),
+      ).toEqual({
+        ok: false,
+        error:
+          "Only Club Members can join this Tournament. Ask a Platform Admin to add you.",
+      });
+      expect(await rounds.getTournamentRounds(t.tournament.id)).toMatchObject({
+        rounds: [],
+      });
+    });
+
+    it("refuses a Club Member joining a Tournament dated before today", async () => {
+      const t = await fixtures.tournament({ date: "2020-01-01" });
+      const player = await clubMemberOf(t);
+
+      expect(
+        await rounds.createRound(player.id, {
+          courseHandle: t.course.handle,
+          date: UPCOMING_DATE,
+          tournamentId: t.tournament.id,
+          teeId: null,
+        }),
+      ).toEqual({
+        ok: false,
+        error: "This Tournament has already been played.",
+      });
+      expect(await rounds.getTournamentRounds(t.tournament.id)).toMatchObject({
+        rounds: [],
+      });
+    });
+
     it("refuses joining a Tournament twice", async () => {
-      const t = await fixtures.tournament();
-      const player = await fixtures.tournamentPlayer(t);
+      const t = await upcomingTournament();
+      const player = await fixtures.tournamentPlayer(t, await clubMemberOf(t));
 
       expect(
         await rounds.createRound(player.player.id, {

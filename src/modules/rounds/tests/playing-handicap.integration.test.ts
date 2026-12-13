@@ -39,7 +39,6 @@ describe("Playing Handicap", () => {
     it("uses the best 2 of the last 4 prior Rounds", async () => {
       const t = await fixtures.tournament();
       const { player, round } = await fixtures.tournamentPlayer(t);
-      // The oldest, and best, Round falls outside the last 4.
       await fixtures.priorRound(t, player, "2025-01-01", 70);
       await fixtures.priorRound(t, player, "2025-02-01", 82);
       await fixtures.priorRound(t, player, "2025-03-01", 78);
@@ -49,7 +48,6 @@ describe("Playing Handicap", () => {
 
       const [only] = (await getTournamentRounds(t.tournament.id)).rounds;
 
-      // Best two of 82, 78, 90, 76 are 76 and 78: (4 + 6) / 2.
       expect(only.playingHandicap).toBeCloseTo(5);
       expect(only.netStrokes).toBeCloseTo(75);
     });
@@ -59,7 +57,6 @@ describe("Playing Handicap", () => {
       const { player } = await fixtures.tournamentPlayer(t);
       await fixtures.priorRound(t, player, "2025-02-01", 80);
       await fixtures.priorRound(t, player, "2025-03-01", 84);
-      // Neither of these may count: one is after the event, one elsewhere.
       await fixtures.priorRound(t, player, "2026-02-01", 72);
       const elsewhere = await fixtures.tournament({
         date: "2025-04-01",
@@ -115,7 +112,6 @@ describe("Playing Handicap", () => {
       const { rounds } = await getMatchRounds(match.id);
       const byId = new Map(rounds.map((round) => [round.id, round]));
 
-      // 11.3 on a slope 120 tee: 11.3 * 120 / 113 = 12.
       expect(byId.get(withOverride.round.id)?.playingHandicap).toBeCloseTo(12);
       expect(byId.get(withOverride.round.id)?.netStrokes).toBeCloseTo(78);
       expect(byId.get(without.round.id)).toMatchObject({
@@ -164,7 +160,6 @@ describe("Playing Handicap", () => {
         courseHandle: t.course.handle,
         totalStrokes: 78,
       });
-      // Differentials (113 / 120) * 4 and (113 / 120) * 6, averaged.
       expect(details?.playerIndex).toBeCloseTo((113 / 120) * 5);
       expect(details?.courseHandicap).toBeCloseTo(5);
     });

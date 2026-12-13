@@ -5,10 +5,6 @@ export type ScoredRound = SortablePlayer & {
   totalStrokes: number;
 };
 
-/**
- * Rounds without net strokes last (by player), then net, then gross, then
- * player. Round reads return this order; Tournament Ranking builds on it.
- */
 export function compareRoundsByScore(a: ScoredRound, b: ScoredRound) {
   if (a.netStrokes == null && b.netStrokes == null) return comparePlayers(a, b);
   return (

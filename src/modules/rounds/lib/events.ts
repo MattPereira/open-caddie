@@ -5,16 +5,13 @@ import { matches, rounds, tournaments } from "@/db/schema";
 
 export type EventKind = "tournament" | "match";
 
-/** Matches have no tee column, so the caller supplies their starting tee. */
 export type EventRef =
   | { tournamentId: number }
   | { matchId: number; teeId: number };
 
-/** The course, date and starting tee an Event fixes for its Rounds. */
 export type EventSchedule = {
   courseId: number;
   date: Date;
-  /** Null for a Match, which stores no tee. */
   teeId: number | null;
 };
 
@@ -22,13 +19,8 @@ type EventKindConfig = {
   notFoundError: string;
   path: (eventId: number) => string;
   roundsOf: (eventId: number) => SQL;
-  /** A subquery for the Event's course id, so reads can use it inline. */
   courseOf: (eventId: number) => unknown;
   readCourseId: (eventId: number) => Promise<number | null>;
-  /**
-   * Reads the Event row under a lock: "update" while editing it, "share" to
-   * wait out an edit in flight.
-   */
   readSchedule: (
     tx: Transaction,
     eventId: number,

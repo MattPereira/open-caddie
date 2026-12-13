@@ -15,7 +15,6 @@ type EventRef = { kind: "tournament" | "match"; id: number };
 const IMAGE_URL =
   "https://example.public.blob.vercel-storage.com/round-scorecards/card.jpg";
 
-/** Every hole of a card, filled in by `hole(n)`. */
 export function cardHoles(hole: (n: number) => Omit<ParsedHole, "hole">) {
   return Array.from({ length: HOLE_COUNT }, (_, index) => ({
     hole: index + 1,
@@ -23,7 +22,6 @@ export function cardHoles(hole: (n: number) => Omit<ParsedHole, "hole">) {
   }));
 }
 
-/** Reads back every selected Round with a 4 on each hole. */
 function allFours(
   context: Parameters<ParseImage>[2],
 ): Awaited<ReturnType<ParseImage>> {
@@ -49,11 +47,6 @@ export function cardFor(
   return formData;
 }
 
-/**
- * Stubs the image fetch for each test (a JPEG of bytes 1, 2, 3 unless
- * `respond` says otherwise) and builds an import whose parser is a spy that
- * reads the card with `parse`, all fours by default.
- */
 export function scorecardImportHarness() {
   let respond: () => Promise<Response> = async () =>
     new Response(new Uint8Array([1, 2, 3]), {
@@ -84,11 +77,9 @@ export function scorecardImportHarness() {
 
   return {
     parseImage,
-    /** Replaces the image fetch for the rest of the test. */
     respondWith(next: () => Promise<Response>) {
       respond = next;
     },
-    /** Has the parser read the card as `parsed` for the rest of the test. */
     readCardAs(parsed: ParsedCard) {
       parseImage.mockImplementation(async () => ({ parsed, sumChecks: [] }));
     },

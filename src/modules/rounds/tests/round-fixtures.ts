@@ -3,7 +3,6 @@ import type { FixturePlayer, Fixtures } from "@/test/fixtures";
 
 type Tournament = Awaited<ReturnType<Fixtures["tournament"]>>;
 
-/** The shared fixtures plus ones only Round tests use. */
 export function withRoundFixtures(fixtures: Fixtures) {
   async function yardages(
     courseHandle: string,
@@ -15,11 +14,6 @@ export function withRoundFixtures(fixtures: Fixtures) {
     );
   }
 
-  /**
-   * Plays every hole in `totalStrokes`, two putts each. Fixture tees are rated
-   * 72, so with their slope the Round's Score Differential scales back to
-   * (totalStrokes - 72) as a Course Handicap.
-   */
   async function completeCard(roundId: number, totalStrokes: number) {
     const lastHole = HOLE_COUNT - 1;
     await fixtures.scores(
@@ -32,7 +26,6 @@ export function withRoundFixtures(fixtures: Fixtures) {
     );
   }
 
-  /** A complete Round for `entrant` in another Tournament of `t`'s Club and Season. */
   async function priorRound(
     t: Tournament,
     entrant: FixturePlayer,

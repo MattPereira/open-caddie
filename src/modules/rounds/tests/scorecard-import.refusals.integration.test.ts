@@ -7,8 +7,6 @@ import {
   strokesOf,
 } from "./scorecard-import-fixtures";
 
-// Each refusal comes before the parser runs, so it costs nothing and writes
-// nothing.
 describe("Round Scorecard Import refusals", () => {
   const fixtures = createFixtures();
   const { importCard, parseImage } = scorecardImportHarness();

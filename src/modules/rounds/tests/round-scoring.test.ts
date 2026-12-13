@@ -7,7 +7,6 @@ function priorRound(id: number, date: string, scoreDifferential: number) {
   return { id, date: new Date(date), scoreDifferential };
 }
 
-/** 18 holes of `strokes` with 2 putts each: 90 strokes, 36 putts for fives. */
 function holes(strokes = 5, putts: number | null = 2) {
   return HOLE_NUMBERS.map((hole) => ({ hole, strokes, putts }));
 }
@@ -139,7 +138,6 @@ describe("scoreRound — Tournament Round", () => {
     const result = scoreRound({
       scores: holes(),
       slope: 113,
-      // the oldest Round has the best differential but falls outside the window
       source: {
         kind: "tournament",
         priorRounds: [
@@ -160,7 +158,6 @@ describe("scoreRound — Tournament Round", () => {
     const result = scoreRound({
       scores: holes(),
       slope: 113,
-      // ids run opposite to dates: Round 5 is the oldest
       source: {
         kind: "tournament",
         priorRounds: [
@@ -193,7 +190,6 @@ describe("scoreRound — Tournament Round", () => {
       },
     });
 
-    // Round 1 is the oldest by id, so its best differential drops out
     expect(result.usedPriorRoundIds).toEqual([5, 4]);
     expect(result.playerIndex).toBe(17.5);
   });

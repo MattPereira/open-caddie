@@ -12,8 +12,6 @@ describe("Round access", () => {
     return [...ids].sort((a, b) => a - b);
   }
 
-  // Other Rounds are ordered by player name, which these fixtures
-  // randomise, so compare them as a set.
   async function accessOf(viewerPlayerId: string, roundId: number) {
     const access = await getRoundAccess(viewerPlayerId, roundId);
     if (!access) throw new Error("Round not found");
@@ -233,7 +231,6 @@ describe("Event Round access", () => {
 
   it("leaves a Tournament player in no Pairing their own Round and no import", async () => {
     const t = await fixtures.tournament();
-    // Two players in no Pairing are still not in a group together.
     await fixtures.tournamentPlayer(t);
     const ungrouped = await fixtures.tournamentPlayer(t);
     const paired = await fixtures.tournamentPlayer(t);
@@ -268,13 +265,12 @@ describe("Event Round access", () => {
 
   it("lets a Match player score and import every Match Round, managing only their own", async () => {
     const { match, players } = await fixtures.match(2);
-    // Not the creator, whose own rule would grant every Round.
-    const [other, self] = players;
+    const [creator, self] = players;
 
     expect(
       await eventAccessOf(self.player.id, { kind: "match", id: match.id }),
     ).toEqual({
-      scorable: sorted([self.round.id, other.round.id]),
+      scorable: sorted([self.round.id, creator.round.id]),
       manageable: [self.round.id],
       canImportScorecard: true,
     });

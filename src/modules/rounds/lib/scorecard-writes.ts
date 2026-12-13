@@ -12,12 +12,6 @@ import {
 import { HOLE_COUNT } from "@/modules/courses";
 import { required } from "@/lib/required";
 
-// The one write path for a Round's scorecard and settings.
-
-/**
- * A change to one hole. A field left out keeps its stored value; an explicit
- * null clears it.
- */
 type HoleScoreChange = {
   roundId: number;
   hole: number;
@@ -44,10 +38,8 @@ type ScorecardWriteFailure =
 
 export type ScorecardWriteResult = { ok: true } | ScorecardWriteFailure;
 
-/** A change to a Round's settings. A field left out keeps its stored value. */
 export type RoundSettingsChange = {
   teeId?: number;
-  /** Null clears the override. Only a Match Round may carry one. */
   playerIndexOverride?: number | null;
 };
 
@@ -90,11 +82,6 @@ const GREENIE_NOT_PAR_THREE = {
   error: "Greenies can only be recorded on par 3 holes.",
 } as const;
 
-/**
- * Records strokes, putts and Greenies for one or more Rounds. The Player must be
- * a Scorer of every Round touched. Everything is validated before anything is
- * written, and the write is all-or-nothing.
- */
 export async function recordScorecardChanges(
   playerId: string,
   changes: ScorecardChanges,
@@ -119,9 +106,6 @@ export async function recordScorecardChanges(
   if (!greenieChanges.every(isGreenieInRange)) return GREENIE_OUT_OF_RANGE;
 
   const written = await db.transaction(async (tx) => {
-    // A course move locks its Rounds FOR UPDATE (editEvent), so FOR
-    // SHARE waits out one in progress and holds off the next until this
-    // commits; the par 3 check below is against the course scores land on.
     const locked = await tx
       .select({ id: rounds.id, courseId: rounds.courseId })
       .from(rounds)
@@ -132,7 +116,6 @@ export async function recordScorecardChanges(
     const courseIdByRound = new Map(
       locked.map((round) => [round.id, round.courseId]),
     );
-    // Every change's Round is in `locked`: the length check above proves it.
     const courseIdOf = (roundId: number) =>
       required(courseIdByRound.get(roundId), `locked Round ${roundId}`);
 
@@ -185,7 +168,6 @@ export async function recordScorecardChanges(
         continue;
       }
 
-      // A Greenie hangs off its hole's score row, which may not exist yet.
       await tx
         .insert(roundScores)
         .values({ roundId: change.roundId, hole: change.hole })
@@ -211,10 +193,6 @@ export async function recordScorecardChanges(
   return { ok: true };
 }
 
-/**
- * Changes a Round's tee and Player Index Override. Requires manage access and
- * never touches scores or Greenies, so concurrent Scorers keep their entries.
- */
 export async function changeRoundSettings(
   playerId: string,
   roundId: number,
@@ -239,7 +217,6 @@ export async function changeRoundSettings(
   if (Object.keys(set).length === 0) return { ok: true };
 
   const written = await db.transaction(async (tx) => {
-    // Locked so a course move can't land between the tee check and the write.
     const [locked] = await tx
       .select({ courseId: rounds.courseId })
       .from(rounds)

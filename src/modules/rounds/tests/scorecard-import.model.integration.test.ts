@@ -13,8 +13,6 @@ import {
 
 type Reply = { rounds: unknown[] };
 
-// The production import, with the model swapped out: string model ids resolve
-// through AI_SDK_DEFAULT_PROVIDER, so the real prompt, schema and parse run.
 describe("Round Scorecard Import, through the model", () => {
   const fixtures = createFixtures();
   let reply: (roundIds: number[]) => Reply;

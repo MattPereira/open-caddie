@@ -20,15 +20,10 @@ import {
   type EventSchedule,
 } from "./events";
 
-// Owns whether a Round exists: every Round insert and delete goes through
-// here. The event helpers expect an already-authorized caller; all but
-// editEvent run inside the caller's transaction.
-
 type InsertedRound = { id: number; playerId: string };
 
 export type CreateRoundValues = {
   courseHandle: string;
-  /** yyyy-mm-dd */
   date: string;
   tournamentId: number | null;
   teeId: number | null;
@@ -45,10 +40,6 @@ const CANNOT_DELETE_ROUND = {
   error: "You can't delete this Round.",
 } as const;
 
-/**
- * Creates the Player's own Round: casual, or joining a Tournament. A Tournament
- * Round takes the Tournament's course, tee and date; the form's are ignored.
- */
 export async function createRound(
   playerId: string,
   values: CreateRoundValues,
@@ -115,7 +106,6 @@ export async function createRound(
   return { ok: true, roundId: created.id };
 }
 
-/** Only the Round's player or an admin may delete it. */
 export async function deleteRound(
   playerId: string,
   roundId: number,
@@ -130,8 +120,6 @@ export async function deleteRound(
       .from(rounds)
       .where(eq(rounds.id, roundId));
     if (!round) return [];
-    // FOR SHARE waits out an edit of the event, which reads the event's Rounds
-    // under its FOR UPDATE lock and must not see one vanish mid-edit.
     if (round.matchId != null) {
       await EVENT_KINDS.match.readSchedule(tx, round.matchId, "share");
     } else if (round.tournamentId != null) {
@@ -151,10 +139,6 @@ export async function deleteRound(
   return { ok: true };
 }
 
-/**
- * Inserts a Round for each Player on the event's course and date and its
- * starting tee. Players who already have a Round in the event are skipped.
- */
 export async function insertEventRounds(
   tx: Transaction,
   event: EventRef,
@@ -174,16 +158,6 @@ export async function insertEventRounds(
 
 export type EditEventResult = { ok: true } | { ok: false; error: string };
 
-/**
- * Edits a Tournament or Match and keeps its Rounds in line, in one
- * transaction. `edit` runs with the Event row locked and its schedule as it
- * was; it updates the Event row and anything else the caller owns, and
- * returns a refusal to roll everything back, or null. Then a new course moves
- * every Round to the Event's tee (refused while any Round has scores or
- * Greenies), a new date reaches every Round, and a Tournament tee change
- * moves unscored Rounds still on the old tee. Errors other than a refusal
- * are thrown.
- */
 export async function editEvent(
   event: EventRef,
   edit: (tx: Transaction, previous: EventSchedule) => Promise<string | null>,
@@ -205,7 +179,6 @@ export async function editEvent(
   return { ok: true };
 }
 
-/** Thrown inside editEvent's transaction so the whole edit rolls back. */
 class EventEditRefusal extends Error {}
 
 async function syncEventRounds(
@@ -220,9 +193,6 @@ async function syncEventRounds(
   const inEvent = EVENT_KINDS[kind].roundsOf(id);
 
   if (values.courseId !== previous.courseId) {
-    // Scorecard writes hold their Rounds FOR SHARE, so this waits out any in
-    // flight and holds off new ones; the guarded update then sees every
-    // committed score and a refusal can't race a late one.
     const locked = await tx
       .select({ id: rounds.id })
       .from(rounds)
@@ -288,7 +258,6 @@ function hasScoresOrGreenies(tx: Transaction) {
       .from(greenies)
       .where(eq(greenies.roundId, rounds.id)),
   );
-  // Raw `or` because drizzle's `or()` is typed `SQL | undefined`.
   return sql<boolean>`(${hasScores} or ${hasGreenies})`;
 }
 
@@ -299,8 +268,6 @@ export async function deleteEventRounds(
   await tx.delete(rounds).where(eq(rounds.matchId, event.matchId));
 }
 
-// FOR SHARE waits out an edit of the event (which locks its row FOR UPDATE),
-// so a Round added alongside one never lands on the old course, tee or date.
 async function readEventRoundValues(tx: Transaction, event: EventRef) {
   const { kind, id } = eventOf(event);
   const schedule = await EVENT_KINDS[kind].readSchedule(tx, id, "share");

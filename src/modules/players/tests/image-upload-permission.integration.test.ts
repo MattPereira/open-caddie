@@ -7,7 +7,7 @@ describe("Image upload permission", () => {
   const fixtures = createFixtures();
 
   it("lets a Player upload their own Player image by id or username", async () => {
-    const username = `golfer-${crypto.randomUUID().slice(0, 8)}`;
+    const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
     expect(
       await players.getImageUploadPermission(
@@ -103,7 +103,7 @@ describe("Image upload permission", () => {
   });
 
   it("matches a Player's username only for Player images", async () => {
-    const username = `golfer-${crypto.randomUUID().slice(0, 8)}`;
+    const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
     expect(
       await players.getImageUploadPermission(

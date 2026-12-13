@@ -3,6 +3,8 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 import type { TestProject } from "vitest/node";
 
+import { testRunLogLine } from "@/db/test-run-log";
+
 import {
   connectionConfig,
   dropDeadRunDatabases,
@@ -22,9 +24,7 @@ export default async function setup(project: TestProject) {
     );
   }
   const template = templateName(runDatabaseName(env));
-  console.log(
-    `[db] Test run ${env.TEST_DATABASE_RUN_ID}; cleanup: pnpm test:db:cleanup ${env.TEST_DATABASE_RUN_ID}`,
-  );
+  console.log(testRunLogLine(String(env.TEST_DATABASE_RUN_ID)));
 
   await withMaintenanceClient(env, async (client) => {
     await client.query(`CREATE DATABASE ${quoteIdent(template)}`);

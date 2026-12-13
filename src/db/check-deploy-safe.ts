@@ -8,6 +8,8 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { parseTestRunId } from "./test-run-log";
+
 const BASE = "origin/main";
 const MIGRATIONS = "src/db/migrations";
 
@@ -105,7 +107,7 @@ async function runTestsCollectingRunIds() {
       const lines = (partial + chunk.toString()).split("\n");
       partial = lines.pop() ?? "";
       for (const line of lines) {
-        const id = /\[db\] Test run ([a-f0-9]{32})/.exec(line)?.[1];
+        const id = parseTestRunId(line);
         if (id) testRuns.add(id);
       }
     };

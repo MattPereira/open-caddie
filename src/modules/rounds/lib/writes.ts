@@ -104,25 +104,32 @@ export async function createRound(
     });
   } catch (e: unknown) {
     if (pgCode(e) === "23505") {
-      return {
-        ok: false,
-        error: "You already have a round for this tournament.",
-      };
+      return { ok: false, error: ALREADY_IN_TOURNAMENT };
     }
     throw e;
   }
 }
+
+const ALREADY_IN_TOURNAMENT = "You already have a round for this tournament.";
 
 async function refuseTournamentEntry(
   tx: Transaction,
   playerId: string,
   tournament: { tournamentId: number; date: Date },
 ): Promise<string | null> {
-  if (tournament.date < startOfTodayUtc()) {
-    return "This Tournament has already been played.";
-  }
   const [entry] = await tx
     .select({
+      hasRound: exists(
+        tx
+          .select()
+          .from(rounds)
+          .where(
+            and(
+              eq(rounds.tournamentId, tournaments.id),
+              eq(rounds.playerId, playerId),
+            ),
+          ),
+      ),
       isClubMember: exists(
         tx
           .select()
@@ -138,6 +145,10 @@ async function refuseTournamentEntry(
     .from(tournaments)
     .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
     .where(eq(tournaments.id, tournament.tournamentId));
+  if (entry.hasRound) return ALREADY_IN_TOURNAMENT;
+  if (tournament.date < startOfTodayUtc()) {
+    return "This Tournament has already been played.";
+  }
   return entry.isClubMember
     ? null
     : "Only Club Members can join this Tournament. Ask a Platform Admin to add you.";

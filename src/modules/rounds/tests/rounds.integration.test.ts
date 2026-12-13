@@ -251,6 +251,23 @@ describe("Rounds", () => {
       });
     });
 
+    it("tells a Guest a Platform Admin added that they already have a Round", async () => {
+      const t = await upcomingTournament();
+      const guest = await fixtures.tournamentPlayer(t);
+
+      expect(
+        await rounds.createRound(guest.player.id, {
+          courseHandle: t.course.handle,
+          date: UPCOMING_DATE,
+          tournamentId: t.tournament.id,
+          teeId: null,
+        }),
+      ).toEqual({
+        ok: false,
+        error: "You already have a round for this tournament.",
+      });
+    });
+
     it("reports a Tournament that doesn't exist", async () => {
       const player = await fixtures.player();
       const { course } = await fixtures.course();

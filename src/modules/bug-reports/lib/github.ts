@@ -36,7 +36,6 @@ export async function createGitHubIssue(
   }
   const url = await issueUrl(response);
   if (!url) {
-    // GitHub said yes, so the issue may exist even though the reply is unreadable.
     return {
       ok: false,
       error:

@@ -2,7 +2,6 @@ import type { MatchFormat } from "@/db/schema";
 import { HOLE_COUNT, HOLE_NUMBERS } from "@/modules/courses";
 import { matchFormatPolicy } from "./formats";
 
-/** Already-assessed Playing Handicap and recorded scores; no reader or UI types. */
 export type ScoringRound = {
   id: number;
   playerId: string;
@@ -16,7 +15,6 @@ export type ScoringHole = { hole: number; strokeIndex: number | null };
 
 export type ScoringTeam = { id: number; rounds: ScoringRound[] };
 
-/** Who a Side is, so views can label it without re-deriving format. */
 type SideIdentity =
   | { kind: "team"; matchTeamId: number }
   | { kind: "player"; playerId: string };
@@ -168,8 +166,6 @@ export function scoreMatchSkins(
   const holeResults: MatchSkinHoleResult[] = [];
   let pendingSkins = 1;
 
-  // Reuses the Match Play evaluator with each Round as its own Side, so Side ids
-  // here are Round ids.
   for (const hole of result.holes) {
     const isCompleteHole = hole.sides.every(
       (sideResult) => sideResult.netScore != null,
@@ -285,7 +281,6 @@ function scoreContest(
     finalStatus: result.finalStatus,
     holesCompleted,
     holesRemaining,
-    // Preserve the current projection; freezing the first close-out is a separate fix.
     state:
       holesCompleted === 0
         ? "unstarted"

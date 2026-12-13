@@ -45,7 +45,6 @@ describe("Matches", () => {
     return (await matches.getMatchById(matchId)) ?? null;
   }
 
-  // Team name → sorted Player ids.
   async function teams(matchId: number) {
     const match = required(await matches.getMatchById(matchId), "match");
     return Object.fromEntries(
@@ -178,9 +177,7 @@ describe("Matches", () => {
 
   type Match = Awaited<ReturnType<typeof fixtures.match>>;
 
-  // Another Match by the same creator on the same course as `m`, with no one
-  // in it.
-  async function sibling(m: Match, date: string) {
+  async function emptySiblingMatch(m: Match, date: string) {
     const created = await matches.createMatch(m.creator.id, {
       date,
       courseHandle: m.match.courseHandle,
@@ -266,8 +263,8 @@ describe("Matches", () => {
   describe("lists", () => {
     it("lists every Match newest first, latest created first on a shared date, with its player count", async () => {
       const m = await fixtures.match(3);
-      const later = await sibling(m, "2026-02-01");
-      const sameDay = await sibling(m, "2026-02-01");
+      const later = await emptySiblingMatch(m, "2026-02-01");
+      const sameDay = await emptySiblingMatch(m, "2026-02-01");
 
       const all = await matches.getAllMatches();
 

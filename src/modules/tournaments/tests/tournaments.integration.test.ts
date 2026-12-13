@@ -233,7 +233,6 @@ describe("Tournaments", () => {
 
   type Tournament = Awaited<ReturnType<typeof fixtures.tournament>>;
 
-  // Another Tournament in the same Season as `t`.
   async function sibling(t: Tournament, date: string) {
     return fixtures.tournament({
       club: t.club,

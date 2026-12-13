@@ -7,7 +7,6 @@ import {
   type ScoringRound,
 } from "@/modules/matches";
 
-// Out of hole order, so a stroke on the wrong hole can't pass as the right Stroke Index.
 const strokeIndexByHole = [
   7, 3, 15, 1, 11, 17, 5, 13, 9, 8, 16, 2, 12, 18, 4, 10, 6, 14,
 ];
@@ -16,7 +15,6 @@ const courseHoles = strokeIndexByHole.map((strokeIndex, index) => ({
   strokeIndex,
 }));
 
-// Strokes are only reported on scored holes, so every hole gets a score.
 function fullRound(id: number, playingHandicap: number): ScoringRound {
   return {
     id,

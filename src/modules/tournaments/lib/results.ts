@@ -12,7 +12,6 @@ export type StrokesRankingRound = ResultsPlayer & {
 
 export type PuttsRankingRound = StrokesRankingRound & {
   totalPutts: number;
-  /** From scoreRound: putts recorded on all 18 holes. */
   hasAllPutts: boolean;
 };
 
@@ -79,7 +78,6 @@ export type TournamentSkinsHoleResult = "won" | "tied" | "skipped";
 
 export type TournamentSkinsCell = {
   hole: number;
-  /** Null when the hole has no score or no Stroke Index to net it with. */
   netStrokes: number | null;
   receivedStroke: boolean;
   wonSkin: boolean;
@@ -93,7 +91,6 @@ export type TournamentSkinsRow<T extends TournamentSkinsRound> = {
 
 export type TournamentSkinsTable<T extends TournamentSkinsRound> = {
   holes: { hole: number; result: TournamentSkinsHoleResult }[];
-  /** Complete Rounds by skins won then name, then incomplete Rounds by name. */
   rows: TournamentSkinsRow<T>[];
 };
 
@@ -135,7 +132,6 @@ export function tournamentSkinsTable<T extends TournamentSkinsRound>(
   };
 }
 
-// Unlike Match Skins, tied holes are dead: nothing carries forward.
 function scoreSkinsHole<T extends TournamentSkinsRound>(
   completeRounds: readonly T[],
   hole: number,

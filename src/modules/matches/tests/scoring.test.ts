@@ -269,7 +269,6 @@ describe("scoreMatchPlay", () => {
     const strokesForRound3 = result.contests[0].holes.map(
       (hole) => hole.playerScores.find((s) => s.roundId === 3)?.receivedStrokes,
     );
-    // 10 × 90% = 9 strokes, on Stroke Index 1–9.
     expect(strokesForRound3).toEqual([
       ...Array(9).fill(1),
       ...Array(9).fill(0),
@@ -337,7 +336,6 @@ describe("scoreMatchPlay", () => {
         wonHole: false,
       },
     ]);
-    // Round 1 has no score on hole 2; its partner's score still counts.
     expect(contest.holes[1].playerScores.slice(0, 2)).toMatchObject([
       { roundId: 1, netScore: null, wonHole: false },
       { roundId: 2, netScore: 4, wonHole: true },
@@ -345,8 +343,6 @@ describe("scoreMatchPlay", () => {
   });
 
   it("on a tied better ball, reports the credited partner's gross and strokes", () => {
-    // Round 2's handicap of 2 gives 2 strokes at 90%, one on hole 1, so its 5
-    // nets 4 and ties Round 1's scratch 4.
     const result = scoreMatchPlay({
       holes,
       format: "four_ball_match_play",
@@ -449,7 +445,6 @@ describe("scoreMatchPlay", () => {
     const result = scoreMatchPlay({
       holes,
       format: "singles_match_play",
-      // 36 relative strokes: two on every hole.
       rounds: [round(1, 0), round(2, 36, { 1: 1, 2: 2 })],
     });
     if (result.status !== "ready") throw new Error("Expected ready Match Play");

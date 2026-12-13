@@ -45,7 +45,6 @@ describe("Match editing", () => {
     return (await matches.getMatchById(matchId)) ?? null;
   }
 
-  // Team name → sorted Player ids.
   async function teams(matchId: number) {
     const match = required(await matches.getMatchById(matchId), "match");
     return Object.fromEntries(
@@ -390,7 +389,6 @@ describe("Match editing", () => {
       });
     });
 
-    // Each split breaks exactly one rule, so dropping any one check lets it in.
     it.each([
       ["a Round on both teams, 3 and 2", [0, 1, 2], [2, 3]],
       ["a Round on both teams, 2 and 3", [0, 1], [2, 3, 0]],

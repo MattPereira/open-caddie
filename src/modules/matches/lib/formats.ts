@@ -33,7 +33,6 @@ const FORMATS = {
   }
 >;
 
-/** Creation/scoring require this player count; editing Singles/Three-Ball only caps it. */
 export function matchFormatPolicy(format: MatchFormat) {
   return FORMATS[format];
 }

@@ -38,7 +38,6 @@ function tournament(id: number): SeasonStandingsTournamentInput {
 
 let nextRoundId = 1;
 
-// An incomplete Round with no scores or Greenies: participation points only.
 function round(
   playerId: string,
   tournamentId = 1,

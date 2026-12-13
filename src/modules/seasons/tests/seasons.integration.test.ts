@@ -90,9 +90,7 @@ describe("Seasons", () => {
     ] as const) {
       await fixtures.tournament({ club: owner, on, date, startNextSeason });
     }
-    // No Tournaments: not listed.
     await withTransaction((tx) => startNextSeason(tx, owner.id));
-    // Another Club's Season 3 must not leak in.
     const other = await fixtures.club();
     for (const startNextSeason of [false, true, true]) {
       await fixtures.tournament({ club: other, on, startNextSeason });

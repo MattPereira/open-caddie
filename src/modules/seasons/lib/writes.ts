@@ -5,7 +5,6 @@ import { seasons } from "@/db/schema";
 
 export type Season = typeof seasons.$inferSelect;
 
-/** Season 1 if the Club has none yet. */
 export async function startNextSeason(
   tx: Transaction,
   clubId: number,
@@ -37,13 +36,10 @@ export async function requireClubSeason(
   return season;
 }
 
-// Serializes Season creation per Club so concurrent writes can't race on the
-// next number. Held until the caller's transaction ends.
 async function lockClubSeasons(tx: Transaction, clubId: number) {
   await tx.execute(sql`select id from clubs where id = ${clubId} for update`);
 }
 
-// A Club's Current Season is its highest-numbered one; null until it has any.
 async function getCurrentSeason(tx: Transaction, clubId: number) {
   const [season] = await tx
     .select()

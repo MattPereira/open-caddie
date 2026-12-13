@@ -5,7 +5,7 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
-import { sessionTokenClaims } from "@/modules/players";
+import { normalizeEmail, sessionTokenClaims } from "@/modules/players";
 
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   adapter: DrizzleAdapter(db, {
@@ -29,7 +29,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   },
   callbacks: {
     async signIn({ user }) {
-      const email = user.email?.trim().toLowerCase();
+      const email = user.email && normalizeEmail(user.email);
       if (!email) return "/login?error=AccessDenied";
       const [existing] = await db
         .select({ id: users.id })

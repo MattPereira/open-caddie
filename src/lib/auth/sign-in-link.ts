@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
+import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 
 const LINK_TTL_MS = 24 * 60 * 60 * 1000;
@@ -34,7 +35,7 @@ export async function createSignInLink({
     return { ok: false, error: "That player no longer exists." };
   }
 
-  const email = player.email?.trim().toLowerCase();
+  const email = player.email && normalizeEmail(player.email);
   if (!email) {
     return { ok: false, error: "That player needs an email address first." };
   }
@@ -50,7 +51,7 @@ export async function createSignInLinkForEmail({
   email: string;
   origin: string;
 }): Promise<SignInLinkResult> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) {
     return { ok: false, error: `No Player has the email ${normalized}.` };
   }

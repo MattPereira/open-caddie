@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
+import { normalizeEmail } from "./email";
 import { db } from "@/db";
 import {
   clubs,
@@ -22,7 +23,7 @@ export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   const [row] = await db
     .select({ id: users.id })
     .from(users)
-    .where(eq(users.email, email))
+    .where(eq(users.email, normalizeEmail(email)))
     .limit(1);
   return row !== undefined;
 }

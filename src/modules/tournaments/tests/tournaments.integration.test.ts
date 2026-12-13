@@ -139,10 +139,7 @@ describe("Tournaments", () => {
   it("reports a course deleted mid-create as missing and starts no Season", async () => {
     const t = await fixtures.tournament();
     const doomed = await fixtures.course();
-    // The uncommitted delete holds the course row, so the insert into
-    // tournaments waits on its foreign-key check and fails once the delete
-    // commits.
-    const deletion = await holdTransaction((tx) =>
+    const uncommittedCourseDelete = await holdTransaction((tx) =>
       tx.execute(sql`delete from courses where id = ${doomed.course.id}`),
     );
     let create: ReturnType<typeof tournaments.createTournament> | undefined;
@@ -157,8 +154,8 @@ describe("Tournaments", () => {
       });
       await waitForLockWaits("tournaments", 1);
     } finally {
-      deletion.release();
-      await deletion.done;
+      uncommittedCourseDelete.release();
+      await uncommittedCourseDelete.done;
     }
 
     expect(await create).toEqual({

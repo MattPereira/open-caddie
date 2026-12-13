@@ -90,7 +90,6 @@ export const getTournamentById = cache(async (tournamentId: number) => {
 export const getUpcomingTournamentsForPlayer = cache(
   async (playerId: string) => {
     const today = new Date();
-    // Stryker disable next-line MethodExpression,CallExpression: Postgres casts the ISO timestamp Drizzle sends to the date column's type, dropping the time either way
     today.setUTCHours(0, 0, 0, 0);
 
     return db

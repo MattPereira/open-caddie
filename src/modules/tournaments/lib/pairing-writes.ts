@@ -19,13 +19,11 @@ export async function createPairing(
   if (!admin.ok) return admin;
 
   const { tournamentId } = values;
-  // Stryker disable ObjectLiteral: existence check; an empty projection returns the same rows
   const [tournament] = await db
     .select({ id: tournaments.id })
     .from(tournaments)
     .where(eq(tournaments.id, tournamentId))
     .limit(1);
-  // Stryker restore ObjectLiteral
   if (!tournament) {
     return { ok: false, error: "Tournament not found." };
   }
@@ -172,13 +170,11 @@ export async function removeRoundFromPairing(
   if (!admin.ok) return admin;
 
   const { roundId } = values;
-  // Stryker disable ObjectLiteral: existence check; an empty projection returns the same rows
   const [member] = await db
     .select({ tournamentId: pairingMembers.tournamentId })
     .from(pairingMembers)
     .where(eq(pairingMembers.roundId, roundId))
     .limit(1);
-  // Stryker restore ObjectLiteral
   if (!member) {
     return { ok: false, error: "That player is not in a Pairing." };
   }

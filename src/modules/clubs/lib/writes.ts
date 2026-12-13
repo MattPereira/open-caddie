@@ -6,9 +6,6 @@ import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import type { PointRules } from "./point-rules";
 
-// Club writes. Plain module: route actions authenticate and parse untrusted
-// input, then pass the acting Player's id in (CODING_STANDARDS.md).
-
 type ClubMembership = { clubId: number; playerId: string };
 
 export type ClubWriteResult = { ok: true } | { ok: false; error: string };
@@ -17,7 +14,6 @@ export type ClubCreateResult =
   | { ok: true; id: number }
   | { ok: false; error: string };
 
-/** Form values; a blank `logo` means none. Update finds the Club by `handle`, which can't change. */
 export type ClubWriteInput = {
   handle: string;
   name: string;
@@ -72,10 +68,7 @@ export async function updateClub(
   return { ok: true };
 }
 
-/**
- * Joining twice is a no-op.
- * @internal See `server.ts`.
- */
+/** @internal See `server.ts`. */
 export async function addClubMember(
   actingPlayerId: string,
   values: ClubMembership,

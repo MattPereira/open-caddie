@@ -10,8 +10,6 @@ describe("Pairings", () => {
   const fixtures = createFixtures();
   const missingId = 2_000_000_000;
   const tournamentFixture = () => fixtures.tournament();
-  // A Tournament Player: a Player with a Round in that Tournament, which is
-  // what a Pairing actually holds.
   const playerFixture = (f: Awaited<ReturnType<typeof tournamentFixture>>) =>
     fixtures.tournamentPlayer(f);
 
@@ -329,7 +327,6 @@ describe("Pairings", () => {
     expect(field.slice(3).map((round) => round.id)).toContain(
       unassigned[0].roundId,
     );
-    // Reassigning an existing member still succeeds when the Pairing is full.
     expect(
       await tournaments.assignRoundToPairing(adminId, {
         pairingId,

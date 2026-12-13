@@ -9,7 +9,6 @@ import {
 import { BugReportSchema, type BugReportInput } from "./report-schema";
 import { getBugReporter, type Reporter } from "./reporter";
 
-// Not agent:explore: bug-report-snapshot.yml adds that once prod is snapshotted.
 const LABELS = ["live-bug-report"];
 const REFUSED = {
   ok: false,
@@ -80,7 +79,6 @@ function clientErrorsSection(errors: ClientError[]) {
   ];
 }
 
-/** Longer than any backtick run inside, so an error can't close the block. */
 function fenceFor(lines: string[]) {
   const runs = lines.join("\n").match(/`+/g) ?? [];
   const longest = Math.max(0, ...runs.map((run) => run.length));

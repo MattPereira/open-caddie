@@ -20,15 +20,11 @@ import {
 import { isPlatformAdmin } from "@/modules/players/server";
 import { matchFormatPolicy } from "./formats";
 
-// Match writes. Plain module: route actions authenticate and parse untrusted
-// input, then pass the acting Player's id in (CODING_STANDARDS.md).
-
 export type MatchWriteResult =
   | { ok: true; id?: number }
   | { ok: false; error: string };
 
 type MatchInput = {
-  /** yyyy-mm-dd */
   date: string;
   courseHandle: string;
   format: MatchFormat;
@@ -38,14 +34,8 @@ type MatchInput = {
   teamTwoPlayerIds: string[];
 };
 
-/** Player count and Four-Ball team split are already validated. */
 export type MatchCreateInput = MatchInput;
 
-/**
- * Four-Ball teams come from `teamOneRoundIds`/`teamTwoRoundIds` when the
- * Match has its 4 Rounds, or from the team Player ids when the Roster is being
- * refilled.
- */
 export type MatchUpdateInput = MatchInput & {
   id: number;
   teamOneRoundIds: number[];
@@ -126,8 +116,6 @@ export async function updateMatch(
     return { ok: false, error: "Selected course does not exist." };
   }
 
-  // Input-only checks for a possible Four-Ball refill, kept out of the
-  // transaction so the Match lock is held briefly.
   const mayRefill =
     format === "four_ball_match_play" && isFourBallRoster(values);
   if (mayRefill) {
@@ -147,8 +135,6 @@ export async function updateMatch(
 
   try {
     return await editEvent({ matchId: id, teeId }, async (tx, previous) => {
-      // Read under the lock: Round inserts and deletes for this Match wait
-      // on it, so the Rounds can't change before the teams are written.
       const matchRounds = await tx
         .select({ id: rounds.id, playerId: rounds.playerId })
         .from(rounds)
@@ -166,7 +152,6 @@ export async function updateMatch(
           : "Three-ball match play requires 3 or fewer player rounds.";
       }
 
-      // A course change moves the Rounds onto the submitted tee.
       if (
         previous.courseId !== courseId &&
         !(await isTeeForCourse(teeId, courseId, tx))
@@ -217,7 +202,6 @@ export async function deleteMatch(
   return { ok: true };
 }
 
-/** Only the Match's creator or an admin may change the Match itself. */
 async function canManageMatch(
   playerId: string,
   matchId: number,
@@ -245,7 +229,6 @@ async function playersExist(playerIds: string[]) {
   return existing.length === new Set(playerIds).size;
 }
 
-/** 4 distinct players split 2 and 2, every team member among them. */
 function isFourBallRoster(values: MatchInput) {
   const { playerIds, teamOnePlayerIds, teamTwoPlayerIds } = values;
   const teamPlayerIds = [...teamOnePlayerIds, ...teamTwoPlayerIds];
@@ -263,10 +246,6 @@ type FourBallPlan =
   | { teamRoundIds: [number[], number[]] }
   | { refillPlayerIds: string[]; teamPlayerIds: [string[], string[]] };
 
-/**
- * A Match with its 4 Rounds takes teams by Round id. One with fewer is
- * refilled from the submitted roster, which must keep every current player.
- */
 function planFourBallTeams(
   values: MatchUpdateInput,
   matchRounds: { id: number; playerId: string }[],
@@ -297,7 +276,6 @@ function planFourBallTeams(
   };
 }
 
-/** Adds Rounds for the roster's missing players and resolves teams to Rounds. */
 async function refillFourBallRoster(
   tx: Transaction,
   event: { matchId: number; teeId: number },

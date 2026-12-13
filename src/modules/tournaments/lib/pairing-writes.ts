@@ -5,8 +5,6 @@ import { pairingMembers, pairings, rounds, tournaments } from "@/db/schema";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import { PAIRING_MAX_MEMBERS } from "./pairings";
 
-// Plain module: only route actions authenticate and parse untrusted input.
-
 type PairingWriteResult =
   | { ok: true; id?: number }
   | { ok: false; error: string };
@@ -30,10 +28,6 @@ export async function createPairing(
     return { ok: false, error: "Tournament not found." };
   }
 
-  // A new Pairing is named and ordered by the number after the Tournament's
-  // highest, read under a lock on the Tournament so two quick creates cannot
-  // land on the same number. Deleting the last Pairing frees its number again,
-  // which is harmless: the Pairing that held the name is gone.
   const created = await db.transaction(async (tx) => {
     await tx.execute(
       sql`select id from tournaments where id = ${tournamentId} for update`,
@@ -97,12 +91,10 @@ export async function deletePairing(
     return { ok: false, error: "Pairing not found." };
   }
 
-  // Membership rows cascade; the Rounds themselves stay in the Tournament.
   await db.delete(pairings).where(eq(pairings.id, pairingId));
   return { ok: true, id: pairingId };
 }
 
-// Moving replaces membership atomically; Rounds and their scores stay intact.
 export async function assignRoundToPairing(
   playerId: string,
   values: { pairingId: number; roundId: number },
@@ -119,8 +111,6 @@ export async function assignRoundToPairing(
       .limit(1);
     if (!pairing) return { ok: false as const, error: "Pairing not found." };
 
-    // The cap is counted under a lock on the Tournament so two concurrent
-    // assignments cannot both read a Pairing of three and each add a fourth.
     await tx.execute(
       sql`select id from tournaments where id = ${pairing.tournamentId} for update`,
     );
@@ -176,7 +166,6 @@ export async function assignRoundToPairing(
   return { ok: true, id: roundId };
 }
 
-// Removing membership leaves the Round in its Tournament, unassigned.
 export async function removeRoundFromPairing(
   playerId: string,
   values: { roundId: number },

@@ -31,9 +31,6 @@ export const getAllClubsWithSeasons = cache(async () => {
     return {
       ...club,
       seasons: clubSeasons,
-      // A Club's Current Season is its highest-numbered one, and the rows are
-      // ordered by number, so it is the last of the Club's Seasons. Callers
-      // read this rather than re-deriving the rule.
       currentSeasonId: clubSeasons.at(-1)?.id ?? null,
     };
   });
@@ -141,7 +138,6 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
     .orderBy(asc(users.firstName), asc(users.lastName), asc(users.email));
 });
 
-/** The Players who are this Club's Club Members now. */
 export const getClubMemberIds = cache(
   async (clubId: number): Promise<Set<string>> => {
     const rows = await db

@@ -178,7 +178,6 @@ function skinsRound(
   };
 }
 
-// The skins each Round won, hole order, read off the table production shows.
 function skinsWon(rounds: Parameters<typeof tournamentSkinsTable>[0]) {
   return tournamentSkinsTable(rounds)
     .rows.flatMap((row) =>
@@ -278,7 +277,6 @@ describe("Tournament Skins", () => {
       skinsRound("b", 0, { 2: 5, 3: 3 }),
     ]);
 
-    // PH 5 → strokes on hole handicaps 1–2, so a's 4 on hole 2 nets 3.
     expect(
       skins.map((skin) => [skin.hole, skin.round.playerId, skin.netStrokes]),
     ).toEqual([
@@ -424,7 +422,6 @@ describe("tournamentSkinsTable", () => {
 });
 
 describe("Skins Strokes scenarios", () => {
-  // Out of hole order, so a stroke on the wrong hole can't pass as the right Stroke Index.
   const strokeIndexByHole = [
     7, 3, 15, 1, 11, 17, 5, 13, 9, 8, 16, 2, 12, 18, 4, 10, 6, 14,
   ];
@@ -442,8 +439,6 @@ describe("Skins Strokes scenarios", () => {
     };
   }
 
-  // Level on gross with a scratch Player, a Player wins exactly the holes
-  // where they get a Skins Stroke.
   function strokedStrokeIndexes(playingHandicap: number) {
     return skinsWon([
       evenRound("player", playingHandicap),

@@ -13,26 +13,19 @@ import {
   startNextSeason,
 } from "@/modules/seasons/server";
 
-// Tournament writes. Plain module: route actions authenticate and
-// parse untrusted input, then pass the acting Player's id in
-// (CODING_STANDARDS.md).
-
 export type TournamentWriteResult =
   | { ok: true; id?: number }
   | { ok: false; error: string };
 
 type TournamentInput = {
   clubHandle: string;
-  /** yyyy-mm-dd */
   date: string;
   courseHandle: string;
   teeId: number;
 };
 
 export type TournamentCreateInput = TournamentInput & {
-  /** Null places the Tournament in the Club's Current Season. */
   seasonId: number | null;
-  /** Wins over `seasonId`. */
   startNextSeason: boolean;
 };
 
@@ -111,7 +104,6 @@ export async function updateTournament(
   }
 }
 
-/** Refused while the Tournament has Rounds, so played Rounds are never lost. */
 export async function deleteTournament(
   playerId: string,
   id: number,
@@ -135,7 +127,6 @@ export async function deleteTournament(
   return { ok: true };
 }
 
-/** Players already in the Tournament are skipped; `added` counts the rest. */
 export async function addPlayersToTournament(
   playerId: string,
   values: { tournamentId: number; playerIds: string[] },

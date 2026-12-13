@@ -3,7 +3,6 @@ import { expect, it } from "vitest";
 
 import { startCapturingClientErrors } from "../client";
 
-// The client component that starts capture also runs during server render.
-it("does nothing on the server, where there is no window", () => {
+it("does nothing when the capturing client component renders on the server", () => {
   expect(() => startCapturingClientErrors()).not.toThrow();
 });

@@ -146,12 +146,6 @@ export const getAddablePlayersForTournament = cache(
   },
 );
 
-// Every Tournament Round with the Pairing it belongs to, if any. Both Pairing
-// reads below start here so a Round can never be missing from one and present
-// in the other: cached, the two share one result within a render, so a Round
-// cannot land in both or neither. The Pairing is kept beside the player rather
-// than on it — which Pairing a Round sits in is the caller's context, not part
-// of the player.
 const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
   return db
     .select({
@@ -176,8 +170,6 @@ const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
 export const getPairingsForTournament = cache(async (tournamentId: number) => {
   const [pairingRows, rows] = await Promise.all([
     db
-      // Sort order carries no meaning past the ordering itself — a Pairing is
-      // read by name — so it orders the rows without joining the result.
       .select({ id: pairings.id, name: pairings.name })
       .from(pairings)
       .where(eq(pairings.tournamentId, tournamentId))
@@ -193,9 +185,6 @@ export const getPairingsForTournament = cache(async (tournamentId: number) => {
   }));
 });
 
-// A Round is unassigned until an admin puts it in a Pairing: a player added to
-// the Tournament after grouping is never auto-filled into a Pairing with room,
-// because that would silently grant write access between unpaired players.
 export const getUnassignedRoundsForTournament = cache(
   async (tournamentId: number) => {
     const rows = await getTournamentRoundPlayers(tournamentId);

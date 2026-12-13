@@ -62,8 +62,6 @@ describe("Standings", () => {
     return (await fixtures.tournamentPlayer(t, player)).round;
   }
 
-  // Strokes per hole default to par; holes not listed in `holes` are left
-  // unplayed when `holes` is given.
   async function card(
     roundId: number,
     {
@@ -128,8 +126,6 @@ describe("Standings", () => {
       Promise.all([fixtures.player(), fixtures.player(), fixtures.player()]),
     ]);
 
-    // First Tournament: x pars every hole; y aces 3 and birdies 7;
-    // z stops after 9 holes with an eagle on 1.
     const x1 = await enter(first, x);
     await card(x1.id);
     await greenie(x1.id, 7, 8, 6);
@@ -143,7 +139,6 @@ describe("Standings", () => {
     await card(z1.id, { strokes: { 1: 2 }, holes: 9 });
     await greenie(z1.id, 3, 2, 0);
 
-    // Second Tournament: x shoots 5s with no putt on 18; y birdies 1.
     const x2 = await enter(second, x);
     await card(x2.id, {
       strokes: () => 5,
@@ -152,7 +147,6 @@ describe("Standings", () => {
     const y2 = await enter(second, y);
     await card(y2.id, { strokes: { 1: 3 } });
 
-    // x enters 9 more Tournaments without a score: participation only.
     const fillerRounds = [];
     for (const filler of fillers) fillerRounds.push(await enter(filler, x));
 
@@ -211,7 +205,6 @@ describe("Standings", () => {
         isComplete: true,
         playerIndex: null,
         netStrokes: 83,
-        // The hole in one earns ace points only, not eagle points too.
         points: points({
           participation: 10,
           strokes: 10,
@@ -230,7 +223,6 @@ describe("Standings", () => {
         isComplete: false,
         playerIndex: null,
         netStrokes: null,
-        // Incomplete: no position points, but scoring and Greenie points.
         points: points({
           participation: 10,
           greenies: 6,
@@ -266,7 +258,6 @@ describe("Standings", () => {
         roundId: x2.id,
         courseHandle: courseB.course.handle,
         netStrokes: 90,
-        // Putts missing on one hole: no Putts position points.
         points: points({ participation: 10, strokes: 10, total: 20 }),
       },
     ]);
@@ -311,7 +302,6 @@ describe("Standings", () => {
       },
     ]);
 
-    // Equal-point Rounds are counted in Round order, so the last one drops.
     const dropped = required(fillerRounds.at(-1), "last filler Round");
     expect(
       read?.players[0].roundBreakdown.map((round) => [round.id, round.counted]),
@@ -340,33 +330,30 @@ describe("Standings", () => {
       await tournament(t, course, "2025-02-01"),
       player,
     );
-    await card(prior1.id, { strokes: (hole) => (hole === 18 ? 8 : 4) }); // 76
+    await card(prior1.id, { strokes: (hole) => (hole === 18 ? 8 : 4) });
     const prior2 = await enter(
       await tournament(t, course, "2025-03-01"),
       player,
     );
-    await card(prior2.id, { strokes: (hole) => (hole === 18 ? 10 : 4) }); // 78
-    // A better Round for another Club must not count.
+    await card(prior2.id, { strokes: (hole) => (hole === 18 ? 10 : 4) });
     const elsewhere = await fixtures.tournament();
     const otherClubRound = await enter(
       await tournament(elsewhere, elsewhere, "2025-04-01"),
       player,
     );
-    await card(otherClubRound.id, { strokes: () => 4 }); // 72
+    await card(otherClubRound.id, { strokes: () => 4 });
 
     const current = await enter(
       await tournament(t, course, "2026-03-01", { startNextSeason: true }),
       player,
     );
-    await card(current.id, { strokes: (hole) => (hole === 18 ? 12 : 4) }); // 80
+    await card(current.id, { strokes: (hole) => (hole === 18 ? 12 : 4) });
 
     const read = await seasons.getSeasonStandings({ clubId, season: 2 });
 
     expect(read?.tournaments).toHaveLength(1);
     const [round] = required(read, "Season standings").tournaments[0].rounds;
     expect(round.id).toBe(current.id);
-    // Differentials of the 76 and 78 on a 72 / slope 120 tee average to
-    // 4.71, a Playing Handicap of 5.
     expect(round.playerIndex).toBeCloseTo(4.708, 3);
     expect(round.netStrokes).toBeCloseTo(75);
   });
@@ -375,7 +362,6 @@ describe("Standings", () => {
     const { t, clubId } = await club();
     const course = { course: t.course, tee: t.tee };
     const player = await fixtures.player();
-    // Oldest first. The 72 is the best Round but falls outside the last 4.
     const grosses = [72, 80, 77, 84, 79];
     for (const [index, gross] of grosses.entries()) {
       const prior = await enter(
@@ -391,13 +377,11 @@ describe("Standings", () => {
       await tournament(t, course, "2026-03-01", { startNextSeason: true }),
       player,
     );
-    await card(current.id, { strokes: (hole) => (hole === 18 ? 12 : 4) }); // 80
+    await card(current.id, { strokes: (hole) => (hole === 18 ? 12 : 4) });
 
     const read = await seasons.getSeasonStandings({ clubId, season: 2 });
 
     const [round] = required(read, "Season standings").tournaments[0].rounds;
-    // The 77 and 79 (differentials 4.71 and 6.59) average to 5.65, a
-    // Playing Handicap of 6.
     expect(round.playerIndex).toBeCloseTo(5.65, 3);
     expect(round.playingHandicap).toBeCloseTo(6);
     expect(round.netStrokes).toBeCloseTo(74);
@@ -411,17 +395,17 @@ describe("Standings", () => {
       await tournament(t, course, "2025-02-01"),
       player,
     );
-    await card(first.id, { strokes: (hole) => (hole === 18 ? 8 : 4) }); // 76
+    await card(first.id, { strokes: (hole) => (hole === 18 ? 8 : 4) });
     const second = await enter(
       await tournament(t, course, "2025-03-01"),
       player,
     );
-    await card(second.id, { strokes: (hole) => (hole === 18 ? 10 : 4) }); // 78
+    await card(second.id, { strokes: (hole) => (hole === 18 ? 10 : 4) });
     const third = await enter(
       await tournament(t, course, "2025-04-01"),
       player,
     );
-    await card(third.id, { strokes: (hole) => (hole === 18 ? 12 : 4) }); // 80
+    await card(third.id, { strokes: (hole) => (hole === 18 ? 12 : 4) });
 
     const read = await seasons.getSeasonStandings({ clubId, season: 1 });
 
@@ -430,7 +414,6 @@ describe("Standings", () => {
         .tournaments.flatMap((tt) => tt.rounds)
         .map((round) => [round.id, round]),
     );
-    // Fewer than 2 prior Rounds: scratch.
     expect(rounds.get(first.id)).toMatchObject({
       playerIndex: null,
       netStrokes: 76,
@@ -447,7 +430,6 @@ describe("Standings", () => {
     const { t, clubId } = await club();
     const own = await fixtures.tournamentPlayer(t);
     await fixtures.clubMember(clubId, own.player.id);
-    // Another Club with its own Season 1 on the same date.
     await fixtures.tournamentPlayer(await fixtures.tournament());
 
     const read = await seasons.getSeasonStandings({ clubId, season: 1 });
@@ -560,8 +542,6 @@ describe("Standings", () => {
       });
     });
 
-    // The Tournament's Ranking, Leaderboard and Skins are computed from
-    // these Rounds, so a Guest still plays in them.
     it("leaves Guests in the Tournament's own Rounds", async () => {
       const { t } = await club();
       const guest = await fixtures.player();

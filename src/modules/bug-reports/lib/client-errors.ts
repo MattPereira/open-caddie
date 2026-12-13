@@ -4,8 +4,6 @@ import {
   type ClientError,
 } from "./client-error-schema";
 
-// Kept so a bug report can carry the failure, not just the reporter's
-// description of it.
 const recent: ClientError[] = [];
 let capturing = false;
 
@@ -45,7 +43,6 @@ export function startCapturingClientErrors() {
 
 function messageOf(value: unknown): string {
   if (value instanceof Error) {
-    // Safari's stack is only the frames; V8's starts with this heading.
     const heading = `${value.name}: ${value.message}`;
     if (value.stack?.startsWith(heading)) return value.stack;
     return value.stack ? `${heading}\n${value.stack}` : heading;

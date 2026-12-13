@@ -11,7 +11,6 @@ import {
 import { getClubMemberIds } from "@/modules/clubs/server";
 import { getSeasonRounds } from "@/modules/rounds/server";
 
-// Single declaration so it can later become a Club setting on the read side.
 const COUNTED_ROUND_LIMIT = 10;
 
 export type SeasonStandings = ComputedSeasonStandings & {
@@ -90,8 +89,6 @@ export const getSeasonStandings = cache(
         pointRules,
         countedRoundLimit: COUNTED_ROUND_LIMIT,
         tournaments: tournamentRows,
-        // Guests earn no points and take none from Club Members: the
-        // Standings are computed as though their Rounds weren't played.
         rounds: seasonRounds.filter((round) => memberIds.has(round.playerId)),
       }),
     };

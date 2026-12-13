@@ -192,45 +192,6 @@
     {
       "files": ["**/*.integration.test.ts"],
       "rules": { "local/no-integration-module-mock": "error" }
-    },
-    {
-      // Ratchet for #435: files that still have comments. A /comment-audit
-      // sweep removes its files; delete this block when the list is empty.
-      "files": [
-        "src/modules/bug-reports/lib/client-error-schema.ts",
-        "src/modules/bug-reports/lib/client-errors.ts",
-        "src/modules/bug-reports/lib/filing.ts",
-        "src/modules/bug-reports/lib/github.ts",
-        "src/modules/bug-reports/lib/page-context.ts",
-        "src/modules/bug-reports/lib/reporter.ts",
-        "src/modules/bug-reports/tests/client-errors.ssr.test.ts",
-        "src/modules/clubs/lib/reads.ts",
-        "src/modules/clubs/lib/writes.ts",
-        "src/modules/clubs/server.ts",
-        "src/modules/matches/lib/formats.ts",
-        "src/modules/matches/lib/scoring.ts",
-        "src/modules/matches/lib/writes.ts",
-        "src/modules/matches/tests/match-editing.integration.test.ts",
-        "src/modules/matches/tests/matches.integration.test.ts",
-        "src/modules/matches/tests/scoring.match-allowance.test.ts",
-        "src/modules/matches/tests/scoring.test.ts",
-        "src/modules/seasons/index.ts",
-        "src/modules/seasons/lib/reads.ts",
-        "src/modules/seasons/lib/writes.ts",
-        "src/modules/seasons/server.ts",
-        "src/modules/seasons/tests/seasons.integration.test.ts",
-        "src/modules/seasons/tests/standings.integration.test.ts",
-        "src/modules/seasons/tests/standings.test.ts",
-        "src/modules/tournaments/lib/pairing-writes.ts",
-        "src/modules/tournaments/lib/pairings.ts",
-        "src/modules/tournaments/lib/reads.ts",
-        "src/modules/tournaments/lib/results.ts",
-        "src/modules/tournaments/lib/writes.ts",
-        "src/modules/tournaments/tests/pairings.integration.test.ts",
-        "src/modules/tournaments/tests/results.test.ts",
-        "src/modules/tournaments/tests/tournaments.integration.test.ts"
-      ],
-      "rules": { "local/no-comments": "off" }
     }
   ]
 }

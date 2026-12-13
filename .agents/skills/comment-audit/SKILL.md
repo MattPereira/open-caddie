@@ -42,7 +42,7 @@ Work the worklist file by file. Give each comment its category, then:
   2. The nearest doc an agent already reads in that area: the module README, the skill that owns the tooling, or `CODING_STANDARDS.md`. Add it only when it reads as a durable fact about that area.
   3. Otherwise, the commit message.
 
-  If the why is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Stop and ask the human before writing an ADR, and write one (in `docs/adr/`, following the `domain-modeling` skill's ADR format) only when they say yes.
+  If the why is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Put its why in the commit message, and file a `needs-triage` issue titled `ADR candidate: <decision>` that says why it is hard to reverse, surprising and a real trade-off, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body. The human decides on the ADR.
 
 Remove any JSX `{/* */}` wrapper and any blank line the deletion leaves behind. Change no code beyond a Rationale rename.
 
@@ -61,7 +61,7 @@ Commit. The message body holds the why of every Rationale that went to the commi
 - Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
 - The count in each category, with Hidden Rule and Rationale counted separately.
 - Where the Rationales went: the count per destination (name, doc, commit message).
-- The issues filed (Excuse and Hidden Rule, each labelled with its category) and any ADRs written.
+- The issues filed (Excuse and Hidden Rule, each labelled with its category) and `ADR candidates filed: #n`.
 
 Then run `gh pr checks <pr> --watch` and fix whatever goes red.
 

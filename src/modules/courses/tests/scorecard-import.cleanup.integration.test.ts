@@ -13,10 +13,6 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
   const fixtures = createFixtures();
   const run = importActors(fixtures);
 
-  /**
-   * Imports on a fixed clock whose parser fails on handles starting with
-   * "bad", and whose blob store fails each handle in `failing` once.
-   */
   function trackedImports(failing: "refuse" | "throw" | null = null) {
     const clock = { now: new Date("2026-04-01T00:00:00.000Z") };
     const deleted: unknown[] = [];
@@ -40,7 +36,6 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
         return true;
       },
     });
-    // Clean-up scans every import in the database, so keep only this test's.
     const ours = () =>
       deleted.filter(
         (handle) => typeof handle !== "string" || handle.includes(run.tag),
@@ -148,7 +143,6 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
 
   it("keeps every replaced image whose deletion was refused until it's deleted", async () => {
     const { scorecardImports, ours } = trackedImports("refuse");
-    // Only the last replacement parses.
     const handles = ["bad-one", "bad-two", "bad-three", "four"].map(
       (name) => `${name}-${run.tag}`,
     );
@@ -169,7 +163,6 @@ describe("Course Scorecard Import cancellation, expiry and image clean-up", () =
         },
       });
     }
-    // Each clean-up is refused an image once, so each is tried twice.
     const [one, two, three] = handles;
     expect(ours()).toEqual([one, one, two]);
     await scorecardImports.cleanupSystem();

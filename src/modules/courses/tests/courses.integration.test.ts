@@ -253,8 +253,6 @@ describe("Courses", () => {
     };
   }
 
-  // Tees are stored in the order given. Holes are given last-to-first so
-  // ordering comes from the read, not the write.
   async function courseWith({
     tees = [],
     imgUrl = "",

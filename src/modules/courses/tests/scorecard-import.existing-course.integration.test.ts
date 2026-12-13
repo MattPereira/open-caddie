@@ -270,7 +270,7 @@ describe("Course Scorecard Import into an existing course", () => {
     );
   });
 
-  it("fully tombstones a cancelled existing-course import", async () => {
+  it("fully tombstones a cancelled existing-course import, its tee snapshot included", async () => {
     const { course } = await existingCourse("Existing Cancel", [
       { name: "Unknown", rating: "69", slope: 115 },
     ]);
@@ -292,8 +292,6 @@ describe("Course Scorecard Import into an existing course", () => {
       intent: { kind: "cancel" },
     });
     expect(cancelled.outcome).toBe("cancelled");
-    // The Placeholder Tee prompt comes from the stored snapshot of the
-    // course's tees, so its absence shows the snapshot was dropped too.
     expect(paused.import.prompts).toContainEqual(
       expect.objectContaining({ kind: "placeholder_tee" }),
     );

@@ -113,8 +113,6 @@ describe("Course Scorecard Import view", () => {
         [String(unknown)]: { kind: "map", teeId: "tee:1" },
       },
     });
-    // Gold takes the placeholder's metadata; Red, mapped to nothing, doesn't,
-    // and BLUE is still ambiguous.
     expect(mapped.import.prompts.map((prompt) => prompt.id)).toEqual([
       "tee:2:metadata",
       "tee:0:match",

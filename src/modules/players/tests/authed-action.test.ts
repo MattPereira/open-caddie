@@ -4,7 +4,6 @@ import { z } from "zod";
 const auth = vi.fn();
 vi.mock("@/auth", () => ({ auth: () => auth() }));
 
-// Never connected to: authedAction reads only the session.
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
 const { authedAction, authedFormAction } = await import("../server");

@@ -12,7 +12,6 @@ type ParseResult = Awaited<
 >;
 type ParsedTee = ParseResult["scorecard"]["tees"][number];
 
-/** 18 par-4 holes, handicaps in hole order. */
 export function parsedHoles() {
   return Array.from({ length: HOLE_COUNT }, (_, index) => ({
     hole: index + 1,
@@ -21,7 +20,6 @@ export function parsedHoles() {
   }));
 }
 
-/** A tee of 400 yards per hole; rating and slope only if given. */
 export function parsedTee(
   name: string,
   overrides: Partial<ParsedTee> = {},
@@ -47,7 +45,6 @@ export function parsedScorecard({
   return { scorecard: { tees, holes }, warnings, parserModel };
 }
 
-/** Scorecard Imports whose parser always reads `scorecard`. */
 export function importsParsing(
   scorecard: Parameters<typeof parsedScorecard>[0],
 ) {
@@ -58,7 +55,6 @@ export function importsParsing(
   });
 }
 
-/** Publishes one complete Blue tee and 18 holes without pausing. */
 export const imports = importsParsing({
   tees: [parsedTee("Blue", { color: "blue", rating: 71.2, slope: 128 })],
 });
@@ -88,15 +84,12 @@ export async function importedCourse(
   };
 }
 
-/** Two Platform Admins and a unique tag, fresh before each test. */
 export function importActors(fixtures: {
   admin: () => Promise<string>;
   player: (options: { isPlatformAdmin: boolean }) => Promise<{ id: string }>;
 }) {
   const actors = { actorId: "", secondActorId: "", tag: "" };
   beforeEach(async () => {
-    // Import cleanup scans every import in the database, so tests tell their
-    // own staged images apart by the tag.
     actors.tag = crypto.randomUUID();
     actors.actorId = await fixtures.admin();
     actors.secondActorId = (

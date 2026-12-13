@@ -8,7 +8,6 @@ export function slugify(first: string, last: string): string {
     .slice(0, MAX_USERNAME_LEN);
 }
 
-/** Attempt 0 is the bare slug; later attempts append `-2`, `-3`, … within the length cap. */
 export function usernameCandidate(base: string, attempt: number): string {
   if (attempt === 0) return base;
   const suffix = `-${attempt + 1}`;

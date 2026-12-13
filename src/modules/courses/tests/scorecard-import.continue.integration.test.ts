@@ -20,7 +20,6 @@ describe("Course Scorecard Import, continued over several steps", () => {
   const fixtures = createFixtures();
   const run = importActors(fixtures);
 
-  /** Starts a new-course import and applies each intent in turn. */
   async function steps(scorecard: Scorecard, intents: Intent[]) {
     const scorecardImports = importsParsing(scorecard);
     const started = await scorecardImports.start({

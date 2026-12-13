@@ -16,10 +16,6 @@ describe("Course Scorecard Import retries and restarts", () => {
   const fixtures = createFixtures();
   const run = importActors(fixtures);
 
-  /**
-   * Imports on a fixed clock whose parser fails on any handle starting with
-   * "bad", until `heal`, and otherwise reads `tee`.
-   */
   function clockedImports(tee = parsedTee("Blue", { rating: 71, slope: 125 })) {
     const clock = { now: new Date("2026-03-01T00:00:00.000Z") };
     const deleted: string[] = [];

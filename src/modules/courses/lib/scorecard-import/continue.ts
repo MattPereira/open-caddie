@@ -448,8 +448,6 @@ export function createContinueImport(
       excludedTeeIndexes,
       teeResolutions: mergedTeeResolutions,
       placeholderResolutions: mergedPlaceholderResolutions,
-      // A correction can change what a parser warning refers to. Requiring
-      // acknowledgement again is conservative and prevents stale approval.
       acknowledgedWarnings: hasCorrection
         ? []
         : [

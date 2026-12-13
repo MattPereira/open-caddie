@@ -20,10 +20,6 @@ describe("Course Scorecard Import resolutions", () => {
   const fixtures = createFixtures();
   const run = importActors(fixtures);
 
-  /**
-   * An existing course with a Blue tee and two Placeholder Tees, and an import
-   * of new Gold and Red tees, paused on the placeholders.
-   */
   async function pausedOnPlaceholders(
     gold: Partial<Parameters<typeof parsedTee>[1]> = {
       rating: 71,

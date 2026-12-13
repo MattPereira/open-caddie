@@ -24,14 +24,16 @@ import {
 import { toRoundScoreRow } from "@/components/features/scores/round-scores";
 import { GuestBadge } from "@/components/domain/guest-badge";
 
-type LeaderboardRound = RoundScoresTableRound & { isGuest: boolean };
+export type TournamentLeaderboardRound = RoundScoresTableRound & {
+  isGuest: boolean;
+};
 
 export function TournamentLeaderboardDialog({
   currentRoundId,
   rounds,
 }: {
   currentRoundId: number;
-  rounds?: LeaderboardRound[];
+  rounds?: TournamentLeaderboardRound[];
 }) {
   if (!rounds?.length) return null;
 
@@ -110,7 +112,9 @@ type TournamentLeaderboardRow = {
   putts: number | null;
 };
 
-function toLeaderboardRow(round: LeaderboardRound): TournamentLeaderboardRow {
+function toLeaderboardRow(
+  round: TournamentLeaderboardRound,
+): TournamentLeaderboardRow {
   const row = toRoundScoreRow(round);
 
   return {

@@ -47,7 +47,6 @@ describe("Round settings", () => {
       await rounds.recordScorecardChanges(player.player.id, {
         scores: [{ roundId: player.round.id, hole: 1, strokes: 5, putts: 2 }],
       });
-      // Entered from the mate's phone after the player's page loaded.
       await rounds.recordScorecardChanges(mate.player.id, {
         scores: [{ roundId: player.round.id, hole: 2, strokes: 3, putts: 1 }],
         greenies: [

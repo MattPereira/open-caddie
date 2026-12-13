@@ -9,20 +9,6 @@ import {
   users,
 } from "@/db/schema";
 
-// Per-hole scores and Greenies for a set of Rounds. Every caller reads the same
-// two tables over the same joins and differs only in how it names the Rounds it
-// wants, so the Round predicate is the one parameter. The columns are fixed at
-// the widest shape any caller needs and each caller narrows for itself; the
-// alternative — a projection parameter — recreates the divergence this replaces.
-//
-// Predicates are written against `rounds`, which both reads join, so a caller
-// may key off `rounds.matchId`, `rounds.tournamentId` or `rounds.id`. Keying off
-// a column of `rounds` rather than a list of Round ids is what lets the Match,
-// Tournament and standings reads keep firing these in parallel with the query
-// that fetches the Rounds themselves.
-
-// `par` is left-joined and so nullable: a Round may hold a score for a hole its
-// Course has no row for.
 function readScoresByRounds(where: SQL) {
   return db
     .select({
@@ -46,8 +32,6 @@ function readScoresByRounds(where: SQL) {
     .orderBy(asc(roundScores.roundId), asc(roundScores.hole));
 }
 
-// Ordered closest-first within a hole, which is the order the Tournament and
-// Match Greenies tabs render. Callers that group by Round ignore it.
 function readGreeniesByRounds(where: SQL) {
   return db
     .select({

@@ -124,8 +124,6 @@ describe("Rounds", () => {
       const t = await fixtures.tournament();
       const next = await fixtures.course();
       const player = await fixtures.player();
-      // A real edit of the Tournament, queued behind a lock, then the join
-      // queued behind the edit.
       const lock = await holdTransaction((tx) =>
         lockRow(tx, "tournaments", t.tournament.id),
       );

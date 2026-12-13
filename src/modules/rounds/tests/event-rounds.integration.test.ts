@@ -129,7 +129,6 @@ describe("Event Rounds", () => {
   describe("editEvent", () => {
     type TournamentFixture = Awaited<ReturnType<typeof fixtures.tournament>>;
 
-    // Only a Tournament write may change its row, so the edit goes through it.
     async function editTournament(
       t: TournamentFixture,
       next: { courseHandle?: string; teeId?: number; date?: string },
@@ -231,11 +230,9 @@ describe("Event Rounds", () => {
     it("refuses a course change behind a scorecard write in flight, keeping its score on the old course", async () => {
       const t = await fixtures.tournament();
       const p = await fixtures.tournamentPlayer(t);
-      // Filling in an existing hole row never touches the Round's foreign key.
       await fixtures.scores(p.round.id, [{ hole: 1, strokes: null }]);
       const next = await fixtures.course();
-      // Pins the hole row so the scorecard write stalls mid-transaction.
-      const pin = await holdTransaction((tx) =>
+      const stallScorecardWrite = await holdTransaction((tx) =>
         lockRowsWhere(tx, "round_scores", { round_id: p.round.id, hole: 1 }),
       );
 
@@ -251,8 +248,8 @@ describe("Event Rounds", () => {
         });
         await waitForLockWaits("rounds", 1);
       } finally {
-        pin.release();
-        await pin.done;
+        stallScorecardWrite.release();
+        await stallScorecardWrite.done;
       }
       const [write, edit] = await Promise.all([writing, editing]);
 

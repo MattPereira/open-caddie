@@ -15,7 +15,6 @@ describe("Ranking", () => {
       const tieEarlier = await fixtures.priorRound(t, player, "2025-02-01", 75);
       const tieLater = await fixtures.priorRound(t, player, "2025-03-01", 75);
       await fixtures.priorRound(t, player, "2025-04-01", 90);
-      // The player's Round in `t` itself has no scores, so it isn't complete.
 
       const lowest = await getLowestRounds(3);
 

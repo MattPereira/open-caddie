@@ -1,5 +1,3 @@
-// The one place that reads Rounds for display. New reads that show Rounds go
-// through here rather than writing their own Round select.
 import { cache } from "react";
 import {
   and,
@@ -41,9 +39,6 @@ import {
   type RoundScoreRow,
 } from "./scorecards";
 
-// The one place Rounds are read for display. The Tournament, Match
-// and Round reads take their Rounds from here and add only their event fields.
-
 type RoundBase = {
   id: number;
   playerId: string;
@@ -67,7 +62,6 @@ type RoundBase = {
   netStrokes: number | null;
   scores: RoundScoreRow[];
   greenies: RoundGreenieRow[];
-  /** Per-hole yards for this Round's own tee. */
   yards: { hole: number; yards: number }[];
 };
 
@@ -92,13 +86,11 @@ type CasualRound = RoundBase & {
 
 export type DisplayRound = TournamentRound | MatchRound | CasualRound;
 
-/** A Round's kind together with its event's id, kept as one tagged union. */
 export type RoundEvent =
   | Pick<TournamentRound, "kind" | "tournamentId">
   | Pick<MatchRound, "kind" | "matchId">
   | Pick<CasualRound, "kind">;
 
-/** One hole of a Round's scorecard, as the score views render it. */
 export type RoundHoleScore = Pick<
   RoundScoreRow,
   "hole" | "par" | "strokes" | "putts"
@@ -109,7 +101,6 @@ export type RoundHoleGreenie = Pick<
   "hole" | "feet" | "inches"
 >;
 
-/** A Round as Match Play and Match Skins score it: strokes against Stroke Indexes. */
 export type NetScoringRound = Pick<
   DisplayRound,
   | "kind"
@@ -125,7 +116,6 @@ export type NetScoringRound = Pick<
 
 export type CourseHole = { hole: number; par: number; strokeIndex: number };
 
-/** The hole fields Match Play and Match Skins allocate received strokes by. */
 export type StrokeIndexHole = Pick<CourseHole, "hole" | "strokeIndex">;
 
 export type CourseTee = {
@@ -160,8 +150,6 @@ type HandicapDetails = {
   courseHandicap: number | null;
 };
 
-// Per scope: which Rounds a read covers, and where its course comes from. A
-// Round's course follows its event, so an event with no Rounds still has one.
 const scopes = {
   tournament: {
     roundsIn: EVENT_KINDS.tournament.roundsOf,
@@ -248,7 +236,6 @@ function readCourseTees(courseId: CourseIdQuery) {
     .orderBy(asc(courseTees.sortOrder), asc(courseTees.id));
 }
 
-// Yards for every tee the Rounds play from, in one join.
 function readTeeYards(where: SQL) {
   return db
     .selectDistinct({
@@ -262,9 +249,6 @@ function readTeeYards(where: SQL) {
     .orderBy(asc(teeYardages.teeId), asc(teeYardages.hole));
 }
 
-// For every Tournament Round in `where`, its player's most recent prior
-// Rounds feeding the Player Index: complete Tournament Rounds in the same
-// Club, dated before the Round. One query however many players there are.
 async function readPriorRounds(where: SQL) {
   const current = db
     .select({
@@ -344,7 +328,6 @@ async function readPriorRounds(where: SQL) {
 
 type PriorRoundsByRoundId = Awaited<ReturnType<typeof readPriorRounds>>;
 
-// A read's scorecards, looked up by Round.
 function scorecardsByRound({
   scores,
   greenies,
@@ -359,8 +342,6 @@ function scorecardsByRound({
 
 type Scorecard = ReturnType<ReturnType<typeof scorecardsByRound>>;
 
-// A display Round's row and scorecard with its score; only the source varies
-// by event.
 function scoreDisplayRound<
   Row extends { courseSlope: number },
   Source extends HandicapSource,
@@ -376,11 +357,6 @@ function scoreDisplayRound<
   };
 }
 
-/**
- * A Tournament Round scored from its hole scores and prior Rounds, with the
- * handicap details behind its Player Index. The Round list and Season Rounds
- * reads both build their Tournament Rounds here.
- */
 function buildTournamentRound<Row extends { id: number; courseSlope: number }>(
   row: Row,
   tournamentId: number,
@@ -491,11 +467,6 @@ export const getMatchRounds = cache(
   },
 );
 
-/**
- * A Tournament Round of a Season, as Standings read it. A Season spans several
- * courses, so each Round names its own course and the read has no holes, tees
- * or yards.
- */
 export type SeasonRound = Omit<TournamentRound, "kind" | "yards"> & {
   email: string | null;
   courseHandle: string;
@@ -503,7 +474,6 @@ export type SeasonRound = Omit<TournamentRound, "kind" | "yards"> & {
   playerIndex: number | null;
 };
 
-/** Every Tournament Round in a Club's Season, in no particular order. */
 export const getSeasonRounds = cache(
   async (clubId: number, season: number): Promise<SeasonRound[]> => {
     const where = inArray(
@@ -546,8 +516,6 @@ export const getSeasonRounds = cache(
   },
 );
 
-// The fields a Round's own page shows above its scorecard: where it was
-// played and, for a Tournament Round, its Club and Season.
 function readRoundDetails(roundId: number) {
   return db
     .select({
@@ -567,12 +535,6 @@ function readRoundDetails(roundId: number) {
     .limit(1);
 }
 
-/**
- * One Round with its course, Club and Season, or undefined when it doesn't
- * exist. With handicap details, a Tournament Round's read carries the prior
- * Rounds behind its Player Index, each marked as used or not. Otherwise, and
- * for Match and casual Rounds, `handicapDetails` is null.
- */
 export const getRoundById = cache(
   async (roundId: number, withHandicapDetails = false) => {
     const [[details], read] = await Promise.all([

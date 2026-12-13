@@ -24,10 +24,6 @@ export type ScorecardImportPlayer = {
   image: string | null;
 };
 
-/**
- * The event's players the viewer may pick in the Round Scorecard Import, or
- * null when they may not use it. Offers only Rounds the import would accept.
- */
 export async function getScorecardImportPlayers(
   playerId: string,
   eventKind: EventKind,
@@ -64,7 +60,6 @@ type ImportRoundScorecardInput = {
 };
 
 export type RoundScorecardImportDependencies = {
-  /** Reads the selected Rounds' scores off the scorecard image. */
   parseImage(
     image: Buffer,
     mediaType: string,
@@ -86,10 +81,6 @@ export function createRoundScorecardImport(
   };
 }
 
-/**
- * The Round Scorecard Import: parses the uploaded image and records the scores
- * for the selected Rounds through record scorecard changes, all or nothing.
- */
 async function importRoundScorecard(
   { parseImage }: RoundScorecardImportDependencies,
   { playerId, eventKind, eventId, formData }: ImportRoundScorecardInput,
@@ -155,8 +146,6 @@ async function importRoundScorecard(
     };
   }
 
-  // Checked before the parser runs, so a card the uploader can't wholly score
-  // costs nothing and writes nothing.
   const accesses = await Promise.all(
     selectedRoundIds.map((roundId) => readRoundAccess(playerId, roundId)),
   );
@@ -246,8 +235,6 @@ async function importRoundScorecard(
     return { ok: false, error: validationError };
   }
 
-  // A hole the card leaves blank is left out entirely, and a missing putts
-  // field keeps whatever putts were entered live.
   const scoreChanges = parsed.parsed.rounds.flatMap((round) =>
     round.holes
       .filter((hole) => hole.strokes != null)

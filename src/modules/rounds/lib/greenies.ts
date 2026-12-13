@@ -1,6 +1,5 @@
 import type { DisplayRound } from "./display-round-reads";
 
-/** Every Greenie of the Rounds, closest first within a hole. */
 export function eventGreenies(rounds: readonly DisplayRound[]) {
   return rounds
     .flatMap((round) => round.greenies)

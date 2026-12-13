@@ -17,7 +17,6 @@ describe("Active Round", () => {
         teeId: tee.id,
         date,
       });
-    // Created first but dated after the Tournament: creation order wins.
     await casual("2026-03-01");
     const t = await fixtures.tournament();
     const { round: tournamentRound } = await fixtures.tournamentPlayer(

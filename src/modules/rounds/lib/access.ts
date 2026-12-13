@@ -41,18 +41,11 @@ export const CANNOT_MANAGE_ROUND = {
 
 export type RoundAccess = {
   round: AccessedRound;
-  /** May enter the Round's per-hole scores and Greenies (a Scorer). */
   canScore: boolean;
-  /** May change the Round itself: its tee, override, or delete it. */
   canManage: boolean;
-  /** Other Rounds in the same Pairing or Match the viewer may score. */
   otherScorableRoundIds: number[];
 };
 
-/**
- * The Scorer and manage rules from GLOSSARY.md, for one Round. `sameGroup` is
- * the Rounds of its Pairing mates, or of its Match's other players.
- */
 function decideAccess(
   viewer: Viewer,
   round: AccessedRound,
@@ -67,11 +60,6 @@ function decideAccess(
   return { canScore, canManage };
 }
 
-/**
- * The single answer to "may this viewer score or manage this Round". Returns
- * null when the Round doesn't exist. Writes call this directly; pages use the
- * cache()-wrapped getRoundAccess.
- */
 export async function readRoundAccess(
   viewerPlayerId: string,
   roundId: number,
@@ -95,8 +83,6 @@ export async function readRoundAccess(
     matchCreatorId,
   );
 
-  // Everyone in a Pairing or Match scores the whole group alike, so a Scorer
-  // of this Round is a Scorer of every other Round in it.
   return {
     round,
     canScore,
@@ -112,18 +98,9 @@ export const getRoundAccess = cache(readRoundAccess);
 export type EventRoundAccess = {
   scorableRoundIds: number[];
   manageableRoundIds: number[];
-  /**
-   * May use the Round Scorecard Import: a Scorer of some Round besides their
-   * own, since a card is a group's. A Tournament player in no Pairing scores
-   * only their own Round, so they can't.
-   */
   canImportScorecard: boolean;
 };
 
-/**
- * The Scorer rule across a whole Tournament or Match, for pages that list its
- * Rounds. Agrees with getRoundAccess Round by Round, without reading each one.
- */
 export const getEventRoundAccess = cache(
   async (
     viewerPlayerId: string,
@@ -176,13 +153,10 @@ async function readViewer(playerId: string): Promise<Viewer> {
 }
 
 type EventScoringGroups = {
-  /** The Round's Pairing, or its Match; undefined when in neither. */
   groupOf: (roundId: number) => number | undefined;
   matchCreatorId: string | null;
 };
 
-// A Tournament grants nothing on its own: only a shared Pairing does, so a
-// Round in no Pairing is in no group.
 const readEventScoringGroups: Record<
   EventKind,
   (eventId: number) => Promise<EventScoringGroups>
@@ -209,7 +183,6 @@ const readEventScoringGroups: Record<
   }),
 };
 
-// As in readEventScoringGroups, a Round in no Pairing has no other Rounds.
 async function readPairingOrMatchRounds(
   round: AccessedRound,
 ): Promise<{ roundId: number; playerId: string }[]> {

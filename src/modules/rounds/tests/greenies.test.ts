@@ -3,7 +3,6 @@ import { eventGreenies } from "../index";
 
 type Greenie = { hole: number; feet: number; inches: number };
 
-// eventGreenies reads only `greenies`; a full DisplayRound adds nothing here.
 function rounds(...greenies: Greenie[][]) {
   return greenies.map((g) => ({ greenies: g })) as unknown as Parameters<
     typeof eventGreenies

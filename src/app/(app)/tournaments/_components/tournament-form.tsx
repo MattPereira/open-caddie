@@ -76,9 +76,6 @@ export type CourseOption = {
   tees: TeeOption[];
 };
 
-// The sheet keeps ownership of open/closed, but the dirty state that decides
-// whether closing needs a discard confirm lives in here with the form — so it
-// asks the form to close rather than closing itself.
 export type TournamentFormHandle = {
   requestClose: () => void;
 };
@@ -89,9 +86,7 @@ type TournamentFormProps = (
 ) & {
   clubs: ClubOption[];
   courses: CourseOption[];
-  /** `sheet` renders the sheet footer and closes on save; `page` stays put. */
   surface: "sheet" | "page";
-  /** Sheet only: reset signal — the form re-seeds its values when this opens. */
   isOpen?: boolean;
   onCloseAction?: () => void;
   redirectOnCreate?: boolean;
@@ -284,7 +279,6 @@ export function TournamentForm({
       }
 
       if (surface === "page") {
-        // Stay on the tab; re-seed the form so it is no longer dirty.
         form.reset(form.getValues());
         return;
       }

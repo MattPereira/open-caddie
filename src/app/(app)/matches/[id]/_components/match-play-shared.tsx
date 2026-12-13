@@ -478,7 +478,6 @@ function NetScore({
   );
 }
 
-/** Join semantic results to names, images and labels for rendering. */
 export function toMatchPlayView(
   contest: ScoredContest,
   rounds: NetScoringRound[],

@@ -39,9 +39,6 @@ export function HoleScoreRow({
         highlight && "bg-muted/50",
       )}
     >
-      {/* The hole number reads as the row's header, so it carries the same
-          muted fill and text colour as the column header row. self-stretch fills
-          the row height, which items-center would otherwise collapse to text. */}
       <div className="flex items-center justify-center self-stretch bg-muted text-base font-medium text-muted-foreground tabular-nums">
         {hole}
       </div>
@@ -60,10 +57,6 @@ export function HoleScoreRow({
           }
           className={cn(
             "relative flex h-14 items-center justify-center border-l border-border transition-colors active:bg-muted",
-            // The column you are scoring for yourself is tinted end to end so
-            // it stays findable while scanning mid-table, not just in the head.
-            // Skipped where the row already carries the same fill, which would
-            // otherwise stack into a darker patch at the intersection.
             cell.isSelf && !highlight && selfColumnClassName,
           )}
         >

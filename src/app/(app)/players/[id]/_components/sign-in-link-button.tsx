@@ -8,11 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createPlayerSignInLink } from "../../actions";
 
-/**
- * Safari drops clipboard permission once we await a server round-trip, so hand
- * the clipboard a pending promise while the click gesture is still live and
- * only fall back to `writeText` when that is unsupported.
- */
 async function copyWhilePending(pending: Promise<string>) {
   if (typeof ClipboardItem !== "undefined") {
     try {
@@ -24,9 +19,7 @@ async function copyWhilePending(pending: Promise<string>) {
         }),
       ]);
       return true;
-    } catch {
-      // Fall through to the simpler API.
-    }
+    } catch {}
   }
 
   try {

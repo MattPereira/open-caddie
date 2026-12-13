@@ -15,8 +15,6 @@ export type { ClubOption, CourseOption } from "./tournament-form";
 
 import type { ClubOption, CourseOption } from "./tournament-form";
 
-// Editing a Tournament happens on /tournaments/[id]/edit; the sheet is the
-// create flow only.
 type TournamentSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,8 +37,6 @@ export function TournamentSheet({
       onOpenChange(true);
       return;
     }
-    // The form owns the unsaved-changes state, so it decides whether closing
-    // needs a discard confirm first.
     formRef.current?.requestClose();
   };
 

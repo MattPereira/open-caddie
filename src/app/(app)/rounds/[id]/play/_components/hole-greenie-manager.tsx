@@ -70,8 +70,6 @@ export function GreenieInputs({
   );
 }
 
-// Once a value is typed the placeholder is gone, so the unit moves to the
-// corner to keep saying what the number means.
 function GreenieField({
   id,
   label,

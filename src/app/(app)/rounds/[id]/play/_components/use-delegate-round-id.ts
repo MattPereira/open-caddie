@@ -23,9 +23,6 @@ const parse = (raw: string | null): readonly number[] | null => {
   }
 };
 
-// `null` means the player has never chosen for this Round, which is the only
-// condition that lets a caller prefill; an empty array means they chose nobody
-// and must survive a reload as such.
 /** @internal Exported for its unit test. */
 export function readDelegateRoundIds(roundId: number) {
   return parse(window.localStorage.getItem(storageKey(roundId)));
@@ -55,8 +52,6 @@ export function useDelegateRoundIds(
 ) {
   const cacheRef = useRef<readonly number[] | null>(null);
 
-  // `useSyncExternalStore` needs a stable snapshot, and every read parses a
-  // fresh array, so an unchanged selection is handed back its last identity.
   const getSnapshot = useCallback(() => {
     const next = readDelegateRoundIds(roundId);
     if (same(cacheRef.current, next)) return cacheRef.current;

@@ -15,7 +15,6 @@ import { RoundScoresForm, type SettingsTee } from "./round-scores-form";
 import { MAX_DELEGATES } from "./settings-dialog";
 import { useDelegateRoundIds } from "./use-delegate-round-id";
 
-/** A Round on the play page: a column, a leaderboard row or a scoreboard player. */
 export type PlayRound = RoundScoresTableRound &
   Pick<DisplayRound, "playerId" | "teeId" | "yards" | "isComplete"> &
   RoundEvent;
@@ -32,8 +31,6 @@ type RoundPlayProps = {
   course: PlayCourse;
   leaderboardRounds?: PlayRound[];
   scorableRounds: PlayRound[];
-  // Selected on first open of this Round's play form, so a player keeping their
-  // Pairing's card finds their mates already there.
   prefillDelegateRoundIds?: readonly number[];
   canManage: boolean;
   matchScoreboard: MatchScoreboard<PlayRound> | null;
@@ -53,9 +50,6 @@ export function RoundPlay({
 }: RoundPlayProps) {
   const router = useRouter();
   const roundId = round.id;
-  // A Pairing holds at most four Rounds, so a player's mates already fit the
-  // picker's cap; the slice keeps a prefill from ever exceeding what the picker
-  // would let the player choose by hand.
   const prefill = useMemo(
     () => prefillDelegateRoundIds?.slice(0, MAX_DELEGATES),
     [prefillDelegateRoundIds],

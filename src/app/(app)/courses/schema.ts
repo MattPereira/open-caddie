@@ -100,9 +100,6 @@ export const CourseUpdateSchema = z.intersection(
   z.object({ id: z.number().int().positive() }),
 );
 
-// Minimal payload for the optimistic create flow: user supplies a name and
-// two images; the server slugifies the handle and parses the scorecard to
-// produce tees + holes.
 export const CourseCreateInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
   imgUrl: z.url("Course image is required").max(2048),

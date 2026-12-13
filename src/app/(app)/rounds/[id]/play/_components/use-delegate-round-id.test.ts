@@ -36,8 +36,6 @@ describe("delegate round id store", () => {
     expect(readDelegateRoundIds(1)).toEqual([7, 9]);
   });
 
-  // Choosing nobody is a choice: were it stored as absence, the play form's
-  // prefill would put the player's pairing-mates back on the next reload.
   it("distinguishes choosing nobody from never having chosen", () => {
     stubStorage();
 

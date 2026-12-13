@@ -50,9 +50,6 @@ import {
 
 const UNASSIGNED_KEY = "unassigned";
 
-// A bucket is one drop target: the unassigned pool, or a Pairing. Keying the
-// pool by a string rather than a null Pairing id lets both kinds share one drop
-// handler, and `pairingId` is what tells them apart when the drop is written.
 type Bucket = {
   key: string;
   pairingId: number | null;
@@ -67,9 +64,6 @@ type PairingBoardProps = {
   unassigned: TournamentPairingMember[];
 };
 
-// The buckets are the roster: the Tournament's Rounds are what a player is
-// here, adding a player creates one, and a new Round lands in the pool. So
-// grouping is read and written in the same place the field is.
 export function PairingBoard({
   tournamentId,
   addablePlayers,
@@ -82,9 +76,6 @@ export function PairingBoard({
   const [draggingRoundId, setDraggingRoundId] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // The server is the truth; `buckets` only holds the optimistic result of a
-  // drop so the card does not snap back while the action and refresh are in
-  // flight. New props are a completed refresh, so they always win.
   const [serverProps, setServerProps] = useState({ pairings, unassigned });
   const [buckets, setBuckets] = useState(() => toBuckets(pairings, unassigned));
   if (
@@ -97,8 +88,6 @@ export function PairingBoard({
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    // A press-and-hold starts a drag on touch, so a plain swipe over the list
-    // still scrolls the page.
     useSensor(TouchSensor, {
       activationConstraint: { delay: 200, tolerance: 8 },
     }),
@@ -142,8 +131,6 @@ export function PairingBoard({
     const target = buckets.find((bucket) => bucket.key === toKey);
     if (!target) return;
 
-    // The server counts the cap under a lock, so this check is only here to
-    // spare the admin a round trip that ends in the same message.
     if (
       target.pairingId != null &&
       target.members.length >= PAIRING_MAX_MEMBERS
@@ -162,11 +149,6 @@ export function PairingBoard({
 
   return (
     <DndContext
-      // dnd-kit derives each draggable's aria-describedby from a module-level
-      // counter unless it is given an id, and the server's counter is wherever
-      // previous renders left it while a fresh client starts at zero — so the
-      // generated ids disagree and hydration fails. One board per page, so a
-      // fixed id is enough to make both sides land on the same value.
       id="pairing-board"
       sensors={sensors}
       collisionDetection={closestCenter}
@@ -378,11 +360,6 @@ function BucketPanel({
   );
 }
 
-// The whole row is the activator. `touch-action: manipulation` rather than
-// `none` keeps a swipe over the list scrolling the page: a swipe moves past the
-// touch sensor's tolerance before its delay elapses, so only a press-and-hold
-// becomes a drag. The grip is decoration — it says the row is draggable without
-// being the only place that works.
 function DraggablePlayer({
   player,
   bucketKey,
@@ -481,8 +458,6 @@ function toBuckets(
   ];
 }
 
-// Members are kept in the server's order — by name — so the optimistic bucket
-// and the one that arrives with the refresh agree on where the card sits.
 function moveMember(
   buckets: Bucket[],
   roundId: number,
@@ -517,9 +492,6 @@ function readRoundId(data: Record<string, unknown> | undefined) {
   return typeof roundId === "number" ? roundId : null;
 }
 
-// Arrow keys step between whole buckets rather than by a fixed pixel amount:
-// the buckets are stacked, and nothing between them is a drop target, so a
-// pixel-wise walk would spend most of its keystrokes in dead space.
 const bucketCoordinateGetter: KeyboardCoordinateGetter = (
   event,
   { context: { collisionRect, droppableContainers, droppableRects } },

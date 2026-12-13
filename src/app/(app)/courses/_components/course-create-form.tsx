@@ -30,8 +30,6 @@ export function CourseCreateForm() {
   const [isPending, startTransition] = useTransition();
   const [isUploadingImg, setIsUploadingImg] = useState(false);
   const [isUploadingScorecard, setIsUploadingScorecard] = useState(false);
-  // Stable draft prefix for both blob uploads. The blob URL persists, so the
-  // prefix is internal organization only — never user-visible.
   const draftPrefix = useMemo(() => `courses/draft-${crypto.randomUUID()}`, []);
 
   const form = useForm<CourseCreateInputValues>({

@@ -7,11 +7,6 @@ import type {
 import { scoreRound, scoreSummary } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
-// Converts server Round snapshots into per-hole score entries for the live
-// scorecard, and projects those entries back onto Rounds so the score grid and
-// both scoreboards show the same live values. Greenies are not projected: no
-// scoreboard reads them.
-
 export type ScoreEntry = {
   hole: number;
   par: number | null;
@@ -22,7 +17,6 @@ export type ScoreEntry = {
 
 export type ScoresByRoundId = Record<number, ScoreEntry[]>;
 
-/** What the projection reads and rewrites of a Round. */
 export type LiveRound = Pick<
   DisplayRound,
   | "id"
@@ -45,9 +39,6 @@ export type MatchScoreboard<R extends LiveRound> = {
 type ScoredRound = Pick<LiveRound, "id" | "scores"> &
   Pick<DisplayRound, "yards">;
 
-// Pass this Round and every Round the Scorer may score, selected or not, so
-// deselecting a column never interrupts refresh reconciliation and mates stay
-// live on scoreboards.
 export function buildScoreBase(
   rounds: ScoredRound[],
   holes: Pick<CourseHole, "hole" | "par">[],
@@ -102,8 +93,6 @@ function toScoreEntries(
   });
 }
 
-// Rescored like the server's Round: same totals, completeness and net. The
-// Playing Handicap doesn't depend on scores, so the server's carries over.
 function projectLiveRound<R extends LiveRound>(
   round: R,
   scores: ScoreEntry[],

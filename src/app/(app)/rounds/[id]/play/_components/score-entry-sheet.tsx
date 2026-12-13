@@ -21,13 +21,9 @@ import {
   toGreenieDraft,
 } from "./hole-greenie-manager";
 
-/** Only the fields that changed. A field left out keeps its stored value. */
 export type ScorePatch = { strokes?: number | null; putts?: number | null };
 type ScoreDraft = { strokes: number | null; putts: number | null };
 
-// Each grid ends in a "+" tile. Tapping it turns that cell into the next
-// number and opens one more row, whose last cell becomes the new "+" — a
-// blow-up hole stays one tap away without putting every option on screen.
 const STROKE_COLUMNS = 3;
 const STROKE_ROWS = 2;
 const PUTT_COLUMNS = 3;
@@ -43,8 +39,6 @@ function strokeOptions(par: number) {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
 
-// The "+" holds the last cell of the last row, so a page shows one fewer
-// number than it has cells.
 function pageCount(columns: number, rows: number, page: number) {
   return columns * (rows + page) - 1;
 }
@@ -109,11 +103,8 @@ export function ScoreEntrySheet({
   onGreenieSaveAction,
   onGreenieDeleteAction,
 }: ScoreEntrySheetProps) {
-  // Mounted only while a cell is active, so mount-time props are the open state.
   const allStrokeOptions = strokeOptions(par);
   const [draft, setDraft] = useState<ScoreDraft>({ strokes, putts });
-  // A saved score past the first page opens expanded, or a scored hole would
-  // come back looking empty.
   const [strokePage, setStrokePage] = useState(() =>
     pageForValue(allStrokeOptions, STROKE_COLUMNS, STROKE_ROWS, strokes),
   );
@@ -138,8 +129,6 @@ export function ScoreEntrySheet({
     setGreenieDraft(next);
   };
 
-  // Everything on this sheet is one gesture: closing writes the score patch and
-  // the greenie together, so a caller sees at most one of each per visit.
   const commitGreenie = () => {
     const saved = savedGreenieRef.current;
     const next = parseGreenie(greenieDraftRef.current);
@@ -163,8 +152,6 @@ export function ScoreEntrySheet({
   const commitAndClose = () => {
     const next = draftRef.current;
     const saved = savedRef.current;
-    // Send only what changed: an untouched putts field must not clear putts
-    // another Scorer entered for this hole.
     const patch: ScorePatch = {};
     if (next.strokes !== saved.strokes) patch.strokes = next.strokes;
     if (next.putts !== saved.putts) patch.putts = next.putts;
@@ -184,8 +171,6 @@ export function ScoreEntrySheet({
     commitAndClose();
   };
 
-  // With only strokes on the sheet there is nothing left to enter, so the tap
-  // that picks a score is also the tap that closes.
   const closesOnStroke = !showPutts && !showGreenie;
 
   const handleStrokes = (value: number) => {
@@ -283,8 +268,6 @@ export function ScoreEntrySheet({
           </section>
         ) : null}
 
-        {/* Same 3-up grid as the tiles, so the actions line up with the
-            columns above instead of merely being close. */}
         <div className="grid grid-cols-3 gap-2">
           {showClear ? (
             <Button
@@ -330,8 +313,6 @@ function OptionGrid({
   onSelectAction: (value: number) => void;
   onMoreAction: () => void;
 }) {
-  // A "+" that would reveal a single number is wasted: when only one option
-  // sits behind it, show that option in its place.
   const hasMore = count + 1 < options.length;
   const visible = hasMore ? options.slice(0, count) : options;
   return (
@@ -377,14 +358,10 @@ function ChoiceButton({
   return (
     <Button
       type="button"
-      // Selected drops the outline variant rather than overriding it: outline
-      // carries its own dark: background, which would beat any plain colour
-      // set here and leave the tile looking unselected in dark mode.
       variant={selected ? "secondary" : "outline"}
       className={cn(
         "flex flex-col items-center justify-center gap-1 px-0",
         label ? "h-20" : "h-16",
-        // Neutral inversion for state, so green stays the action colour.
         selected &&
           "border-transparent bg-foreground/85 text-background hover:bg-foreground/80",
       )}

@@ -17,7 +17,7 @@ Sort every comment into one of these:
 - **Tautology**: repeats what the code already says.
 - **Stale**: describes code or behaviour that is no longer true.
 - **Excuse**: explains away a hack, such as a workaround, a TODO or "for now".
-- **Hidden Rule**: a rule a credible change would break silently, and that no existing guard (a test, type, constraint, lint or boundary rule (depcruise), ADR or interface doc (JSDoc)) already catches or states, such as "expects the email already lowercased", "must change with HOLE_COUNT", "may be stale, use X instead", or a test's "written last-to-first so ordering comes from the read".
+- **Unenforced Invariant**: a rule a credible change would break silently, and that no existing guard (a test, type, constraint, lint or boundary rule (depcruise), ADR or interface doc (JSDoc)) already catches or states, such as "expects the email already lowercased", "must change with HOLE_COUNT", "may be stale, use X instead", or a test's "written last-to-first so ordering comes from the read".
 - **Rationale**: a fact about the outside world or a design choice the code cannot express, such as "iPadOS reports itself as a Mac" or "container queries, not viewport breakpoints".
 
 A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here, and neither is an `@internal <reason>`: its reason stays. Leave both alone.
@@ -36,7 +36,7 @@ Work the worklist file by file. Give each comment its category, then:
 
 - **Tautology** or **Stale**: delete it.
 - **Excuse**: delete it, and file a `needs-triage` issue that names the hack and its file, following `docs/agents/issue-tracker.md`. Leave the hack itself alone.
-- **Hidden Rule**: first check that the comment's premise still holds; if not, it is Stale. Then search for each kind of guard. If one covers the rule, it is Tautology or Rationale. Otherwise delete it, and file a `needs-triage` issue that names the rule, its file, how code could enforce it, and the guards you checked, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body.
+- **Unenforced Invariant**: first check that the comment's premise still holds; if not, it is Stale. Then search for each kind of guard. If one covers the rule, it is Tautology or Rationale. Otherwise delete it, and file a `needs-triage` issue that names the rule, its file, how code could enforce it, and the guards you checked, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body.
 - **Rationale**: delete it, and move its why to the most specific place an agent working in that area will read. Take the first that fits:
   1. A name: rename the function, variable or test title so it carries the why, only when the rename changes no behaviour.
   2. The nearest doc an agent already reads in that area: the module README, the skill that owns the tooling, or `CODING_STANDARDS.md`. Add it only when it reads as a durable fact about that area.
@@ -59,9 +59,9 @@ Done when every check passes.
 Commit. The message body holds the why of every Rationale that went to the commit message, one line each, prefixed with its file. Push and open a ready PR titled `Comment audit: <paths>` (e.g. `Comment audit: src/db`, or for modules `Comment audit: courses, players`), with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
 
 - Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
-- The count in each category, with Hidden Rule and Rationale counted separately.
+- The count in each category, with Unenforced Invariant and Rationale counted separately.
 - Where the Rationales went: the count per destination (name, doc, commit message).
-- The issues filed (Excuse and Hidden Rule, each labelled with its category) and `ADR candidates filed: #n`.
+- The issues filed (Excuse and Unenforced Invariant, each labelled with its category) and `ADR candidates filed: #n`.
 
 Then run `gh pr checks <pr> --watch` and fix whatever goes red.
 

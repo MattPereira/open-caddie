@@ -1,16 +1,14 @@
 ---
 name: prioritize
-description: Prioritize the board: route its Triage column, then give every Ready for Agent, Ready for Human and Blocked card a Priority and a Size. Use when the human asks to prioritize, triage the board or rank the backlog.
+description: Route the board's Triage column, then give every Ready and Blocked card a Priority and a Size.
 disable-model-invocation: true
 ---
 
 # Prioritize
 
-Turn the board into a ranked queue in two phases: **Triage** routes the Triage column, **Rank** gives every Ready and Blocked card a Priority and a Size. Every session plans its work from the result, so the ranking is meant to last: each run reviews it, and changes a value only for a reason.
-
 `/prioritize` runs both phases, Triage first, because Triage feeds Rank. `/prioritize triage` or `/prioritize rank` runs one.
 
-The board is a projection of labels (`docs/agents/project-board.md`): move a card by changing its labels, and leave Status and Lane to the sync. Priority and Size have no label; `board.ts set` writes them.
+Move a card by changing its labels (`docs/agents/project-board.md`). Priority and Size have no label; `board.ts set` writes them.
 
 Every issue or PR number you print is a Markdown link to it.
 
@@ -20,14 +18,7 @@ Every issue or PR number you print is a Markdown link to it.
 node .agents/skills/prioritize/board.ts read            # add --pretty to read it yourself
 ```
 
-It prints every open card on the board in queue order: Priority, then Size smallest first, then oldest, unranked last. Fields whose names don't say it all:
-
-- `closedBlockers`: blockers that have closed; with no open `blockedBy` left, the card is startable.
-- `mergedBy`: a merged PR that closes this still-open issue.
-- `checklist`: a tracking issue's `- [ ] #n` sub-issues, `total` and `open`.
-- `answered`: on a `needs-info` card, whether a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read it before routing.
-
-`recentMerges` lists the PRs merged in the last 14 days and the issues each closed. When an excerpt isn't enough to judge a card, read the full bodies and human comments, in parallel:
+It prints every open card in queue order, plus `recentMerges`: the PRs merged in the last 14 days and the issues each closed. When an excerpt isn't enough to judge a card, read the full bodies and human comments, in parallel:
 
 ```bash
 node .agents/skills/prioritize/board.ts bodies <n>...
@@ -35,7 +26,7 @@ node .agents/skills/prioritize/board.ts bodies <n>...
 
 ## 1. Triage
 
-Make one call for every card in the Triage column. Skip a `needs-info` card unless it is `answered`.
+Make one call for every card in the Triage column. Skip a `needs-info` card unless it is `answered`: a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read the comment before routing.
 
 | Call | When |
 | --- | --- |
@@ -50,7 +41,7 @@ A product call that one answer settles goes in the table as a question, with you
 
 Make the **mechanical** calls on every card, whatever its column:
 
-- `close` an issue a merged PR completed (`mergedBy`), or a tracking issue whose `checklist` has no open sub-issue.
+- `close` an issue a merged PR completed (`mergedBy`), or a tracking issue whose `checklist` (its `- [ ] #n` sub-issues) has no open sub-issue.
 - `→ ready-for-agent` a fully specified issue whose blockers all closed (`closedBlockers`, no open `blockedBy`).
 - Remove a stale label: `needs-triage` beside a `ready-*` label, `needs-info` on an answered card you route, `local-worker` once an open PR closes the issue.
 
@@ -76,8 +67,8 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 **Priority**, the first that fits:
 
-- **P0**: a live bug (`live-bug-report`, or a `bug` hitting production), or it blocks Ready work.
-- **P1**: leverage (it blocks other open issues) or momentum (it continues or was unblocked by a recent merge).
+- **P0**: a live bug (`live-bug-report`, or a `bug` hitting production), or it blocks a P0.
+- **P1**: leverage (it blocks other open issues) or momentum (it continues or was unblocked by a merge in `recentMerges`).
 - **P2**: everything else.
 
 **Size** is the scope of the change, judged from the body and the paths it names, without opening the code:
@@ -90,7 +81,7 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 A card too vague to size gets `?` and stays unranked.
 
-A card's current Priority and Size are the default. Propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
+Rankings are sticky: every session plans its work from them. A card's current Priority and Size are the default; propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 
 ```markdown
 **Rank**

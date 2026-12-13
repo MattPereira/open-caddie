@@ -1,4 +1,9 @@
-export { matchFormatLabel, matchFormatPolicy } from "./lib/formats";
+export {
+  fourBallSplitError,
+  matchFormatLabel,
+  matchFormatPolicy,
+  matchPlayerCountError,
+} from "./lib/formats";
 export {
   scoreMatchPlay,
   scoreMatchSkins,

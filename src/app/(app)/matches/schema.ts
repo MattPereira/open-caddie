@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { matchFormatPolicy } from "@/modules/matches";
+import {
+  fourBallSplitError,
+  matchFormatPolicy,
+  matchPlayerCountError,
+} from "@/modules/matches";
 
 const MatchFormatSchema = z.enum([
   "singles_match_play",
@@ -40,12 +44,7 @@ export const MatchCreateSchema = MatchFormSchema.superRefine((value, ctx) => {
   ) {
     ctx.addIssue({
       code: "custom",
-      message:
-        value.format === "singles_match_play"
-          ? "Singles match play requires exactly 2 players."
-          : value.format === "three_ball_match_play"
-            ? "Three-ball match play requires exactly 3 players."
-            : "Four-ball match play requires exactly 4 players.",
+      message: matchPlayerCountError(value.format),
       path: ["playerIds"],
     });
   }
@@ -68,8 +67,7 @@ export const MatchCreateSchema = MatchFormSchema.superRefine((value, ctx) => {
   ) {
     ctx.addIssue({
       code: "custom",
-      message:
-        "Four-ball teams must split the 4 selected players into 2 teams.",
+      message: fourBallSplitError(),
       path: ["teamOnePlayerIds"],
     });
   }

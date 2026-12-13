@@ -3,14 +3,7 @@ import { vi } from "vitest";
 
 import { db } from "@/db";
 
-/**
- * Makes inserting a hole for the course named `courseName` raise, until the
- * returned function removes the trigger. Scoped to that course so other
- * course writes keep working.
- */
 export async function failCourseHoleInserts(courseName: string) {
-  // The name lives in a table, not the function body: a plpgsql body can't
-  // take bind parameters.
   await db.execute(
     sql.raw(
       "create table fault_course_hole_inserts (course_name text primary key)",
@@ -42,10 +35,6 @@ export async function failCourseHoleInserts(courseName: string) {
   };
 }
 
-/**
- * Makes every `db.select` throw, as if the database were down. The project
- * config restores the spy after the test.
- */
 export function failSelects() {
   vi.spyOn(db, "select").mockImplementation(() => {
     throw new Error("db down");

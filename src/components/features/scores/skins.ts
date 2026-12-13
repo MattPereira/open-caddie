@@ -6,7 +6,6 @@ import { required } from "@/lib/required";
 export type SkinHoleRow = MatchSkinHoleResult;
 export type SkinPlayerView = ReturnType<typeof toSkinsView>["players"][number];
 
-/** Add display metadata to the scoring result; game rules live in the matches module. */
 export function toSkinsView(
   result: Extract<MatchSkinsResult, { status: "ready" }>,
   rounds: NetScoringRound[],

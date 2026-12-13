@@ -10,11 +10,6 @@ type SheetGreenie = RoundSheetFormValues["greenies"][number];
 
 const toStored = (value: number | "") => (value === "" ? null : value);
 
-/**
- * What the round-page sheet must send: only the holes, fields and Greenies the
- * user changed, so a concurrent Scorer's entries elsewhere on the card survive.
- * Settings go only from someone who can manage the Round.
- */
 export function toRoundSheetChanges(
   initial: RoundSheetFormValues,
   values: RoundSheetFormValues,
@@ -42,8 +37,8 @@ export function toRoundSheetChanges(
   const initialGreenies = new Map(initial.greenies.map((g) => [g.hole, g]));
   const greenies: GreenieChange[] = [];
   for (const greenie of values.greenies) {
-    const before = greenieDistance(initialGreenies.get(greenie.hole));
-    const after = greenieDistance(greenie);
+    const before = recordedGreenieDistance(initialGreenies.get(greenie.hole));
+    const after = recordedGreenieDistance(greenie);
     const same =
       before?.feet === after?.feet && before?.inches === after?.inches;
     if (!same) greenies.push({ hole: greenie.hole, distance: after });
@@ -68,9 +63,7 @@ export function toRoundSheetChanges(
   };
 }
 
-// A row counts as a recorded Greenie only once it's an upsert with both parts
-// of the distance filled in; everything else on the sheet means "none".
-function greenieDistance(greenie: SheetGreenie | undefined) {
+function recordedGreenieDistance(greenie: SheetGreenie | undefined) {
   if (
     greenie?.action !== "upsert" ||
     greenie.feet === "" ||

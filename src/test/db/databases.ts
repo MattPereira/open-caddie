@@ -33,7 +33,6 @@ export function runDatabaseName(env: TestEnv) {
       "TEST_DATABASE_RUN_ID must be 32 lowercase hexadecimal characters",
     );
   }
-  // A fixed prefix avoids PostgreSQL's 63-byte truncation for long base names.
   return `oc_test_${id}`;
 }
 
@@ -59,8 +58,6 @@ export function databaseUrl(env: TestEnv, database: string) {
   return url.toString();
 }
 
-// Every raw client the test setup opens goes through here, so the local-only
-// guard applies before CREATE/DROP DATABASE, not just once `@/db` loads.
 export function connectionConfig(env: TestEnv, database: string): ClientConfig {
   const config = nodePostgresConfig(env, databaseUrl(env, database), database);
   assertLocalConnection(config, env);
@@ -96,9 +93,6 @@ export async function dropRunDatabases(env: TestEnv) {
   });
 }
 
-// Drops the databases of earlier runs that died before their teardown, as
-// `pnpm db:prune` would. Best effort: a database it can't drop, say one that
-// gained a connection since the listing, waits for the next run.
 export async function dropDeadRunDatabases(env: TestEnv) {
   const url = databaseUrl(env, baseDatabaseName(env));
   const dead = staleDatabases(await listLocalDatabases(url, env), {
@@ -109,8 +103,6 @@ export async function dropDeadRunDatabases(env: TestEnv) {
   }
 }
 
-// Stamps a run's database with the process that owns the run, so `pnpm
-// db:prune` can drop it once a killed run never reaches its teardown.
 export function stampRunDatabase(env: TestEnv, client: Client, name: string) {
   const pid = Number(env.TEST_DATABASE_OWNER_PID) || process.pid;
   return stampDatabase(client, name, ownerComment(currentOwner(pid)));

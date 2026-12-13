@@ -8,9 +8,6 @@ import {
   workerName,
 } from "./databases";
 
-// A module, not inline in setup.ts, so it runs once per worker rather than
-// before every file (src/test/README.md). A pool ID belongs to one worker at a time,
-// so the existence check cannot race another worker.
 const base = runDatabaseName(process.env);
 const database = workerName(base, process.env.VITEST_POOL_ID ?? "0");
 

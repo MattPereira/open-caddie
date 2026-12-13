@@ -29,8 +29,6 @@ function render(props: Parameters<typeof NumberInput>[0]) {
   return input;
 }
 
-// React tracks a controlled input's value, so a plain `input.value = …` is
-// swallowed; the native setter plus an input event is what a keystroke does.
 function type(input: HTMLInputElement, text: string) {
   const setValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,

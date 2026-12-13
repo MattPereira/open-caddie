@@ -24,18 +24,14 @@ type ImageUploadFieldProps = {
   value: string | null;
   onChange: (url: string | null) => void | Promise<void>;
   pathPrefix: string;
-  /** Fixed crop aspect ratio. Omit for free-form cropping (e.g. scorecards). */
   aspectRatio?: number;
-  /** Upload the selected image without opening the cropper. */
   skipCrop?: boolean;
   fallback?: React.ReactNode;
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
   className?: string;
   variant?: "avatar" | "wide" | "freeform";
-  /** Optional title rendered inline with the upload buttons for non-avatar variants. */
   title?: React.ReactNode;
-  /** Optional description rendered below the title. */
   description?: React.ReactNode;
 };
 
@@ -235,9 +231,7 @@ export function ImageUploadField({
   }
 
   const previewAspectRatio =
-    variant === "wide"
-      ? effectiveAspectRatio
-      : aspectRatio; /* freeform with optional aspect ratio */
+    variant === "wide" ? effectiveAspectRatio : aspectRatio;
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>

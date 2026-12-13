@@ -45,13 +45,10 @@ import {
 import { HOLE_NUMBERS } from "@/modules/courses";
 
 export type RoundsEditAccess = {
-  /** Rounds the viewer is a Scorer of, so may edit from the table. */
   scorableRoundIds: readonly number[];
-  /** Rounds whose tee and override the viewer may also change. */
   manageableRoundIds: readonly number[];
 };
 
-/** A table row's Round, editable from the table by its Scorers. */
 export type EditableTableRound = RoundScoresTableRound & EditableRound;
 
 type RoundScoresTableProps = {
@@ -59,7 +56,6 @@ type RoundScoresTableProps = {
   rounds: EditableTableRound[];
   course: EditableCourse;
   showMobileTotals?: boolean;
-  /** The viewer's own Round, tinted so they can find it at a glance. */
   viewerRoundId?: number;
 };
 

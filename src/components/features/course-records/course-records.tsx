@@ -13,13 +13,9 @@ import { displayName, getInitials } from "@/modules/players";
 
 type CourseRecordsProps = {
   courseId: number;
-  // "sections" stacks every record list for the course page; "tabs" shows one
-  // list at a time, and a longer one, for the course records dialog.
   variant?: "sections" | "tabs";
 };
 
-// Sized by its container rather than the viewport, so the same lists fit both
-// the course page and the narrow course records dialog.
 export async function CourseRecords({
   courseId,
   variant = "sections",
@@ -89,7 +85,6 @@ export async function CourseRecords({
   if (variant === "tabs") {
     return (
       <Tabs defaultValue="rounds" className="@container gap-3">
-        {/* Pinned so the tabs stay reachable while a long list scrolls. */}
         <TabsList className="sticky top-0 z-10 h-10! w-full p-1">
           <TabsTrigger value="rounds" className="flex-1 text-base">
             Rounds

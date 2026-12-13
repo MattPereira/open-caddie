@@ -4,10 +4,12 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CardDescription } from "@/components/ui/card";
 import { MediaCard } from "@/components/shared/media-card";
+import { GuestBadge } from "@/components/domain/guest-badge";
 import { cn } from "@/lib/utils";
 
 export function WinnerCard({
   playerName,
+  isGuest = false,
   initials,
   image,
   secondary,
@@ -18,6 +20,7 @@ export function WinnerCard({
   href,
 }: {
   playerName: string;
+  isGuest?: boolean;
   initials: string;
   image: string | null;
   secondary?: ReactNode;
@@ -68,10 +71,15 @@ export function WinnerCard({
         </div>
       }
     >
-      {secondary ? (
-        <CardDescription className="flex min-w-0 flex-col text-sm leading-snug">
-          {secondary}
-        </CardDescription>
+      {secondary || isGuest ? (
+        <div className="flex min-w-0 items-center gap-2">
+          {secondary ? (
+            <CardDescription className="flex min-w-0 flex-col text-sm leading-snug">
+              {secondary}
+            </CardDescription>
+          ) : null}
+          {isGuest ? <GuestBadge /> : null}
+        </div>
       ) : null}
     </MediaCard>
   );

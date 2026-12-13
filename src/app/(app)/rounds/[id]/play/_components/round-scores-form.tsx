@@ -26,7 +26,7 @@ import { MatchScoreboardDialog } from "./match-scoreboard-dialog";
 import { selfColumnClassName } from "./self-column";
 import { type GreenieEntry, useLiveScorecard } from "./use-live-scorecard";
 import { eventPage } from "./play-rounds";
-import type { PlayCourse, PlayRound } from "./round-play";
+import type { LeaderboardRound, PlayCourse, PlayRound } from "./round-play";
 
 export type { SettingsTee };
 
@@ -39,7 +39,7 @@ type RoundScoresFormProps = {
   currentPlayerId: string;
   round: PlayRound;
   course: PlayCourse;
-  leaderboardRounds?: PlayRound[];
+  leaderboardRounds?: LeaderboardRound[];
   scorableRounds: PlayRound[];
   canManage: boolean;
   matchScoreboard: MatchScoreboard<PlayRound> | null;

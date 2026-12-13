@@ -50,18 +50,21 @@ export function buildScoreBase(
   return base;
 }
 
-export function projectLiveRounds<R extends LiveRound>({
+export function projectLiveRounds<
+  R extends LiveRound,
+  L extends LiveRound = R,
+>({
   round,
   leaderboardRounds,
   matchScoreboard,
   scoresByRoundId,
 }: {
   round: R;
-  leaderboardRounds: R[] | undefined;
+  leaderboardRounds: L[] | undefined;
   matchScoreboard: MatchScoreboard<R> | null;
   scoresByRoundId: ScoresByRoundId;
 }) {
-  const project = (target: R) => {
+  const project = <T extends LiveRound>(target: T) => {
     const scores = scoresByRoundId[target.id];
     return scores ? projectLiveRound(target, scores) : target;
   };

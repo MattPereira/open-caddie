@@ -19,6 +19,8 @@ export type PlayRound = RoundScoresTableRound &
   Pick<DisplayRound, "playerId" | "teeId" | "yards" | "isComplete"> &
   RoundEvent;
 
+export type LeaderboardRound = PlayRound & { isGuest: boolean };
+
 export type PlayCourse = {
   name: string;
   holes: CourseHole[];
@@ -29,7 +31,7 @@ type RoundPlayProps = {
   currentPlayerId: string;
   round: PlayRound;
   course: PlayCourse;
-  leaderboardRounds?: PlayRound[];
+  leaderboardRounds?: LeaderboardRound[];
   scorableRounds: PlayRound[];
   prefillDelegateRoundIds?: readonly number[];
   canManage: boolean;

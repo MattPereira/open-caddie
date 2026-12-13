@@ -105,6 +105,24 @@ describe("Tournament Players", () => {
       expect(ids.indexOf(amy.id)).toBeLessThan(ids.indexOf(zed.id));
     });
 
+    it("marks players who aren't Club Members of the Tournament's Club as Guests", async () => {
+      const t = await fixtures.tournament();
+      const member = await fixtures.player();
+      const guest = await fixtures.player();
+      const otherClub = await fixtures.club();
+      await fixtures.clubMember(t.club.id, member.id);
+      await fixtures.clubMember(otherClub.id, guest.id);
+
+      const addable = await tournaments.getAddablePlayersForTournament(
+        t.tournament.id,
+      );
+      const isGuest = (id: string) =>
+        addable.find((player) => player.id === id)?.isGuest;
+
+      expect(isGuest(member.id)).toBe(false);
+      expect(isGuest(guest.id)).toBe(true);
+    });
+
     it("lists no one for a missing Tournament", async () => {
       await fixtures.player();
 

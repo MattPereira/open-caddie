@@ -22,13 +22,16 @@ import {
   type RoundScoresTableRound,
 } from "@/components/features/scores/round-scores-card";
 import { toRoundScoreRow } from "@/components/features/scores/round-scores";
+import { GuestBadge } from "@/components/domain/guest-badge";
+
+type LeaderboardRound = RoundScoresTableRound & { isGuest: boolean };
 
 export function TournamentLeaderboardDialog({
   currentRoundId,
   rounds,
 }: {
   currentRoundId: number;
-  rounds?: RoundScoresTableRound[];
+  rounds?: LeaderboardRound[];
 }) {
   if (!rounds?.length) return null;
 
@@ -71,8 +74,13 @@ export function TournamentLeaderboardDialog({
                       : undefined
                   }
                 >
-                  <TableCell className="max-w-36 truncate font-medium">
-                    {leaderboardRow.playerName}
+                  <TableCell className="max-w-36 font-medium">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate">
+                        {leaderboardRow.playerName}
+                      </span>
+                      {leaderboardRow.isGuest ? <GuestBadge /> : null}
+                    </span>
                   </TableCell>
                   <TableCell className="text-center tabular-nums">
                     {formatScore(leaderboardRow.lastHole)}
@@ -96,19 +104,19 @@ export function TournamentLeaderboardDialog({
 type TournamentLeaderboardRow = {
   roundId: number;
   playerName: string;
+  isGuest: boolean;
   lastHole: number | null;
   strokes: number | null;
   putts: number | null;
 };
 
-function toLeaderboardRow(
-  round: RoundScoresTableRound,
-): TournamentLeaderboardRow {
+function toLeaderboardRow(round: LeaderboardRound): TournamentLeaderboardRow {
   const row = toRoundScoreRow(round);
 
   return {
     roundId: round.id,
     playerName: row.playerName,
+    isGuest: round.isGuest,
     lastHole: getLastScoredHole(round),
     strokes: row.metrics.strokes.total,
     putts: row.metrics.putts.total,

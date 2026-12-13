@@ -52,9 +52,15 @@ import {
   RoundSettingsSchema,
   type RoundSettingsValues,
 } from "@/app/(app)/rounds/schema";
+import { matchFormatPolicy } from "@/modules/matches";
+import { PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
 import type { PlayRound } from "./round-play";
 
-export const MAX_DELEGATES = 3;
+export const MAX_DELEGATES =
+  Math.max(
+    PAIRING_MAX_MEMBERS,
+    matchFormatPolicy("four_ball_match_play").playerCount,
+  ) - 1;
 
 export type SettingsTee = {
   id: number;

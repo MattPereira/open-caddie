@@ -28,6 +28,8 @@ node .agents/skills/prioritize/board.ts bodies <n>...
 
 Make one call for every card in the Triage column. Skip a `needs-info` card unless it is `answered`: a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read the comment before routing.
 
+Before proposing calls, have a read-only subagent check every Triage card against the code: does its premise still hold, does an existing guard already cover it, is its proposed fix buildable as written? Base each call on its findings, not the body alone; `→ agent:explore` is for a card that read can't settle.
+
 | Call | When |
 | --- | --- |
 | `→ ready-for-agent` | Specified well enough for an agent to build without asking |

@@ -122,8 +122,6 @@ export function SettingsDialog({
 
   const onSubmit = (values: RoundSettingsValues) => {
     form.clearErrors("root.server");
-    // Settings carry only the tee. Scores stay with live entry, so a tee change
-    // can't overwrite holes another Scorer entered from their phone.
     if (!form.formState.isDirty) {
       setOpen(false);
       return;

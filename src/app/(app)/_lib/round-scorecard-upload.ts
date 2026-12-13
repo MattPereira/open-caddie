@@ -7,8 +7,6 @@ import {
   type UploadRoundScorecardState,
 } from "@/modules/rounds/server";
 
-// Same message the importer gives a bad event id, so the bound id's refusal
-// reads like every other refusal on the upload page.
 const EventIdSchema = z
   .number("Event not found.")
   .int()
@@ -18,7 +16,6 @@ type EventKind = Parameters<
   typeof roundScorecardImporter.importRoundScorecard
 >[0]["eventKind"];
 
-/** The upload page's `useActionState` action for one kind of event. */
 export function roundScorecardUploadFor(eventKind: EventKind) {
   return authedFormAction(
     EventIdSchema,

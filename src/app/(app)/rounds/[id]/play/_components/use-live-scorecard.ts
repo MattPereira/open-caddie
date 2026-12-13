@@ -139,7 +139,6 @@ function reduceLiveScorecard(
           [event.version]: {
             ...edit,
             status: "accepted",
-            // Acceptance after refresh began belongs to the next snapshot.
             retireOnSnapshot: false,
           },
         })),
@@ -171,8 +170,6 @@ function visibleEdit(
   return versions[Math.max(...Object.keys(versions).map(Number))];
 }
 
-// A score patch carries only the fields it changed, so every live version of
-// a cell layers over the base, oldest first, rather than the newest alone.
 function applyScoreEdits(
   edits: LiveScorecardState["edits"],
   roundId: number,
@@ -225,13 +222,6 @@ function createLiveScorecardState(
   return { scoreBase, greenieBase, edits: {} };
 }
 
-/**
- * Shows a server snapshot plus this device's local writes. Pending writes
- * survive every snapshot. Accepted writes retire into the first snapshot whose
- * refresh began after their save, whether another scorer agreed or overwrote it.
- * Save outcomes and wake refresh ordering are private to this hook; callers
- * supply snapshots, request saves, and render the resulting values and error.
- */
 export function useLiveScorecard(
   scoreBase: Record<number, ScoreEntry[]>,
   greenieBase: Record<number, GreenieEntry[]>,
@@ -293,8 +283,6 @@ export function useLiveScorecard(
     };
   };
 
-  // Every save settles its own optimistic version. A late failure must not
-  // roll back a newer edit or replace its feedback with an obsolete error.
   const save = (
     roundId: number,
     hole: number,
@@ -334,8 +322,6 @@ export function useLiveScorecard(
   return { ...live, saveScore, saveGreenie, removeGreenie, saveError };
 }
 
-// Wake is the freshness trigger for a phone scorecard: no polling and no
-// initial-load refresh. Safari also restores pages through the back/forward cache.
 function useRefreshOnWake(refresh: () => void) {
   useEffect(() => {
     const refreshIfVisible = () => {

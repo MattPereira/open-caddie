@@ -19,8 +19,6 @@ type PlayPageProps = {
 
 export const dynamic = "force-dynamic";
 
-// The played Round's event, read once: its own Round, its mates' columns and
-// both scoreboards all come out of the same Rounds.
 async function readPlayEvent(round: AccessedRound) {
   if (round.tournamentId != null) {
     const tournament = await getTournamentById(round.tournamentId);
@@ -84,9 +82,6 @@ export default async function PlayRoundPage({ params }: PlayPageProps) {
     );
   if (!play || !picked) notFound();
   const { round, scorableRounds } = picked;
-  // A Pairing's card is kept together, so its mates start selected. A Scorer
-  // who can't manage the Round has no Settings to pick players from, so every
-  // scorable Round starts selected for them.
   const prefillDelegateRoundIds =
     round.kind === "tournament" || !access.canManage
       ? access.otherScorableRoundIds

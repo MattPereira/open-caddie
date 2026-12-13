@@ -5,8 +5,6 @@ import { useEffect } from "react";
 import { recordClientError } from "@/modules/bug-reports/client";
 import "./globals.css";
 
-// Replaces the root layout, so it brings its own html, body and styles, and
-// there is no menu to report from: the digest on screen is what to pass on.
 export default function GlobalError({
   error,
   unstable_retry,

@@ -38,7 +38,6 @@ function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
   return { outcome: "rejected", error: result.reason };
 }
 
-/** An import write that published or paused changed what the page shows. */
 function refreshIfProgressed(
   result: ImportOutcome,
 ): CourseScorecardImportResult {
@@ -46,10 +45,6 @@ function refreshIfProgressed(
   return toActionResult(result);
 }
 
-/**
- * A signed-out refusal reads as the importer's own "forbidden"; invalid input
- * keeps its schema message.
- */
 function rejectImport({
   reason,
   error,

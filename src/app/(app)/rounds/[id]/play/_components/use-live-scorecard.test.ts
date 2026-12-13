@@ -99,7 +99,6 @@ describe("live scorecard lifecycle", () => {
       putts: 2,
     });
     await act(async () => save.resolve({ ok: true }));
-    // Ordinary snapshots cannot retire an edit before a refresh starts.
     snapshot(4);
     expect(strokes()).toBe(5);
     wake();
@@ -308,7 +307,6 @@ describe("live scorecard lifecycle", () => {
       ),
     );
     expect(router.refresh).toHaveBeenCalledTimes(2);
-    // Give afterEach a mounted root to clean up.
     root = createRoot(container);
   });
 });

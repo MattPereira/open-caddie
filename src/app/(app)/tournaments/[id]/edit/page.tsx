@@ -98,7 +98,6 @@ export default async function EditTournamentPage({
           />
         </TabsContent>
 
-        {/* forceMount so a half-finished edit survives a trip to another tab. */}
         <TabsContent
           value="details"
           forceMount

@@ -28,7 +28,6 @@ export function TournamentLeaderboardDialog({
   rounds,
 }: {
   currentRoundId: number;
-  // Already live: this device's unsaved edits are projected in by the caller.
   rounds?: RoundScoresTableRound[];
 }) {
   if (!rounds?.length) return null;

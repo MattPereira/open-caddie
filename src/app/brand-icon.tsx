@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-// Image generation can't read CSS tokens, so the brand black is spelled out.
 const BRAND_BACKGROUND = "#000";
 
 const CLUB_HEAD =
@@ -9,8 +8,6 @@ const CLUB_SHAFT = "M12 21L16.5 10";
 const CLUB_GRIP =
   "M17.6206 3.42288L16.1333 9.00001C16.0557 9.29111 16.1934 9.59668 16.4628 9.73142C16.7642 9.8821 17.1308 9.77111 17.298 9.47856L20.1617 4.46705C20.5954 3.70809 20.2263 2.7421 19.397 2.46568C18.6397 2.21323 17.8263 2.65152 17.6206 3.42288Z";
 
-// Satori renders <svg> children as plain markup, so the paths are listed
-// directly rather than through a component.
 const clubPaths = [CLUB_HEAD, CLUB_SHAFT, CLUB_GRIP].map((d) => (
   <path key={d} d={d} />
 ));
@@ -18,8 +15,6 @@ const clubPaths = [CLUB_HEAD, CLUB_SHAFT, CLUB_GRIP].map((d) => (
 export type BrandIconOptions = {
   size: number;
   shape: "circle" | "square";
-  // Fraction of the canvas the crossed clubs fill. Maskable icons need it
-  // inside the 80% safe zone because launchers crop to their own shape.
   glyphScale: number;
 };
 

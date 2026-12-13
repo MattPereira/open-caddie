@@ -61,7 +61,6 @@ export function LoginForm({
       }
     });
   }
-  // shadcn example: https://ui.shadcn.com/blocks/login
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <form onSubmit={form.handleSubmit(handleSubmit)}>

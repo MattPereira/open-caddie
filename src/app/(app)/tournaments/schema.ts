@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-// The form starts a select as "", so it's accepted in, but the output is the
-// id the mutations take.
 function requiredId(message: string) {
   return z
     .union([z.number().int().positive(), z.literal("")])

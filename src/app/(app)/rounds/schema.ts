@@ -10,7 +10,6 @@ export const RoundConfigSchema = z.object({
 
 export type RoundConfigValues = z.infer<typeof RoundConfigSchema>;
 
-// A field left out keeps its stored value; null clears it.
 const holeScoreChangeSchema = z.object({
   hole: z.number().int().min(1).max(HOLE_COUNT),
   strokes: z.number().int().min(1).nullable().optional(),
@@ -121,7 +120,6 @@ const roundGreenieFormEntrySchema = z
     }
   });
 
-// A field left out keeps its stored value; "" clears the override.
 export const RoundSettingsSchema = z.object({
   roundId: z.number().int().positive(),
   teeId: z.number().int().positive("Tees are required").optional(),
@@ -130,8 +128,6 @@ export const RoundSettingsSchema = z.object({
 
 export type RoundSettingsValues = z.input<typeof RoundSettingsSchema>;
 
-// Form state for the round-page sheet. Only what changed is sent, split into
-// scorecard changes and a settings change.
 export const RoundSheetFormSchema = z.object({
   roundId: z.number().int().positive(),
   teeId: z.number().int().positive("Tees are required"),

@@ -32,19 +32,11 @@ export type { SettingsTee };
 
 type Nine = "out" | "in";
 
-// The default active state (near-white on light grey) is too quiet to read at a
-// glance in sunlight, so the selected nine gets a filled primary chip.
 const nineTabClassName =
   "text-base data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-transparent dark:data-active:bg-primary dark:data-active:text-primary-foreground";
 
 type RoundScoresFormProps = {
-  // Whose column gets marked. Read from the session rather than the Round,
-  // because an admin may be keeping a card that is not their own — in which
-  // case no column is theirs.
   currentPlayerId: string;
-  // The server's snapshot of this Round, not what the card is showing: the
-  // cells are that snapshot merged with whatever this device has typed and the
-  // server has yet to confirm.
   round: PlayRound;
   course: PlayCourse;
   leaderboardRounds?: PlayRound[];
@@ -55,8 +47,6 @@ type RoundScoresFormProps = {
   setDelegateRoundIdsAction: (next: readonly number[]) => void;
   onShowSummaryAction: () => void;
   summaryLabel: string;
-  // Rendered by the server, since the records are read from the database; this
-  // form only supplies the dialog and its trigger.
   courseRecords?: ReactNode;
 };
 
@@ -86,8 +76,6 @@ export function RoundScoresForm({
     [delegateRoundIds, scorableRounds],
   );
   const getPlayerName = (player: PlayRound) => player.firstName || "Player";
-  // The grid columns are too narrow for anything but a first name, so the full
-  // name is carried separately for the roomier score entry sheet.
   const getFullName = (
     player: { firstName: string | null; lastName: string | null },
     fallback: string,
@@ -115,7 +103,6 @@ export function RoundScoresForm({
     removeGreenie,
     saveError,
   } = useLiveScorecard(baseScoresByRoundId, baseGreeniesByRoundId);
-  // This Round is always in the base map, so the merge always returns it.
   const scores = scoresByRoundId[roundId];
   const live = useMemo(
     () =>
@@ -135,11 +122,8 @@ export function RoundScoresForm({
     hole: number;
   } | null>(null);
 
-  // Derived rather than held: clearing a score should hand the marker back to
-  // that hole, so the card always points at the first one still unplayed.
   const highlightHole =
     scores.find((entry) => entry.strokes == null)?.hole ?? null;
-  // Resume on the nine holding the first unplayed hole.
   const [activeNine, setActiveNine] = useState<Nine>(() =>
     highlightHole != null && highlightHole > 9 ? "in" : "out",
   );
@@ -163,8 +147,6 @@ export function RoundScoresForm({
       const frontComplete = next
         .filter((s) => s.hole <= 9)
         .every((s) => s.strokes != null);
-      // Only on the first pass — otherwise editing an old front-nine hole late
-      // in the round would yank you off the tab you chose.
       const backUnstarted = next
         .filter((s) => s.hole > 9)
         .every((s) => s.strokes == null);
@@ -188,8 +170,6 @@ export function RoundScoresForm({
       scores: scoresByRoundId[player.id] ?? [],
     })),
   ];
-  // Score columns keep a fixed width so cells stay the same size whoever you are
-  // scoring for; the table is centered until enough players push it full width.
   const columns = `2.75rem 2.75rem repeat(${players.length}, minmax(3.25rem,4.5rem))`;
 
   const activePlayer =
@@ -214,8 +194,6 @@ export function RoundScoresForm({
           (greenie) => greenie.hole === activeCell.hole,
         ) ?? null);
 
-  // Only one nine is on screen at a time, so all 18 holes stay reachable in a
-  // single tap instead of a ~560px scroll.
   const renderNine = (nine: Nine) => {
     const [from, to] = nine === "out" ? [1, 9] : [10, HOLE_COUNT];
 
@@ -243,8 +221,6 @@ export function RoundScoresForm({
             </CourseRecordsDialog>
           ) : null}
         </div>
-        {/* Scrolls rather than clips when columns can't fit, e.g. 320px screens
-            or iOS larger text sizes. */}
         <div className="overflow-x-auto overflow-y-hidden rounded-lg ring-1 ring-border">
           <div
             style={{ gridTemplateColumns: columns }}
@@ -317,10 +293,6 @@ export function RoundScoresForm({
       >
         <div className="flex items-center justify-between gap-3">
           <h1 className="sr-only">{`${course.name} scorecard`}</h1>
-          {/* The card itself says whose it is — the tinted column and the
-              column headers — so the heading slot is spent on the way out
-              instead. A Round with no parent gets no link, and the tabs sit
-              alone on the right. */}
           {backLink ? (
             <Button
               asChild
@@ -337,9 +309,6 @@ export function RoundScoresForm({
               </Link>
             </Button>
           ) : null}
-          {/* TabsList sets its height as group-data-horizontal/tabs:h-8, so a
-              bare h-* here survives the class merge but loses on specificity.
-              The override has to carry the same modifier to take effect. */}
           <TabsList className="ml-auto w-36 shrink-0 group-data-horizontal/tabs:h-12">
             <TabsTrigger value="out" className={nineTabClassName}>
               Out

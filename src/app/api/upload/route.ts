@@ -12,7 +12,6 @@ type UploadTarget =
   | { kind: "round-scorecard"; id: string };
 
 function parseUploadTarget(pathname: string): UploadTarget | null {
-  // Profile images keep the `users/` Blob prefix: stored image URLs depend on it.
   const playerMatch = pathname.match(/^users\/([^/]+)\//);
   if (playerMatch) return { kind: "player", id: playerMatch[1] };
 

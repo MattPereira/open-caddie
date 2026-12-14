@@ -18,7 +18,11 @@ import {
   insertEventRounds,
 } from "@/modules/rounds/server";
 import { isPlatformAdmin } from "@/modules/players/server";
-import { matchFormatPolicy } from "./formats";
+import {
+  fourBallSplitError,
+  matchFormatPolicy,
+  matchPlayerCountError,
+} from "./formats";
 
 export type MatchWriteResult =
   | { ok: true; id?: number }
@@ -50,6 +54,8 @@ export async function createMatch(
 ): Promise<MatchWriteResult> {
   const { format, teeId, playerIds, teamOnePlayerIds, teamTwoPlayerIds } =
     values;
+  const rosterError = matchRosterError(values);
+  if (rosterError) return { ok: false, error: rosterError };
   const courseId = await getCourseIdByHandle(values.courseHandle);
   if (!courseId) {
     return { ok: false, error: "Selected course does not exist." };
@@ -227,6 +233,21 @@ async function playersExist(playerIds: string[]) {
     .from(users)
     .where(inArray(users.id, playerIds));
   return existing.length === new Set(playerIds).size;
+}
+
+function matchRosterError(values: MatchCreateInput) {
+  const { format, playerIds } = values;
+  const { playerCount } = matchFormatPolicy(format);
+  if (
+    playerIds.length !== playerCount ||
+    new Set(playerIds).size !== playerCount
+  ) {
+    return matchPlayerCountError(format);
+  }
+  if (format === "four_ball_match_play" && !isFourBallRoster(values)) {
+    return fourBallSplitError();
+  }
+  return null;
 }
 
 function isFourBallRoster(values: MatchInput) {

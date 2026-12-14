@@ -128,7 +128,7 @@ describe("Match editing", () => {
         ok: false,
         error: "Singles match play requires 2 or fewer player rounds.",
       });
-      expect((await matchRow(m.match.id))?.format).toBe("singles_match_play");
+      expect((await matchRow(m.match.id))?.format).toBe(m.match.format);
     });
 
     it("reassigns Four-Ball teams by Round", async () => {
@@ -400,6 +400,7 @@ describe("Match editing", () => {
         const m = await fixtures.match(4);
         const rounds = await matchRounds(m.match.id);
         const foreign = (await fixtures.match(2)).players[0].round.id;
+        const teamsBefore = await teams(m.match.id);
         const roundId = (i: number | "foreign") =>
           i === "foreign" ? foreign : rounds[i].id;
 
@@ -416,7 +417,7 @@ describe("Match editing", () => {
           ok: false,
           error: "Four-ball match play requires 4 rounds split into 2 teams.",
         });
-        expect(await teams(m.match.id)).toEqual({});
+        expect(await teams(m.match.id)).toEqual(teamsBefore);
         expect((await matchRow(m.match.id))?.format).toBe(m.match.format);
       },
     );

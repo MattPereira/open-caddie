@@ -199,6 +199,14 @@ describe("Players", () => {
       expect(await players.hasPlayerWithEmail(player.email ?? "")).toBe(true);
     });
 
+    it("finds a Player whatever the case or surrounding space", async () => {
+      const player = await fixtures.player();
+      const email = required(player.email, "email");
+      expect(
+        await players.hasPlayerWithEmail(`  ${email.toUpperCase()} `),
+      ).toBe(true);
+    });
+
     it("is false for an unknown email", async () => {
       expect(
         await players.hasPlayerWithEmail(`nobody-${crypto.randomUUID()}@x.com`),

@@ -48,6 +48,11 @@ runs as the `replica` role so foreign-key triggers don't fire and table order
 doesn't matter; that needs a superuser, which local and CI Postgres both
 connect as.
 
+Every `pg` connection the test setup opens comes from `connectTestClient` in
+`src/test/db/databases.ts`, which refuses a non-local host before
+`CREATE/DROP DATABASE` can run. The `local/no-raw-test-client` lint rule
+rejects `new Client(...)` and `new Pool(...)` anywhere else under `src/test/`.
+
 ## server-only
 
 `src/test/setup.ts` mocks `server-only` for every test, because it throws

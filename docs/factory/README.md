@@ -9,6 +9,7 @@ The factory is the agent environment that builds open-caddie: the CI agent workf
 - **Retro**: one human-started pass over every run attempt not yet retroed. Each Retro is one dated page in [wiki/retros/](wiki/retros/), whose front matter lists the run attempts it covered. A run attempt is _retroed_ once any Retro page lists it.
 - **Finding**: one recurring problem or pattern seen across runs, with its own page in [wiki/findings/](wiki/findings/) that collects evidence from Retro to Retro. Its status is `open`, `fixing`, `fixed` or `wontfix`.
 - **Review Agent Rule Request**: a rule a review agent wanted to fail a change for and found no standard for, listed under "Rules this review wanted and could not find" in its verdict. A proposal, not a rule: it becomes one only if the maintainer accepts it.
+- **Seen on main**: a bug an agent saw that its change didn't cause, listed under `## Seen on main` at the end of an implement PR body or a review verdict. The Retro files each one as a `needs-triage` issue.
 - **Chain**: one issue plus its closing PRs, and every run attempt on any of them. A multi-issue explore run belongs to each of its issues' Chains.
 
 ## Docs

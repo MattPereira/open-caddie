@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Retro Factory
 
-Terms (Remote Agent Run, run attempt, Retro, Finding, Review Agent Rule Request, Chain): [docs/factory/README.md](../../../docs/factory/README.md).
+Terms (Remote Agent Run, run attempt, Retro, Finding, Review Agent Rule Request, Seen on main, Chain): [docs/factory/README.md](../../../docs/factory/README.md).
 
 - **No arguments**: run a Retro, steps 1 to 7.
 - **Run ids**: pull them (`pull.ts <run-id> ...`) and answer what happened in them, using [Reading a run](#reading-a-run). Write no wiki pages.
@@ -64,10 +64,20 @@ When a Chain's earlier runs were covered by a past Retro, pull them by run id fo
 Each review run's verdict ends with its Review Agent Rule Requests. Read them from the verdict comment the review posted on its PR (the manifest's subject names the PR), not the transcript, which may hold drafts. A re-reviewed PR has one verdict per review run: match each to its run by the logs link at its foot.
 
 ```bash
-gh pr view <pr> --json comments --jq '.comments[].body' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Evidence/{f=0} f'
+gh pr view <pr> --json comments --jq '.comments[].body' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Seen on main|^## Evidence/{f=0} f'
 ```
 
 Before ranking one, check whether the rule exists now: in `CODING_STANDARDS.md`, a skill, `DESIGN.md`, a lint rule or a check (`.dependency-cruiser.cjs`, `knip.jsonc`, `scripts/checks/`). If it does, mark it covered, linking the rule, and stop there.
+
+#### Collect Seen on main
+
+Implement PR bodies and review verdicts end with a `## Seen on main` list when the agent saw a bug its change didn't cause. Read every one in this Retro's Chains:
+
+```bash
+gh pr view <pr> --json body,comments --jq '.body, .comments[].body' | awk '/^## Seen on main/{f=1;next} /^---$|^## /{f=0} f'
+```
+
+These skip the ranking in step 3: each one is filed in step 5, however often it was seen.
 
 ### 3. Rank problems
 
@@ -111,6 +121,10 @@ What implement and review did, and what went wrong.
 ## One-off quirks
 
 - [48158091987/1](https://github.com/MattPereira/open-caddie/actions/runs/48158091987/attempts/1): ...
+
+## Seen on main
+
+- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), PR #445: the club form won't submit. Filed #450, or already #431.
 
 ## Review Agent Rule Requests
 
@@ -163,6 +177,8 @@ runs:
 ### 5. File fixes
 
 Each Finding that needs work gets its own issue, labelled `needs-triage` (see [issue-tracker.md](../../../docs/agents/issue-tracker.md)), linking the Finding page. Put its number in the Finding's `issue` and set `status: fixing` once it's being worked.
+
+Each Seen on main bug gets its own `needs-triage` issue too, unless an open issue already covers it (search with `gh issue list --search`): say where it shows, what it does, and which runs saw it. Record the issue number, new or existing, in the Retro page's `## Seen on main`.
 
 The fix lands where agents already look: a skill, `AGENTS.md`, a doc under `docs/agents/`, a check or a workflow. The wiki is for the maintainer; agents reach a fix only through those.
 

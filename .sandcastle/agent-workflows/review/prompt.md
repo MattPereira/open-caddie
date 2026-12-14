@@ -43,6 +43,12 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
     Anything you wanted to fail the change for that no standard covers.
     The retro reads this list.
 
+    ## Seen on main
+    Each bug this PR didn't cause that you saw in the browser
+    (`agent-browser errors` included), a test or a check: where it shows
+    and what it does. The retro files each one as an issue. With none,
+    leave this heading out.
+
 The workflow ends each axis's section with a **Fixed** and a **Left** list,
 built from your structured output and left out when empty, so each finding
 appears there once and your text stays the reasoning.
@@ -67,6 +73,6 @@ the review. The PR body already shows that state, so your shots cover only
 your own fixes: shoot each fix that changes what a user sees, in its own
 dropdown, `After <sha>: <what it fixed>`, under an `## Evidence` heading at
 the end of the verdict. When none of your fixes changes the UI, the verdict
-ends at the rules list.
+ends at its last list.
 
 {{SCREENSHOTS}}

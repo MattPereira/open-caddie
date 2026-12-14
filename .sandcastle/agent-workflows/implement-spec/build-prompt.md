@@ -33,6 +33,14 @@ for, what you built, what you deliberately left out. When the change shows in
 the UI, its Evidence section holds two dropdowns, `Before` and `After`, each
 laid out as below.
 
+## Bugs your ticket didn't cause
+
+When you hit a bug your change didn't cause, in the browser (`agent-browser
+errors` included), a test or a check, leave it unfixed and end
+/tmp/pr-body.md with it under a `## Seen on main` heading: one bullet per bug,
+saying where it shows and what it does. The retro files each one as an issue.
+With none, leave the heading out.
+
 ## The app
 
 {{ENVIRONMENT}}

@@ -10,11 +10,13 @@ export function eventPage(round: RoundEvent) {
   return null;
 }
 
+export type PlayRounds<R> = { round: R; scorableRounds: R[] };
+
 export function pickPlayRounds<R extends { id: number }>(
   eventRounds: readonly R[],
   roundId: number,
   scorableRoundIds: readonly number[],
-) {
+): PlayRounds<R> | null {
   const byId = new Map(eventRounds.map((round) => [round.id, round]));
   const round = byId.get(roundId);
   if (!round) return null;

@@ -23,7 +23,7 @@ import { ScoreEntrySheet, type ScorePatch } from "./score-entry-sheet";
 import { SettingsDialog, type SettingsTee } from "./settings-dialog";
 import { TournamentLeaderboardDialog } from "./tournament-leaderboard-dialog";
 import { MatchScoreboardDialog } from "./match-scoreboard-dialog";
-import { selfColumnClassName } from "./self-column";
+import { scoreCueFill } from "./score-cue";
 import { type GreenieEntry, useLiveScorecard } from "./use-live-scorecard";
 import { eventPage } from "./play-rounds";
 import type { PlayCourse, PlayRound } from "./round-play";
@@ -82,7 +82,7 @@ export function RoundScoresForm({
   ) =>
     [player.firstName, player.lastName].filter(Boolean).join(" ") || fallback;
   const baseScoresByRoundId = useMemo(
-    () => buildScoreBase([serverRound, ...scorableRounds], holes),
+    () => buildScoreBase({ round: serverRound, scorableRounds }, holes),
     [serverRound, scorableRounds, holes],
   );
   const baseGreeniesByRoundId = useMemo(() => {
@@ -234,7 +234,7 @@ export function RoundScoresForm({
                 className={cn(
                   "self-stretch border-l border-border text-center",
                   player.isSelf &&
-                    cn(selfColumnClassName, "font-semibold text-foreground"),
+                    cn(scoreCueFill, "font-semibold text-foreground"),
                 )}
               >
                 {toInitials(player.fullName)}
@@ -444,7 +444,7 @@ function SummaryRow({
             key={player.roundId}
             className={cn(
               "relative flex h-11 items-center justify-center border-l border-border text-base font-semibold tabular-nums",
-              player.isSelf && selfColumnClassName,
+              player.isSelf && scoreCueFill,
             )}
           >
             {strokes ?? "—"}

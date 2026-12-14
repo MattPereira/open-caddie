@@ -13,7 +13,7 @@ const clean: MergeInputs = {
   closesStep: true,
   call: { call: "auto", reason: "Both axes pass; nothing left." },
   findingsLeft: 0,
-  drops: [],
+  migrationsAddingDrop: [],
 };
 
 describe("mergeDecision", () => {
@@ -27,7 +27,7 @@ describe("mergeDecision", () => {
         closesStep: false,
         call: { call: "needs-a-human", reason: "A product decision." },
         findingsLeft: 2,
-        drops: ["src/db/migrations/0024_drop.sql"],
+        migrationsAddingDrop: ["src/db/migrations/0024_drop.sql"],
       }),
     ).toEqual({ action: "none" });
   });
@@ -60,7 +60,10 @@ describe("mergeDecision", () => {
 
   it("hands a step to a human when a migration drops something", () => {
     expect(
-      mergeDecision({ ...clean, drops: ["src/db/migrations/0024_drop.sql"] }),
+      mergeDecision({
+        ...clean,
+        migrationsAddingDrop: ["src/db/migrations/0024_drop.sql"],
+      }),
     ).toEqual({
       action: "needs-a-human",
       reasons: [
@@ -75,7 +78,7 @@ describe("mergeDecision", () => {
         ...clean,
         call: { call: "needs-a-human", reason: "Unsure." },
         findingsLeft: 1,
-        drops: ["a.sql", "b.sql"],
+        migrationsAddingDrop: ["a.sql", "b.sql"],
       }),
     ).toMatchObject({ action: "needs-a-human", reasons: { length: 4 } });
   });
@@ -151,7 +154,7 @@ describe("checksVerdict", () => {
     );
   });
 
-  it("waits while no required check has reported yet", () => {
+  it("waits while no required check has reported yet, as right after a push", () => {
     expect(checksVerdict([{ required: false, state: "pass" }])).toBe("pending");
   });
 
@@ -166,8 +169,7 @@ interface FakePull {
   head: string;
   behind: boolean;
   checks: "passed" | "failed" | "timed-out";
-  /** How many merges main moves under, refusing them. */
-  mainMoves: number;
+  mergesRefusedAsMainMoves: number;
 }
 
 function fakeOps(pull: FakePull) {
@@ -183,8 +185,8 @@ function fakeOps(pull: FakePull) {
     },
     waitForChecks: async () => pull.checks,
     merge: async (sha) => {
-      if (pull.mainMoves > 0) {
-        pull.mainMoves--;
+      if (pull.mergesRefusedAsMainMoves > 0) {
+        pull.mergesRefusedAsMainMoves--;
         pull.behind = true;
         return false;
       }
@@ -199,7 +201,7 @@ const reviewed = (overrides: Partial<FakePull> = {}): FakePull => ({
   head: "reviewed",
   behind: false,
   checks: "passed",
-  mainMoves: 0,
+  mergesRefusedAsMainMoves: 0,
   ...overrides,
 });
 
@@ -217,14 +219,16 @@ describe("mergeWhenGreen", () => {
   });
 
   it("updates again when main moves during the wait", async () => {
-    const { ops, merged, updates } = fakeOps(reviewed({ mainMoves: 1 }));
+    const { ops, merged, updates } = fakeOps(
+      reviewed({ mergesRefusedAsMainMoves: 1 }),
+    );
     expect(await mergeWhenGreen("reviewed", ops)).toEqual({ merged: true });
     expect(updates()).toBe(1);
     expect(merged).toEqual(["reviewed+main"]);
   });
 
   it("gives up after three attempts", async () => {
-    const { ops, merged } = fakeOps(reviewed({ mainMoves: 3 }));
+    const { ops, merged } = fakeOps(reviewed({ mergesRefusedAsMainMoves: 3 }));
     expect(await mergeWhenGreen("reviewed", ops)).toEqual({
       merged: false,
       reason: "Main moved under 3 merge attempts.",

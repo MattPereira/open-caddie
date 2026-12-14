@@ -1,4 +1,3 @@
-// The review's merge of a clean expand/contract step (agent-review.yml).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
@@ -19,8 +18,7 @@ export interface MergeInputs {
   closesStep: boolean;
   call: MergeCall;
   findingsLeft: number;
-  /** Migration files whose added lines contain DROP. */
-  drops: string[];
+  migrationsAddingDrop: string[];
 }
 
 export type MergeDecision =
@@ -28,7 +26,6 @@ export type MergeDecision =
   | { action: "merge" }
   | { action: "needs-a-human"; reasons: string[] };
 
-// The reviewer only makes the call; these checks decide.
 export function mergeDecision(inputs: MergeInputs): MergeDecision {
   if (!inputs.closesStep) return { action: "none" };
   const reasons: string[] = [];
@@ -38,7 +35,7 @@ export function mergeDecision(inputs: MergeInputs): MergeDecision {
     reasons.push(
       `The review left ${inputs.findingsLeft} ${inputs.findingsLeft === 1 ? "finding" : "findings"} for you.`,
     );
-  for (const file of inputs.drops)
+  for (const file of inputs.migrationsAddingDrop)
     reasons.push(
       `\`${file}\` contains \`DROP\`, which can't be rolled back (#270).`,
     );
@@ -66,8 +63,6 @@ export interface CheckContext {
 
 export type ChecksVerdict = "passed" | "failed" | "pending";
 
-// No required check yet is pending, not passed: right after a push, the
-// checks have not registered.
 export function checksVerdict(contexts: CheckContext[]): ChecksVerdict {
   const required = contexts.filter((c) => c.required);
   if (required.some((c) => c.state === "fail")) return "failed";
@@ -78,10 +73,8 @@ export function checksVerdict(contexts: CheckContext[]): ChecksVerdict {
 
 export interface MergeOps {
   head(): Promise<{ sha: string; behind: boolean }>;
-  /** Merges main into the branch; resolves to the new head. */
   updateBranch(): Promise<string>;
   waitForChecks(sha: string): Promise<"passed" | "failed" | "timed-out">;
-  /** False when GitHub refused, e.g. main moved since the checks ran. */
   merge(sha: string): Promise<boolean>;
 }
 
@@ -90,9 +83,6 @@ export type MergeResult = { merged: true } | { merged: false; reason: string };
 export const MERGE_ATTEMPTS = 3;
 export const CHECKS_WAIT_MINUTES = 30;
 
-// `protect main` requires an up-to-date branch, so each attempt updates from
-// main when it is behind. Merges only the reviewed commit or our own updates
-// of it: a push by anyone else stops it.
 export async function mergeWhenGreen(
   reviewedSha: string,
   ops: MergeOps,
@@ -124,7 +114,6 @@ export async function mergeWhenGreen(
 
 export async function merge(repo: string, env: NodeJS.ProcessEnv) {
   const pull = Number(required(env.PULL, "PULL"));
-  // Checked first, so a failure in the rest can't touch an unrelated PR.
   const closesStep = (await cliGitHub(repo).stepsClosedBy(pull)).length > 0;
   if (!closesStep) {
     console.log(`#${pull} closes no expand/contract step.`);
@@ -142,7 +131,7 @@ export async function merge(repo: string, env: NodeJS.ProcessEnv) {
     closesStep,
     call: review.merge,
     findingsLeft: review.findingsLeft,
-    drops: migrationDrops(
+    migrationsAddingDrop: migrationDrops(
       git("diff", `origin/${required(env.BASE_REF, "BASE_REF")}...HEAD`),
     ),
   });
@@ -177,8 +166,6 @@ export async function merge(repo: string, env: NodeJS.ProcessEnv) {
 function cliMergeOps(repo: string, pull: number): MergeOps {
   const [owner, name] = repo.split("/");
   const deadline = Date.now() + CHECKS_WAIT_MINUTES * 60_000;
-  // Compared with the base, not `mergeStateStatus`: that reads BLOCKED, not
-  // BEHIND, while the required checks are pending.
   const head = async () => {
     const view = JSON.parse(
       runGh("pr", "view", String(pull), "--json", "headRefOid,baseRefName"),
@@ -198,7 +185,6 @@ function cliMergeOps(repo: string, pull: number): MergeOps {
     updateBranch: async () => {
       const before = (await head()).sha;
       runGh("pr", "update-branch", String(pull));
-      // The update lands asynchronously.
       while (Date.now() < deadline) {
         const after = (await head()).sha;
         if (after !== before) return after;

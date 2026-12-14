@@ -20,12 +20,18 @@ name: Expand/Contract — Start The Next Step
 #   .github/scripts/expand-contract.ts start. Once the deploy succeeds, every
 #   open `expand-contract` issue whose blockers each closed via a merged PR
 #   in the deployed commit's history starts: it appends the blockers' merged
-#   PRs to the issue body, for the implementer to read, runs
-#   agent-implement.yml on it, and comments that it started. Every open
+#   PRs to the issue body, for the implementer to read, then runs
+#   agent-implement.yml on it, and comments that it started. The body, not a
+#   comment: agent-implement.yml keeps only comments by repo members, and this
+#   job posts as github-actions[bot]. Before the run, since the run reads the
+#   ticket once, at its start. The note says the PR wins over the ticket,
+#   because a later step's ticket is written before the earlier step's review,
+#   which may change what it shipped. Every open
 #   step, not only this push's, so a failed deploy is caught up by the next
 #   one that succeeds. A step with no blocker, or one already started (the
 #   start comment, or any linked PR), is skipped.
-#   A blocker closed as "not planned" starts nothing.
+#   A blocker closed as "not planned" starts nothing: it has no merged PR to
+#   deploy.
 #
 #   A Vercel instant rollback records no GitHub deployment. After rolling a
 #   step back, hold the next step yourself.

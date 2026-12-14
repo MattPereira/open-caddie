@@ -13,7 +13,7 @@ function issue(overrides: Partial<Issue> = {}): Issue {
     parent: null,
     openSubIssues: [],
     openBlockers: 0,
-    blocking: [],
+    openBlockedIssuesInRepo: [],
     ...overrides,
   };
 }
@@ -223,7 +223,7 @@ describe("which issues a sync writes", () => {
     });
   });
 
-  it("syncs the rest when one issue fails, then fails the run", async () => {
+  it("syncs the rest when one issue fails, logs it as an Actions ::error:: annotation, then fails the run", async () => {
     const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
       readIssue: async (n) => {
         if (n === 1) throw new Error("rate limited");
@@ -235,7 +235,6 @@ describe("which issues a sync writes", () => {
       syncBoard("all", gh, (line) => lines.push(line)),
     ).rejects.toThrow("#1");
     expect([...gh.written.keys()]).toEqual([2]);
-    // `::error::` makes GitHub Actions show the failure as an annotation.
     expect(lines).toEqual([
       "::error::#1 not synced: Error: rate limited",
       "#2: Triage, lane (none)",
@@ -263,9 +262,12 @@ describe("which issues a sync writes", () => {
     [{ ISSUE: "#12" }, 'ISSUE must be a number, got "#12".'],
     [{ ISSUE: "12x" }, 'ISSUE must be a number, got "12x".'],
     [{ PULL: "pr-5" }, 'PULL must be a number, got "pr-5".'],
-  ])("refuses a target that isn't a number: %j", (env, message) => {
-    expect(() => targetFrom(env)).toThrow(message);
-  });
+  ])(
+    "refuses a target that isn't a number rather than syncing nothing: %j",
+    (env, message) => {
+      expect(() => targetFrom(env)).toThrow(message);
+    },
+  );
 
   it("syncs the PR's issues on a PR event", async () => {
     const gh = fakeGitHub([issue({ number: 1 }), issue({ number: 2 })], {
@@ -293,7 +295,7 @@ describe("which issues a sync writes", () => {
 
   it("resyncs the issues a closed blocker was blocking", async () => {
     const gh = fakeGitHub([
-      issue({ number: 1, open: false, blocking: [2, 3] }),
+      issue({ number: 1, open: false, openBlockedIssuesInRepo: [2, 3] }),
       issue({ number: 2, labels: ["ready-for-agent"] }),
       issue({ number: 3, labels: ["ready-for-human"], openBlockers: 1 }),
     ]);
@@ -307,7 +309,7 @@ describe("which issues a sync writes", () => {
 
   it("resyncs the issues a reopened blocker is blocking", async () => {
     const gh = fakeGitHub([
-      issue({ number: 1, blocking: [2] }),
+      issue({ number: 1, openBlockedIssuesInRepo: [2] }),
       issue({ number: 2, labels: ["ready-for-agent"], openBlockers: 1 }),
     ]);
     await syncBoard({ issues: [1] }, gh, ignore);
@@ -316,7 +318,7 @@ describe("which issues a sync writes", () => {
 
   it("syncs a blocked issue once on a full resync", async () => {
     const gh = fakeGitHub([
-      issue({ number: 1, open: false, blocking: [2] }),
+      issue({ number: 1, open: false, openBlockedIssuesInRepo: [2] }),
       issue({ number: 2, labels: ["ready-for-agent"] }),
     ]);
     const lines: string[] = [];

@@ -1,4 +1,3 @@
-// See .github/workflows/expand-contract.yml, agent-review.yml and ci.yml.
 import { fileURLToPath } from "node:url";
 import {
   closingPulls,
@@ -15,12 +14,9 @@ import { merge } from "./expand-contract-merge.ts";
 
 export interface StepToStart {
   number: number;
-  /** The merged PRs, one per blocker, whose deploy unblocked the step. */
   previousPulls: number[];
 }
 
-// Every open step, not just the ones this deploy's push touched: a deploy
-// that failed or was skipped is caught up by the next one that succeeds.
 export async function stepsToStart(
   deployedSha: string,
   gh: GitHub,
@@ -34,7 +30,6 @@ export async function stepsToStart(
   return starts;
 }
 
-// Closed as "not planned" starts nothing: it has no merged PR to deploy.
 async function deployedBlockerPulls(
   step: Step,
   deployedSha: string,
@@ -53,9 +48,6 @@ async function deployedBlockerPulls(
 
 const PREVIOUS_STEP = "<!-- expand-contract:previous-step -->";
 
-// In the body, not a comment: agent-implement.yml keeps only comments by repo
-// members, and this job posts as github-actions[bot]. A later step's ticket is
-// written before the earlier step's review, which may change what it shipped.
 export function withPreviousStep(
   body: string,
   previousPulls: number[],
@@ -131,8 +123,7 @@ function productionDeployments(repo: string, sha?: string): Deployment[] {
   ) as Deployment[];
 }
 
-/** Newest first. */
-function deploymentStates(repo: string, id: number): string[] {
+function deploymentStatesNewestFirst(repo: string, id: number): string[] {
   return JSON.parse(
     runGh(
       "api",
@@ -143,10 +134,9 @@ function deploymentStates(repo: string, id: number): string[] {
   ) as string[];
 }
 
-/** The newest `Production` deployment whose latest status is success. */
 function prodSha(repo: string): string | undefined {
   for (const deployment of productionDeployments(repo)) {
-    if (deploymentStates(repo, deployment.id)[0] === "success")
+    if (deploymentStatesNewestFirst(repo, deployment.id)[0] === "success")
       return deployment.sha;
   }
   return undefined;
@@ -159,13 +149,10 @@ async function waitForDeploy(
 ): Promise<"success" | "failure" | "timed-out"> {
   while (Date.now() < deadline) {
     const histories = productionDeployments(repo, sha).map((d) =>
-      deploymentStates(repo, d.id),
+      deploymentStatesNewestFirst(repo, d.id),
     );
-    // Any success, not the latest: a newer deploy marks this one `inactive`.
     if (histories.some((states) => states.includes("success")))
       return "success";
-    // A redeploy of the same commit can still succeed; a failure with
-    // nothing else in flight is final.
     if (
       histories.length > 0 &&
       histories.every(([latest]) => latest === "failure" || latest === "error")
@@ -178,7 +165,6 @@ async function waitForDeploy(
 
 const STARTED = "<!-- expand-contract:started -->";
 
-// Covers a step started by hand, which carries no marker but has a PR.
 function alreadyStarted(repo: string, issue: number): boolean {
   const bodies = runGh(
     "issue",
@@ -227,7 +213,6 @@ async function start(repo: string, env: NodeJS.ProcessEnv) {
     }
     console.log(`${sha} unblocked #${issue}.`);
     if (env.DRY_RUN) continue;
-    // Before the run, which reads the ticket once, at its start.
     const body = runGh(
       "issue",
       "view",

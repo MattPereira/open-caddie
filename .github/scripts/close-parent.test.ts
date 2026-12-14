@@ -49,7 +49,6 @@ function fakeGitHub(parents: Record<number, Parent>) {
         p.children.some((c) => c.number === issue),
       );
       if (!found) return null;
-      // A parent closed earlier in this run reads as closed.
       return {
         ...found,
         open: found.open && !closed.some(([n]) => n === found.number),

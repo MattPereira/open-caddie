@@ -125,7 +125,7 @@ Commit, push, and open a ready PR titled `Test audit: <unit>` (e.g. `Test audit:
 - Mutants before → after, by status, counted under the unit path.
 - Test and production LOC changes, counted separately: `git diff --numstat origin/main...HEAD | awk '{t = ($3 ~ /(\/tests\/|\.test\.tsx?$|^src\/test\/)/) ? "test" : "production"; a[t] += $1; d[t] += $2} END {for (t in a) print t, "+" a[t], "-" d[t]}'`
 - Seams removed.
-- Each F, C and D test, with its evidence line.
+- Each F, C and D test, with its evidence line, grouped under the words a reviewer reads without the ledger: "Fixed", "Consolidated into <keeper>", "Deleted".
 - Accepted mutants: the unreachable code deleted, and each one left Survived with its reason.
 - The issues filed.
 

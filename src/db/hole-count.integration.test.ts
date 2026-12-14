@@ -35,7 +35,7 @@ describe("the database agrees with HOLE_COUNT", () => {
     );
   });
 
-  it("round_summaries counts a round complete, with all its putts, at HOLE_COUNT holes", async () => {
+  it("round_summaries counts a round complete, gives it a differential and all its putts at HOLE_COUNT holes", async () => {
     const definition = await roundSummariesDefinition();
     const counts = [
       ...definition.matchAll(/count\(round_scores\.(\w+)\) = (\d+)/g),

@@ -38,8 +38,14 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Check Langfuse is configured
+      if: always() && (inputs.langfuse-host == '' || inputs.langfuse-public-key == '' || inputs.langfuse-secret-key == '')
+      shell: bash
+      run: echo "::warning::Langfuse is not configured, so this run is not traced."
+
     - name: Tag the traces
       id: tags
+      if: always() && inputs.langfuse-host != '' && inputs.langfuse-public-key != '' && inputs.langfuse-secret-key != ''
       shell: bash
       env:
         STATUS: ${{ inputs.status }}
@@ -50,12 +56,14 @@ runs:
 
     - name: Install uv
       id: uv
+      if: always() && inputs.langfuse-host != '' && inputs.langfuse-public-key != '' && inputs.langfuse-secret-key != ''
       uses: astral-sh/setup-uv@v10
       with:
         version: 0.13.15
         enable-cache: false
 
     - name: Send the sessions to Langfuse
+      if: always() && inputs.langfuse-host != '' && inputs.langfuse-public-key != '' && inputs.langfuse-secret-key != ''
       shell: bash
       env:
         PLUGIN_SHA: b1619f994240ad49de4a97caa01d7d7853944fc0
@@ -67,8 +75,8 @@ runs:
         SECRET_KEY: ${{ inputs.langfuse-secret-key }}
       run: |
         set +e -uo pipefail
-        if [ -z "$HOST" ] || [ -z "$PUBLIC_KEY" ] || [ -z "$SECRET_KEY" ]; then
-          echo "::warning::Langfuse is not configured, so this run is not traced."
+        if [ -z "$TAGS" ] || [ -z "$UV" ]; then
+          echo "::warning::Tagging or installing uv failed, so this run is not traced."
           exit 0
         fi
         projects="$HOME/.claude/projects"
@@ -96,7 +104,6 @@ runs:
         export CC_LANGFUSE_TRACE_TAGS=$tags CC_LANGFUSE_STATE_DIR="$work/state"
         cd "$work" || exit 0
 
-        echo "Tags: $tags"
         find "$projects" -mindepth 2 -maxdepth 2 -name '*.jsonl' -print0 |
           while IFS= read -r -d '' transcript; do
             session=$(basename "$transcript" .jsonl)

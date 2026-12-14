@@ -21,7 +21,7 @@ export function traceTags(run: TracedRun): {
   const workflow = run.workflowRef
     .replace(/@.*$/, "")
     .replace(/^.*\//, "")
-    .replace(/\.ya?ml$/, "")
+    .replace(/\.yml$/, "")
     .replace(/^agent-/, "");
   const tags = [
     "ci",
@@ -29,10 +29,10 @@ export function traceTags(run: TracedRun): {
     `job:${run.job}`,
     `run:${run.runId}/${run.attempt}`,
     `status:${run.status}`,
-    ...numbers(run.pr).map((pr) => `pr:${pr}`),
-    ...numbers(run.spec).map((spec) => `spec:${spec}`),
+    ...trailingNumbers(run.pr).map((pr) => `pr:${pr}`),
+    ...trailingNumbers(run.spec).map((spec) => `spec:${spec}`),
   ];
-  const issues = numbers(run.issues);
+  const issues = trailingNumbers(run.issues);
   const room = MAX_TAGS - tags.length;
   return {
     tags: [...tags, ...issues.slice(0, room).map((issue) => `issue:${issue}`)],
@@ -40,7 +40,7 @@ export function traceTags(run: TracedRun): {
   };
 }
 
-function numbers(field: string): number[] {
+function trailingNumbers(field: string): number[] {
   const found = (field.match(/\d+(?=\s|$)/g) ?? []).map(Number);
   return [...new Set(found)].sort((a, b) => a - b);
 }

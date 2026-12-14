@@ -4,6 +4,11 @@ export const PAIRING_MAX_MEMBERS = 4;
 
 type PairingMemberName = NamedPlayer & { roundId: number };
 
+const nameCollator = new Intl.Collator("en");
+
 export function compareMembers(a: PairingMemberName, b: PairingMemberName) {
-  return displayName(a).localeCompare(displayName(b)) || a.roundId - b.roundId;
+  return (
+    nameCollator.compare(displayName(a), displayName(b)) ||
+    a.roundId - b.roundId
+  );
 }

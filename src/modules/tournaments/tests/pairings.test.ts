@@ -43,4 +43,11 @@ describe("Pairing member order", () => {
 
     expect([later, earlier].sort(compareMembers)).toEqual([earlier, later]);
   });
+
+  it("collates accented names as English does", () => {
+    const zoe = member(1, { firstName: "Zoë", lastName: "Ek" });
+    const asa = member(2, { firstName: "Åsa", lastName: "Berg" });
+
+    expect([zoe, asa].sort(compareMembers)).toEqual([asa, zoe]);
+  });
 });

@@ -25,7 +25,6 @@
     "anthropic-skills:pptx": "off",
     "anthropic-skills:skill-creator": "off",
     "anthropic-skills:xlsx": "off",
-    "langfuse:langfuse": "off",
     "langfuse:migrate-to-langfuse": "off"
   },
   "permissions": {

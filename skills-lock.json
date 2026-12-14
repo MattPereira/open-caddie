@@ -104,13 +104,6 @@
       "source": "MattPereira/skills",
       "sourceType": "github"
     },
-    "langfuse": {
-      "commit": "efefd931f34be4107f69350d258af7f88e9b07cd",
-      "computedHash": "be7071becb6778d02109a77c564a67c633b9decae2eb5350ab3ff9817732c84c",
-      "skillPath": "skills/langfuse/SKILL.md",
-      "source": "langfuse/skills",
-      "sourceType": "github"
-    },
     "pr": {
       "commit": "bc6c12a718c5aba217b91bf6789104b2ac162969",
       "computedHash": "8ed9128a77fabcd59369df01c07e73a2af39cb3d6475549334879ab517267b7c",

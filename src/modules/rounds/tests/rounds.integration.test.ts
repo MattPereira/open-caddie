@@ -251,6 +251,34 @@ describe("Rounds", () => {
       });
     });
 
+    it("refuses joining a Tournament twice when both joins race", async () => {
+      const t = await upcomingTournament();
+      const player = await clubMemberOf(t);
+      const first = await holdTransaction((tx) =>
+        rounds.insertEventRounds(tx, { tournamentId: t.tournament.id }, [
+          player.id,
+        ]),
+      );
+      let second: ReturnType<typeof rounds.createRound> | undefined;
+      try {
+        second = rounds.createRound(player.id, {
+          courseHandle: t.course.handle,
+          date: UPCOMING_DATE,
+          tournamentId: t.tournament.id,
+          teeId: null,
+        });
+        await waitForLockWaits("rounds", 1);
+      } finally {
+        first.release();
+        await first.done;
+      }
+
+      expect(await second).toEqual({
+        ok: false,
+        error: "You already have a round for this tournament.",
+      });
+    });
+
     it("tells a Guest a Platform Admin added that they already have a Round", async () => {
       const t = await upcomingTournament();
       const guest = await fixtures.tournamentPlayer(t);

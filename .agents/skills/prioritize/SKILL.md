@@ -83,6 +83,8 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 A card too vague to size gets `?` and stays unranked.
 
+**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new issue, sized S, that one run builds in one PR; it must be an issue because the Factory takes one issue per run.
+
 Rankings are sticky: every session plans its work from them. A card's current Priority and Size are the default; propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 
 ```markdown
@@ -93,15 +95,22 @@ Rankings are sticky: every session plans its work from them. A card's current Pr
 | R1 | [#101](…) | tied players share a position | P1 | S | follows [#410](…) |
 | R2 | [#152](…) | authedAction wrapper for route actions | P2 → P0 | M | blocks [#415](…) |
 | R3 | [#143](…) | guests in Club Tournaments | — | XL | split first |
+| B1 | [#120](…) [#121](…) [#125](…) | three fixes in `src/modules/scoring` | P1 | S | batch |
 ```
 
-Reply with yes or edits ("R1 P0", "R3 M").
+Reply with yes or edits ("R1 P0", "R3 M", "drop B1").
 
 Done when the human has approved the table and every approved value is set, in one call:
 
 ```bash
 node .agents/skills/prioritize/board.ts set 101=P1,S 152=P0
 ```
+
+Apply each approved batch before that call:
+
+1. `gh issue create --label ready-for-agent`, titled by the area, with one `## #<n>: <title>` section per member: its body plus any comment that corrects the fix (such as a Triage code check).
+2. Close each member: `gh issue comment <n> --body "Folded into #<batch>"`, then `gh issue close <n>`.
+3. Put the batch in the `set` call as `<batch>=<highest member Priority>,S`. board-sync adds a new issue to the board seconds after it opens; until then `set` fails with `isn't on the board`.
 
 ## 3. Print the queue
 

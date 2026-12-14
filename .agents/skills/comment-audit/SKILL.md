@@ -1,14 +1,14 @@
 ---
 name: comment-audit
-description: Sweep every comment out of the given src/ paths, take them off the #435 ratchet, and open a PR.
+description: Sweep every comment out of the given paths, take them off the #435 ratchet, and open a PR.
 disable-model-invocation: true
 ---
 
 # Comment audit
 
-`/comment-audit <path>...` sweeps the comments out of one or more paths under `src/` and opens a ready PR. `src/` has no comments (`local/no-comments`, see CODING_STANDARDS.md). The **ratchet** is the last override in `.oxlintrc.json`: the files that still have comments, with the rule off. Each sweep shrinks it.
+`/comment-audit <path>...` sweeps the comments out of one or more paths anywhere in the repo and opens a ready PR. JS and TS files have no comments outside vendored code (`local/no-comments`, see CODING_STANDARDS.md). The **ratchet** is the last override in `.oxlintrc.json`: the files that still have comments, with the rule off. Each sweep shrinks it.
 
-A sweep deletes comments and, at most, renames: behaviour stays the same and no hack gets fixed, so there is nothing to build test-first. Only JS and TS are in scope. `.sql` and `.css` comments stay, because oxlint never parses them.
+A sweep deletes comments and, at most, renames: behaviour stays the same and no hack gets fixed, so there is nothing to build test-first. Only JS and TS are in scope. `.sql`, `.css`, `.sh`, YAML and JSONC comments stay, because oxlint never parses them.
 
 ## Categories
 
@@ -39,8 +39,9 @@ Work the worklist file by file. Give each comment its category, then:
 - **Unenforced Invariant**: first check that the comment's premise still holds; if not, it is Stale. Then search for each kind of guard. If one covers the rule, it is Tautology or Rationale. Otherwise delete it, and file a `needs-triage` issue labelled `unenforced-invariant` and titled by the change that would enforce the rule. Its body names the rule, its file, how code could enforce it, and the guards you checked, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body.
 - **Rationale**: delete it, and move its why to the most specific place an agent working in that area will read. Take the first that fits:
   1. A name: rename the function, variable or test title so it carries the why, only when the rename changes no behaviour.
-  2. The nearest doc an agent already reads in that area: the module README, the skill that owns the tooling, or `CODING_STANDARDS.md`. Add it only when it reads as a durable fact about that area.
-  3. Otherwise, the commit message.
+  2. The nearest doc an agent already reads in that area: the module README, the skill that owns the tooling (for a skill's own script, its `SKILL.md`), or `CODING_STANDARDS.md`. Add it only when it reads as a durable fact about that area.
+  3. A description field the tool itself shows: a depcruise rule's `comment`, a lint rule's `meta.docs.description` or message, or a test title.
+  4. Otherwise, the commit message.
 
   If the why is hard to reverse, surprising without context, and the result of a real trade-off, it clears the ADR bar. Put its why in the commit message, and file a `needs-triage` issue labelled `adr-candidate` and titled `Decide on an ADR for <decision>` that says why it is hard to reverse, surprising and a real trade-off, following `docs/agents/issue-tracker.md`. Put the comment's text in the issue body. The human decides on the ADR.
 
@@ -58,9 +59,9 @@ Done when every check passes.
 
 Commit. The message body holds the why of every Rationale that went to the commit message, one line each, prefixed with its file. Push and open a ready PR titled `Comment audit: <paths>` (e.g. `Comment audit: src/db`, or for modules `Comment audit: courses, players`), with the body written by the `pr` skill. Include "Part of #435", or "Closes #435" if you deleted the ratchet block. Add a `## Comments removed` section with:
 
-- Lines removed under `src/`: `git diff --numstat origin/main...HEAD -- src | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
+- Lines removed under the given paths: `git diff --numstat origin/main...HEAD -- <path>... | awk '{a += $1; d += $2} END {print "+" a, "-" d}'`.
 - The count in each category, with Unenforced Invariant and Rationale counted separately.
-- Where the Rationales went: the count per destination (name, doc, commit message).
+- Where the Rationales went: the count per destination (name, doc, description field, commit message).
 - The issues filed, grouped by category (Excuse, Unenforced Invariant), and `ADR candidates filed: #n`.
 
 Then run `gh pr checks <pr> --watch` and fix whatever goes red.

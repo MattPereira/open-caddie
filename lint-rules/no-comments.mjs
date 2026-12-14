@@ -1,6 +1,6 @@
-// #435: code in src/ explains itself; a decision's why lives in the commit
-// message or an ADR. Scoped to src/ in .oxlintrc.json, which also lists the
-// files still waiting for a /comment-audit sweep (the ratchet).
+// #435: code explains itself; a decision's why lives in the commit message or
+// an ADR. On for the whole repo in .oxlintrc.json, which exempts vendored code
+// and lists the files still waiting for a /comment-audit sweep (the ratchet).
 //
 // Kept: comments a tool reads. Directives may carry a `-- reason` tail, and
 // `@internal` keeps its reason because test-audit finds Seams by it.
@@ -32,10 +32,13 @@ function isAllowed(comment) {
 const rule = {
   meta: {
     type: "suggestion",
-    docs: { description: "Ban comments in src/ (#435)." },
+    docs: {
+      description:
+        "Ban comments in every JS/TS file except vendored code: src/components/ui, .agents/skills/impeccable and .agents/skills/setup-ts-deep-modules (#435).",
+    },
     messages: {
       comment:
-        "Comments are banned in src/ (#435). Name or extract so the code explains itself; put a decision's why in the commit message, or an ADR if it clears the bar. Tool directives and `/** @internal <who uses it> */` are allowed.",
+        "Comments are banned outside vendored code (#435): only src/components/ui, .agents/skills/impeccable and .agents/skills/setup-ts-deep-modules are exempt. Name or extract so the code explains itself; put a decision's why in the commit message, or an ADR if it clears the bar. Tool directives and `/** @internal <who uses it> */` are allowed.",
     },
     schema: [],
   },

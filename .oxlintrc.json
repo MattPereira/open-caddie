@@ -22,7 +22,8 @@
     ".claude/worktrees/**",
     // Vendored by `npx impeccable install`; updated upstream, not linted here.
     ".agents/skills/impeccable/**",
-    ".claude/skills/impeccable/**"
+    // Symlinks into .agents/skills, which is linted directly.
+    ".claude/skills/**"
   ],
   "rules": {
     "no-array-constructor": "error",
@@ -125,7 +126,8 @@
     "vitest/require-to-throw-message": "off",
 
     "local/player-domain-term": "error",
-    "local/no-dynamic-sql-raw": "error"
+    "local/no-dynamic-sql-raw": "error",
+    "local/no-comments": "error"
   },
   "overrides": [
     {
@@ -168,14 +170,17 @@
     {
       "files": ["src/**"],
       "rules": {
-        "local/use-server-only-in-actions": "error",
-        "local/no-comments": "error"
+        "local/use-server-only-in-actions": "error"
       }
     },
     {
-      // After src/** so it wins. A comment deleted from a vendored shadcn
-      // component comes back on the next `shadcn add`.
-      "files": ["src/components/ui/**"],
+      // Vendored: a comment deleted here comes back on the next `shadcn add`
+      // or skills update. impeccable is in ignorePatterns.
+      "files": [
+        "src/components/ui/**",
+        ".agents/skills/setup-ts-deep-modules/**",
+        ".agents/skills/impeccable/**"
+      ],
       "rules": { "local/no-comments": "off" }
     },
     {
@@ -192,6 +197,96 @@
     {
       "files": ["**/*.integration.test.ts"],
       "rules": { "local/no-integration-module-mock": "error" }
+    },
+    {
+      // The ratchet: files still holding comments. /comment-audit shrinks it.
+      "files": [
+        ".agents/skills/allocate/survey.ts",
+        ".agents/skills/prioritize/board.ts",
+        ".agents/skills/retro-factory/pull.ts",
+        ".agents/skills/test-audit/survivors.mjs",
+        ".dependency-cruiser.cjs",
+        ".dependency-cruiser.runtime.cjs",
+        ".github/scripts/board-sync-github.ts",
+        ".github/scripts/board-sync.test.ts",
+        ".github/scripts/board-sync.ts",
+        ".github/scripts/close-parent.test.ts",
+        ".github/scripts/close-parent.ts",
+        ".github/scripts/expand-contract-github.ts",
+        ".github/scripts/expand-contract-merge.test.ts",
+        ".github/scripts/expand-contract-merge.ts",
+        ".github/scripts/expand-contract.ts",
+        ".sandcastle/agent-workflows/explore/plan-schema.ts",
+        ".sandcastle/agent-workflows/implement-spec/build.ts",
+        ".sandcastle/agent-workflows/implement-spec/decompose.ts",
+        ".sandcastle/agent-workflows/implement-spec/decomposition-schema.ts",
+        ".sandcastle/agent-workflows/implement/implement.ts",
+        ".sandcastle/agent-workflows/review/diff-lines.ts",
+        ".sandcastle/agent-workflows/review/findings.ts",
+        ".sandcastle/agent-workflows/review/fix-commits.ts",
+        ".sandcastle/agent-workflows/review/review-schema.ts",
+        ".sandcastle/agent-workflows/review/review.ts",
+        ".sandcastle/agent-workflows/shared/common.ts",
+        ".sandcastle/agent-workflows/shared/environment.ts",
+        ".sandcastle/agent-workflows/shared/extraction-prompt.ts",
+        ".sandcastle/agent-workflows/shared/run-with-extraction.ts",
+        "e2e/auth.setup.ts",
+        "e2e/database.ts",
+        "e2e/db.setup.ts",
+        "e2e/events.e2e.ts",
+        "e2e/fixtures.ts",
+        "e2e/not-found.e2e.ts",
+        "e2e/roles.ts",
+        "e2e/round.e2e.ts",
+        "e2e/seed-routes.ts",
+        "e2e/sign-in.e2e.ts",
+        "e2e/theme.ts",
+        "evals/scorecard-import/score.ts",
+        "evals/scorecard-import/spike.ts",
+        "lint-rules/lint-fixtures.ts",
+        "lint-rules/no-comments.mjs",
+        "lint-rules/no-direct-session-read-in-actions.mjs",
+        "lint-rules/no-dynamic-sql-raw.mjs",
+        "lint-rules/no-integration-module-mock.mjs",
+        "lint-rules/player-domain-term.mjs",
+        "lint-rules/server-entry-guard.mjs",
+        "lint-rules/use-server-only-in-actions.mjs",
+        "lint-staged.config.mjs",
+        "next.config.ts",
+        "playwright.config.ts",
+        "scripts/checks/check-export-collisions.mjs",
+        "scripts/checks/check-file-tokens.mjs",
+        "scripts/checks/check-module-tests.mjs",
+        "scripts/checks/directive-files.cjs",
+        "scripts/checks/export-collisions.mjs",
+        "scripts/checks/file-tokens.mjs",
+        "scripts/checks/package-scripts.test.ts",
+        "scripts/checks/runtime-boundaries.test.ts",
+        "scripts/db/drop-worktree.ts",
+        "scripts/db/prune.ts",
+        "scripts/db/snapshot.ts",
+        "scripts/dev/dev-agent-server.ts",
+        "scripts/dev/dev-agent.ts",
+        "scripts/seed/hooks.mjs",
+        "scripts/seed/index.ts",
+        "scripts/seed/local.ts",
+        "scripts/seed/prod-copy.ts",
+        "scripts/seed/reset.ts",
+        "scripts/seed/sign-in.ts",
+        "scripts/seed/world.integration.test.ts",
+        "scripts/seed/world.ts",
+        "scripts/seed/world/cards.ts",
+        "scripts/seed/world/clubs.ts",
+        "scripts/seed/world/events.ts",
+        "scripts/seed/world/matches.ts",
+        "scripts/seed/world/players.ts",
+        "scripts/seed/world/routes.ts",
+        "scripts/test/mutate-diff.ts",
+        "stryker.conf.mjs",
+        "vitest.config.ts",
+        "vitest.mutation.config.ts"
+      ],
+      "rules": { "local/no-comments": "off" }
     }
   ]
 }

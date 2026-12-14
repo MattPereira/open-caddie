@@ -372,9 +372,10 @@ describe("Event Round access agrees with Round access", () => {
     const first = await fixtures.tournamentPlayer(t);
     const second = await fixtures.tournamentPlayer(t);
     const admin = await fixtures.player({ isPlatformAdmin: true });
+    const stranger = await fixtures.player();
 
     const { fromEvent, fromRounds } = await accessByBothPaths(
-      [first.player.id, second.player.id, admin.id],
+      [first.player.id, second.player.id, admin.id, stranger.id],
       { kind: "tournament", id: t.tournament.id },
       [first.round.id, second.round.id],
     );
@@ -400,10 +401,16 @@ describe("Event Round access agrees with Round access", () => {
     const { match, creator, players } = await fixtures.match(2, {
       creatorPlays: false,
     });
+    const admin = await fixtures.player({ isPlatformAdmin: true });
     const stranger = await fixtures.player();
 
     const { fromEvent, fromRounds } = await accessByBothPaths(
-      [creator.id, ...players.map((player) => player.player.id), stranger.id],
+      [
+        creator.id,
+        ...players.map((player) => player.player.id),
+        admin.id,
+        stranger.id,
+      ],
       { kind: "match", id: match.id },
       players.map((player) => player.round.id),
     );

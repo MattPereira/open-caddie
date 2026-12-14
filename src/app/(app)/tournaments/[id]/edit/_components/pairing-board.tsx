@@ -33,7 +33,10 @@ import { Input } from "@/components/ui/input";
 import { HoldToConfirmButton } from "@/components/shared/hold-to-confirm-button";
 import { PlayerCard } from "@/components/domain/player-card";
 import { displayName } from "@/modules/players";
-import { compareMembers, PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
+import {
+  comparePairingMembers,
+  PAIRING_MAX_MEMBERS,
+} from "@/modules/tournaments";
 import type {
   TournamentPairing,
   TournamentPairingMember,
@@ -472,7 +475,7 @@ function moveMember(
     if (bucket.key === toKey) {
       return {
         ...bucket,
-        members: [...bucket.members, player].sort(compareMembers),
+        members: [...bucket.members, player].sort(comparePairingMembers),
       };
     }
     if (bucket.members.some((member) => member.roundId === roundId)) {

@@ -1,4 +1,4 @@
-export { compareMembers, PAIRING_MAX_MEMBERS } from "./lib/pairings";
+export { comparePairingMembers, PAIRING_MAX_MEMBERS } from "./lib/pairings";
 export {
   greenieWinners,
   tournamentRankingByPutts,

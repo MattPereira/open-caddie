@@ -6,7 +6,10 @@ type PairingMemberName = NamedPlayer & { roundId: number };
 
 const nameCollator = new Intl.Collator("en");
 
-export function compareMembers(a: PairingMemberName, b: PairingMemberName) {
+export function comparePairingMembers(
+  a: PairingMemberName,
+  b: PairingMemberName,
+) {
   return (
     nameCollator.compare(displayName(a), displayName(b)) ||
     a.roundId - b.roundId

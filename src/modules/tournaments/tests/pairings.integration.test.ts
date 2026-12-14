@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { getRoundById } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
-import { compareMembers, PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
+import {
+  comparePairingMembers,
+  PAIRING_MAX_MEMBERS,
+} from "@/modules/tournaments";
 import { warmConnections } from "@/test/db/connections";
 import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
@@ -285,7 +288,9 @@ describe("Pairings", () => {
       mia.round.id,
     ]);
     expect(
-      [...pairing.members].sort(compareMembers).map(({ roundId }) => roundId),
+      [...pairing.members]
+        .sort(comparePairingMembers)
+        .map(({ roundId }) => roundId),
     ).toEqual(pairing.members.map(({ roundId }) => roundId));
     const unassigned = await tournaments.getUnassignedRoundsForTournament(
       f.tournament.id,
@@ -294,7 +299,7 @@ describe("Pairings", () => {
       yan.round.id,
       zulu.round.id,
     ]);
-    expect([...unassigned].sort(compareMembers)).toEqual(unassigned);
+    expect([...unassigned].sort(comparePairingMembers)).toEqual(unassigned);
   });
 
   it("rejects a fifth Round with a message", async () => {

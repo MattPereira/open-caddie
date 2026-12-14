@@ -55,9 +55,35 @@ export const environmentRules = (): string => {
 // Sandcastle runs every agent with its permission checks skipped, so it can
 // use any tool. Claude Code also accepts `permissionMode: "auto"` here for
 // AI-mediated approvals instead (Claude only; other agents don't offer it).
-export const claudeAgent = () =>
-  sandcastle.claudeCode("claude-opus-5-5", {
+//
+// Claude Code asks the API to omit thinking text by default, which leaves the
+// transcript's thinking blocks empty. `--thinking-display summarized` keeps
+// them (ADR 0011). Sandcastle has no option for extra flags, so they're
+// spliced into the commands it builds. The flag isn't in `claude --help`; the
+// `showThinkingSummaries` setting is reported unreliable headless.
+const thinkingFlag = ["--thinking-display", "summarized"] as const;
+
+export const claudeAgent = () => {
+  const agent = sandcastle.claudeCode("claude-opus-5-5", {
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   });
+  return {
+    ...agent,
+    buildPrintCommand: (options: sandcastle.AgentCommandOptions) => {
+      const printCommand = agent.buildPrintCommand(options);
+      return {
+        ...printCommand,
+        command: printCommand.command.replace(
+          /^claude /,
+          `claude ${thinkingFlag.join(" ")} `,
+        ),
+      };
+    },
+    buildInteractiveArgs: (options: sandcastle.AgentCommandOptions) => {
+      const [claude, ...rest] = agent.buildInteractiveArgs?.(options) ?? [];
+      return [claude ?? "claude", ...thinkingFlag, ...rest];
+    },
+  };
+};

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  connectTestClient,
   isTestRunDatabase,
   runDatabaseName,
   templateName,
@@ -8,6 +9,15 @@ import {
 } from "./databases";
 
 describe("test run databases", () => {
+  it("refuses a non-local host before opening a client", async () => {
+    await expect(
+      connectTestClient(
+        { TEST_DATABASE_URL: "postgres://u:p@db.example.com:5432/app" },
+        "app",
+      ),
+    ).rejects.toThrow(/Refusing .*"db\.example\.com"/);
+  });
+
   it("keeps overlapping invocations outside each other's cleanup", () => {
     const shared = { TEST_DATABASE_URL: "postgresql:///open_caddie_test" };
     const first = runDatabaseName({

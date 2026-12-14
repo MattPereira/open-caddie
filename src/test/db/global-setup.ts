@@ -1,12 +1,11 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Client } from "pg";
 import type { TestProject } from "vitest/node";
 
 import { testRunLogLine } from "@/db/test-run-log";
 
 import {
-  connectionConfig,
+  connectTestClient,
   dropDeadRunDatabases,
   dropRunDatabases,
   quoteIdent,
@@ -31,8 +30,7 @@ export default async function setup(project: TestProject) {
     await stampRunDatabase(env, client, template);
   });
 
-  const templateClient = new Client(connectionConfig(env, template));
-  await templateClient.connect();
+  const templateClient = await connectTestClient(env, template);
   try {
     await migrate(drizzle(templateClient), {
       migrationsFolder: "./src/db/migrations",

@@ -1,12 +1,3 @@
-/**
- * Spike: parse a printed course scorecard image with a vision LLM.
- *
- * Usage:
- *   pnpm tsx evals/scorecard-import/spike.ts <path-to-image> [--model <id>]
- *
- * Routes through the Vercel AI Gateway. Requires VERCEL_OIDC_TOKEN in
- * .env.local (run `vercel env pull` to refresh — token lives ~24h).
- */
 import { config } from "dotenv";
 config({ path: ".env.local", override: true });
 
@@ -16,10 +7,10 @@ import { parseScorecardImage } from "../../src/modules/courses/lib/scorecard-imp
 
 const DEFAULT_MODEL = "anthropic/claude-haiku-4-5";
 
-// Rough USD-per-million-token prices for cost estimation. The AI Gateway
-// dashboard is authoritative; this just gives an at-a-glance signal during the
-// spike so we can compare models without leaving the terminal.
-const PRICES: Record<string, { in: number; out: number }> = {
+const ROUGH_USD_PER_MILLION_TOKENS: Record<
+  string,
+  { in: number; out: number }
+> = {
   "anthropic/claude-haiku-4-5": { in: 1, out: 5 },
   "anthropic/claude-sonnet-4-6": { in: 3, out: 15 },
   "anthropic/claude-opus-4-7": { in: 15, out: 75 },
@@ -32,7 +23,7 @@ function estimateCostUsd(
   inputTokens: number,
   outputTokens: number,
 ): number | null {
-  const p = PRICES[model];
+  const p = ROUGH_USD_PER_MILLION_TOKENS[model];
   if (!p) return null;
   return (inputTokens * p.in + outputTokens * p.out) / 1_000_000;
 }

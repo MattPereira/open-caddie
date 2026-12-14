@@ -88,7 +88,7 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
         <div className="grid auto-cols-fr grid-flow-col gap-3">
           <CourseRecordsDialog
             courseName={tournament.courseName}
-            trigger="button"
+            trigger="labelled"
           >
             <CourseRecords courseId={tournament.courseId} variant="tabs" />
           </CourseRecordsDialog>

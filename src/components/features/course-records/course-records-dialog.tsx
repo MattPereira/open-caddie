@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 
 const triggers = {
-  button: (
+  labelled: (
     <Button variant="secondary" size="xl" className="w-full min-w-0">
       <HugeiconsIcon icon={ChampionIcon} data-icon="inline-start" />
       Course records

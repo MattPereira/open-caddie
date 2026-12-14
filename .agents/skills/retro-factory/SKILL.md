@@ -74,8 +74,10 @@ Before ranking one, check whether the rule exists now: in `CODING_STANDARDS.md`,
 Implement PR bodies and review verdicts end with a `## Seen on main` list when the agent saw a bug its change didn't cause. Read every one in this Retro's Chains:
 
 ```bash
-gh pr view <pr> --json body,comments --jq '.body, .comments[].body' | awk '/^## Seen on main/{f=1;next} /^---$|^## /{f=0} f'
+gh pr view <pr> --json body,comments --jq '.body, .comments[].body' | awk '/^## Seen on main/{f=1;next} /^---$|^## /{f=0} f; /actions\/runs\//'
 ```
+
+Each list is followed by its footer line, whose run link says which run saw it.
 
 These skip the ranking in step 3: each one is filed in step 5, however often it was seen.
 

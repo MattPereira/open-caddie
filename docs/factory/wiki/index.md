@@ -10,7 +10,7 @@ Every page, one line each. Terms: [../README.md](../README.md). Kept up to date 
 - [number-input-handler-copied](findings/number-input-handler-copied.md): `fixed`. Forms copied the empty-number-input handler; now one `NumberInput`.
 - [agents-reach-for-prettier](findings/agents-reach-for-prettier.md): `fixed`. Agents ran prettier; `AGENTS.md` now names oxfmt.
 - [modules-read-other-modules-tables](findings/modules-read-other-modules-tables.md): `wontfix`. Cross-module reads that join are deliberate; agents still avoid them.
-- [tickets-ask-for-what-ci-agents-cannot-do](findings/tickets-ask-for-what-ci-agents-cannot-do.md): `wontfix`. Tickets ask for `.github/` edits or prod data that CI agents can't reach.
+- [tickets-ask-for-what-ci-agents-cannot-do](findings/tickets-ask-for-what-ci-agents-cannot-do.md): `open`. Tickets ask for `.github/` edits or prod data that CI agents can't reach.
 
 ## Retros
 

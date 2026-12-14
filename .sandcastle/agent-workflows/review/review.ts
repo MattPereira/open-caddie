@@ -22,10 +22,6 @@ const BASE_REF = required("BASE_REF");
 const HEAD_SHA = required("HEAD_SHA");
 const VERDICT = "/tmp/review-verdict.md";
 
-// The agent fixes and commits, writes the verdict file, and hands back the
-// findings it fixed and left, and its merge call. This script lists the
-// findings in the verdict. The workflow pushes the commits, posts the verdict
-// and the inline comments, marks the PR ready, and acts on the merge call.
 const result = await runWithExtraction({
   name: "review",
   agent: claudeAgent(),
@@ -46,7 +42,6 @@ const result = await runWithExtraction({
 const git = (...args: string[]): string =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-// The diff after the agent's commits: the comments land on that.
 const hunks = diffLines(git("diff", `origin/${BASE_REF}...HEAD`));
 const {
   fixes,
@@ -75,8 +70,6 @@ for (const sha of unknown) {
   console.error(`${sha} is not a commit this review made.`);
 }
 
-// With no verdict, the findings still need a home. No `## Standards:`
-// heading, so the workflow leaves the PR a draft.
 const verdict = fs.existsSync(VERDICT)
   ? fs.readFileSync(VERDICT, "utf8")
   : "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n";
@@ -84,7 +77,6 @@ fs.writeFileSync(VERDICT, addFindings(verdict, { fixed, posted, dropped }));
 
 writeJson("review-merge.json", { merge, findingsLeft: found.length });
 
-// The request body for POST /repos/{owner}/{repo}/pulls/{n}/reviews.
 writeJson("review-comments.json", {
   commit_id: git("rev-parse", "HEAD").trim(),
   event: "COMMENT",

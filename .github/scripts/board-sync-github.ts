@@ -1,4 +1,3 @@
-// The GitHub CLI adapter for board-sync.ts.
 import { execFileSync } from "node:child_process";
 
 export type Status =
@@ -19,11 +18,9 @@ export interface Issue {
   labels: string[];
   openClosingPulls: number;
   parent: number | null;
-  // The labels of each open sub-issue.
   openSubIssues: string[][];
   openBlockers: number;
-  // Open, and in this repo only.
-  blocking: number[];
+  openBlockedIssuesInRepo: number[];
 }
 
 export interface Card {
@@ -35,7 +32,6 @@ export interface BoardGitHub {
   readIssue(issue: number): Promise<Issue>;
   openIssues(): Promise<number[]>;
   issuesClosedBy(pull: number): Promise<number[]>;
-  // Adds the issue to the board first if it isn't there.
   setCard(issue: number, card: Card): Promise<void>;
 }
 
@@ -84,8 +80,6 @@ function optionId(field: SingleSelect, name: string): string {
   return option.id;
 }
 
-// repoToken reads the repo; boardToken (BOARD_PAT) is used only on the
-// project, since GITHUB_TOKEN can't write to a user-owned project.
 export function cliBoardGitHub(
   repo: string,
   board: Board,
@@ -95,8 +89,6 @@ export function cliBoardGitHub(
   const { repoToken, boardToken } = tokens;
   let fields: BoardFields | undefined;
 
-  // Looked up by name: field and option ids change when an option is
-  // recreated in the UI.
   function boardFields(): BoardFields {
     if (fields) return fields;
     const data = graphql<{
@@ -296,9 +288,8 @@ export function cliBoardGitHub(
         openBlockers: node.blockedBy.nodes.filter(
           (blocker) => blocker.state === "OPEN",
         ).length,
-        blocking: node.blocking.nodes
+        openBlockedIssuesInRepo: node.blocking.nodes
           .filter(
-            // A blocked issue may be in another repo.
             (blocked) =>
               blocked.state === "OPEN" &&
               blocked.repository.nameWithOwner === repo,
@@ -357,13 +348,11 @@ export function cliBoardGitHub(
         { owner, name, pull },
       )
         .repository.pullRequest.closingIssuesReferences.nodes.filter(
-          // A PR may close an issue in another repo.
           (n) => n.repository.nameWithOwner === repo,
         )
         .map((n) => n.number),
     setCard: async (issue, card) => {
       const { projectId, status, lane } = boardFields();
-      // Returns the existing item when the issue is already on the board.
       const itemId = graphql<{
         addProjectV2ItemById: { item: { id: string } };
       }>(

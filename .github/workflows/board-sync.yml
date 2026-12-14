@@ -29,6 +29,9 @@ name: Board — Sync From Labels
 #   GITHUB_TOKEN can't write to a user-owned project. Only the sync step gets
 #   it; never give it to an agent step or one that runs agent-written code.
 #   Without it the job logs a warning and writes nothing.
+#   A Status and a Lane field on the board. The sync finds both fields and
+#   their options by name, since their ids change when an option is recreated
+#   in the UI, so renaming one means changing board-sync.ts too.
 #   The script runs from main, so a change to it takes effect once merged.
 #   The board's built-in workflows: auto-add this repo's issues, auto-archive
 #   Done items after 14 days, and the built-in Status rules (item added,

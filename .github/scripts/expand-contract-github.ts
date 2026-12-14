@@ -1,5 +1,3 @@
-// The GitHub CLI adapter shared by expand-contract.ts and
-// expand-contract-merge.ts.
 import { execFileSync } from "node:child_process";
 
 export interface Step {

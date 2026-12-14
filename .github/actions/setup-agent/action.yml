@@ -98,6 +98,7 @@ runs:
         esac
         echo "SERVER_MODE=$SERVER_MODE" >> "$GITHUB_ENV"
         # Both render the agent's {{ENVIRONMENT}} block
-        # (.sandcastle/agent-workflows/shared/environment.ts).
+        # (.sandcastle/agent-workflows/shared/environment.ts), which tells the
+        # agent Bug Report n is on port 3000 + n: change the ports together.
         echo "BUG_REPORTS=$BUG_REPORTS" >> "$GITHUB_ENV"
         bash "$GITHUB_ACTION_PATH/start-$SERVER_MODE.sh"

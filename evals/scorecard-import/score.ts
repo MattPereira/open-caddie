@@ -1,11 +1,3 @@
-/**
- * Compare model runs in `evals/scorecard-import/runs/<model>/` against the verified
- * truth files in `evals/scorecard-import/expected/`. Prints per-card and per-model
- * accuracy.
- *
- * Usage:
- *   pnpm tsx evals/scorecard-import/score.ts
- */
 import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 
@@ -161,15 +153,21 @@ function diffScorecard(expected: Scorecard, actual: Scorecard): Diff[] {
   return diffs;
 }
 
+const TEE_RATING_SLOPE_COLOR = 3;
+const TEE_YARDAGES = 18;
+const TEE_PRINTED_OUT_IN_TOTAL = 3;
+const HOLE_PARS_AND_HANDICAPS = 18 * 2;
+const PRINTED_PAR_TOTALS = 3;
+
 function countFields(expected: Scorecard): number {
   let n = 0;
   for (let i = 0; i < expected.tees.length; i++) {
-    n += 3; // rating, slope, color
-    n += 18; // yardages
-    n += 3; // printed out/in/total
+    n += TEE_RATING_SLOPE_COLOR;
+    n += TEE_YARDAGES;
+    n += TEE_PRINTED_OUT_IN_TOTAL;
   }
-  n += 18 * 2; // par + handicap
-  n += 3; // par totals
+  n += HOLE_PARS_AND_HANDICAPS;
+  n += PRINTED_PAR_TOTALS;
   return n;
 }
 
@@ -181,13 +179,12 @@ async function latestRunPerImage(
   modelDir: string,
 ): Promise<Map<string, string>> {
   const files = await readdir(modelDir);
-  // filenames: <stamp>__<image-slug>__<model-slug>.json
   const byImage = new Map<string, string>();
   for (const f of files.sort()) {
     const m = f.match(/^([^_]+(?:_[^_]+)*?)__(.+)__([^_]+(?:_[^_]+)*)\.json$/);
     if (!m) continue;
     const imageSlug = m[2];
-    byImage.set(imageSlug, join(modelDir, f)); // last in sorted order = newest
+    byImage.set(imageSlug, join(modelDir, f));
   }
   return byImage;
 }

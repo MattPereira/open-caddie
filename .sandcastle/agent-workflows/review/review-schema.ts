@@ -11,9 +11,6 @@ const title = z
     "The finding in a few words, plain text, e.g. 'Server module imports a UI component'.",
   );
 
-// What the review fixed and what it left. The verdict lists both under each
-// axis; the workflow posts each finding left as an inline comment on the pull
-// request, on its file and line.
 export const reviewSchema = z
   .strictObject({
     fixes: z

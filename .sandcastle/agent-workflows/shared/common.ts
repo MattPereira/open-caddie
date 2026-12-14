@@ -22,13 +22,9 @@ export const writeJson = (filename: string, value: unknown): void => {
   );
 };
 
-// Injected into each prompt as {{SCREENSHOTS}}, so the agent never has to
-// follow a pointer to find the rules.
 export const screenshotRules = (): string =>
   fs.readFileSync("docs/agents/screenshots.md", "utf8");
 
-// Injected as {{ENVIRONMENT}}: the servers and Bug Report snapshots that
-// setup-agent started, read from the SERVER_MODE and BUG_REPORTS it exports.
 export const environmentRules = (): string => {
   const serverMode = required("SERVER_MODE");
   if (serverMode !== "dev" && serverMode !== "build") {
@@ -48,13 +44,6 @@ export const environmentRules = (): string => {
   return environmentPrompt({ serverMode, bugReports });
 };
 
-// The one agent every factory workflow runs. It authenticates with a Claude
-// subscription. To bill the API instead, pass ANTHROPIC_API_KEY here and in
-// the workflow's env in place of CLAUDE_CODE_OAUTH_TOKEN.
-//
-// Sandcastle runs every agent with its permission checks skipped, so it can
-// use any tool. Claude Code also accepts `permissionMode: "auto"` here for
-// AI-mediated approvals instead (Claude only; other agents don't offer it).
 export const claudeAgent = () => {
   const agent = sandcastle.claudeCode("claude-opus-5-5", {
     env: {

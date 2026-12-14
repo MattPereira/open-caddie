@@ -19,8 +19,6 @@ const DB = "export const db = { query: () => [] };\n";
 const SERVER_ENTRY =
   'import "server-only";\nexport const getRounds = () => [];\n';
 
-// Each client component sits at the head of its own chain, so a violation
-// names exactly one fixture.
 const FIXTURES = {
   "src/db/index.ts": DB,
   "src/db/schema.ts": "export type Round = { id: string };\n",
@@ -90,7 +88,6 @@ beforeAll(async () => {
     ],
     { cwd: dir },
   ).catch((error: { stdout?: string }) => {
-    // Non-zero exit just means violations; the JSON is still on stdout.
     if (error.stdout) return { stdout: error.stdout };
     throw error;
   });

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Rejects source files too big for an agent to read in one go. The pre-commit
-// hook passes staged files; with no arguments it checks every tracked one.
-// Usage: node scripts/checks/check-file-tokens.mjs [file...]
 import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { relative, sep } from "node:path";
@@ -25,7 +22,6 @@ const files =
 
 const oversized = oversizedFiles(
   files,
-  // A tracked file deleted but not yet staged is still listed by git ls-files.
   (file) => statSync(file, { throwIfNoEntry: false })?.size ?? 0,
 );
 

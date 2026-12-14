@@ -1,11 +1,7 @@
 // @ts-check
-// Finds module entry-point exports named like a src/db/schema.ts export. A
-// table and a service sharing a name (#405's `roundScorecardImports`) leave a
-// caller one import path away from the wrong thing.
 import ts from "typescript";
 
 /**
- * Value exports only: a type re-exported from the schema is the same thing.
  * @param {string} source
  * @returns {string[]}
  */

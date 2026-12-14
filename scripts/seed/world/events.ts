@@ -39,15 +39,11 @@ export type TournamentPlan = {
   tee: string;
   startNextSeason?: boolean;
   pairings: PlayerKey[][];
-  /** 0 leaves the cards empty. */
   holesScored: number;
   salt: number;
-  /** Replaces a Player's generated card. */
   cards?: Partial<Record<PlayerKey, HoleScore[]>>;
-  /** Scores that replace single holes of a generated card. */
   holes?: { player: PlayerKey; hole: number; score: HoleScore }[];
   greenies?: { player: PlayerKey; hole: number; distance: Distance }[];
-  /** What makes it worth opening, for the seeded routes list. */
   note?: string;
 };
 
@@ -147,7 +143,6 @@ export type MatchPlan = {
   tee: string;
   players: PlayerKey[];
   teams?: [PlayerKey[], PlayerKey[]];
-  /** Missing means the Round has no Player Index Override. */
   overrides: Partial<Record<PlayerKey, number>>;
 };
 
@@ -199,7 +194,6 @@ export async function seedMatch(
   return { matchId, roundOf };
 }
 
-/** A Match with every Player's generated card, `holes` deep. */
 export async function seedPlayedMatch(
   adminId: string,
   ids: PlayerIds,

@@ -12,7 +12,6 @@ test("a signed-out visitor opens a shared Tournament and sees its results", asyn
   await expect(page.getByText("Mulligan Mafia · Season 2")).toBeVisible();
   await expect(page.getByText("Bethpage Black")).toBeVisible();
 
-  // Leaderboard by net strokes: Phil's 63.9 net leads the nine Rounds.
   const leaderboard = page.getByRole("tabpanel", { name: "Rounds" });
   await expect(leaderboard.getByRole("link")).toHaveCount(9);
   await expect(leaderboard.getByRole("link").first()).toHaveText(
@@ -50,7 +49,6 @@ test("a signed-out visitor opens a shared Match and sees its players and status"
     await expect(match.getByRole("img", { name: player })).toBeVisible();
   }
 
-  // Six holes scored, one won by each side: all square on both sides.
   await expect(match.getByText("Team A")).toBeVisible();
   await expect(match.getByText("Team B")).toBeVisible();
   await expect(match.getByText("Thru 6")).toHaveCount(2);

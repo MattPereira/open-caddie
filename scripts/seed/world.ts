@@ -11,9 +11,6 @@ import { ok } from "./world/ok";
 import { playerRoutes, seedPlayers } from "./world/players";
 import type { SeededRoute } from "./world/routes";
 
-// Fictional amateurs and societies play real courses. Dates follow today so
-// upcoming, live and completed Events are always available to render.
-
 export async function seedWorld(): Promise<SeededRoute[]> {
   if ((await getAllPlayers()).length > 0) {
     throw new Error(

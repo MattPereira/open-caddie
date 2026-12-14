@@ -24,7 +24,6 @@ if (devOrigin) {
   ) {
     throw new Error("Auto sign-in requires a matching localhost auth URL.");
   }
-  // Match plain Next dev, which uses the main seed even in a linked worktree.
   requireLocalDatabase(DATABASE_URL);
 } else {
   requireLocalDatabase();
@@ -36,12 +35,9 @@ const origin =
   readAgentServer(process.cwd())?.url ??
   "http://localhost:3000";
 
-// Imported only after the guard, since loading them connects `@/db`.
 const { createSignInLinkForEmail } = await import("@/lib/auth/sign-in-link");
 const { getAllPlayers } = await import("@/modules/players/server");
 
-// A copy of prod (a Bug Report snapshot, `pnpm db:copy-prod`) has Platform
-// Admins with real addresses the agent has no reason to know.
 async function platformAdminEmail() {
   const admin = (await getAllPlayers()).find(
     (p) => p.isPlatformAdmin && p.email,

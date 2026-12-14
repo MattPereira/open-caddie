@@ -1,4 +1,3 @@
-/** A page the seed filled, and what an agent finds on it. */
 export type SeededRoute = { path: string; shows: string };
 
 export function seedRoutesFile(env: Record<string, string | undefined>) {

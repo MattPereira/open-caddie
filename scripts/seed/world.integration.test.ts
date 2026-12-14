@@ -17,8 +17,6 @@ import { getAllTournaments } from "@/modules/tournaments/server";
 import { seedWorld } from "./world";
 import type { SeededRoute } from "./world/routes";
 
-// Runs the seed `pnpm db:seed` runs, so a module change that breaks it fails
-// here rather than in the next agent run. Seeded once: every test only reads.
 describe("seedWorld", { tags: ["keeps-rows"] }, () => {
   let routes: SeededRoute[];
   beforeAll(async () => {

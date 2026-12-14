@@ -12,7 +12,6 @@ test("a signed-out visitor to a protected page is sent to sign in", async ({
   await expectHydrated(page);
 });
 
-// Signed in, /login sends a visitor home, so landing there proves the session.
 async function expectSignedInAtHome(page: Page, role: Role | undefined) {
   if (!role) throw new Error("Set a role with test.use({ role })");
   await page.goto("/login");

@@ -1,39 +1,13 @@
-/**
- * Diff-based mutation testing, ported from cohort-005's `scripts/mutate-diff.ts`.
- *
- * Limits Stryker to the lines this branch touches: a whole-file run is too
- * slow for the verification loop, and a mutant on a line you did not write
- * grades code that is not yours. A line is touched if it was added or changed
- * since the merge base with `origin/main` (committed, staged or unstaged), or
- * sits in an untracked file.
- *
- * Name files or directories to skip the diff and grade every line of them:
- *
- *     pnpm test:mutation src/modules/matches/lib/scoring.ts
- *     pnpm test:mutation src/modules/matches/lib
- */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-// Git reports paths from the top of the repo; `existsSync` resolves from the
-// cwd. Without this, a run from a subdirectory finds nothing and falsely passes.
 const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
 }).trim();
 
-// Code that unit and integration tests reach. Most of `src/app` and
-// `src/components` is UI covered only by e2e, where every mutant survives or, with no importing
-// test, Stryker stops with "No tests were executed". A file elsewhere that has
-// its own `<name>.test.ts(x)` beside it is pure logic and counts too.
 const TESTED_ROOTS = ["src/modules/", "src/lib/"];
 
-/**
- * A failure throws: a diff git could not produce must stop the run, not read
- * as "nothing changed". `optional` is only for failures that are an answer,
- * such as a missing ref. The buffer is raised because a branch diff can pass
- * `execFileSync`'s 1 MB default.
- */
 function git(args: string[], { optional = false } = {}): string[] {
   try {
     return execFileSync("git", args, {
@@ -50,7 +24,6 @@ function git(args: string[], { optional = false } = {}): string[] {
   }
 }
 
-/** Null in a clone with neither ref: only uncommitted changes are examined. */
 function findDiffBase(): string | null {
   for (const ref of ["origin/main", "main"]) {
     const [sha] = git(["merge-base", "HEAD", ref], { optional: true });
@@ -59,10 +32,6 @@ function findDiffBase(): string | null {
   return null;
 }
 
-/**
- * A module's `tests/` folder holds fixtures as well as `*.test.ts` files. They
- * are test code, so their mutants grade nothing and only pad the survivors.
- */
 function isSource(file: string): boolean {
   return (
     /\.tsx?$/.test(file) &&
@@ -108,14 +77,6 @@ function namedFiles(args: string[]): string[] {
   });
 }
 
-/**
- * The `*.integration.test.ts` files of each module a target sits in. Stryker's
- * `related` search cannot narrow integration tests itself: they all import
- * the shared fixtures, which import nearly every module, so it picks 27 of 29 files and
- * the initial run takes ~50s instead of ~4s. Tests in other modules that also
- * reach the code are skipped, so a survivor here can still be killed by the
- * full `pnpm test`.
- */
 function moduleIntegrationTests(files: string[]): string[] {
   const modules = new Set(
     files.flatMap((file) => /^src\/modules\/([^/]+)\//.exec(file)?.[1] ?? []),
@@ -127,10 +88,6 @@ function moduleIntegrationTests(files: string[]): string[] {
     .sort();
 }
 
-/**
- * Code outside the modules, such as `src/lib/auth/sign-in-link.ts`, keeps its
- * integration test beside it rather than in a module's `tests/`.
- */
 function siblingIntegrationTests(files: string[]): string[] {
   return files
     .map((file) => file.replace(/\.tsx?$/, ".integration.test.ts"))
@@ -141,15 +98,8 @@ function isIntegrationTest(file: string): boolean {
   return file.endsWith(".integration.test.ts");
 }
 
-/** Line ranges like "70-73"; null means every line of the file. */
 type Target = { file: string; lines: string[] | null };
 
-/**
- * `git diff -U0 <base>` compares the base with the work tree, so one diff
- * holds committed, staged and unstaged changes. A hunk header
- * `@@ -a,b +start,count @@` gives the new lines; a count of 0 only deletes,
- * leaving nothing to mutate.
- */
 function changedTargets(): Target[] {
   const base = findDiffBase();
   console.log(`Diffing against ${base ? base.slice(0, 7) : "nothing"}.\n`);
@@ -175,7 +125,7 @@ function changedTargets(): Target[] {
   return [
     ...[...lines].map(([file, ranges]) => ({ file, lines: ranges })),
     ...untracked.map((file) => ({ file, lines: null })),
-  ].filter(({ file }) => existsSync(resolve(repoRoot, file))); // drop deletions
+  ].filter(({ file }) => existsSync(resolve(repoRoot, file)));
 }
 
 const args = process.argv.slice(2);
@@ -221,13 +171,10 @@ console.log(
 );
 console.log();
 
-// Stryker reads `file:70-73` as lines 70 to 73 of that file.
 const mutate = targets.flatMap(({ file, lines }) =>
   lines ? lines.map((range) => `${file}:${range}`) : [file],
 );
 
-// One argument, no shell: a path with a space or shell character must not
-// change the command.
 try {
   execFileSync(
     "pnpm",
@@ -235,7 +182,6 @@ try {
     {
       cwd: repoRoot,
       stdio: "inherit",
-      // Read by vitest.mutation.config.ts in every Stryker test runner.
       env: {
         ...process.env,
         MUTATION_INTEGRATION_TESTS: integrationTests.join(","),

@@ -72,22 +72,15 @@ async function start(database: AgentServerDatabase) {
     { detached: true, stdio: ["ignore", log, log], env },
   );
   supervisor.unref();
-  // A pid that has exited stays a zombie until we exit, so isAlive can't
-  // tell; the event can.
   let exited = false;
   supervisor.on("exit", () => (exited = true));
   report(await waitUntilReady(() => exited), idleMs);
 }
 
-// A linked worktree runs on a seed database of its own (`loadDatabaseUrl`),
-// created and seeded on first start. It's private, so migrating it on every
-// start is safe and saves a `db:reset` after each new migration.
 async function seedEnv() {
   if (!currentCheckout(root).linked) return process.env;
   const { worktree, created } = await ensureWorktreeSeed();
   if (!worktree) return process.env;
-  // drizzle skips a migration a rebase rewrote instead of failing, so check
-  // first. A new database has no journal to check.
   if (!created && !run("pnpm", ["-s", "db:check-migrations"])) {
     throw new Error(
       "This worktree's database has migrations this branch doesn't: run `pnpm db:reset`.",
@@ -160,7 +153,6 @@ async function supervise(port: number, database: string | undefined) {
   try {
     save("wx");
   } catch {
-    // Another `pnpm dev:agent` won the race; its caller waits on that one.
     console.log("Another supervisor owns this checkout's server.");
     process.exit(0);
   }
@@ -177,9 +169,6 @@ async function supervise(port: number, database: string | undefined) {
     );
   }
 
-  // Turbopack writes its cache a few seconds after it compiles, and `next dev`
-  // gives next-server only 100ms after a signal before SIGKILL by default. A
-  // kill mid-write leaves .next/dev corrupt, and the next start can hang.
   const child = spawn(command, args, {
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
@@ -189,8 +178,6 @@ async function supervise(port: number, database: string | undefined) {
   if (capped) state.memoryMax = memoryMax;
   save();
 
-  // `next dev` prints a line for every request it serves, so a quiet log
-  // means no requests. Other output (compiles, errors) counts as activity too.
   let lastActivity = Date.now();
   const onOutput = (chunk: Buffer) => {
     process.stdout.write(chunk);
@@ -208,8 +195,6 @@ async function supervise(port: number, database: string | undefined) {
     if (stopping) return;
     stopping = true;
     console.log(`[dev-agent] Stopping: ${reason}.`);
-    // Only the parent: it forwards the signal to next-server and waits for it
-    // to finish writing. The group SIGKILL is for a parent that hangs.
     child.kill("SIGTERM");
     setTimeout(() => killGroup(child.pid, "SIGKILL"), 15_000).unref();
   };
@@ -250,9 +235,7 @@ function killGroup(pid: number | undefined, signal: NodeJS.Signals) {
   if (pid === undefined) return;
   try {
     process.kill(-pid, signal);
-  } catch {
-    // Already gone.
-  }
+  } catch {}
 }
 
 function systemdRunWorks(unit: string) {
@@ -276,8 +259,6 @@ function unitResult(unit: string) {
   ).stdout?.trim();
 }
 
-// The scope isn't --collect'ed, so its Result survives for unitResult; this
-// unloads it so the next start can reuse the name.
 function resetUnit(unit: string) {
   spawnSync("systemctl", ["--user", "reset-failed", `${unit}.scope`], {
     stdio: "ignore",

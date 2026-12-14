@@ -109,7 +109,6 @@ export async function seedMulliganMafia(
     routes.push(...(await seedTournament(adminId, ids, MULLIGAN_MAFIA, plan)));
   };
 
-  // Season 1, now a Past Season.
   await seed({
     date: dateFromToday(-150),
     course: kapalua,
@@ -169,7 +168,6 @@ export async function seedMulliganMafia(
     salt: 3,
   });
 
-  // Season 2, the Current Season.
   await seed({
     date: dateFromToday(-56),
     course: maunaKea,
@@ -196,9 +194,6 @@ export async function seedMulliganMafia(
       },
     ],
   });
-  // Salt 100 has Phil win four Tournament Skins and leaves six holes dead.
-  // The Playing Handicaps come from the Rounds before, so changing those can
-  // undo it; the seed test checks.
   await seed({
     date: dateFromToday(-42),
     course: bethpage,
@@ -242,8 +237,6 @@ export async function seedMulliganMafia(
     ],
     holesScored: 18,
     salt: 7,
-    // Tyson is a Handicap Hustler, so here a Guest: he wins the Tournament
-    // Ranking but earns no Standings points.
     cards: { tyson: scorecard(pebbleBeach.pars, -9, 7) },
     note: "Phil's hole-in-one, a 0-ft Greenie. Tyson wins as a Guest",
     holes: [
@@ -266,8 +259,6 @@ export async function seedMulliganMafia(
       },
     ],
   });
-  // Rickie's one prior Mafia Round is too few for a Player Index, so he
-  // plays off scratch.
   await seed({
     date: dateFromToday(0),
     course: sawgrass,
@@ -313,8 +304,6 @@ export async function seedHandicapHustlers(
     );
   };
 
-  // Vijay and Max play only this one, with the same card, below every
-  // paying Tournament Ranking position: they tie in Standings.
   const struggling = strugglingCard(royalCountyDown.pars);
   await seed({
     date: dateFromToday(-70),

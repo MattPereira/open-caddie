@@ -1,9 +1,3 @@
-// Enforces that every pg connection the test setup opens goes through
-// connectTestClient in src/test/db/databases.ts, so the local-only guard runs
-// before CREATE/DROP DATABASE. Catches `new Client`/`new Pool`, a namespaced
-// `new pg.Client`, and an aliased import from "pg". Scoped to src/test/** in
-// .oxlintrc.json, with databases.ts itself exempt.
-
 const CONNECTIONS = new Set(["Client", "Pool"]);
 
 const rule = {

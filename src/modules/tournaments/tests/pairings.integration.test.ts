@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { getRoundById } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
-import { PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
+import { compareMembers, PAIRING_MAX_MEMBERS } from "@/modules/tournaments";
 import { warmConnections } from "@/test/db/connections";
 import { holdTransaction, lockRow, waitForLockWaits } from "@/test/db/locks";
 import { createFixtures } from "@/test/fixtures";
@@ -255,6 +255,42 @@ describe("Pairings", () => {
     expect(
       await tournaments.getPairingsForTournament(f.tournament.id),
     ).toMatchObject([{ members: [{ roundId: early.round.id }] }]);
+  });
+
+  it("orders a Pairing's members and the unassigned Rounds as the board orders them", async () => {
+    const f = await tournamentFixture();
+    const pairingId = await createPairing(f.tournament.id);
+    const surname = crypto.randomUUID();
+    const entrant = async (firstName: string, lastName: string) =>
+      fixtures.tournamentPlayer(
+        f,
+        await fixtures.player({ firstName, lastName }),
+      );
+    const zulu = await entrant("", `Zulu ${surname}`);
+    const mia = await entrant("Mia", surname);
+    const able = await entrant("", `Able ${surname}`);
+    for (const { round } of [able, mia]) {
+      await tournaments.assignRoundToPairing(adminId, {
+        pairingId,
+        roundId: round.id,
+      });
+    }
+
+    const [pairing] = await tournaments.getPairingsForTournament(
+      f.tournament.id,
+    );
+    expect(pairing.members.map(({ roundId }) => roundId)).toEqual([
+      able.round.id,
+      mia.round.id,
+    ]);
+    expect(
+      [...pairing.members].sort(compareMembers).map(({ roundId }) => roundId),
+    ).toEqual(pairing.members.map(({ roundId }) => roundId));
+    const unassigned = await tournaments.getUnassignedRoundsForTournament(
+      f.tournament.id,
+    );
+    expect(unassigned.map(({ roundId }) => roundId)).toContain(zulu.round.id);
+    expect([...unassigned].sort(compareMembers)).toEqual(unassigned);
   });
 
   it("rejects a fifth Round with a message", async () => {

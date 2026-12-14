@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ChampionIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Button } from "@/components/ui/button";
 import { CourseHero } from "@/components/domain/course-hero";
 import { GreeniesTabContent } from "./_components/greenies-tab-content";
 import { PlayRoundButton } from "@/components/domain/play-round-button";
@@ -91,12 +88,7 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
         <div className="grid auto-cols-fr grid-flow-col gap-3">
           <CourseRecordsDialog
             courseName={tournament.courseName}
-            trigger={
-              <Button variant="secondary" size="xl" className="w-full min-w-0">
-                <HugeiconsIcon icon={ChampionIcon} data-icon="inline-start" />
-                Course records
-              </Button>
-            }
+            trigger="button"
           >
             <CourseRecords courseId={tournament.courseId} variant="tabs" />
           </CourseRecordsDialog>

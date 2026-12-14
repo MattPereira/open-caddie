@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft02Icon, ChampionIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
 import { CourseRecordsDialog } from "@/components/features/course-records/course-records-dialog";
@@ -204,19 +204,7 @@ export function RoundScoresForm({
             {course.name}
           </p>
           {courseRecords ? (
-            <CourseRecordsDialog
-              courseName={course.name}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Course records"
-                  className="text-muted-foreground"
-                >
-                  <HugeiconsIcon icon={ChampionIcon} />
-                </Button>
-              }
-            >
+            <CourseRecordsDialog courseName={course.name} trigger="icon">
               {courseRecords}
             </CourseRecordsDialog>
           ) : null}

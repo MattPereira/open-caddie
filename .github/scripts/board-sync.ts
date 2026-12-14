@@ -1,4 +1,3 @@
-// See .github/workflows/board-sync.yml and docs/adr/0010-board-is-a-projection-of-labels.md.
 import { fileURLToPath } from "node:url";
 import {
   type BoardGitHub,
@@ -11,9 +10,6 @@ import {
 
 export type SyncTarget = { issues: number[] } | { pull: number } | "all";
 
-// The last rule that matches wins. This order is precedence, not the board's
-// column order: Blocked sits left of the Ready columns on the board but must
-// beat them here.
 const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
   ["Ready for Agent", labelled("ready-for-agent")],
   ["Ready for Human", labelled("ready-for-human")],
@@ -50,7 +46,6 @@ const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
     (issue) =>
       labelled("ready-for-agent")(issue) ||
       issue.labels.some((label) => label.startsWith("agent:")) ||
-      // The factory starts each expand/contract step, so it works the parent.
       issue.openSubIssues.some((labels) => labels.includes("expand-contract")),
   ],
 ];
@@ -79,15 +74,12 @@ export async function syncBoard(
 ): Promise<void> {
   const failed: number[] = [];
   const queue = await issuesFor(target, gh);
-  // A parent's card follows its sub-issues, and a blocked issue's follows its
-  // blockers, and no event fires on either when those change.
   const queued = new Set(queue);
   const enqueue = (number: number) => {
     if (queued.has(number)) return;
     queued.add(number);
     queue.push(number);
   };
-  // One bad issue mustn't stop a resync of the rest.
   for (const number of queue) {
     try {
       const issue = await gh.readIssue(number);
@@ -95,7 +87,7 @@ export async function syncBoard(
       await gh.setCard(number, card);
       log(`#${number}: ${card.status}, lane ${card.lane ?? "(none)"}`);
       if (issue.parent !== null) enqueue(issue.parent);
-      issue.blocking.forEach(enqueue);
+      issue.openBlockedIssuesInRepo.forEach(enqueue);
     } catch (error) {
       failed.push(number);
       log(`::error::#${number} not synced: ${error}`);
@@ -110,7 +102,6 @@ function required(value: string | undefined, name: string): string {
   return value;
 }
 
-// A dispatch's `issue` is free text; a typo must fail, not sync nothing.
 function number(value: string, name: string): number {
   if (!/^\d+$/.test(value))
     throw new Error(`${name} must be a number, got "${value}".`);

@@ -1,4 +1,3 @@
-// See .github/workflows/close-parent.yml.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -14,8 +13,6 @@ export interface ParentGitHub {
   syncBoard(issue: number): Promise<void>;
 }
 
-// All children closed and at least one completed: a parent whose children
-// were all closed as not planned or duplicate was abandoned, not finished.
 export function isFinished(parent: Parent): boolean {
   return (
     parent.open &&
@@ -24,8 +21,6 @@ export function isFinished(parent: Parent): boolean {
   );
 }
 
-// Walks up: closing a parent can finish its own parent, and a close by
-// GITHUB_TOKEN fires no `closed` event to start this workflow again.
 export async function closeFinishedParents(
   closed: number,
   gh: ParentGitHub,
@@ -128,8 +123,6 @@ export function cliParentGitHub(repo: string, runUrl: string): ParentGitHub {
         `Every sub-issue is closed; #${lastChild} was the last. Closed by [this run](${runUrl}).`,
       );
     },
-    // ADR 0010: a workflow that changes an issue with GITHUB_TOKEN dispatches
-    // the sync itself, and a failed dispatch fails nothing.
     syncBoard: async (issue) => {
       try {
         runGh(

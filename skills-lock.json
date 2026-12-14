@@ -160,10 +160,10 @@
       "sourceType": "github"
     },
     "shadcn": {
-      "computedHash": "28c135d75a16a268e26a44330ed70c831e35c6b8b6d8d384061e4adae5896a22",
-      "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn/ui",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "28c135d75a16a268e26a44330ed70c831e35c6b8b6d8d384061e4adae5896a22"
     },
     "software-factory": {
       "commit": "bc6c12a718c5aba217b91bf6789104b2ac162969",

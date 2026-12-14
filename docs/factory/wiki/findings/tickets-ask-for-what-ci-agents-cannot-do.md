@@ -1,5 +1,5 @@
 ---
-status: open
+status: wontfix
 issue: 465
 first-seen: 2026-12-09
 last-seen: 2026-12-11
@@ -24,5 +24,7 @@ A ticket's done-when names something the CI agent working it isn't allowed or ab
 Whoever writes the ticket (triage or explore) doesn't know the CI agents' limits: no `.github/` edits, no prod data.
 
 ## Fix
+
+Rejected: #465 was closed as not planned on 2026-12-12, with no reason given. Not seen again in the 2026-12-14 Retro.
 
 Name those limits where tickets get written (the triage and explore guidance), so a ticket either stays inside them or splits the out-of-bounds part into a human task.

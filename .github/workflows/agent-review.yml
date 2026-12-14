@@ -332,19 +332,31 @@ jobs:
           push_to "$FALLBACK_BRANCH"
           echo "fallback=true" >> "$GITHUB_OUTPUT"
 
+      - name: Write the provenance block
+        id: provenance
+        if: always()
+        continue-on-error: true
+        uses: MattPereira/open-caddie/.github/actions/provenance-block@main
+        with:
+          langfuse-host: ${{ secrets.LANGFUSE_HOST }}
+          langfuse-project-id: ${{ vars.LANGFUSE_PROJECT_ID }}
+
       - name: Open a pull request for the rejected push
         id: fallback
         if: steps.push.outputs.fallback == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PROVENANCE: ${{ steps.provenance.outputs.markdown }}
         run: |
           set -euo pipefail
           {
+            echo "${PROVENANCE:-"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}"
+            echo ""
+            echo "---"
+            echo ""
             echo "The \`agent:review\` run on #${PR_NUMBER} committed fixes on top of \`${BRANCH}\`,"
             echo "but \`${BRANCH}\` moved during the run and the push was rejected. These are those fixes,"
             echo "so they are not lost. Keep this PR or #${PR_NUMBER}, and close the other."
-            echo ""
-            echo "Built unattended by [this run](${RUN_URL})."
           } > /tmp/review-fallback.md
           url="$(gh pr create \
             --draft \
@@ -361,6 +373,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
+          PROVENANCE: ${{ steps.provenance.outputs.markdown }}
         run: |
           set -euo pipefail
           [ -s /tmp/review-verdict.md ] || \
@@ -377,7 +390,7 @@ jobs:
             echo ""
             echo "---"
             echo ""
-            echo "Reviewed by the review workflow — [logs](${RUN_URL})."
+            echo "${PROVENANCE:-"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}"
           } >> /tmp/review-verdict.md
           # The agent holds no GitHub token, so it can't upload screenshots
           # itself; it leaves them in /tmp/evidence.

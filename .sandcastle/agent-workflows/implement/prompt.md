@@ -24,7 +24,8 @@ Read CODING_STANDARDS.md.
 - Leave `.github/` untouched.
 
 Write /tmp/pr-body.md in the voice of the `pr` skill: what the ticket asked
-for, what you built, what you deliberately left out. When the change shows in
+for, what you built, what you deliberately left out. Start it at `## Summary`:
+the workflow puts the provenance block above it. When the change shows in
 the UI, its Evidence section holds two dropdowns, `Before` and `After`, each
 laid out as below.
 

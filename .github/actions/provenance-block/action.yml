@@ -1,0 +1,46 @@
+name: Write a provenance block
+description: >-
+  Writes the Markdown list that heads every PR body a workflow opens and foots
+  every review verdict: the issue it closes, its spec, the Factory Lane with
+  its GitHub Actions run, and the run's Langfuse session (`run-<run id>-<attempt>-<job>`, the session
+  trace-remote-agent-run sends the job's traces to). The Trace line is left out
+  when the Langfuse host or project id is unset. Run it from main
+  (MattPereira/open-caddie/.github/actions/provenance-block@main): the agent can
+  edit the job's checkout, and the block goes into a step that holds
+  FACTORY_PAT. docs/agents/pr-provenance.md defines the format.
+
+inputs:
+  closes:
+    description: The issue the PR closes, e.g. `608`.
+    required: false
+    default: ""
+  spec:
+    description: The spec issue, on implement-spec runs.
+    required: false
+    default: ""
+  langfuse-host:
+    description: Pass `secrets.LANGFUSE_HOST`.
+    required: false
+    default: ""
+  langfuse-project-id:
+    description: Pass `vars.LANGFUSE_PROJECT_ID`.
+    required: false
+    default: ""
+
+outputs:
+  markdown:
+    description: The block, one `- **Label** value` line per item.
+    value: ${{ steps.block.outputs.markdown }}
+
+runs:
+  using: composite
+  steps:
+    - name: Write the block
+      id: block
+      shell: bash
+      env:
+        CLOSES: ${{ inputs.closes }}
+        SPEC: ${{ inputs.spec }}
+        LANGFUSE_HOST: ${{ inputs.langfuse-host }}
+        LANGFUSE_PROJECT_ID: ${{ inputs.langfuse-project-id }}
+      run: node "$GITHUB_ACTION_PATH/provenance.ts"

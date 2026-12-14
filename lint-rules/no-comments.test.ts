@@ -84,7 +84,18 @@ const ALLOWED: [string, string][] = [
 const JSX_FILE = "src/components/no-comments/jsx.tsx";
 const JSX_DIRECTIVE_FILE = "src/components/no-comments/jsx-directive.tsx";
 const SHADCN_FILE = "src/components/ui/no-comments.tsx";
-const OUTSIDE_SRC = "scripts/no-comments.ts";
+const OUTSIDE_SRC: [string, string][] = [
+  ["a script", "scripts/no-comments.ts"],
+  ["an e2e spec", "e2e/no-comments.spec.ts"],
+  ["a root config", "no-comments.config.mjs"],
+  ["a lint rule", "lint-rules/no-comments-fixture.mjs"],
+  ["a local skill script", ".agents/skills/no-comments/script.ts"],
+  ["a workflow script", ".github/scripts/no-comments.mjs"],
+];
+const VENDORED_SKILL_FILES = [
+  ".agents/skills/setup-ts-deep-modules/no-comments.cjs",
+  ".claude/skills/setup-ts-deep-modules/no-comments.cjs",
+];
 
 const file = (kind: string, i: number) => `src/lib/no-comments/${kind}-${i}.ts`;
 
@@ -100,7 +111,18 @@ const FIXTURES: Record<string, string> = {
   [JSX_DIRECTIVE_FILE]:
     "export const x = (\n  <div>\n    {/* oxlint-disable-next-line nextjs/no-img-element */}\n    <img src='/a.png' alt='' />\n  </div>\n);\n",
   [SHADCN_FILE]: "// Vendored from shadcn.\nexport const a = 1;\n",
-  [OUTSIDE_SRC]: "// A script comment.\nexport const a = 1;\n",
+  ...Object.fromEntries(
+    OUTSIDE_SRC.map(([, path]) => [
+      path,
+      "// A comment.\nexport const a = 1;\n",
+    ]),
+  ),
+  ...Object.fromEntries(
+    VENDORED_SKILL_FILES.map((path) => [
+      path,
+      "// Vendored from MattPereira/skills.\nmodule.exports = {};\n",
+    ]),
+  ),
 };
 
 let results: Map<string, Diagnostic[]>;
@@ -113,7 +135,7 @@ const hits = (path: string) =>
 
 describe("no-comments lint rule (#435)", () => {
   it.each(REJECTED.map((c, i) => [...c, i] as const))(
-    "rejects %s in src/",
+    "rejects %s",
     (_name, _code, count, i) => {
       expect(hits(file("rejected", i))).toHaveLength(count);
     },
@@ -124,6 +146,17 @@ describe("no-comments lint rule (#435)", () => {
     expect(diagnostic?.message).toContain("commit message");
     expect(diagnostic?.message).toContain("ADR");
     expect(diagnostic?.message).toContain("/** @internal <who uses it> */");
+  });
+
+  it("names the vendored code it exempts", () => {
+    const [diagnostic] = hits(file("rejected", 0));
+    for (const path of [
+      "src/components/ui",
+      ".agents/skills/impeccable",
+      ".agents/skills/setup-ts-deep-modules",
+    ]) {
+      expect(diagnostic?.message).toContain(path);
+    }
   });
 
   it("rejects a JSX comment", () => {
@@ -145,7 +178,17 @@ describe("no-comments lint rule (#435)", () => {
     expect(hits(SHADCN_FILE)).toEqual([]);
   });
 
-  it("leaves code outside src/ alone", () => {
-    expect(hits(OUTSIDE_SRC)).toEqual([]);
-  });
+  it.each(VENDORED_SKILL_FILES)(
+    "leaves the vendored skill %s alone",
+    (path) => {
+      expect(hits(path)).toEqual([]);
+    },
+  );
+
+  it.each(OUTSIDE_SRC)(
+    "rejects a comment in %s outside src/",
+    (_name, path) => {
+      expect(hits(path)).toHaveLength(1);
+    },
+  );
 });

@@ -15,9 +15,7 @@ describe("claudeAgent", () => {
       dangerouslySkipPermissions: true,
     });
 
-    expect(command).toMatch(/^claude /);
-    expect(command).toContain("--thinking-display summarized");
-    expect(command).toContain("--print");
+    expect(command).toMatch(/^claude --thinking-display summarized --print /);
     expect(command).toContain("--dangerously-skip-permissions");
     expect(command).toContain("--model 'claude-opus-5-5'");
     expect(stdin).toBe("Do the task");

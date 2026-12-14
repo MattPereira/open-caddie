@@ -253,6 +253,10 @@ describe("Courses", () => {
     };
   }
 
+  function holesWrittenLastToFirst() {
+    return expectedHoles.toReversed();
+  }
+
   async function courseWith({
     tees = [],
     imgUrl = "",
@@ -263,14 +267,7 @@ describe("Courses", () => {
       name: `Course ${suffix}`,
       imgUrl,
       tees: tees.map(teeInput),
-      holes: Array.from({ length: HOLE_COUNT }, (_, index) => {
-        const hole = HOLE_COUNT - index;
-        return {
-          hole,
-          par: hole % 6 === 0 ? 5 : 4,
-          handicap: HOLE_COUNT + 1 - hole,
-        };
-      }),
+      holes: holesWrittenLastToFirst(),
     };
     const created = await courses.createCourse(await fixtures.admin(), values);
     if (!created.ok) throw new Error(created.error);
@@ -301,7 +298,7 @@ describe("Courses", () => {
       expect(await read(`missing-${crypto.randomUUID()}`)).toBeUndefined();
     });
 
-    it("returns holes 1 through 18 in order with par and handicap", async () => {
+    it("orders holes by number whatever the write order, with par and handicap", async () => {
       const { course } = await courseWith();
       expect((await read(course.handle))?.holes).toEqual(expectedHoles);
     });

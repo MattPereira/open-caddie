@@ -18,7 +18,7 @@
     "src/**/*.{ts,tsx,css}!",
     "!src/test/**!",
     "!src/**/tests/**!",
-    "!src/db/{check-breaking-migrations,check-deploy-safe,check-migrations,env,local-databases,migration-drift,snapshot}.ts!",
+    "!src/db/{check-breaking-migrations,check-deploy-safe,check-migrations,env,local-databases,migration-drift,snapshot,test-run-log}.ts!",
     "scripts/**/*.{ts,mjs,cjs}",
     "e2e/**/*.ts",
     "lint-rules/**/*.{mjs,ts}",

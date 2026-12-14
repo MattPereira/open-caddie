@@ -59,8 +59,8 @@ export const environmentRules = (): string => {
 // Claude Code asks the API to omit thinking text by default, which leaves the
 // transcript's thinking blocks empty; `--thinking-display summarized` keeps
 // them (ADR 0011). Sandcastle has no option for extra flags, so it's spliced
-// into the print command every CI run uses. The flag isn't in `claude --help`,
-// and the `showThinkingSummaries` setting is reported unreliable headless.
+// into the print command every CI run uses. Don't swap it for the
+// `showThinkingSummaries` setting, which is reported unreliable headless.
 const thinkingFlag = "--thinking-display summarized";
 
 export const claudeAgent = () => {

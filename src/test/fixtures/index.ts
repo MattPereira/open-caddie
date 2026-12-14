@@ -14,6 +14,7 @@ import {
   type CourseCreateInput,
   type CourseUpdateInput,
 } from "@/modules/courses/server";
+import { matchFormatPolicy } from "@/modules/matches";
 import { createMatch, type MatchCreateInput } from "@/modules/matches/server";
 import {
   createFirstPlatformAdmin,
@@ -21,10 +22,13 @@ import {
 } from "@/modules/players/server";
 import {
   createRound,
+  deleteRound,
   getMatchRounds,
+  getTournamentRounds,
   recordScorecardChanges,
 } from "@/modules/rounds/server";
 import {
+  addPlayersToTournament,
   assignRoundToPairing,
   createPairing,
   createTournament,
@@ -80,6 +84,16 @@ type FixtureRound = {
   tournamentId: number | null;
   matchId: number | null;
 };
+
+const DEFAULT_FOUR_BALL_TEAMS: [number[], number[]] = [
+  [0, 1],
+  [2, 3],
+];
+
+function smallestFormatFor(playerCount: number): MatchCreateInput["format"] {
+  if (playerCount <= 2) return "singles_match_play";
+  return playerCount === 3 ? "three_ball_match_play" : "four_ball_match_play";
+}
 
 function ok<T extends { ok: boolean }>(
   result: T,
@@ -324,17 +338,20 @@ export function createFixtures() {
 
   async function tournamentPlayer(t: Tournament, entrant?: FixturePlayer) {
     const tournamentEntrant = entrant ?? (await player());
-    const created = ok(
-      await createRound(tournamentEntrant.id, {
-        courseHandle: t.course.handle,
-        date: EVENT_DATE,
+    ok(
+      await addPlayersToTournament(await admin(), {
         tournamentId: t.tournament.id,
-        teeId: null,
+        playerIds: [tournamentEntrant.id],
       }),
       "tournamentPlayer",
     );
+    const { rounds } = await getTournamentRounds(t.tournament.id);
+    const stored = required(
+      rounds.find((r) => r.playerId === tournamentEntrant.id),
+      "tournament round",
+    );
     const round: FixtureRound = {
-      id: created.roundId,
+      id: stored.id,
       playerId: tournamentEntrant.id,
       courseId: t.tournament.courseId,
       teeId: t.tournament.teeId,
@@ -393,7 +410,7 @@ export function createFixtures() {
     playerCount: number,
     {
       creatorPlays = true,
-      format = "singles_match_play",
+      format = smallestFormatFor(playerCount),
       teams = [[], []],
     }: {
       creatorPlays?: boolean;
@@ -407,19 +424,38 @@ export function createFixtures() {
     for (let i = 0; i < playerCount; i += 1) {
       matchPlayers.push(i === 0 && creatorPlays ? creator : await player());
     }
+    const rosterSize = matchFormatPolicy(format).playerCount;
+    if (playerCount > rosterSize) {
+      throw new Error(`A ${format} Match holds at most ${rosterSize} players.`);
+    }
+    const fillers: FixturePlayer[] = [];
+    while (matchPlayers.length + fillers.length < rosterSize) {
+      fillers.push(await player());
+    }
+    const roster = [...matchPlayers, ...fillers];
+    const [teamOne, teamTwo] =
+      format === "four_ball_match_play" && teams.every((t) => t.length === 0)
+        ? DEFAULT_FOUR_BALL_TEAMS
+        : teams;
     const created = ok(
       await createMatch(creator.id, {
         date: EVENT_DATE,
         courseHandle: matchCourse.handle,
         format,
         teeId: matchTee.id,
-        playerIds: matchPlayers.map((p) => p.id),
-        teamOnePlayerIds: teams[0].map((i) => matchPlayers[i].id),
-        teamTwoPlayerIds: teams[1].map((i) => matchPlayers[i].id),
+        playerIds: roster.map((p) => p.id),
+        teamOnePlayerIds: teamOne.map((i) => roster[i].id),
+        teamTwoPlayerIds: teamTwo.map((i) => roster[i].id),
       }),
       "match",
     );
     const matchId = required(created.id, "match id");
+    const fillerIds = new Set(fillers.map((f) => f.id));
+    for (const r of (await getMatchRounds(matchId)).rounds) {
+      if (fillerIds.has(r.playerId)) {
+        ok(await deleteRound(r.playerId, r.id), "filler round delete");
+      }
+    }
     const { rounds } = await getMatchRounds(matchId);
     const date = new Date(`${EVENT_DATE}T00:00:00.000Z`);
     const players = matchPlayers.map((matchPlayer) => {

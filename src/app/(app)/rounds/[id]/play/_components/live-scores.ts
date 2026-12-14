@@ -6,6 +6,7 @@ import type {
 } from "@/modules/rounds/server";
 import { scoreRound, scoreSummary } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
+import type { PlayRounds } from "./play-rounds";
 
 export type ScoreEntry = {
   hole: number;
@@ -40,12 +41,12 @@ type ScoredRound = Pick<LiveRound, "id" | "scores"> &
   Pick<DisplayRound, "yards">;
 
 export function buildScoreBase(
-  rounds: ScoredRound[],
+  { round, scorableRounds }: PlayRounds<ScoredRound>,
   holes: Pick<CourseHole, "hole" | "par">[],
 ): ScoresByRoundId {
   const base: ScoresByRoundId = {};
-  for (const round of rounds) {
-    base[round.id] = toScoreEntries(round, holes);
+  for (const scored of [round, ...scorableRounds]) {
+    base[scored.id] = toScoreEntries(scored, holes);
   }
   return base;
 }

@@ -69,6 +69,12 @@ describe("Match Allowance scenarios", () => {
       ...Array(6).fill(2),
       ...Array(12).fill(1),
     ]);
+    expect(
+      contest.holes.find((hole) => hole.strokeIndex === 1)?.playerScores[0],
+    ).toMatchObject({
+      receivedStrokes: 2,
+      netScore: 2,
+    });
   });
 
   it("S8: a Match Allowance gap of 6.5 rounds up to 7", () => {
@@ -114,6 +120,9 @@ describe("Match Allowance scenarios", () => {
     expect(result.players.map((player) => player.receivedStrokes)).toEqual([
       18, 12, 6, 0,
     ]);
+    expect(result.holes.map((hole) => hole.strokeIndex)).toEqual(
+      strokeIndexByHole,
+    );
   });
 
   it("S9: Three-Ball 3 / 10 / 18 measures each Contest from its lower Player: 7, 15, 8", () => {
@@ -124,8 +133,24 @@ describe("Match Allowance scenarios", () => {
     });
 
     expect(
+      result.contests.map((contest) => contest.sides.map((side) => side.id)),
+    ).toEqual([
+      ["player-1", "player-2"],
+      ["player-1", "player-3"],
+      ["player-2", "player-3"],
+    ]);
+    expect(
       result.contests.map((contest) =>
         contest.sides.map((side) => side.receivedStrokes),
+      ),
+    ).toEqual([
+      [0, 7],
+      [0, 15],
+      [0, 8],
+    ]);
+    expect(
+      result.contests.map((contest) =>
+        contest.sides.map((side) => side.holesWon),
       ),
     ).toEqual([
       [0, 7],

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { rounds, users } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
+import { normalizeEmail } from "./email";
 import { isPlatformAdmin, requirePlatformAdmin } from "./platform-admin";
 import { slugify, usernameCandidate } from "./username";
 
@@ -211,7 +212,7 @@ function normalize(values: PlayerCreateInput) {
   const lastName = emptyToNull(values.lastName);
   const full = [firstName, lastName].filter(Boolean).join(" ");
   return {
-    email: values.email.trim().toLowerCase(),
+    email: normalizeEmail(values.email),
     firstName,
     lastName,
     username: emptyToNull(values.username),

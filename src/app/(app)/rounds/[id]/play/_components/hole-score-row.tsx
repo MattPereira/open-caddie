@@ -2,7 +2,7 @@
 
 import { HoleScore } from "@/components/features/scores/round-scores-card";
 import { cn } from "@/lib/utils";
-import { selfColumnClassName } from "./self-column";
+import { scoreCueFill } from "./score-cue";
 
 type HoleRowCell = {
   id: number;
@@ -36,7 +36,7 @@ export function HoleScoreRow({
       style={{ gridTemplateColumns: columns }}
       className={cn(
         "grid items-center border-t border-border",
-        highlight && "bg-muted/50",
+        highlight && scoreCueFill,
       )}
     >
       <div className="flex items-center justify-center self-stretch bg-muted text-base font-medium text-muted-foreground tabular-nums">
@@ -57,7 +57,7 @@ export function HoleScoreRow({
           }
           className={cn(
             "relative flex h-14 items-center justify-center border-l border-border transition-colors active:bg-muted",
-            cell.isSelf && !highlight && selfColumnClassName,
+            cell.isSelf && !highlight && scoreCueFill,
           )}
         >
           {cell.strokes == null ? (

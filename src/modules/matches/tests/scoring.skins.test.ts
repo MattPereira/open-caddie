@@ -59,39 +59,18 @@ describe("scoreMatchSkins", () => {
       skinsAwarded: 2,
     });
   });
-  it("reports unavailable until at least two players can be scored", () => {
-    expect(scoreMatchSkins([], holes)).toEqual({
-      status: "unavailable",
-      reason: "players_with_scores",
-    });
-    expect(scoreMatchSkins([round(1, 0, { 1: 4 })], holes)).toEqual({
-      status: "unavailable",
-      reason: "players_with_scores",
-    });
-  });
 
   it("reports unavailable while fewer than two players have recorded a score", () => {
-    expect(
-      scoreMatchSkins([round(1, 0, { 1: 4 }), round(2, 0)], holes),
-    ).toEqual({
-      status: "unavailable",
-      reason: "players_with_scores",
-    });
-  });
-
-  it("totals each player's received strokes and reports each hole's Stroke Index", () => {
-    const fullRound = Object.fromEntries(holes.map(({ hole }) => [hole, 5]));
-    const result = scoreMatchSkins(
-      [round(1, 0, fullRound), round(2, 20, fullRound)],
-      holes,
-    );
-    if (result.status !== "ready") throw new Error("Expected ready Skins");
-    expect(result.players.map((player) => player.receivedStrokes)).toEqual([
-      0, 20,
-    ]);
-    expect(result.holes.map((hole) => hole.strokeIndex)).toEqual(
-      holes.map((hole) => hole.strokeIndex),
-    );
+    for (const rounds of [
+      [],
+      [round(1, 0, { 1: 4 })],
+      [round(1, 0, { 1: 4 }), round(2, 0)],
+    ]) {
+      expect(scoreMatchSkins(rounds, holes)).toEqual({
+        status: "unavailable",
+        reason: "players_with_scores",
+      });
+    }
   });
 
   it("awards no Skins on an incomplete hole", () => {

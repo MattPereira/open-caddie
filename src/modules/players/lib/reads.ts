@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
+import { normalizeEmail } from "./email";
 import { db } from "@/db";
 import {
   clubs,
@@ -22,15 +23,19 @@ export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   const [row] = await db
     .select({ id: users.id })
     .from(users)
-    .where(eq(users.email, email))
+    .where(eq(users.email, normalizeEmail(email)))
     .limit(1);
   return row !== undefined;
 }
 
-export const getSignedInPlayer = cache(async () => {
-  const session = await auth();
-  return session?.user?.id ? session.user : null;
-});
+type SessionPlayer = { id: string };
+
+export const getSignedInPlayer = cache(
+  async (): Promise<SessionPlayer | null> => {
+    const session = await auth();
+    return session?.user?.id ? { id: session.user.id } : null;
+  },
+);
 
 export const getCurrentPlayer = cache(async () => {
   const player = await getSignedInPlayer();

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { getClubMemberIds } from "@/modules/clubs/server";
 import { getTournamentRounds } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { createFixtures } from "@/test/fixtures";
@@ -39,6 +40,23 @@ describe("Tournament Players", () => {
           date: t.tournament.date,
         });
       }
+    });
+
+    it("adds a Guest to a past Tournament without making them a Club Member", async () => {
+      const t = await fixtures.tournament({ date: "2020-01-01" });
+      const guest = await fixtures.player();
+
+      expect(
+        await tournaments.addPlayersToTournament(admin.id, {
+          tournamentId: t.tournament.id,
+          playerIds: [guest.id],
+        }),
+      ).toEqual({ ok: true, added: 1 });
+
+      expect(
+        (await tournamentRounds(t.tournament.id)).map((r) => r.playerId),
+      ).toEqual([guest.id]);
+      expect((await getClubMemberIds(t.club.id)).has(guest.id)).toBe(false);
     });
 
     it("counts only players who were not already in the Tournament", async () => {

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { darkBackground, lightBackground } from "./theme-colors";
 
 const SRC = join(import.meta.dirname, "..");
 const css = readFileSync(join(import.meta.dirname, "globals.css"), "utf8");
@@ -66,6 +67,17 @@ describe("design tokens", () => {
         return Number(chroma) > 0 && (Number(hue) < 15 || Number(hue) > 70);
       });
       expect(coolOnes).toEqual([]);
+    },
+  );
+
+  it.each([
+    [":root", "oklch(1 0 0)", lightBackground, "#ffffff"],
+    [".dark", "oklch(0.147 0.004 49.3)", darkBackground, "#0c0a09"],
+  ])(
+    "keeps the %s --background in step with its hex copy for browser chrome",
+    (theme, oklch, hex, expectedHex) => {
+      expect(tokenValue(theme, "background")).toBe(oklch);
+      expect(hex).toBe(expectedHex);
     },
   );
 

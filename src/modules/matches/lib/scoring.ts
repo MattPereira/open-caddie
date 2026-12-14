@@ -240,9 +240,7 @@ function scoreContest(
       const winningRoundId =
         hole.winningSideId === side.id
           ? (sideResult?.players.find(
-              (player) =>
-                player.netScore != null &&
-                player.netScore === sideResult.netScore,
+              (player) => player.netScore === sideResult.netScore,
             )?.playerId ?? null)
           : null;
       return side.rounds.map((round) => {
@@ -352,10 +350,6 @@ function evaluateMatchPlay(
   const results: MatchPlayHoleResult[] = [];
   const sideWins = new Map<MatchPlaySide["id"], number>();
 
-  for (const side of sides) {
-    sideWins.set(side.id, 0);
-  }
-
   for (const hole of HOLE_NUMBERS) {
     const sideResults = sides.map((side) => {
       return getSideHoleResult(side, hole, playerAllowances);
@@ -368,9 +362,7 @@ function evaluateMatchPlay(
 
     results.push({
       hole,
-      strokeIndex:
-        sideResults.find((result) => result.strokeIndex != null)?.strokeIndex ??
-        null,
+      strokeIndex: sideResults[0].strokeIndex,
       sides: sideResults.map((result) => {
         return {
           sideId: result.sideId,
@@ -397,7 +389,6 @@ function evaluateMatchPlay(
 
 function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
   const players = sides.flatMap((side) => side.players);
-  if (players.length === 0) return new Map<MatchPlayPlayer["id"], number>();
 
   const lowestHandicap = Math.min(
     ...players.map((player) => player.playingHandicap ?? 0),
@@ -451,7 +442,7 @@ function getSideHoleResult(
 
   return {
     sideId: side.id,
-    strokeIndex: playerResults[0]?.strokeIndex ?? null,
+    strokeIndex: playerResults[0].strokeIndex,
     grossScore: bestResult?.grossScore ?? null,
     receivedStrokes: bestResult?.receivedStrokes ?? 0,
     netScore: bestResult?.netScore ?? null,
@@ -473,7 +464,7 @@ function getReceivedStrokesOnHole({
   totalReceivedStrokes: number;
   strokeIndex: number | null;
 }) {
-  if (strokeIndex == null || totalReceivedStrokes <= 0) return 0;
+  if (strokeIndex == null) return 0;
 
   return (
     Math.floor(totalReceivedStrokes / HOLE_COUNT) +

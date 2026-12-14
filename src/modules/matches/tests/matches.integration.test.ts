@@ -2,58 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
-import { deleteRound, getMatchRounds } from "@/modules/rounds/server";
+import { deleteRound } from "@/modules/rounds/server";
 import { createFixtures } from "@/test/fixtures";
+import { withMatchFixtures } from "./match-fixtures";
 
 describe("Matches", () => {
-  const fixtures = createFixtures();
-
-  type MatchFormat = matches.MatchCreateInput["format"];
-  type Course = Awaited<ReturnType<typeof fixtures.course>>;
-
-  async function players(count: number) {
-    const list = [];
-    for (let i = 0; i < count; i += 1) list.push(await fixtures.player());
-    return list;
-  }
-
-  async function create(
-    creatorId: string,
-    c: Course,
-    format: MatchFormat,
-    playerIds: string[],
-    teams: [string[], string[]] = [[], []],
-  ) {
-    const result = await matches.createMatch(creatorId, {
-      date: "2026-01-01",
-      courseHandle: c.course.handle,
-      format,
-      teeId: c.tee.id,
-      playerIds: playerIds,
-      teamOnePlayerIds: teams[0],
-      teamTwoPlayerIds: teams[1],
-    });
-    return result;
-  }
-
-  async function matchRounds(matchId: number) {
-    const { rounds } = await getMatchRounds(matchId);
-    return rounds.toSorted((a, b) => a.id - b.id);
-  }
-
-  async function matchRow(matchId: number) {
-    return (await matches.getMatchById(matchId)) ?? null;
-  }
-
-  async function teams(matchId: number) {
-    const match = required(await matches.getMatchById(matchId), "match");
-    return Object.fromEntries(
-      match.teams.map((team) => [
-        team.name,
-        team.rounds.map((round) => round.playerId).sort(),
-      ]),
-    );
-  }
+  const fixtures = withMatchFixtures(createFixtures());
+  const { players, create, matchRounds, matchRow, teams } = fixtures;
 
   describe("create Match", () => {
     it("creates the Match and its Rounds on the tee", async () => {
@@ -138,6 +93,69 @@ describe("Matches", () => {
         error: "One or more selected players no longer exist.",
       });
     });
+
+    it.each([
+      [
+        "singles_match_play",
+        3,
+        "Singles match play requires exactly 2 players.",
+      ],
+      [
+        "three_ball_match_play",
+        2,
+        "Three-ball match play requires exactly 3 players.",
+      ],
+      [
+        "four_ball_match_play",
+        3,
+        "Four-ball match play requires exactly 4 players.",
+      ],
+    ] as const)(
+      "refuses a %s with %i players",
+      async (format, count, error) => {
+        const c = await fixtures.course();
+        const list = await players(count);
+        const ids = list.map((p) => p.id);
+
+        expect(
+          await create(ids[0], c, format, ids, [ids.slice(0, 2), ids.slice(2)]),
+        ).toEqual({ ok: false, error });
+      },
+    );
+
+    it.each([
+      ["in place of the other", (a: string) => [a, a]],
+      ["on top of the other", (a: string, b: string) => [a, b, a]],
+    ])("refuses the same player twice, %s", async (_, roster) => {
+      const c = await fixtures.course();
+      const [a, b] = await players(2);
+
+      expect(
+        await create(a.id, c, "singles_match_play", roster(a.id, b.id)),
+      ).toEqual({
+        ok: false,
+        error: "Singles match play requires exactly 2 players.",
+      });
+    });
+
+    it("refuses a Four-Ball whose teams do not split the players 2 and 2", async () => {
+      const c = await fixtures.course();
+      const [a, b, d, e] = await players(4);
+
+      expect(
+        await create(
+          a.id,
+          c,
+          "four_ball_match_play",
+          [a.id, b.id, d.id, e.id],
+          [[a.id, b.id, d.id], [e.id]],
+        ),
+      ).toEqual({
+        ok: false,
+        error:
+          "Four-ball teams must split the 4 selected players into 2 teams.",
+      });
+    });
   });
 
   describe("delete Match", () => {
@@ -178,17 +196,20 @@ describe("Matches", () => {
   type Match = Awaited<ReturnType<typeof fixtures.match>>;
 
   async function emptySiblingMatch(m: Match, date: string) {
+    const roster = await players(2);
     const created = await matches.createMatch(m.creator.id, {
       date,
       courseHandle: m.match.courseHandle,
       format: "singles_match_play",
       teeId: m.tee.id,
-      playerIds: [],
+      playerIds: roster.map((p) => p.id),
       teamOnePlayerIds: [],
       teamTwoPlayerIds: [],
     });
     if (!created.ok) throw new Error(created.error);
-    return { id: required(created.id, "match id") };
+    const id = required(created.id, "match id");
+    for (const r of await matchRounds(id)) await deleteRound(r.playerId, r.id);
+    return { id };
   }
 
   describe("by id", () => {
@@ -213,7 +234,7 @@ describe("Matches", () => {
       );
     });
 
-    it("lists teams by sort order, each with its own Rounds", async () => {
+    it("lists Team A then Team B, each with its own Rounds", async () => {
       const m = await fixtures.match(4, {
         format: "four_ball_match_play",
         teams: [

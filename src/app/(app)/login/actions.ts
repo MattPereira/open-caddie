@@ -1,12 +1,13 @@
 "use server";
 
 import { signIn, signOut } from "@/auth";
+import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 
 export async function signInWithEmail(
   email: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) {
     return { ok: false, error: "No account found for this email." };
   }

@@ -14,6 +14,7 @@ export {
   getSignedInPlayer,
   hasPlayerWithEmail,
 } from "./lib/reads";
+export { getImageUploadPermission } from "./lib/image-upload-permission";
 export { isPlatformAdmin, requirePlatformAdmin } from "./lib/platform-admin";
 export {
   completeOnboarding,

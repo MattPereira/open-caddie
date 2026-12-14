@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, fromIsoDate, parseDateOnly, toIsoDate } from ".";
+import {
+  formatDate,
+  fromIsoDate,
+  parseDateOnly,
+  startOfTodayUtc,
+  toIsoDate,
+} from ".";
 
 describe("formatDate", () => {
   const date = new Date("2024-03-05T12:00:00.000Z");
@@ -63,5 +69,14 @@ describe("parseDateOnly", () => {
     expect(parseDateOnly("2024-03-05")).toEqual(
       new Date("2024-03-05T00:00:00.000Z"),
     );
+  });
+});
+
+describe("startOfTodayUtc", () => {
+  it("is midnight UTC of the given moment's UTC day", () => {
+    const now = new Date("2024-03-05T23:59:59.999Z");
+
+    expect(startOfTodayUtc(now)).toEqual(new Date("2024-03-05T00:00:00.000Z"));
+    expect(now).toEqual(new Date("2024-03-05T23:59:59.999Z"));
   });
 });

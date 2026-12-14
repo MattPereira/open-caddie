@@ -267,6 +267,7 @@ describe("Pairings", () => {
         await fixtures.player({ firstName, lastName }),
       );
     const zulu = await entrant("", `Zulu ${surname}`);
+    const yan = await entrant("Yan", surname);
     const mia = await entrant("Mia", surname);
     const able = await entrant("", `Able ${surname}`);
     for (const { round } of [able, mia]) {
@@ -289,7 +290,10 @@ describe("Pairings", () => {
     const unassigned = await tournaments.getUnassignedRoundsForTournament(
       f.tournament.id,
     );
-    expect(unassigned.map(({ roundId }) => roundId)).toContain(zulu.round.id);
+    expect(unassigned.map(({ roundId }) => roundId)).toEqual([
+      yan.round.id,
+      zulu.round.id,
+    ]);
     expect([...unassigned].sort(compareMembers)).toEqual(unassigned);
   });
 

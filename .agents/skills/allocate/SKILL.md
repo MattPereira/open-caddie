@@ -95,10 +95,10 @@ Done when the human has approved the plan, as proposed or edited.
 
 Act on every pick in the approved plan:
 
-- **Human**: `gh issue edit <n> --add-label human:in-progress --add-assignee @me`, then open a primed session the human drives. Allocate doesn't supervise it:
+- **Human**: `gh issue edit <n> --add-label human:in-progress --add-assignee @me`, then open a primed session the human drives, as a top-level worktree. Allocate doesn't supervise it, so `--no-parent` keeps Orca from nesting it under the allocating session:
 
   ```bash
-  orca worktree create --name <n>-<slug> --issue <n> --base-branch origin/main --agent claude --prompt "Work on <issue_url>. Read it and its comments, then propose a plan before editing." --json
+  orca worktree create --name <n>-<slug> --issue <n> --base-branch origin/main --no-parent --agent claude --prompt "Work on <issue_url>. Read it and its comments, then propose a plan before editing." --json
   ```
 
 - **Factory**: `gh issue edit <n> --add-label agent:implement`. Each label starts a billed cloud run.

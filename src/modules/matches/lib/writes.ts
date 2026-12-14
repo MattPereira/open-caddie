@@ -228,11 +228,8 @@ async function canManageMatch(
 }
 
 async function playersExist(playerIds: string[]) {
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(inArray(users.id, playerIds));
-  return existing.length === new Set(playerIds).size;
+  const existing = await db.$count(users, inArray(users.id, playerIds));
+  return existing === new Set(playerIds).size;
 }
 
 function matchRosterError(values: MatchCreateInput) {
@@ -254,7 +251,6 @@ function isFourBallRoster(values: MatchInput) {
   const { playerIds, teamOnePlayerIds, teamTwoPlayerIds } = values;
   const teamPlayerIds = [...teamOnePlayerIds, ...teamTwoPlayerIds];
   return (
-    new Set(playerIds).size === FOUR_BALL_POLICY.playerCount &&
     playerIds.length === FOUR_BALL_POLICY.playerCount &&
     teamOnePlayerIds.length === FOUR_BALL_POLICY.teamSize &&
     teamTwoPlayerIds.length === FOUR_BALL_POLICY.teamSize &&
@@ -290,9 +286,8 @@ function planFourBallTeams(
   ) {
     return null;
   }
-  const playing = new Set(matchRounds.map((r) => r.playerId));
   return {
-    refillPlayerIds: values.playerIds.filter((u) => !playing.has(u)),
+    refillPlayerIds: values.playerIds,
     teamPlayerIds: [values.teamOnePlayerIds, values.teamTwoPlayerIds],
   };
 }
@@ -336,13 +331,13 @@ async function insertMatchTeams(
       { matchId, name: "Team B", sortOrder: 1 },
     ])
     .returning({ id: matchTeams.id, sortOrder: matchTeams.sortOrder });
-  const teamIdBySortOrder = new Map(inserted.map((t) => [t.sortOrder, t.id]));
 
   await tx.insert(matchTeamMembers).values(
-    teamRoundIds.flatMap((roundIds, index) => {
-      const matchTeamId = teamIdBySortOrder.get(index);
-      if (matchTeamId == null) throw new Error("Failed to create match teams.");
-      return roundIds.map((roundId) => ({ matchTeamId, roundId }));
-    }),
+    inserted.flatMap((team) =>
+      teamRoundIds[team.sortOrder].map((roundId) => ({
+        matchTeamId: team.id,
+        roundId,
+      })),
+    ),
   );
 }

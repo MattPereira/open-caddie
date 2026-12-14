@@ -36,6 +36,10 @@ The agent needs to know when it's done. Every agent brief must have concrete, te
 
 State what is out of scope. This prevents the agent from gold-plating or making assumptions about adjacent features.
 
+### Stay inside what the factory can do
+
+The agent that picks up the brief runs in CI. It can't edit `.github/`, and its only data is the seed (plus a Bug Report's own prod snapshot), never live prod. When the work needs either, split that part into its own `ready-for-human` issue and keep the brief to what the agent can do.
+
 ## Template
 
 ```markdown

@@ -55,9 +55,23 @@ export const environmentRules = (): string => {
 // Sandcastle runs every agent with its permission checks skipped, so it can
 // use any tool. Claude Code also accepts `permissionMode: "auto"` here for
 // AI-mediated approvals instead (Claude only; other agents don't offer it).
-export const claudeAgent = () =>
-  sandcastle.claudeCode("claude-opus-5-5", {
+export const claudeAgent = () => {
+  const agent = sandcastle.claudeCode("claude-opus-5-5", {
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   });
+  return {
+    ...agent,
+    buildPrintCommand: (options: sandcastle.AgentCommandOptions) => {
+      const printCommand = agent.buildPrintCommand(options);
+      return {
+        ...printCommand,
+        command: printCommand.command.replace(
+          "claude ",
+          "claude --thinking-display summarized ",
+        ),
+      };
+    },
+  };
+};

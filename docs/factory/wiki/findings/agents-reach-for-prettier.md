@@ -1,5 +1,5 @@
 ---
-status: fixing
+status: fixed
 issue: 450
 first-seen: 2026-12-09
 last-seen: 2026-12-09
@@ -28,5 +28,7 @@ After editing files, implement and review agents run `prettier` (directly or via
 `AGENTS.md` names oxlint for linting but never names the formatter, so agents default to prettier from training.
 
 ## Fix
+
+Fixed by #451 (merged 2026-12-11): `AGENTS.md` now names `pnpm format` and oxfmt. None of the 6 runs in the [2026-12-14 Retro](../retros/2026-12-14.md) called prettier.
 
 Name the formatter where agents already look: one line in `AGENTS.md` next to the `pnpm lint` line, e.g. "`pnpm format` formats with oxfmt; there is no prettier."

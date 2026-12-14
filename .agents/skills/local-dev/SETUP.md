@@ -25,4 +25,4 @@ TEST_DATABASE_URL=postgresql:///open_caddie_test?host=/var/run/postgresql
 DATABASE_DRIVER=node-postgres
 ```
 
-Both files are gitignored and copied into new worktrees (`.worktreeinclude`). The app's other secrets come from `pnpm env:pull` into `.env.local`. Among them is `VERCEL_OIDC_TOKEN`, which `pnpm spike:scorecard <image> [--model <id>]` uses to reach the AI Gateway; it expires after about 24 hours, so pull again when the spike fails to authenticate. `pnpm tsx evals/scorecard-import/score.ts` then scores each model's newest run per image in `evals/scorecard-import/runs/<model>/` against the hand-checked `expected/` files, per card and per model.
+Both files are gitignored and copied into new worktrees (`.worktreeinclude`). The app's other secrets come from `pnpm env:pull` into `.env.local`.

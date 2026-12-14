@@ -22,16 +22,4 @@ describe("claudeAgent", () => {
     expect(command).toContain("--model 'claude-opus-5-5'");
     expect(stdin).toBe("Do the task");
   });
-
-  it("asks for summarized thinking on interactive runs too", () => {
-    const args = claudeAgent().buildInteractiveArgs({
-      prompt: "Do the task",
-      dangerouslySkipPermissions: true,
-    });
-
-    expect(args.slice(0, -1)).toEqual(
-      expect.arrayContaining(["--thinking-display", "summarized"]),
-    );
-    expect(args.at(-1)).toBe("Do the task");
-  });
 });

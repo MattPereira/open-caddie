@@ -57,11 +57,11 @@ export const environmentRules = (): string => {
 // AI-mediated approvals instead (Claude only; other agents don't offer it).
 //
 // Claude Code asks the API to omit thinking text by default, which leaves the
-// transcript's thinking blocks empty. `--thinking-display summarized` keeps
-// them (ADR 0011). Sandcastle has no option for extra flags, so they're
-// spliced into the commands it builds. The flag isn't in `claude --help`; the
-// `showThinkingSummaries` setting is reported unreliable headless.
-const thinkingFlag = ["--thinking-display", "summarized"] as const;
+// transcript's thinking blocks empty; `--thinking-display summarized` keeps
+// them (ADR 0011). Sandcastle has no option for extra flags, so it's spliced
+// into the print command every CI run uses. The flag isn't in `claude --help`,
+// and the `showThinkingSummaries` setting is reported unreliable headless.
+const thinkingFlag = "--thinking-display summarized";
 
 export const claudeAgent = () => {
   const agent = sandcastle.claudeCode("claude-opus-5-5", {
@@ -76,14 +76,10 @@ export const claudeAgent = () => {
       return {
         ...printCommand,
         command: printCommand.command.replace(
-          /^claude /,
-          `claude ${thinkingFlag.join(" ")} `,
+          "claude ",
+          `claude ${thinkingFlag} `,
         ),
       };
-    },
-    buildInteractiveArgs: (options: sandcastle.AgentCommandOptions) => {
-      const [claude, ...rest] = agent.buildInteractiveArgs?.(options) ?? [];
-      return [claude ?? "claude", ...thinkingFlag, ...rest];
     },
   };
 };

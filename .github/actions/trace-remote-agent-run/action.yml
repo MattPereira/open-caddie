@@ -57,7 +57,7 @@ runs:
     - name: Install uv
       id: uv
       if: always() && inputs.langfuse-host != '' && inputs.langfuse-public-key != '' && inputs.langfuse-secret-key != ''
-      uses: astral-sh/setup-uv@v10
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         version: 0.13.15
         enable-cache: false

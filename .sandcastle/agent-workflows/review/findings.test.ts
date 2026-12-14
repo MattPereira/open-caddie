@@ -51,7 +51,7 @@ describe("addFindings", () => {
     );
   });
 
-  it("lists an inline finding by title and line only", () => {
+  it("lists an inline finding by title and line only, since its comment carries the reasoning", () => {
     const result = addFindings(verdict, findings({ posted: [finding({})] }));
 
     expect(result).toContain(
@@ -60,7 +60,7 @@ describe("addFindings", () => {
     expect(result).not.toContain("Move the type.");
   });
 
-  it("writes a dropped finding out in full, indented under its entry", () => {
+  it("writes a dropped finding out in full, indented under its entry, since the verdict is its only home", () => {
     const result = addFindings(verdict, findings({ dropped: [finding({})] }));
 
     expect(result).toContain(

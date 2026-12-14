@@ -28,10 +28,14 @@ export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   return row !== undefined;
 }
 
-export const getSignedInPlayer = cache(async () => {
-  const session = await auth();
-  return session?.user?.id ? session.user : null;
-});
+type SessionPlayer = { id: string };
+
+export const getSignedInPlayer = cache(
+  async (): Promise<SessionPlayer | null> => {
+    const session = await auth();
+    return session?.user?.id ? { id: session.user.id } : null;
+  },
+);
 
 export const getCurrentPlayer = cache(async () => {
   const player = await getSignedInPlayer();

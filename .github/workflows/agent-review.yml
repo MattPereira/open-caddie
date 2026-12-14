@@ -469,7 +469,7 @@ jobs:
       - name: Trace the Remote Agent Run in Langfuse
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/trace-remote-agent-run@MattPereira/569-langfuse-ci-traces
+        uses: MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main
         with:
           status: ${{ job.status }}
           issues: ${{ steps.sources.outputs.issue }}

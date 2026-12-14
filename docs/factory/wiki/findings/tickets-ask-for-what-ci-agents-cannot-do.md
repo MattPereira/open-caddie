@@ -1,5 +1,5 @@
 ---
-status: wontfix
+status: open
 issue: 465
 first-seen: 2026-12-09
 last-seen: 2026-12-11
@@ -26,5 +26,7 @@ Whoever writes the ticket (triage or explore) doesn't know the CI agents' limits
 ## Fix
 
 Rejected: #465 was closed as not planned on 2026-12-12, with no reason given. Not seen again in the 2026-12-14 Retro.
+
+2026-12-14: reopened. The maintainer reopened #465, which is open again, and its fix PR #558 was closed unmerged on 2026-12-14 at the maintainer's request.
 
 Name those limits where tickets get written (the triage and explore guidance), so a ticket either stays inside them or splits the out-of-bounds part into a human task.

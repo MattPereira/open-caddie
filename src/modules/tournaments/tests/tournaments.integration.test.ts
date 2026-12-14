@@ -284,6 +284,22 @@ describe("Tournaments", () => {
       );
     });
 
+    it("keeps Guest Rounds and marks them, for the Leaderboard and Ranking", async () => {
+      const t = await fixtures.tournament();
+      const member = await fixtures.tournamentPlayer(t);
+      const guest = await fixtures.tournamentPlayer(t);
+      await fixtures.clubMember(t.club.id, member.player.id);
+      await fixtures.clubMember((await fixtures.club()).id, guest.player.id);
+
+      const tournament = await stored(t.tournament.id);
+
+      expect(
+        Object.fromEntries(
+          tournament.rounds.map((round) => [round.id, round.isGuest]),
+        ),
+      ).toEqual({ [member.round.id]: false, [guest.round.id]: true });
+    });
+
     it("lists every Round's Greenies by hole, closest first", async () => {
       const t = await fixtures.tournament();
       const a = await fixtures.tournamentPlayer(t);

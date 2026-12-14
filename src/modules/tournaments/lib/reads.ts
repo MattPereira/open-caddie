@@ -22,7 +22,7 @@ import {
   users,
 } from "@/db/schema";
 import { startOfTodayUtc } from "@/lib/dates";
-import { isClubMember } from "@/modules/clubs/server";
+import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { getTournamentRounds } from "@/modules/rounds/server";
 
@@ -90,10 +90,15 @@ export const getTournamentById = cache(async (tournamentId: number) => {
     return tournament;
   }
 
+  const memberIds = await getClubMemberIds(tournament.clubId);
+
   return {
     ...tournament,
     course,
-    rounds: tournamentRounds,
+    rounds: tournamentRounds.map((round) => ({
+      ...round,
+      isGuest: !memberIds.has(round.playerId),
+    })),
     greenies: eventGreenies(tournamentRounds),
   };
 });
@@ -141,8 +146,9 @@ export const getUpcomingTournamentsForPlayer = cache(
 
 export const getAddablePlayersForTournament = cache(
   async (tournamentId: number) => {
-    return db
+    const rows = await db
       .select({
+        clubId: seasons.clubId,
         id: users.id,
         email: users.email,
         firstName: users.firstName,
@@ -153,6 +159,7 @@ export const getAddablePlayersForTournament = cache(
       })
       .from(users)
       .innerJoin(tournaments, eq(tournaments.id, tournamentId))
+      .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
       .leftJoin(
         rounds,
         and(
@@ -162,6 +169,13 @@ export const getAddablePlayersForTournament = cache(
       )
       .where(isNull(rounds.id))
       .orderBy(asc(users.firstName), asc(users.lastName), asc(users.username));
+    if (rows.length === 0) return [];
+
+    const memberIds = await getClubMemberIds(rows[0].clubId);
+    return rows.map(({ clubId: _clubId, ...player }) => ({
+      ...player,
+      isGuest: !memberIds.has(player.id),
+    }));
   },
 );
 

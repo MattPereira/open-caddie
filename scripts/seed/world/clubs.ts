@@ -1,7 +1,7 @@
 import type { PointRules } from "@/modules/clubs";
 import { addClubMember, createClub } from "@/modules/clubs/server";
 
-import { strugglingCard } from "./cards";
+import { scorecard, strugglingCard } from "./cards";
 import type { SeededCourses } from "./courses";
 import { dateFromToday, seedTournament, type TournamentPlan } from "./events";
 import { ok } from "./ok";
@@ -238,11 +238,14 @@ export async function seedMulliganMafia(
     pairings: [
       ["panther", "rory", "dustin"],
       ["john", "phil", "jordan"],
-      ["jon", "scottie", "arnold"],
+      ["jon", "scottie", "arnold", "tyson"],
     ],
     holesScored: 18,
     salt: 7,
-    note: "Phil's hole-in-one, a 0-ft Greenie",
+    // Tyson is a Handicap Hustler, so here a Guest: he wins the Tournament
+    // Ranking but earns no Standings points.
+    cards: { tyson: scorecard(pebbleBeach.pars, -9, 7) },
+    note: "Phil's hole-in-one, a 0-ft Greenie. Tyson wins as a Guest",
     holes: [
       {
         player: "phil",
@@ -271,11 +274,11 @@ export async function seedMulliganMafia(
     tee: "Blue",
     pairings: [
       ["panther", "john", "rory", "dustin"],
-      ["justin", "rickie"],
+      ["justin", "rickie", "tyson"],
     ],
     holesScored: 9,
     salt: 8,
-    note: "Rickie plays off scratch",
+    note: "Rickie plays off scratch. Tyson plays as a Guest",
   });
   await seed({
     date: dateFromToday(7),

@@ -18,6 +18,7 @@ type WinnerMetric = "strokes" | "putts";
 type WinnerRow = {
   key: string;
   playerName: string;
+  isGuest: boolean;
   initials: string;
   image: string | null;
   secondaryLabel?: string;
@@ -153,6 +154,7 @@ function SimpleWinnerCard({ winner }: { winner: WinnerRow }) {
   return (
     <WinnerCard
       playerName={winner.playerName}
+      isGuest={winner.isGuest}
       initials={winner.initials}
       image={winner.image}
       secondary={
@@ -178,6 +180,7 @@ function toWinnerRows(
     return {
       key: `${metric}-${round.id}`,
       playerName,
+      isGuest: round.isGuest,
       initials: getInitials({ ...round, email: null }),
       image: round.image,
       secondaryLabel: metric === "strokes" ? "Hcp" : "Net",

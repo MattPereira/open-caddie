@@ -14,10 +14,13 @@ import { eventPage } from "./play-rounds";
 import { RoundScoresForm, type SettingsTee } from "./round-scores-form";
 import { MAX_DELEGATES } from "./settings-dialog";
 import { useDelegateRoundIds } from "./use-delegate-round-id";
+import type { TournamentLeaderboardRound } from "./tournament-leaderboard-dialog";
 
 export type PlayRound = RoundScoresTableRound &
   Pick<DisplayRound, "playerId" | "teeId" | "yards" | "isComplete"> &
   RoundEvent;
+
+export type LeaderboardRound = PlayRound & TournamentLeaderboardRound;
 
 export type PlayCourse = {
   name: string;
@@ -29,7 +32,7 @@ type RoundPlayProps = {
   currentPlayerId: string;
   round: PlayRound;
   course: PlayCourse;
-  leaderboardRounds?: PlayRound[];
+  leaderboardRounds?: LeaderboardRound[];
   scorableRounds: PlayRound[];
   prefillDelegateRoundIds?: readonly number[];
   canManage: boolean;

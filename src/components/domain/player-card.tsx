@@ -5,12 +5,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { MediaCard } from "@/components/shared/media-card";
+import { GuestBadge } from "@/components/domain/guest-badge";
 
 import { displayName, getInitials, type NamedPlayer } from "@/modules/players";
 
 export type PlayerCardPlayer = NamedPlayer & {
   image: string | null;
   isPlatformAdmin?: boolean;
+  isGuest?: boolean;
   roundsCount?: number;
   greeniesCount?: number;
 };
@@ -95,6 +97,7 @@ function CompactPlayerCard({
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="truncate text-sm font-medium">{name}</span>
         {player.isPlatformAdmin ? <Badge variant="outline">Admin</Badge> : null}
+        {player.isGuest ? <GuestBadge /> : null}
       </div>
     </div>
   );

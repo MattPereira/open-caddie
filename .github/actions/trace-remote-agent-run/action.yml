@@ -1,0 +1,112 @@
+name: Trace a Remote Agent Run
+description: >-
+  Replays every Claude Code session the job's agent produced through Langfuse's
+  Claude Code hook, so each turn lands in Langfuse as a trace tagged with the
+  run attempt, workflow, job, status and the issues, PR and spec it served. Run
+  it from main
+  (MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main), after
+  the agent step and the Remote Agent Run upload, with `if: always()` and
+  `continue-on-error: true`. Never fails: with no host or keys, or with
+  Langfuse unreachable, it warns and moves on. See ADR 0011.
+
+inputs:
+  status:
+    description: Pass `job.status`.
+    required: true
+  issues:
+    description: Every issue the run serves, space-separated, e.g. `12 14`.
+    required: false
+    default: ""
+  pr:
+    description: The PR's number or URL, when the run has one.
+    required: false
+    default: ""
+  spec:
+    description: The spec issue, on implement-spec runs.
+    required: false
+    default: ""
+  langfuse-host:
+    description: Pass `secrets.LANGFUSE_HOST`, e.g. `https://us.cloud.langfuse.com`.
+    required: true
+  langfuse-public-key:
+    description: Pass `secrets.LANGFUSE_PUBLIC_KEY`.
+    required: true
+  langfuse-secret-key:
+    description: Pass `secrets.LANGFUSE_SECRET_KEY`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Tag the traces
+      id: tags
+      shell: bash
+      env:
+        STATUS: ${{ inputs.status }}
+        ISSUES: ${{ inputs.issues }}
+        PR: ${{ inputs.pr }}
+        SPEC: ${{ inputs.spec }}
+      run: node "$GITHUB_ACTION_PATH/trace-tags.ts"
+
+    - name: Install uv
+      id: uv
+      uses: astral-sh/setup-uv@v10
+      with:
+        version: 0.13.15
+        enable-cache: false
+
+    - name: Send the sessions to Langfuse
+      shell: bash
+      env:
+        PLUGIN_SHA: b1619f994240ad49de4a97caa01d7d7853944fc0
+        PLUGIN_DATE: 2026-10-26T16:54:47Z
+        UV: ${{ steps.uv.outputs.uv-path }}
+        TAGS: ${{ steps.tags.outputs.tags }}
+        HOST: ${{ inputs.langfuse-host }}
+        PUBLIC_KEY: ${{ inputs.langfuse-public-key }}
+        SECRET_KEY: ${{ inputs.langfuse-secret-key }}
+      run: |
+        set +e -uo pipefail
+        if [ -z "$HOST" ] || [ -z "$PUBLIC_KEY" ] || [ -z "$SECRET_KEY" ]; then
+          echo "::warning::Langfuse is not configured, so this run is not traced."
+          exit 0
+        fi
+        projects="$HOME/.claude/projects"
+        if [ ! -d "$projects" ]; then
+          echo "No sessions to trace."
+          exit 0
+        fi
+
+        work=$(mktemp -d)
+        hook="$work/langfuse_hook.py"
+        if ! /usr/bin/curl -fsSL --max-time 30 -o "$hook" \
+          "https://raw.githubusercontent.com/langfuse/claude-observability-plugin/$PLUGIN_SHA/hooks/langfuse_hook.py"; then
+          echo "::warning::Could not fetch Langfuse's hook, so this run is not traced."
+          exit 0
+        fi
+
+        home=$HOME uv=$UV tags=$TAGS host=$HOST public_key=$PUBLIC_KEY secret_key=$SECRET_KEY
+        plugin_date=$PLUGIN_DATE
+        for name in $(compgen -e); do unset "$name" 2>/dev/null; done
+        export HOME=$home PATH=/usr/bin:/bin
+        export UV_NO_CONFIG=1 UV_CACHE_DIR="$work/uv-cache" UV_PYTHON_INSTALL_DIR="$work/uv-python"
+        export UV_EXCLUDE_NEWER=$plugin_date
+        export LANGFUSE_BASE_URL=$host LANGFUSE_PUBLIC_KEY=$public_key LANGFUSE_SECRET_KEY=$secret_key
+        export LANGFUSE_USER_ID=ci LANGFUSE_TRACING_ENVIRONMENT=ci
+        export CC_LANGFUSE_TRACE_TAGS=$tags CC_LANGFUSE_STATE_DIR="$work/state"
+        cd "$work" || exit 0
+
+        echo "Tags: $tags"
+        find "$projects" -mindepth 2 -maxdepth 2 -name '*.jsonl' -print0 |
+          while IFS= read -r -d '' transcript; do
+            session=$(basename "$transcript" .jsonl)
+            start=$SECONDS
+            if jq -nc --arg s "$session" --arg t "$transcript" \
+              '{session_id: $s, transcript_path: $t, hook_event_name: "SessionEnd"}' |
+              timeout 300 "$uv" run --quiet --no-project --script "$hook"; then
+              echo "Replayed session $session in $((SECONDS - start))s."
+            else
+              echo "::warning::Could not replay session $session."
+            fi
+          done
+        exit 0

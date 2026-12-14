@@ -3,12 +3,12 @@
 Every PR body starts with this block, one line per item, then a blank line:
 
 ```markdown
-- **Closes** #<issue>
+- **Closes #<issue>**
 - **Lane** <lane>
 - **Trace** [Langfuse](<session URL>)
 ```
 
-- **Closes**: the issue the PR closes. Drop the line when it closes none.
+- **Closes**: the issue the PR closes. Keep `#<issue>` inside the bold: GitHub doesn't link `**Closes** #<issue>` as a closing keyword. Drop the line when it closes none.
 - **Lane**: the board's Lane that built it ([project-board.md](project-board.md)):
   - Factory: `Factory · [run <runId>/<attempt>](<run URL>)`
   - Local Worker: `Local · Orca <worktree name>`

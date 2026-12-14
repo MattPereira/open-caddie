@@ -573,7 +573,7 @@ jobs:
           title=$(gh issue view "$TICKET" --json title --jq .title)
           [ -s /tmp/pr-body.md ] || echo "Built by the implement-spec chain." > /tmp/pr-body.md
           # Without the block, the ticket still has to close.
-          provenance=${PROVENANCE:-"- **Closes** #${TICKET}"$'\n'"- **Spec** #${SPEC}"$'\n'"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}
+          provenance=${PROVENANCE:-"- **Closes #${TICKET}**"$'\n'"- **Spec** #${SPEC}"$'\n'"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}
           printf '%s\n\n---\n\n%s\n' "$provenance" "$(cat /tmp/pr-body.md)" > /tmp/pr-body.md.new
           mv /tmp/pr-body.md.new /tmp/pr-body.md
 

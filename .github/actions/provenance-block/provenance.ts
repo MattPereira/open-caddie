@@ -19,7 +19,7 @@ export function provenanceBlock(run: ProvenancedRun): string {
   const session = `run-${run.runId}-${run.attempt}-${run.job}`;
   const host = run.langfuseHost.replace(/\/+$/, "");
   return [
-    run.closes && `- **Closes** #${run.closes}`,
+    run.closes && `- **Closes #${run.closes}**`,
     run.spec && `- **Spec** #${run.spec}`,
     `- **Lane** Factory · [run ${run.runId}/${run.attempt}](${runUrl})`,
     host &&

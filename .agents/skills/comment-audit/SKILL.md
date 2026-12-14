@@ -20,7 +20,7 @@ Sort every comment into one of these:
 - **Unenforced Invariant**: a rule a credible change would break silently, and that no existing guard (a test, type, constraint, lint or boundary rule (depcruise), ADR or interface doc (JSDoc)) already catches or states, such as "expects the email already lowercased", "must change with HOLE_COUNT", "may be stale, use X instead", or a test's "written last-to-first so ordering comes from the read".
 - **Rationale**: a fact about the outside world or a design choice the code cannot express, such as "iPadOS reports itself as a Mac" or "container queries, not viewport breakpoints".
 
-A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`) is not a comment here, and neither is an `@internal <reason>`: its reason stays. Leave both alone.
+A tool directive (`oxlint-disable*` with its `-- reason`, `@vitest-environment`, `@ts-expect-error`, `@ts-check`, `@ts-nocheck`) is not a comment here, and neither is an `@internal <reason>`: its reason stays. Nor is a JSDoc block holding only type tags (`@type`, `@typedef`, `@param {T} name`, `@returns {T}`, `@template`, `@import`), which tsc reads in plain JS. Leave them alone, but sort any description in a type-tag block, such as a `@param`'s, like any other comment.
 
 ## 1. Take the paths off the ratchet
 

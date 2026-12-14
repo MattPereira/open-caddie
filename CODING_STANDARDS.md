@@ -10,7 +10,10 @@ overwrite. Files that still hold comments sit on a ratchet, the last override
 in `.oxlintrc.json`, until `/comment-audit` sweeps them. The rule allows only
 tool directives
 (`oxlint-disable*`, `@vitest-environment`, `@ts-expect-error`) and
-`/** @internal <who uses it> */` for knip, whose reason stays. A decision's
+`/** @internal <who uses it> */` for knip, whose reason stays. Plain JS keeps
+its types: `// @ts-check`, `// @ts-nocheck` and JSDoc blocks holding only type
+tags (`@type`, `@typedef`, `@param {T} name`, `@returns {T}`, `@template`,
+`@import`) are allowed, but a description beside them is not. A decision's
 _why_ goes in the commit message, or an ADR when it is hard to reverse,
 surprising, and the result of a real trade-off.
 

@@ -45,6 +45,36 @@ const REJECTED: [string, string, number][] = [
     "// see oxlint-disable docs\nexport const a = 1;\n",
     1,
   ],
+  [
+    "prose beside JSDoc type tags",
+    "/**\n * Matches nothing when empty.\n * @param {string[]} paths\n */\nexport const a = (paths) => paths;\n",
+    1,
+  ],
+  [
+    "a @param description",
+    "/** @param {string[]} files repo-relative paths */\nexport const a = (files) => files;\n",
+    1,
+  ],
+  [
+    "a @returns description",
+    "/** @returns {string[]} the names */\nexport const a = () => [];\n",
+    1,
+  ],
+  [
+    "a @param with no type",
+    "/** @param files */\nexport const a = (files) => files;\n",
+    1,
+  ],
+  [
+    "a type tag in a line comment",
+    "// @type {string}\nexport const a = 'x';\n",
+    1,
+  ],
+  [
+    "@ts-check with a reason",
+    "// @ts-check because it is plain JS\nexport const a = 1;\n",
+    1,
+  ],
 ];
 
 const ALLOWED: [string, string][] = [
@@ -79,6 +109,29 @@ const ALLOWED: [string, string][] = [
     "/**\n * @internal Tests and the seed create Courses\n * through it.\n */\nexport const a = 1;\n",
   ],
   ["no comments", "export const url = 'https://example.com/a/*b*/';\n"],
+  ["@ts-check", "// @ts-check\nexport const a = 1;\n"],
+  ["@ts-nocheck", "// @ts-nocheck\nexport const a = 1;\n"],
+  ["a @type tag", "/** @type {string[]} */\nexport const a = [];\n"],
+  [
+    "an inline @type tag on a parameter",
+    "export const a = (/** @type {number} */ n) => n;\n",
+  ],
+  [
+    "@param and @returns tags with nested braces",
+    "/**\n * @param {string} schemaSource\n * @param {{ path: string; source: string }[]} entries\n * @returns {{ name: string; path: string }[]}\n */\nexport const a = (schemaSource, entries) => [schemaSource, entries];\n",
+  ],
+  [
+    "an optional @param",
+    "/** @param {string} [name] */\nexport const a = (name) => name;\n",
+  ],
+  [
+    "@typedef and @template tags",
+    "/** @typedef {{ id: string }} Row */\n/** @template T */\nexport const a = 1;\n",
+  ],
+  [
+    "an @import tag",
+    "/** @import { IConfiguration } from 'dependency-cruiser' */\nexport const a = 1;\n",
+  ],
 ];
 
 const JSX_FILE = "src/components/no-comments/jsx.tsx";
@@ -146,6 +199,8 @@ describe("no-comments lint rule (#435)", () => {
     expect(diagnostic?.message).toContain("commit message");
     expect(diagnostic?.message).toContain("ADR");
     expect(diagnostic?.message).toContain("/** @internal <who uses it> */");
+    expect(diagnostic?.message).toContain("@ts-check");
+    expect(diagnostic?.message).toContain("JSDoc type tags");
   });
 
   it("names the vendored code it exempts", () => {

@@ -29,7 +29,7 @@ inputs:
 
 outputs:
   markdown:
-    description: The block, a two-column table headed by the Issue row (or the Lane row when there is no issue), one row per item.
+    description: The block, a two-column table headed `| Provenance | |`, one row per item.
     value: ${{ steps.block.outputs.markdown }}
 
 runs:

@@ -17,8 +17,9 @@ describe("provenanceBlock", () => {
   it("lists the issue it closes, the Factory run and the run's Langfuse session", () => {
     expect(provenanceBlock(implementRun)).toBe(
       [
-        "| Issue | Closes #608 |",
+        "| Provenance | |",
         "| --- | --- |",
+        "| **Issue** | Closes #608 |",
         "| **Lane** | Factory · [run 48160188274/2](https://github.com/MattPereira/open-caddie/actions/runs/48160188274) |",
         "| **Trace** | [Langfuse](https://us.cloud.langfuse.com/project/cmabc123/sessions/run-48160188274-2-implement) |",
       ].join("\n"),
@@ -29,13 +30,13 @@ describe("provenanceBlock", () => {
     expect(
       provenanceBlock({ ...implementRun, closes: "571", spec: "540" }),
     ).toContain(
-      "| Issue | Closes #571 |\n| --- | --- |\n| **Lane** | Factory · [run 48160188274/2](https://github.com/MattPereira/open-caddie/actions/runs/48160188274) |\n| **Spec** | #540 |\n| **Trace** | ",
+      "| **Issue** | Closes #571 |\n| **Lane** | Factory · [run 48160188274/2](https://github.com/MattPereira/open-caddie/actions/runs/48160188274) |\n| **Spec** | #540 |\n| **Trace** | ",
     );
   });
 
-  it("heads the table with the Lane when the run closes no issue", () => {
+  it("starts at the Lane when the run closes no issue", () => {
     expect(provenanceBlock({ ...implementRun, closes: "" })).toMatch(
-      /^\| Lane \| Factory · \[run 48160188274\/2\]\(\S+\) \|\n\| --- \| --- \|\n\| \*\*Trace\*\* \| /,
+      /^\| Provenance \| \|\n\| --- \| --- \|\n\| \*\*Lane\*\* \| /,
     );
   });
 

@@ -23,13 +23,11 @@ export function provenanceBlock(run: ProvenancedRun): string {
     host &&
     run.langfuseProjectId &&
     `[Langfuse](${host}/project/${run.langfuseProjectId}/sessions/${session})`;
-  const header = run.closes
-    ? `| Issue | Closes #${run.closes} |`
-    : `| Lane | ${lane} |`;
   return [
-    header,
+    "| Provenance | |",
     "| --- | --- |",
-    run.closes && `| **Lane** | ${lane} |`,
+    run.closes && `| **Issue** | Closes #${run.closes} |`,
+    `| **Lane** | ${lane} |`,
     run.spec && `| **Spec** | #${run.spec} |`,
     trace && `| **Trace** | ${trace} |`,
   ]

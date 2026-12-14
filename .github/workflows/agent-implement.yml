@@ -290,9 +290,7 @@ jobs:
           title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
           body_file=/tmp/pr-body.md
           [ -s "$body_file" ] || echo "Built by the implementer workflow." > "$body_file"
-          # Without the block, the issue still has to close.
-          provenance=${PROVENANCE:-"| Issue | Closes #${ISSUE_NUMBER} |"$'\n'"| --- | --- |"$'\n'"| **Lane** | Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL}) |"}
-          printf '%s\n\n---\n\n%s\n' "$provenance" "$(cat "$body_file")" > "$body_file.new"
+          printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"Closes #${ISSUE_NUMBER}. [Run](${RUN_URL})"}" "$(cat "$body_file")" > "$body_file.new"
           mv "$body_file.new" "$body_file"
 
           # The agent holds no GitHub token, so it can't upload screenshots

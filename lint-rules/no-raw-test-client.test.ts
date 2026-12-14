@@ -11,6 +11,8 @@ const FIXTURES = {
   "src/test/db/global-setup.ts": `${IMPORTS}new Client({ connectionString: "postgres:///x" });\n`,
   "src/test/db/namespaced.ts": `${IMPORTS}new pg.Client("postgres:///x");\n`,
   "src/test/fixtures/raw.ts": `${IMPORTS}new Client();\n`,
+  "src/test/db/pool.ts": `import { Pool } from "pg";\nnew Pool({});\n`,
+  "src/test/db/aliased.ts": `import { Client as PgClient } from "pg";\nnew PgClient({});\n`,
   "src/test/db/databases.ts": `${IMPORTS}new Client({});\n`,
   "src/test/db/guarded.ts": `${IMPORTS}import { connectTestClient } from "./databases";\nawait connectTestClient(process.env, "x");\n`,
   "src/db/local-databases.ts": `${IMPORTS}new Client({});\n`,
@@ -29,7 +31,9 @@ describe("no-raw-test-client lint rule", () => {
     "src/test/db/global-setup.ts",
     "src/test/db/namespaced.ts",
     "src/test/fixtures/raw.ts",
-  ] as const)("rejects a raw Client in %s", (path) => {
+    "src/test/db/pool.ts",
+    "src/test/db/aliased.ts",
+  ] as const)("rejects a raw connection in %s", (path) => {
     expect(hits(path)).toHaveLength(1);
     expect(hits(path)[0].message).toMatch(/connectTestClient/);
   });

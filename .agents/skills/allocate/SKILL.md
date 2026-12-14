@@ -101,6 +101,8 @@ Act on every pick in the approved plan:
   orca worktree create --name <n>-<slug> --issue <n> --base-branch origin/main --no-parent --agent claude --prompt "Work on <issue_url>. Read it and its comments, then propose a plan before editing." --json
   ```
 
+  When the issue still needs a decision or its spec needs refining, prime it with `--prompt "/grill-with-docs <issue_url>"` instead.
+
 - **Factory**: `gh issue edit <n> --add-label agent:implement`. Each label starts a billed cloud run.
 - **Local**: before the first one, load the version-matched guide with `orca skills get orchestration`. Then `gh issue edit <n> --add-label local-worker`, and start the worker from the main checkout:
 

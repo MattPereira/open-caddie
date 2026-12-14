@@ -350,7 +350,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "${PROVENANCE:-"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}"
+            echo "${PROVENANCE:-"| Lane | Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL}) |"$'\n'"| --- | --- |"}"
             echo ""
             echo "---"
             echo ""
@@ -390,7 +390,7 @@ jobs:
             echo ""
             echo "---"
             echo ""
-            echo "${PROVENANCE:-"- **Lane** Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL})"}"
+            echo "${PROVENANCE:-"| Lane | Factory · [run ${{ github.run_id }}/${{ github.run_attempt }}](${RUN_URL}) |"$'\n'"| --- | --- |"}"
           } >> /tmp/review-verdict.md
           # The agent holds no GitHub token, so it can't upload screenshots
           # itself; it leaves them in /tmp/evidence.

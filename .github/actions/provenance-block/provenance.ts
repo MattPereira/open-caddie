@@ -18,13 +18,20 @@ export function provenanceBlock(run: ProvenancedRun): string {
   const runUrl = `${run.serverUrl}/${run.repository}/actions/runs/${run.runId}`;
   const session = `run-${run.runId}-${run.attempt}-${run.job}`;
   const host = run.langfuseHost.replace(/\/+$/, "");
-  return [
-    run.closes && `- **Closes #${run.closes}**`,
-    run.spec && `- **Spec** #${run.spec}`,
-    `- **Lane** Factory · [run ${run.runId}/${run.attempt}](${runUrl})`,
+  const lane = `Factory · [run ${run.runId}/${run.attempt}](${runUrl})`;
+  const trace =
     host &&
-      run.langfuseProjectId &&
-      `- **Trace** [Langfuse](${host}/project/${run.langfuseProjectId}/sessions/${session})`,
+    run.langfuseProjectId &&
+    `[Langfuse](${host}/project/${run.langfuseProjectId}/sessions/${session})`;
+  const header = run.closes
+    ? `| Issue | Closes #${run.closes} |`
+    : `| Lane | ${lane} |`;
+  return [
+    header,
+    "| --- | --- |",
+    run.closes && `| **Lane** | ${lane} |`,
+    run.spec && `| **Spec** | #${run.spec} |`,
+    trace && `| **Trace** | ${trace} |`,
   ]
     .filter(Boolean)
     .join("\n");

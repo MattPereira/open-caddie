@@ -1,8 +1,17 @@
 import { cache } from "react";
-import { and, asc, count, desc, eq, gte, isNull } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gte,
+  isNull,
+  or,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
-  clubMembers,
   clubs,
   courses,
   pairingMembers,
@@ -12,6 +21,8 @@ import {
   tournaments,
   users,
 } from "@/db/schema";
+import { startOfTodayUtc } from "@/lib/dates";
+import { isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { getTournamentRounds } from "@/modules/rounds/server";
 
@@ -89,9 +100,6 @@ export const getTournamentById = cache(async (tournamentId: number) => {
 
 export const getUpcomingTournamentsForPlayer = cache(
   async (playerId: string) => {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-
     return db
       .select({
         id: tournaments.id,
@@ -108,14 +116,25 @@ export const getUpcomingTournamentsForPlayer = cache(
       .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
       .innerJoin(clubs, eq(seasons.clubId, clubs.id))
       .innerJoin(courses, eq(tournaments.courseId, courses.id))
-      .innerJoin(
-        clubMembers,
+      .where(
         and(
-          eq(clubMembers.clubId, seasons.clubId),
-          eq(clubMembers.playerId, playerId),
+          gte(tournaments.date, startOfTodayUtc()),
+          or(
+            isClubMember(playerId, seasons.clubId),
+            exists(
+              db
+                .select()
+                .from(rounds)
+                .where(
+                  and(
+                    eq(rounds.tournamentId, tournaments.id),
+                    eq(rounds.playerId, playerId),
+                  ),
+                ),
+            ),
+          ),
         ),
       )
-      .where(gte(tournaments.date, today))
       .orderBy(asc(tournaments.date), asc(tournaments.id));
   },
 );

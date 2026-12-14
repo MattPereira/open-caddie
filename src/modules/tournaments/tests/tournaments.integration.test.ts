@@ -347,6 +347,34 @@ describe("Tournaments", () => {
         soon.tournament.id,
       ]);
     });
+
+    it("lists a Guest the upcoming Tournaments a Platform Admin added them to, and none of that Club's others", async () => {
+      const t = await fixtures.tournament({ date: isoDaysFromToday(7) });
+      const guest = await fixtures.player();
+      await fixtures.tournamentPlayer(t, guest);
+      const past = await sibling(t, isoDaysFromToday(-1));
+      await fixtures.tournamentPlayer(past, guest);
+      await sibling(t, isoDaysFromToday(3));
+
+      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
+        guest.id,
+      );
+
+      expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
+    });
+
+    it("lists a Club Member's Tournament once when they also have a Round in it", async () => {
+      const t = await fixtures.tournament({ date: isoDaysFromToday(7) });
+      const player = await fixtures.player();
+      await fixtures.clubMember(t.club.id, player.id);
+      await fixtures.tournamentPlayer(t, player);
+
+      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
+        player.id,
+      );
+
+      expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
+    });
   });
 
   describe("Seasons", () => {

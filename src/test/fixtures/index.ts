@@ -24,9 +24,11 @@ import {
   createRound,
   deleteRound,
   getMatchRounds,
+  getTournamentRounds,
   recordScorecardChanges,
 } from "@/modules/rounds/server";
 import {
+  addPlayersToTournament,
   assignRoundToPairing,
   createPairing,
   createTournament,
@@ -336,17 +338,20 @@ export function createFixtures() {
 
   async function tournamentPlayer(t: Tournament, entrant?: FixturePlayer) {
     const tournamentEntrant = entrant ?? (await player());
-    const created = ok(
-      await createRound(tournamentEntrant.id, {
-        courseHandle: t.course.handle,
-        date: EVENT_DATE,
+    ok(
+      await addPlayersToTournament(await admin(), {
         tournamentId: t.tournament.id,
-        teeId: null,
+        playerIds: [tournamentEntrant.id],
       }),
       "tournamentPlayer",
     );
+    const { rounds } = await getTournamentRounds(t.tournament.id);
+    const stored = required(
+      rounds.find((r) => r.playerId === tournamentEntrant.id),
+      "tournament round",
+    );
     const round: FixtureRound = {
-      id: created.roundId,
+      id: stored.id,
       playerId: tournamentEntrant.id,
       courseId: t.tournament.courseId,
       teeId: t.tournament.teeId,

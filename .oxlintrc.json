@@ -22,7 +22,8 @@
     ".claude/worktrees/**",
     // Vendored by `npx impeccable install`; updated upstream, not linted here.
     ".agents/skills/impeccable/**",
-    ".claude/skills/impeccable/**"
+    // Symlinks into .agents/skills, which is linted directly.
+    ".claude/skills/**"
   ],
   "rules": {
     "no-array-constructor": "error",
@@ -178,9 +179,7 @@
       "files": [
         "src/components/ui/**",
         ".agents/skills/setup-ts-deep-modules/**",
-        ".claude/skills/setup-ts-deep-modules/**",
-        ".agents/skills/impeccable/**",
-        ".claude/skills/impeccable/**"
+        ".agents/skills/impeccable/**"
       ],
       "rules": { "local/no-comments": "off" }
     },
@@ -206,10 +205,6 @@
         ".agents/skills/prioritize/board.ts",
         ".agents/skills/retro-factory/pull.ts",
         ".agents/skills/test-audit/survivors.mjs",
-        ".claude/skills/allocate/survey.ts",
-        ".claude/skills/prioritize/board.ts",
-        ".claude/skills/retro-factory/pull.ts",
-        ".claude/skills/test-audit/survivors.mjs",
         ".dependency-cruiser.cjs",
         ".dependency-cruiser.runtime.cjs",
         ".github/scripts/board-sync-github.ts",

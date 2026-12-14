@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Comment audit
 
-`/comment-audit <path>...` sweeps the comments out of one or more paths anywhere in the repo and opens a ready PR. JS and TS files have no comments outside vendored code (`local/no-comments`, see CODING_STANDARDS.md). The **ratchet** is the last override in `.oxlintrc.json`: the files that still have comments, with the rule off. Each sweep shrinks it. A local skill's scripts appear twice, under `.agents/skills/` and through the `.claude/skills/` symlink: take both entries off.
+`/comment-audit <path>...` sweeps the comments out of one or more paths anywhere in the repo and opens a ready PR. JS and TS files have no comments outside vendored code (`local/no-comments`, see CODING_STANDARDS.md). The **ratchet** is the last override in `.oxlintrc.json`: the files that still have comments, with the rule off. Each sweep shrinks it.
 
 A sweep deletes comments and, at most, renames: behaviour stays the same and no hack gets fixed, so there is nothing to build test-first. Only JS and TS are in scope. `.sql`, `.css`, `.sh`, YAML and JSONC comments stay, because oxlint never parses them.
 

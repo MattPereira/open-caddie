@@ -1,9 +1,4 @@
 // @ts-check
-// Runtime-only rules: a second pass with type-only imports erased, as the
-// bundler sees them. `reachable` can't skip type-only edges, and pure code
-// legitimately type-imports server files (e.g. `import type { MatchFormat }
-// from "@/db/schema"`), so these rules can't live in .dependency-cruiser.cjs.
-
 /* oxlint-disable typescript/no-require-imports -- CJS config file */
 const base = require("./.dependency-cruiser.cjs");
 const {
@@ -46,8 +41,6 @@ module.exports = {
   options: {
     ...base.options,
     tsPreCompilationDeps: false,
-    // A "use server" file reaches the browser as a server reference, not as
-    // its code, so the server code behind a Server Action is no runtime path.
     exclude: { path: filesMarked("use server") },
   },
 };

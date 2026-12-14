@@ -15,6 +15,8 @@ It writes three files below `reports/`, and `.gitignore` excludes all of them. R
 - `reports/mutation/mutation.html` — the same data, for a human to open in a browser.
 - `reports/stryker-incremental.json` — the incremental **cache**. Same shape, but it carries results merged from earlier runs, so a mutant in it may be stale.
 
+Bail is off (`disableBail` in `stryker.conf.mjs`): with it on, Vitest 4.1 can tear a worker down before it reports the failing test, so a killed mutant reads as Survived with 0 tests run, a different set every run (#479).
+
 If Stryker stops with `No tests were executed`, no test imports any of the changed files, so nothing tests them. Write a test first; that is the finding.
 
 ## The survivors

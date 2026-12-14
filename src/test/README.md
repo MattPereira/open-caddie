@@ -53,6 +53,11 @@ Every `pg` connection the test setup opens comes from `connectTestClient` in
 `CREATE/DROP DATABASE` can run. The `local/no-raw-test-client` lint rule
 rejects `new Client(...)` and `new Pool(...)` anywhere else under `src/test/`.
 
+Teardown drops one database per worker plus the template, and each
+`DROP DATABASE` forces a checkpoint that takes seconds while Postgres is busy.
+Past `teardownTimeout` in `vitest.config.ts`, Vitest exits mid-teardown and
+leaves the run's databases behind.
+
 ## server-only
 
 `src/test/setup.ts` mocks `server-only` for every test, because it throws

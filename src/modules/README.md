@@ -68,6 +68,8 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 `pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) and `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`).
 
+`.dependency-cruiser.cjs` sees type-only imports too (`tsPreCompilationDeps`): without it TypeScript erases them before depcruise looks, and a boundary breach through `import type` passes silently.
+
 ### Runtime checks
 
 `.dependency-cruiser.runtime.cjs` follows runtime imports only (type-only imports are erased, as in the bundle) from two kinds of starting file, and fails if any path reaches `src/db/`, a module's `server.ts` or `server-only`:
@@ -75,6 +77,8 @@ Entry points import the db directly (no DB injection); Integration tests use per
 - **`index-runs-anywhere`** starts from every module's `index.ts`.
 - **`client-runs-in-browser`** starts from every file under `src/` whose first statement is a `"use client"` directive, wherever it lives. It catches the path the `server-only` build guard misses: a client component importing a shared helper (in `src/lib`, say) that imports the db.
 
+`.dependency-cruiser.runtime.cjs` is a second config because `reachable` can't skip type-only edges, and runs-anywhere code may `import type` from server files (`import type { MatchFormat } from "@/db/schema"`).
+
 A file whose first statement is `"use server"` is left out of the graph: a client component that imports a Server Action gets a server reference, not the action's code. Server components aren't checked; they may use `server.ts` freely. A failure prints the import chain, one file per line, from the client component to the server code.
 
-Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet; the config has a commented stub.
+Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet.

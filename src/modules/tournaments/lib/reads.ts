@@ -25,6 +25,7 @@ import { startOfTodayUtc } from "@/lib/dates";
 import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { getTournamentRounds } from "@/modules/rounds/server";
+import { comparePairingMembers } from "./pairings";
 
 export const getAllTournaments = cache(async () => {
   return db
@@ -180,7 +181,7 @@ export const getAddablePlayersForTournament = cache(
 );
 
 const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
-  return db
+  const rows = await db
     .select({
       pairingId: pairingMembers.pairingId,
       player: {
@@ -196,8 +197,8 @@ const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
     .from(rounds)
     .innerJoin(users, eq(users.id, rounds.playerId))
     .leftJoin(pairingMembers, eq(pairingMembers.roundId, rounds.id))
-    .where(eq(rounds.tournamentId, tournamentId))
-    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.username));
+    .where(eq(rounds.tournamentId, tournamentId));
+  return rows.sort((a, b) => comparePairingMembers(a.player, b.player));
 });
 
 export const getPairingsForTournament = cache(async (tournamentId: number) => {

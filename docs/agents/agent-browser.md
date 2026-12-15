@@ -16,6 +16,20 @@ agent-browser open "$APP/players"
 agent-browser wait '[data-hydrated]'
 ```
 
+## Click by ref, then confirm
+
+```bash
+agent-browser snapshot -i | grep Scoreboard   # - button "Scoreboard" [ref=e11]
+agent-browser scrollintoview @e11
+agent-browser click @e11
+agent-browser wait '[role=dialog]'            # whatever the click should show
+```
+
+`click` prints `✓ Done` even when the button is off-screen and nothing
+happened, so always scroll first and confirm after. Take a new snapshot after
+each navigation: old refs stop working. `find text` can hit the wrong element,
+or miss a button with an icon.
+
 ## Check by reading the DOM
 
 A screenshot can't tell you whether a fix worked. Read the DOM instead:
@@ -29,9 +43,6 @@ agent-browser errors
 The console buffer is shared across sessions, so `console` and `errors` can
 show another project's lines. Run `console --clear` and `errors --clear`
 before the action you are checking.
-
-Icon buttons have no text, so `find label` misses them. Use their
-`aria-label`: `click '[aria-label="Add match"]'`.
 
 ## Sign in
 

@@ -210,20 +210,6 @@
     {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
       "files": [
-        ".sandcastle/agent-workflows/explore/plan-schema.ts",
-        ".sandcastle/agent-workflows/implement-spec/build.ts",
-        ".sandcastle/agent-workflows/implement-spec/decompose.ts",
-        ".sandcastle/agent-workflows/implement-spec/decomposition-schema.ts",
-        ".sandcastle/agent-workflows/implement/implement.ts",
-        ".sandcastle/agent-workflows/review/diff-lines.ts",
-        ".sandcastle/agent-workflows/review/findings.ts",
-        ".sandcastle/agent-workflows/review/fix-commits.ts",
-        ".sandcastle/agent-workflows/review/review-schema.ts",
-        ".sandcastle/agent-workflows/review/review.ts",
-        ".sandcastle/agent-workflows/shared/common.ts",
-        ".sandcastle/agent-workflows/shared/environment.ts",
-        ".sandcastle/agent-workflows/shared/extraction-prompt.ts",
-        ".sandcastle/agent-workflows/shared/run-with-extraction.ts",
         "evals/scorecard-import/score.ts",
         "evals/scorecard-import/spike.ts"
       ],

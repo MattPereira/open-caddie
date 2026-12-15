@@ -6,8 +6,6 @@ const serving: Record<ServerMode, string> = {
     "as a build of the code as it was when the job started, not your edits.",
 };
 
-// Mirrors .github/actions/setup-agent/start-*.sh: Bug Report n's snapshot is
-// served on port 3000 + n.
 const bugReport = (n: number, serverMode: ServerMode): string[] => {
   const url = `http://localhost:${3000 + n}`;
   const db = `DATABASE_URL="\${DATABASE_URL%/*}/open_caddie_bug_${n}"`;

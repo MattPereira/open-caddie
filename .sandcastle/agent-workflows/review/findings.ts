@@ -4,9 +4,7 @@ const HEADINGS = { standards: "## Standards", spec: "## Spec" } as const;
 
 export type Findings = {
   fixed: ReviewFix[];
-  // Left, and posted as inline comments.
   posted: ReviewComment[];
-  // Left, but outside the diff, so GitHub would not take them inline.
   dropped: ReviewComment[];
 };
 
@@ -27,12 +25,6 @@ const leftEntry = (comment: ReviewComment, inline: boolean): string => {
 const list = (label: string, entries: string[]): string[] =>
   entries.length ? [[`**${label}**`, "", ...entries].join("\n")] : [];
 
-// Each axis's section of the verdict ends with a Fixed list, then a Left
-// list; an empty list is left out, so an axis with neither is its reasoning
-// alone. A finding left inline gets a single line, since its comment carries
-// the reasoning; one GitHub would not take inline appears in full, because
-// the verdict is its only home. With no section for an axis, the lists go at
-// the end.
 export const addFindings = (
   verdict: string,
   { fixed, posted, dropped }: Findings,

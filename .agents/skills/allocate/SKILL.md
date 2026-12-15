@@ -61,7 +61,7 @@ Print the **Interrupts** first, then one table per Lane that has picks: HITL, Re
 | --- | --- | --- | --- | --- | --- | --- |
 | H1 | `start` | [#292](…) | local test flakes from shared test DB | P1 | S | |
 
-**Remote AFK** (2 of 4 free): labels `agent:implement`, a billed cloud run
+**Remote AFK** (2 of 4 free): labels `agent:implement`, a Remote Agent Run
 
 | | Action | Item | What | P | Size | Why |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ When `drift` is non-empty, add one line: `3 in Triage, 2 unranked → run /prior
 End with:
 
 ```markdown
-Reply yes to start H1, R1, R2 and L1 (2 billed runs, 1 local worker), or edit it: "drop R2", "move R1 to Local AFK", "add #398", "L1 on codex".
+Reply yes to start H1, R1, R2 and L1 (2 Remote Agent Runs, 1 local worker), or edit it: "drop R2", "move R1 to Local AFK", "add #398", "L1 on codex".
 ```
 
 Ask a follow-up only for an edit you can't act on as given. A swap still has to fit each Lane's free slots, unless the human says to go over them.
@@ -103,7 +103,7 @@ Act on every pick in the approved plan:
 
   When the issue still needs a decision or its spec needs refining, prime it with `--prompt "/grill-with-docs <issue_url>"` instead.
 
-- **Remote AFK**: `gh issue edit <n> --add-label agent:implement`. Each label starts a billed cloud run.
+- **Remote AFK**: `gh issue edit <n> --add-label agent:implement`. Each label starts a Remote Agent Run.
 - **Local AFK**: before the first one, load the version-matched guide with `orca skills get orchestration`. Then `gh issue edit <n> --add-label local-afk`, and start the worker from the main checkout:
 
   ```bash

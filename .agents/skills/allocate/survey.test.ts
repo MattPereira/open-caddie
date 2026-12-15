@@ -276,7 +276,7 @@ describe("capacity", () => {
     ]);
   });
 
-  it("counts one Remote AFK slot per billed run, so a spec chain takes one", () => {
+  it("counts one Remote AFK slot per Remote Agent Run, so a spec chain takes one", () => {
     const factory = (n: number, status: string, labels: string[]): Card => ({
       n,
       status,

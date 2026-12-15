@@ -185,6 +185,12 @@ describe("selectRunIds", () => {
     ).toEqual(["5"]);
   });
 
+  it("takes the newest runs when given artifacts oldest first", () => {
+    expect(
+      selectRunIds(artifacts.toReversed(), { ...options, last: 3 }),
+    ).toEqual(["5", "4", "3"]);
+  });
+
   it("uses explicit run ids as given", () => {
     expect(selectRunIds(artifacts, { ...options, runIds: ["9"] })).toEqual([
       "9",
@@ -337,6 +343,23 @@ describe("selectNotRetroed", () => {
         ({ runId }) => runId,
       ),
     ).toEqual(["5", "4"]);
+  });
+
+  it("takes the newest attempts when given artifacts oldest first", () => {
+    const artifacts = [
+      artifact("2", "review", "2026-11-20T10:00:00Z"),
+      artifact("3", "explore", "2026-11-25T10:00:00Z"),
+      artifact("4", "implement", "2026-11-28T09:00:00Z", { job: "build" }),
+      artifact("4", "implement", "2026-11-28T10:00:00Z"),
+      artifact("5", "review", "2026-11-29T10:00:00Z"),
+    ];
+    expect(
+      names(selectNotRetroed(artifacts, { ...options, last: 2 }, [], now)),
+    ).toEqual([
+      "remote-agent-run.review.review.1",
+      "remote-agent-run.implement.implement.1",
+      "remote-agent-run.implement.build.1",
+    ]);
   });
 
   it("takes every unretroed attempt when --last isn't given", () => {

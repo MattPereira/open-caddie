@@ -128,6 +128,11 @@ const matchesFilters = (
 
 const DEFAULT_LAST = 10;
 
+const newestFirst = (
+  artifacts: RemoteAgentRunArtifact[],
+): RemoteAgentRunArtifact[] =>
+  artifacts.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+
 export const selectRunIds = (
   artifacts: RemoteAgentRunArtifact[],
   options: RemoteAgentRunsOptions,
@@ -135,7 +140,7 @@ export const selectRunIds = (
   if (options.runIds.length > 0) return options.runIds;
   const last = options.last ?? DEFAULT_LAST;
   const ids: string[] = [];
-  for (const artifact of artifacts) {
+  for (const artifact of newestFirst(artifacts)) {
     if (!matchesFilters(artifact, options)) continue;
     if (!ids.includes(artifact.runId)) ids.push(artifact.runId);
     if (ids.length === last) break;
@@ -175,7 +180,7 @@ export const selectNotRetroed = (
 ): { artifacts: RemoteAgentRunArtifact[]; warnings: string[] } => {
   const retroed = new Set(retroPages.flatMap(retroedRunAttempts));
   const attempts = new Map<string, RemoteAgentRunArtifact[]>();
-  for (const artifact of artifacts) {
+  for (const artifact of newestFirst(artifacts)) {
     const key = runAttemptKey(artifact.runId, artifact.attempt);
     if (retroed.has(key) || !matchesFilters(artifact, options)) continue;
     if (!attempts.has(key)) {
@@ -311,8 +316,7 @@ const listArtifacts = (): RemoteAgentRunArtifact[] =>
       >;
       const parsed = parseArtifactName(artifact.name);
       return parsed ? [{ ...artifact, ...parsed }] : [];
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    });
 
 const listRunArtifactNames = (runId: string): string[] =>
   gh([

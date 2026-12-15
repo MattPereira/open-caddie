@@ -16,6 +16,11 @@ agent-browser open "$APP/players"
 agent-browser wait '[data-hydrated]'
 ```
 
+## Click by ref or role, not by text
+
+Use `click @e11` (refs come from `snapshot -i`) or `find role button click --name Scoreboard`.
+Then confirm something changed, e.g. `wait '[role=dialog]'`.
+
 ## Check by reading the DOM
 
 A screenshot can't tell you whether a fix worked. Read the DOM instead:
@@ -29,9 +34,6 @@ agent-browser errors
 The console buffer is shared across sessions, so `console` and `errors` can
 show another project's lines. Run `console --clear` and `errors --clear`
 before the action you are checking.
-
-Icon buttons have no text, so `find label` misses them. Use their
-`aria-label`: `click '[aria-label="Add match"]'`.
 
 ## Sign in
 

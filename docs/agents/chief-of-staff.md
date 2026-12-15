@@ -73,16 +73,10 @@ gh issue edit <n> --add-label local-afk
 orca orchestration worker-start --spec "Use the local-worker skill on <issue_url>." --worktree new-child --name <n>-<slug> --base-branch origin/main --comment "#<n> local-worker" --agent claude --json
 ```
 
-Keep the receipt's dispatch ID. Leave `agent:review` off the PR: the worker runs `code-review` itself.
+Leave `agent:review` off the PR: the worker runs `code-review` itself.
 
-Wait for the worker's mail in the background, so the human can still talk to you:
-
-```bash
-orca orchestration check --wait --types worker_done,escalation,question --timeout-ms 900000 --json
-```
-
-Each check marks its batch handled, so act on every message in it, then wait again, also after a timeout, until every worker has finished or been stopped.
+Then end your turn: Orca wakes you when the worker has mail, and the guide covers messages, stops and recovery. What this project adds:
 
 - **question**: answer it from the issue, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the issue's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
-- **worker_done**: `gh issue edit <n> --remove-label local-afk`, then `orca orchestration worker-release --dispatch <dispatchId>` unless the human is watching its chat. Tell the human the outcome, the PR link and any open blockers.
-- **escalation**: follow the orchestration guide's recovery for its stop reason, and tell the human.
+- **worker_done**: `gh issue edit <n> --remove-label local-afk`. Tell the human the outcome, the PR link and any open blockers.
+- **escalation**: follow the guide's recovery for its stop reason, and tell the human.

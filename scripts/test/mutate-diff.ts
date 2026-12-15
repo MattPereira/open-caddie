@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { mutatePattern } from "./mutate-pattern";
 
 const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
@@ -172,7 +173,9 @@ console.log(
 console.log();
 
 const mutate = targets.flatMap(({ file, lines }) =>
-  lines ? lines.map((range) => `${file}:${range}`) : [file],
+  lines
+    ? lines.map((range) => mutatePattern(file, range))
+    : [mutatePattern(file)],
 );
 
 try {

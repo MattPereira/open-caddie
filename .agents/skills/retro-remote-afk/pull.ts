@@ -33,7 +33,16 @@ export const ageIdentityPath = (
   join(home, ".config", "age", "remote-agent-runs.txt");
 
 export const retrosDir = (home: string): string =>
-  join(home, "Code", "chief-of-staff-wiki", "open-caddie", "retros");
+  join(
+    home,
+    "Code",
+    "home",
+    "wiki",
+    "solo",
+    "open-caddie",
+    "retros",
+    "remote-afk",
+  );
 
 const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
 
@@ -372,7 +381,7 @@ const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
 export const readRetroPages = (dir: string): string[] => {
   if (!existsSync(dir)) {
     throw new Error(
-      `No Retro pages at ${dir}, so every run attempt would look new. Clone the private Chief of Staff wiki there first.`,
+      `No Retro pages at ${dir}, so every run attempt would look new. Clone the private home repo, which holds the Chief of Staff wiki, to ~/Code/home first.`,
     );
   }
   return readdirSync(dir)

@@ -23,7 +23,8 @@ if an earlier file already loaded the real module. So:
   `beforeAll`.** The reset runs before every test, so it undoes them before the
   first one.
 - **Fake a failure without mocking a module**: use a fault from
-  `src/test/db/faults.ts` (`failSelects`, `failCourseHoleInserts`).
+  `src/test/db/faults.ts` (`failSelects`, `failCourseHoleInserts`,
+  `failMatchWrites`).
 - **Nothing else resets between files.** Fake timers, direct assignments to
   `globalThis` or `process.env`, and mutated module-level state leak into
   whatever file runs next. A test that passes alone but fails in the full run

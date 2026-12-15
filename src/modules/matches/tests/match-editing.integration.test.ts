@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { pgCode } from "@/lib/pg-errors";
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
 import { deleteRound } from "@/modules/rounds/server";
+import { failMatchWrites } from "@/test/db/faults";
 import { createFixtures } from "@/test/fixtures";
 import { withMatchFixtures } from "./match-fixtures";
 
@@ -277,6 +279,48 @@ describe("Match editing", () => {
           updateInput(m, `missing-${crypto.randomUUID()}`, round.teeId),
         ),
       ).toEqual({ ok: false, error: "Selected course does not exist." });
+    });
+
+    describe("racing a deleted course", () => {
+      let removeFault: (() => Promise<void>) | undefined;
+      afterEach(async () => {
+        await removeFault?.();
+        removeFault = undefined;
+      });
+
+      it("refuses a foreign-key violation, leaving the Match unchanged", async () => {
+        const m = await fixtures.match(2);
+        const [round] = await matchRounds(m.match.id);
+        const before = await matchRow(m.match.id);
+        removeFault = await failMatchWrites(m.match.courseId, "23503");
+
+        expect(
+          await matches.updateMatch(
+            m.creator.id,
+            updateInput(m, m.match.courseHandle, round.teeId, {
+              date: "2026-02-01",
+            }),
+          ),
+        ).toEqual({ ok: false, error: "Selected course does not exist." });
+        expect(await matchRow(m.match.id)).toEqual(before);
+      });
+
+      it("rethrows any other database error", async () => {
+        const m = await fixtures.match(2);
+        const [round] = await matchRounds(m.match.id);
+        removeFault = await failMatchWrites(m.match.courseId, "23505");
+
+        const error = await matches
+          .updateMatch(
+            m.creator.id,
+            updateInput(m, m.match.courseHandle, round.teeId, {
+              date: "2026-02-01",
+            }),
+          )
+          .catch((e: unknown) => e);
+
+        expect(pgCode(error)).toBe("23505");
+      });
     });
 
     it("refuses a course change onto another course's tee", async () => {

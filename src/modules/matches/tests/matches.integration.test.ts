@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { pgCode } from "@/lib/pg-errors";
 import { required } from "@/lib/required";
 import * as matches from "@/modules/matches/server";
-import { deleteRound } from "@/modules/rounds/server";
+import { deleteRound, getActiveRoundForPlayer } from "@/modules/rounds/server";
+import { failMatchWrites } from "@/test/db/faults";
 import { createFixtures } from "@/test/fixtures";
 import { withMatchFixtures } from "./match-fixtures";
 
@@ -155,6 +157,47 @@ describe("Matches", () => {
         error:
           "Four-ball teams must split the 4 selected players into 2 teams.",
       });
+    });
+  });
+
+  describe("create Match racing a deleted course or player", () => {
+    let removeFault: (() => Promise<void>) | undefined;
+    afterEach(async () => {
+      await removeFault?.();
+      removeFault = undefined;
+    });
+
+    it("refuses a foreign-key violation, leaving no Match or Round", async () => {
+      const c = await fixtures.course();
+      const [a, b] = await players(2);
+      removeFault = await failMatchWrites(c.course.id, "23503");
+
+      expect(await create(a.id, c, "singles_match_play", [a.id, b.id])).toEqual(
+        {
+          ok: false,
+          error: "Selected player or course does not exist.",
+        },
+      );
+      expect(
+        (await matches.getAllMatches()).filter(
+          (m) => m.courseId === c.course.id,
+        ),
+      ).toEqual([]);
+      expect(await getActiveRoundForPlayer(a.id)).toBeUndefined();
+      expect(await getActiveRoundForPlayer(b.id)).toBeUndefined();
+    });
+
+    it("rethrows any other database error", async () => {
+      const c = await fixtures.course();
+      const [a, b] = await players(2);
+      removeFault = await failMatchWrites(c.course.id, "23505");
+
+      const error = await create(a.id, c, "singles_match_play", [
+        a.id,
+        b.id,
+      ]).catch((e: unknown) => e);
+
+      expect(pgCode(error)).toBe("23505");
     });
   });
 

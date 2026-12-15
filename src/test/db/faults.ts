@@ -40,3 +40,31 @@ export function failSelects() {
     throw new Error("db down");
   });
 }
+
+export async function failMatchWrites(courseId: number, code: string) {
+  await db.execute(
+    sql.raw(
+      "create table fault_match_writes (course_id integer primary key, code text not null)",
+    ),
+  );
+  await db.execute(
+    sql`insert into fault_match_writes (course_id, code) values (${courseId}, ${code})`,
+  );
+  await db.execute(
+    sql.raw(
+      "create function fail_match_writes() returns trigger language plpgsql as $$ declare forced_code text; begin select f.code into forced_code from fault_match_writes f where f.course_id = new.course_id; if forced_code is not null then raise exception 'forced matches write failure' using errcode = forced_code; end if; return new; end; $$",
+    ),
+  );
+  await db.execute(
+    sql.raw(
+      "create constraint trigger fail_match_writes after insert or update on matches deferrable initially deferred for each row execute function fail_match_writes()",
+    ),
+  );
+  return async () => {
+    await db.execute(
+      sql.raw("drop trigger if exists fail_match_writes on matches"),
+    );
+    await db.execute(sql.raw("drop function if exists fail_match_writes()"));
+    await db.execute(sql.raw("drop table if exists fault_match_writes"));
+  };
+}

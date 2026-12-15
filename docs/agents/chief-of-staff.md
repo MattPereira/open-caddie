@@ -35,9 +35,9 @@ Pick the Lane when you recommend the card. The board can't tell you: it shows ev
 Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
 
 1. Only the human can fill a gap, or it's a new UI feature or a major redesign whose design isn't settled → **HITL**. Once a HITL session settles an issue, route it again by this list.
-2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to a **Local Worker**.
-3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote Agent Runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Local Worker**.
-4. Size L, or hard at any Size → **Local Worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
+2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to a **supervised worker**.
+3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote Agent Runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **supervised worker**.
+4. Size L, or hard at any Size → **supervised worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
 5. Everything else → **Remote AFK**.
 
 ## Start the work
@@ -75,14 +75,23 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 `gh issue edit <n> --add-label agent:implement`. The label starts a Remote Agent Run.
 
-### Local Worker
+### Supervised worker
 
 Load the version-matched guide first: `orca skills get orchestration`. Then, from the main checkout:
 
 ```bash
 gh issue edit <n> --add-label local-afk
-orca orchestration worker-start --spec "Use the local-worker skill on <issue_url>." --worktree new-child --name <n>-<slug> --base-branch origin/main --comment "#<n> local-worker" --agent claude --json
+orca orchestration worker-start --spec-file - --worktree new-child --name <n>-<slug> --base-branch origin/main --agent claude --json <<'BRIEF'
+Build <issue_url> by following `.agents/skills/implement/SKILL.md`, then run the AGENTS.md checks.
+
+- If the issue leaves a decision open, ask me and wait.
+- You may run the subagents `code-review` needs.
+- Open a ready PR with the `pr` skill, with `Closes #<n>`.
+- Send `worker_done` only once CI is green, with the PR link. If you stop short, report it as failed, with what's left.
+BRIEF
 ```
+
+Put lasting instructions in the issue before you start the worker, because `code-review` checks the PR against the issue. Add only temporary ones to the brief, such as a file another session is editing.
 
 Leave `agent:review` off the PR: the worker runs `code-review` itself.
 

@@ -23,7 +23,7 @@ node .agents/skills/retro-factory/pull.ts 46075484519         # specific run ids
 node .agents/skills/retro-factory/pull.ts --since 7d --workflow review
 ```
 
-It downloads into the shared archive `~/.local/share/open-caddie/remote-agent-runs/` (under `$XDG_DATA_HOME` if set; `REMOTE_AGENT_RUNS_DIR` overrides it), outside every worktree so it outlives a deleted worktree and the artifacts' 90-day expiry, decrypts, and prints each run's directory with its workflow, job, subject, status, finish time and run URL. Runs already pulled are skipped. It decides per artifact, not per run, so a re-run's new attempt is fetched, and an artifact whose download was cut short is fetched again.
+It downloads into the shared archive `~/.local/share/open-caddie/remote-agent-runs/` (under `$XDG_DATA_HOME` if set; `REMOTE_AGENT_RUNS_DIR` overrides it), outside every worktree so it outlives a deleted worktree and the artifacts' expiry, decrypts, and prints each run's directory with its workflow, job, subject, status, finish time and run URL. Runs already pulled are skipped. It decides per artifact, not per run, so a re-run's new attempt is fetched, and an artifact whose download was cut short is fetched again.
 
 Decrypting needs the maintainer's age key. When pull reports it missing, see [KEY.md](KEY.md).
 
@@ -32,7 +32,7 @@ Decrypting needs the maintainer's age key. When pull reports it missing, see [KE
 `<archive>/<run-id>/remote-agent-run.<workflow>.<job>.<attempt>/` holds:
 
 - `manifest.json`: workflow, job, run URL, subject (`issue 176`, `pr 312`, `issues 12 14`, `spec 40`, `ticket 41`), job status, session ids.
-- `timeline.txt`: one line per prompt, assistant message, tool call and result, cut to 200 characters, `ERROR` on failed results. Rewritten on every pull, so a change to `timeline()` reaches runs pulled earlier. Subagents follow their session, each under its own heading.
+- `timeline.txt`: one line per prompt, assistant message, tool call and result, cut to 200 characters, `ERROR` on failed results. Subagents follow their session, each under its own heading. Rewritten on every pull, so a change to `timeline()` reaches runs pulled earlier.
 - `sessions/<project>/<session-id>.jsonl`: the raw Claude Code transcripts. Subagents' are under `sessions/<project>/<session-id>/subagents/`. Paths in them start `/home/runner/work/open-caddie/open-caddie`, the runner's checkout of this repo.
 
 ### Reading a run

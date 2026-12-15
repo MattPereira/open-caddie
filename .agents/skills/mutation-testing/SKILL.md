@@ -26,7 +26,7 @@ jq -r '.files | to_entries[] | .key as $file | .value.mutants[]
   reports/mutation/mutation.json
 ```
 
-Each line is one change to the source that the suite stayed green through. `replacement` is the mutated code; `location.start` is where it goes. To see the original, read those lines of the file — or slice the copy the report keeps in `.files[<path>].source`.
+Each line is one change to the source that the suite stayed green through. `replacement` is the mutated code; `location.start` is where it goes, as 1-based line and column. To see the original, read those lines of the file — or slice the copy the report keeps in `.files[<path>].source`.
 
 ## The statuses
 

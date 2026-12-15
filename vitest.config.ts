@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 import { config as loadEnv } from "dotenv";
 import { configDefaults, defineConfig } from "vitest/config";
 
-// Loaded here, before any worker imports `@/db`, so suites can import it
-// statically. Vars already set (CI) win over the file.
 const fileEnv: Record<string, string> = {};
 loadEnv({ path: ".env.test", processEnv: fileEnv, quiet: true });
 const env = { ...fileEnv, ...definedEnv() };
@@ -18,9 +16,6 @@ function definedEnv() {
 }
 
 const INTEGRATION_TESTS = "**/*.integration.test.ts";
-// Claude Code worktrees and interrupted Stryker runs leave full copies of the
-// tree inside the repo. Without this every test file runs once per copy on top
-// of the real one, and the extra integration tests exhaust Postgres connections.
 const EXCLUDE = [
   ...configDefaults.exclude,
   ".claude/worktrees/**",
@@ -34,12 +29,7 @@ export default defineConfig({
   },
   test: {
     exclude: EXCLUDE,
-    // Past this, Vitest exits mid-teardown and leaves the run's databases
-    // behind. Each DROP DATABASE forces a checkpoint, which takes seconds while
-    // Postgres is busy, and teardown drops one per worker plus the template.
     teardownTimeout: 60_000,
-    // next-auth imports `next/server` without an extension, which Node's ESM
-    // resolver rejects; inlining lets Vite resolve it.
     server: { deps: { inline: ["next-auth"] } },
     coverage: {
       include: [
@@ -78,7 +68,6 @@ export default defineConfig({
             "./src/test/mocks/setup.ts",
             "./src/test/db/setup.ts",
           ],
-          // Files on a worker share modules; rules in src/test/README.md.
           isolate: false,
           mockReset: true,
           restoreMocks: true,

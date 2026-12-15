@@ -210,8 +210,6 @@
     {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
       "files": [
-        ".dependency-cruiser.cjs",
-        ".dependency-cruiser.runtime.cjs",
         ".sandcastle/agent-workflows/explore/plan-schema.ts",
         ".sandcastle/agent-workflows/implement-spec/build.ts",
         ".sandcastle/agent-workflows/implement-spec/decompose.ts",
@@ -227,13 +225,7 @@
         ".sandcastle/agent-workflows/shared/extraction-prompt.ts",
         ".sandcastle/agent-workflows/shared/run-with-extraction.ts",
         "evals/scorecard-import/score.ts",
-        "evals/scorecard-import/spike.ts",
-        "lint-staged.config.mjs",
-        "next.config.ts",
-        "playwright.config.ts",
-        "stryker.conf.mjs",
-        "vitest.config.ts",
-        "vitest.mutation.config.ts"
+        "evals/scorecard-import/spike.ts"
       ],
       "rules": { "local/no-comments": "off" }
     }

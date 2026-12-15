@@ -16,6 +16,10 @@ Before reading or moving a card on the Kanban board, or when Lane or Queue order
 
 In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/agents/chief-of-staff.md`.
 
+### Credentials
+
+When a workflow fails on auth, or you add, replace or need the expiry date of a secret: `docs/agents/credentials.md`.
+
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

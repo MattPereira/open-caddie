@@ -19,4 +19,4 @@ Renaming the Auth.js `user` table, and its `userId` references in `account` and 
 
 ## Lint guard
 
-`local/player-domain-term` (`lint-rules/player-domain-term.mjs`, an oxlint JS plugin) fails on any declared identifier or JSX prop with a "user" word in its name. Sign-in files and third-party shapes are exempt; `lint-rules/player-domain-term.test.ts` lists its allowances.
+`local/player-domain-term` (`lint-rules/player-domain-term.mjs`, an oxlint JS plugin) fails on any declared identifier or JSX prop with a "user" word in its name. Sign-in files and third-party shapes are exempt; `lint-rules/player-domain-term.test.ts` covers its allowances, and each inline disable states its own reason.

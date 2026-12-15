@@ -61,6 +61,10 @@ const ALLOWED: [string, string][] = [
     "import { auth } from '@/auth'; export const id = async () => (await auth())?.user?.id;",
   ],
   [
+    "useRef, since names are matched by word",
+    "import { useRef } from 'react'; export const r = useRef;",
+  ],
+  [
     "username, the Player's handle",
     "export const usernameTaken = (username: string) => username;",
   ],

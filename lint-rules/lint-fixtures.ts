@@ -34,7 +34,11 @@ export async function lintFixtures(
       Object.keys(files).map((path) => [path, []]),
     );
     for (const d of JSON.parse(stdout).diagnostics) {
-      if (!d.code) throw new Error(`${d.filename}: ${d.message}`);
+      if (!d.code) {
+        throw new Error(
+          `${d.filename}: ${d.message} (no rule code: a parse error or plugin crash, which would make every "allows" case pass vacuously)`,
+        );
+      }
       const rule = String(d.code).replace(/^(.+)\((.+)\)$/, "$1/$2");
       byFile.get(d.filename)?.push({ rule, message: d.message });
     }

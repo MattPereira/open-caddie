@@ -2,6 +2,7 @@ import noDirectSessionReadInActions from "./no-direct-session-read-in-actions.mj
 import noComments from "./no-comments.mjs";
 import noDynamicSqlRaw from "./no-dynamic-sql-raw.mjs";
 import noIntegrationModuleMock from "./no-integration-module-mock.mjs";
+import noRawTestClient from "./no-raw-test-client.mjs";
 import playerDomainTerm from "./player-domain-term.mjs";
 import serverEntryGuard from "./server-entry-guard.mjs";
 import useServerOnlyInActions from "./use-server-only-in-actions.mjs";
@@ -13,6 +14,7 @@ const plugin = {
     "no-direct-session-read-in-actions": noDirectSessionReadInActions,
     "no-dynamic-sql-raw": noDynamicSqlRaw,
     "no-integration-module-mock": noIntegrationModuleMock,
+    "no-raw-test-client": noRawTestClient,
     "player-domain-term": playerDomainTerm,
     "server-entry-guard": serverEntryGuard,
     "use-server-only-in-actions": useServerOnlyInActions,

@@ -58,18 +58,23 @@ export function databaseUrl(env: TestEnv, database: string) {
   return url.toString();
 }
 
-export function connectionConfig(env: TestEnv, database: string): ClientConfig {
+function connectionConfig(env: TestEnv, database: string): ClientConfig {
   const config = nodePostgresConfig(env, databaseUrl(env, database), database);
   assertLocalConnection(config, env);
   return config;
+}
+
+export async function connectTestClient(env: TestEnv, database: string) {
+  const client = new Client(connectionConfig(env, database));
+  await client.connect();
+  return client;
 }
 
 export async function withMaintenanceClient<T>(
   env: TestEnv,
   run: (client: Client) => Promise<T>,
 ) {
-  const client = new Client(connectionConfig(env, baseDatabaseName(env)));
-  await client.connect();
+  const client = await connectTestClient(env, baseDatabaseName(env));
   try {
     return await run(client);
   } finally {

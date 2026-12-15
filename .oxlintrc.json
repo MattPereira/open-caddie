@@ -199,6 +199,15 @@
       "rules": { "local/no-integration-module-mock": "error" }
     },
     {
+      "files": ["src/test/**"],
+      "rules": { "local/no-raw-test-client": "error" }
+    },
+    {
+      // After src/test/** so it wins: the one place a test Client is built.
+      "files": ["src/test/db/databases.ts"],
+      "rules": { "local/no-raw-test-client": "off" }
+    },
+    {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
       "files": [
         ".agents/skills/allocate/survey.ts",

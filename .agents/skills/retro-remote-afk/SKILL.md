@@ -59,7 +59,7 @@ node .agents/skills/retro-remote-afk/pull.ts --not-retroed
 
 This fetches exactly the run attempts no Retro page lists: failed and cancelled runs, and runs that left no PR, included. Each `Warning:` line is an attempt whose artifact expires within 14 days: cover it in this Retro. They print before pulling, so a missing age key or failed decrypt can't hide them.
 
-If it prints `Every Remote Agent Run is retroed.`, the Retro still gets a page (step 6) with an empty run list.
+If it prints `Every Remote Agent Run is retroed.`, tell the maintainer and stop: there is nothing to review, so no page.
 
 Then read what earlier Retros left:
 
@@ -146,7 +146,7 @@ runs:
 - [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), PR #445: no rule says ... Listed, Finding #446, or covered by `CODING_STANDARDS.md`.
 ```
 
-`runs` lists every run attempt this Retro covered, as `<run-id>/<attempt>`, one per line. That list, and nothing else, marks them retroed: list exactly the attempts `--not-retroed` returned. With none: `runs: []`.
+`runs` lists every run attempt this Retro covered, as `<run-id>/<attempt>`, one per line. That list, and nothing else, marks them retroed: list exactly the attempts `--not-retroed` returned.
 
 `## Review Agent Rule Requests` lists every request from this Retro's review runs.
 

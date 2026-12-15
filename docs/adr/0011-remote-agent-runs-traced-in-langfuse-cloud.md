@@ -25,4 +25,4 @@ Cost figures in Langfuse are list-price estimates, not spend: CI runs on the Cla
 
 ## Out of scope
 
-Tracing Local Worker runs ([Include Local Worker runs in Retros, not just Remote Agent Runs](https://github.com/MattPereira/open-caddie/issues/516)) and evaluation scores and trends ([Learn Langfuse scoring and plan factory evaluation](https://github.com/MattPereira/open-caddie/issues/568)) are separate efforts.
+Tracing Orca worker runs ([Include Orca worker runs in Retros, not just Remote Agent Runs](https://github.com/MattPereira/open-caddie/issues/516)) and evaluation scores and trends ([Learn Langfuse scoring and plan factory evaluation](https://github.com/MattPereira/open-caddie/issues/568)) are separate efforts.

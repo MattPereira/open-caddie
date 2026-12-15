@@ -2,7 +2,7 @@
 
 Artifacts hold `sessions.tar.gz.age`, age-encrypted to the public key in `.github/actions/upload-remote-agent-run/recipients.txt`. The repository is public, so anyone can download its artifacts, and GitHub masks secrets in logs but not in artifacts.
 
-Decrypting needs [age](https://github.com/FiloSottile/age) and the private key, read from `~/.config/age/remote-agent-runs.txt` or `REMOTE_AGENT_RUNS_AGE_KEY`. Only the maintainer holds it; CI holds only the public key, so it can encrypt but never decrypt. A Local Worker on the maintainer's machine can pull; a CI agent cannot.
+Decrypting needs [age](https://github.com/FiloSottile/age) and the private key, read from `~/.config/age/remote-agent-runs.txt` or `REMOTE_AGENT_RUNS_AGE_KEY`. Only the maintainer holds it; CI holds only the public key, so it can encrypt but never decrypt. An Orca worker on the maintainer's machine can pull; a CI agent cannot.
 
 ## Rotating
 

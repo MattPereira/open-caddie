@@ -115,9 +115,6 @@ export async function seedMatches(
     shows: "play page for Justin's Round in that Three-Ball Match",
   });
 
-  // Arnold sets it up but doesn't play. Phil's birdie on 2 takes the skin
-  // carried from hole 1, holes 3–5 tie and carry, and Rickie's birdie on 6
-  // takes all 4. Rickie makes a gross bogey on 5 to tie after his stroke.
   const fourBallPlan: MatchPlan = {
     creator: "arnold",
     format: "four_ball_match_play",

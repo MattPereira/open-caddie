@@ -4,7 +4,6 @@ import pg from "pg";
 import { e2eDatabaseEnv, pnpmOnE2eDatabase } from "./database";
 import { seedRoutesFile } from "./seed-routes";
 
-// So a first local run needs no `createdb`. CI's Postgres service creates it.
 async function createE2eDatabaseIfMissing() {
   if (process.env.CI) return;
   const url = new URL(e2eDatabaseEnv.DATABASE_URL);

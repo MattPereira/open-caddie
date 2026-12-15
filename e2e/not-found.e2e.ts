@@ -1,7 +1,6 @@
 import { expect, expectHydrated, test } from "./fixtures";
 import { setAppTheme, setOsColorScheme } from "./theme";
 
-// OS dark with app light is the combination #234 rendered blank.
 test.describe("OS dark, app light", () => {
   test.beforeEach(async ({ page }) => {
     await setOsColorScheme(page, "dark");
@@ -17,8 +16,6 @@ test.describe("OS dark, app light", () => {
     }) => {
       await page.goto(path);
 
-      // The app header has no banner landmark (it sits inside the sidebar
-      // inset's <main>), so its wordmark and sign-in link are found page-wide.
       await expect(
         page.getByRole("link", { name: "Open Caddie", exact: true }),
       ).toBeVisible();

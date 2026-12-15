@@ -14,17 +14,13 @@ class ExitError extends Error {
 }
 
 const copyUrl = requireProdCopyUrl();
-// A worktree's own seed may not exist yet, so drop and create the copy from the
-// server's `postgres` database.
 const serverUrl = new URL(copyUrl);
 serverUrl.pathname = "/postgres";
 
 const [command, ...rest] = process.argv.slice(2);
 if (command === "copy") await copy();
-// Ctrl-C is how you stop a dev server, not a failure.
 else if (command === "dev")
   await run("next", ["dev"], copyUrl).catch(ignoreInterrupt);
-// The link's token has to land in the database dev:prod reads.
 else if (command === "sign-in")
   await run("pnpm", ["-s", "db:sign-in", ...rest], copyUrl);
 else
@@ -47,9 +43,6 @@ async function copy() {
     `create database ${PROD_COPY_DATABASE}`,
   ]);
   await run("psql", ["-q", copyUrl, "-c", "drop schema public cascade"]);
-  // Same dump as .github/actions/restore-bug-report-snapshots: auth tables
-  // come over empty, since they hold live Google tokens and sessions. Neon
-  // tags columns with a `pg_attver` option that stock Postgres rejects.
   await exited(
     spawn(
       "bash",

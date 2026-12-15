@@ -9,8 +9,6 @@ import {
   staleDatabases,
 } from "@/db/local-databases";
 
-// Drops the local databases whose worktree or test run is gone: worktrees
-// deleted without Orca's archive hook, and test runs killed before teardown.
 const url = loadDatabaseUrl();
 const stale = staleDatabases(await listLocalDatabases(url, process.env), {
   worktrees: liveWorktrees(),
@@ -23,8 +21,6 @@ console.log(
     : "No stale local databases.",
 );
 
-// `git worktree list` from any checkout lists every checkout of the repo. A
-// worktree whose folder is gone is listed as prunable, and counts as gone.
 function liveWorktrees() {
   const porcelain = execFileSync(
     "git",
@@ -40,9 +36,7 @@ function liveWorktrees() {
     if (!path || fields.some((field) => field.startsWith("prunable"))) continue;
     try {
       paths.add(realpathSync(path));
-    } catch {
-      // Folder gone but not yet marked prunable.
-    }
+    } catch {}
   }
   return paths;
 }

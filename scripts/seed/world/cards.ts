@@ -9,15 +9,10 @@ export function firstHoles(card: HoleScore[], holes: number) {
   return card.map((hole, i) => (i < holes ? hole : null));
 }
 
-/** A fixed pseudo-random digit 0–9 for a Player's hole in one Event. */
 function fixedDigit(salt: number, hole: number) {
   return (Math.imul(salt * 31 + hole, 2654435761) >>> 0) % 10;
 }
 
-/**
- * A believable card: `skill` below 0 plays better, above 0 worse. `salt`
- * makes each Player's card in each Event different but fixed.
- */
 export function scorecard(
   pars: number[],
   skill: number,
@@ -26,7 +21,6 @@ export function scorecard(
   const overPar = [0, 0, 0, 1, 1, 1, 2, 2, 3];
   return pars.map((par, i) => {
     const r = fixedDigit(salt, i + 1);
-    // About one birdie in ten holes, whatever the skill.
     const over =
       r === 0 ? -1 : overPar[Math.min(8, Math.max(0, r - 1 + skill))];
     const strokes = par + over;
@@ -35,7 +29,6 @@ export function scorecard(
   });
 }
 
-/** Par on the par 3s, double bogey with three putts everywhere else. */
 export function strugglingCard(pars: number[]): HoleScore[] {
   return pars.map((par) =>
     par === 3 ? { strokes: 3, putts: 2 } : { strokes: par + 2, putts: 3 },

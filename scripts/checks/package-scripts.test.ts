@@ -5,8 +5,6 @@ const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
   scripts: Record<string, string>;
 };
 
-// tsx and node take any path without complaint until the command runs, so a
-// moved script would otherwise break only when someone next runs it.
 const SCRIPT_FILE =
   /(?:^|\s)(?:\.\/)?((?:src|scripts|evals)\/[\w./-]+\.(?:ts|mjs))/g;
 
@@ -30,8 +28,6 @@ describe("package.json scripts", () => {
   });
 });
 
-// The default depcruise output drops each rule's comment, which is where the
-// config says how to fix a violation.
 it("lint:boundaries prints depcruise rule comments", () => {
   const calls = scripts["lint:boundaries"]
     .split("&&")

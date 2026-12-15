@@ -5,7 +5,9 @@ description: Reading a Stryker mutation report from JSON — list the surviving 
 
 # Reading a mutation report
 
-`pnpm test:mutation` runs the unit tests plus the `*.integration.test.ts` files of each changed module (`src/modules/<name>/tests/`) and any `<name>.integration.test.ts` beside a changed file. Integration tests in other modules do not run, so a survivor that another module's integration test would kill can still appear.
+`pnpm test:mutation` mutates only the lines this branch touches: added or changed since the merge base with `origin/main` (or `main`; with neither, only uncommitted changes count), committed, staged or unstaged, or in an untracked file. Name files or directories to skip the diff and grade every line of them: `pnpm test:mutation src/modules/matches/lib`. Only `.ts`/`.tsx` source (not tests or a module's `tests/` fixtures) under `src/modules/`, `src/lib/` or with a `<name>.test.ts(x)` beside it is mutated; the rest of `src/app` and `src/components` is UI that only e2e covers.
+
+It runs the unit tests plus the `*.integration.test.ts` files of each changed module (`src/modules/<name>/tests/`) and any `<name>.integration.test.ts` beside a changed file. Integration tests in other modules do not run, so a survivor that another module's integration test would kill can still appear.
 
 It writes three files below `reports/`, and `.gitignore` excludes all of them. Read the report, not the cache:
 

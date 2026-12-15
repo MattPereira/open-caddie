@@ -94,9 +94,9 @@
     "no-restricted-imports": [
       "error",
       {
-        "paths": [
+        "patterns": [
           {
-            "name": "@/modules/rounds/server",
+            "group": ["**/modules/rounds/server"],
             "importNames": [
               "editEvent",
               "insertEventRounds",

@@ -14,6 +14,8 @@ const FIXTURES = {
     'import { deleteEventRounds as d } from "@/modules/rounds/server";\nexport const a = d;\n',
   "src/app/(app)/courses/actions.ts":
     'import * as rounds from "@/modules/rounds/server";\nexport const a = rounds;\n',
+  "src/app/(app)/players/actions.ts":
+    'import { editEvent } from "../../../modules/rounds/server";\nexport const a = editEvent;\n',
   "src/app/(app)/clubs/page.tsx":
     'export { editEvent } from "@/modules/rounds/server";\n',
   "src/modules/tournaments/lib/writes.ts":
@@ -40,6 +42,7 @@ describe("Event Round write imports", () => {
     ["src/modules/players/lib/writes.ts", "insertEventRounds"],
     ["src/modules/clubs/lib/writes.ts", "deleteEventRounds"],
     ["src/app/(app)/courses/actions.ts", "editEvent"],
+    ["src/app/(app)/players/actions.ts", "editEvent"],
     ["src/app/(app)/clubs/page.tsx", "editEvent"],
   ] as const)("rejects %s importing %s", (path, name) => {
     expect(hits(path)).toHaveLength(1);

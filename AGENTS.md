@@ -14,7 +14,7 @@ Before reading or moving a card on the Kanban board, or when Lane or Queue order
 
 ### Chief of Staff
 
-In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/chief-of-staff/README.md`.
+In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/agents/chief-of-staff.md`.
 
 ### Domain docs
 

@@ -1,6 +1,6 @@
 # Chief of Staff
 
-How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](../agents/project-board.md#vocabulary).
+How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](project-board.md#vocabulary).
 
 ## Who decides
 

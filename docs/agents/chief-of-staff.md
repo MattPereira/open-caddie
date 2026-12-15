@@ -35,9 +35,9 @@ Pick the Lane when you recommend the card. The board can't tell you: it shows ev
 Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
 
 1. Only the human can fill a gap, or it's a new UI feature or a major redesign whose design isn't settled → **HITL**. Once a HITL session settles an issue, route it again by this list.
-2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to a **supervised worker**.
-3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote Agent Runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **supervised worker**.
-4. Size L, or hard at any Size → **supervised worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
+2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to an **Orca worker**.
+3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote Agent Runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Orca worker**.
+4. Size L, or hard at any Size → **Orca worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
 5. Everything else → **Remote AFK**.
 
 ## Start the work
@@ -75,7 +75,7 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 `gh issue edit <n> --add-label agent:implement`. The label starts a Remote Agent Run.
 
-### Supervised worker
+### Orca worker
 
 Load the version-matched guide first: `orca skills get orchestration`.
 

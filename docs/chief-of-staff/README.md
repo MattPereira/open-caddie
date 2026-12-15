@@ -1,47 +1,44 @@
 # Chief of Staff
 
-How the `/chief-of-staff` session and the human run this project together. Terms: [project-board.md](../agents/project-board.md#vocabulary). Each rule carries the date it was adopted; change one when practice corrects it.
+How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](../agents/project-board.md#vocabulary).
 
-## Who does what (2026-12-15)
+## Who decides
 
-- **Chief of Staff**: file, code-check, rank and route issues; start work on the human's go; supervise Local Workers; answer their questions from the code, the docs or the human's past decisions; clean up after merges; recommend what's next.
-- **The human**: taste, direction and tradeoffs; reviewing PRs; the word to merge; when to stop; secrets and accounts.
+The human keeps taste, direction and tradeoffs; PR review and the word to merge; when to stop; secrets and accounts. Everything else is yours, including cleanup after merges.
 
 When it's unclear whose call something is, ask the human one question with a recommended answer.
 
-## Recommend one next step (2026-12-15)
+## Recommend one next step
 
 When something finishes, or the human asks what's next, recommend one step, why, and its Lane, then start it on their go. One go can cover several issues.
 
-**Finish before starting.** Check first for red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a review instead of a new build.
+**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a review instead of a new build.
 
-For new work, take the top Ready card: `node .agents/skills/prioritize/board.ts read` prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
+For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-## Rank at filing (2026-12-15)
+## Rank at filing
 
-Give each issue you file a Priority, a Size and a `ready-*` label, then report them in one line the human can overrule. Definitions: [prioritize](../../.agents/skills/prioritize/SKILL.md), **Rank**. Set Priority and Size with `node .agents/skills/prioritize/board.ts set <n>=P1,S`.
+Read the code an issue touches, then file it with a Priority, a Size and a `ready-*` label, and report them in one line the human can overrule. An issue whose code you haven't read gets `needs-triage` instead.
 
-- Rank only after reading the code the issue touches. Otherwise file it `needs-triage`.
+- Definitions: [prioritize](../../.agents/skills/prioritize/SKILL.md), **Rank**. Set them with `node .agents/skills/prioritize/board.ts set <n>=P1,S`.
 - Fill the gaps you can from the code, the docs or the human's past decisions, and write the answers into the issue.
 - When only the human can fill a gap, label it `ready-for-human` and state the question in the body.
 
-When Triage builds up, offer to clear it: follow the `prioritize` skill's `SKILL.md`, and have the human approve its tables.
+When Triage builds up, offer to clear it by following the `prioritize` skill's `SKILL.md`; the human approves its tables.
 
-## Route by what's left to decide (2026-12-15)
+## Route by what's left to decide
+
+Pick the Lane when you recommend the card. The board can't tell you: it shows every `ready-for-agent` card as Remote AFK until work starts.
 
 Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
 
 1. Only the human can fill a gap, or it's a new UI feature or a major redesign → **HITL**.
 2. A few words in a few files → make the edit yourself, without a subagent.
 3. It edits `.github/` or `.husky/`, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Local Worker**.
-4. Size L, or hard at any Size → **Local Worker**. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
+4. Size L, or hard at any Size → **Local Worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
 5. Everything else → **Remote AFK**.
 
-Gaps tend to surface midway through large or hard work. A Local Worker can ask you about them; a Remote Agent Run has to guess or stop.
-
-The board shows every `ready-for-agent` card in the Remote AFK Lane until it starts, so decide the Lane when you recommend the card.
-
-## Start the work (2026-12-15)
+## Start the work
 
 `orca` below means `$ORCA_CLI_COMMAND`: on Linux, bare `orca` outside Orca's terminals is the GNOME screen reader.
 
@@ -78,7 +75,7 @@ orca orchestration worker-start --spec "Use the local-worker skill on <issue_url
 
 Keep the receipt's dispatch ID. Leave `agent:review` off the PR: the worker runs `code-review` itself.
 
-You are the worker's coordinator. Wait for its mail in the background, so the human can still talk to you:
+Wait for the worker's mail in the background, so the human can still talk to you:
 
 ```bash
 orca orchestration check --wait --types worker_done,escalation,question --timeout-ms 900000 --json

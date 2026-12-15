@@ -77,21 +77,25 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 ### Supervised worker
 
-Load the version-matched guide first: `orca skills get orchestration`. Then, from the main checkout:
+Load the version-matched guide first: `orca skills get orchestration`.
 
-```bash
-gh issue edit <n> --add-label local-afk
-orca orchestration worker-start --spec-file - --worktree new-child --name <n>-<slug> --base-branch origin/main --agent claude --json <<'BRIEF'
+Put lasting instructions in the issue, because `code-review` checks the PR against it. Then write this brief to a file outside the repo, adding only temporary instructions, such as a file to leave alone while another session edits it:
+
+```text
 Build <issue_url> by following `.agents/skills/implement/SKILL.md`, then run the AGENTS.md checks.
 
 - If the issue leaves a decision open, ask me and wait.
 - You may run the subagents `code-review` needs.
 - Open a ready PR with the `pr` skill, with `Closes #<n>`.
 - Send `worker_done` only once CI is green, with the PR link. If you stop short, report it as failed, with what's left.
-BRIEF
 ```
 
-Put lasting instructions in the issue before you start the worker, because `code-review` checks the PR against the issue. Add only temporary ones to the brief, such as a file another session is editing.
+From the main checkout:
+
+```bash
+gh issue edit <n> --add-label local-afk
+orca orchestration worker-start --spec-file <brief_file> --worktree new-child --name <n>-<slug> --base-branch origin/main --agent claude --json
+```
 
 Leave `agent:review` off the PR: the worker runs `code-review` itself.
 

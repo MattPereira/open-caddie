@@ -68,8 +68,6 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 `pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) and `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`).
 
-`.dependency-cruiser.cjs` sees type-only imports too (`tsPreCompilationDeps`): without it TypeScript erases them before depcruise looks, and a boundary breach through `import type` passes silently.
-
 ### Runtime checks
 
 `.dependency-cruiser.runtime.cjs` follows runtime imports only (type-only imports are erased, as in the bundle) from two kinds of starting file, and fails if any path reaches `src/db/`, a module's `server.ts` or `server-only`:

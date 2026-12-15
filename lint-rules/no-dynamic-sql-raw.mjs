@@ -1,7 +1,3 @@
-// sql.raw() sends its argument to Postgres unescaped, so a dynamic value in it
-// is an injection hole. Only static strings pass; dynamic values go through the
-// sql`` template tag, which parameterizes them.
-
 const isStaticString = (node) =>
   (node.type === "Literal" && typeof node.value === "string") ||
   (node.type === "TemplateLiteral" && node.expressions.length === 0);
@@ -16,7 +12,10 @@ const isSqlRaw = (callee) =>
 const rule = {
   meta: {
     type: "problem",
-    docs: { description: "Allow only static strings in sql.raw()." },
+    docs: {
+      description:
+        "Allow only static strings in sql.raw(), which sends its argument to Postgres unescaped: a dynamic value there is an injection hole.",
+    },
     messages: {
       dynamic:
         "sql.raw() sends its argument unescaped. Pass a static string. Put dynamic values in the sql`` tag (sql`... ${value}`) and dynamic table or column names in sql.identifier(name).",

@@ -1,11 +1,3 @@
-// #435: code explains itself; a decision's why lives in the commit message or
-// an ADR. On for the whole repo in .oxlintrc.json, which exempts vendored code
-// and lists the files still waiting for a /comment-audit sweep (the ratchet).
-//
-// Kept: comments a tool reads. Directives may carry a `-- reason` tail, and
-// `@internal` keeps its reason because test-audit finds Seams by it. tsc reads
-// `@ts-check` and JSDoc type tags in plain JS; any prose beside them is banned.
-
 const DIRECTIVE =
   /^\s*(?:oxlint-(?:disable|enable)(?:-next-line|-line)?|@vitest-environment|@ts-expect-error)(?:\s|:|$)/;
 

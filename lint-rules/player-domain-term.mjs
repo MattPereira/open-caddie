@@ -1,18 +1,8 @@
-// ADR 0007: Player is the domain term; User names only the sign-in identity.
-// Files on the sign-in side are exempted in .oxlintrc.json.
-//
-// Other allowances: Auth.js tables in db/schema.ts (inside a disable block);
-// `users` only as the binding imported from @/db/schema; third-party `User*Icon`
-// only as imported bindings; inline disables for declared third-party shapes
-// (Auth.js `unstable_update({ user })`, the Postgres role `user` in db/connection.ts).
-
-// Matched by word, so `useRef` and `username` (the Player's handle) pass.
 const BANNED_WORDS = new Set(["user", "users"]);
 
-// Names with a "user" word that don't mean the domain person.
-const ALLOWED = [
-  /^(?:\w*User|user)Prompt$|^(?:\w+_)?USER_PROMPT$/, // the LLM "user" message role
-  /^userAgent$/, // HTTP and robots.txt user agent
+const NON_DOMAIN_NAMES = [
+  /^(?:\w*User|user)Prompt$|^(?:\w+_)?USER_PROMPT$/,
+  /^userAgent$/,
 ];
 
 const SCHEMA_MODULE = "@/db/schema";
@@ -25,12 +15,10 @@ function words(name) {
 function isBanned(name) {
   return (
     words(name).some((word) => BANNED_WORDS.has(word.toLowerCase())) &&
-    !ALLOWED.some((pattern) => pattern.test(name))
+    !NON_DOMAIN_NAMES.some((pattern) => pattern.test(name))
   );
 }
 
-// The ImportDeclaration that binds this identifier, whether it is the import
-// specifier itself or a reference to one.
 function importOf(node, sourceCode) {
   if (node.parent.type.startsWith("Import") && node.parent.local === node) {
     return node.parent.parent;
@@ -44,8 +32,6 @@ function importOf(node, sourceCode) {
   return null;
 }
 
-// Allowed only as bindings of the real thing, so a local `users` or
-// `UserFooIcon` is still reported.
 function isAllowedBinding(node, context) {
   const { name } = node;
   if (name === "users") {
@@ -58,9 +44,6 @@ function isAllowedBinding(node, context) {
   return false;
 }
 
-// Accessing a name doesn't introduce it. Third-party shapes (`session.user`,
-// `process.env.DATABASE_USER`, the imported side of `import { a as b }`) are
-// only ever accessed; any name declared here is reported where it's declared.
 function isPropertyAccess(node) {
   const parent = node.parent;
   return (

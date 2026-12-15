@@ -1,6 +1,3 @@
-// Enforces src/test/README.md: integration tests mock modules only in
-// src/test/mocks/setup.ts. Scoped to *.integration.test.ts in .oxlintrc.json.
-
 const MOCKS = new Set(["mock", "doMock", "unmock", "doUnmock"]);
 
 const rule = {

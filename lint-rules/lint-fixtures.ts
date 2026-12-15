@@ -9,9 +9,6 @@ const ROOT = process.cwd();
 
 export type Diagnostic = { rule: string; message: string };
 
-// Lints fixtures with the real .oxlintrc.json, so path-based overrides are
-// tested too. Fixture paths mirror repo paths inside a temp copy of the config.
-// One oxlint run for every fixture: process start dominates the cost.
 export async function lintFixtures(
   files: Record<string, string>,
 ): Promise<Map<string, Diagnostic[]>> {
@@ -30,7 +27,6 @@ export async function lintFixtures(
       ["--format", "json", ...Object.keys(files)],
       { cwd: dir },
     ).catch((error: { stdout?: string }) => {
-      // Non-zero exit just means violations; the JSON is still on stdout.
       if (error.stdout) return { stdout: error.stdout };
       throw error;
     });
@@ -38,9 +34,11 @@ export async function lintFixtures(
       Object.keys(files).map((path) => [path, []]),
     );
     for (const d of JSON.parse(stdout).diagnostics) {
-      // Parse errors and plugin crashes have no rule code. Swallowing them
-      // would make every "allows" case pass vacuously.
-      if (!d.code) throw new Error(`${d.filename}: ${d.message}`);
+      if (!d.code) {
+        throw new Error(
+          `${d.filename}: ${d.message} (no rule code: a parse error or plugin crash, which would make every "allows" case pass vacuously)`,
+        );
+      }
       const rule = String(d.code).replace(/^(.+)\((.+)\)$/, "$1/$2");
       byFile.get(d.filename)?.push({ rule, message: d.message });
     }

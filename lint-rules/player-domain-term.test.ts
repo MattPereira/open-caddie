@@ -60,7 +60,14 @@ const ALLOWED: [string, string][] = [
     "session property access",
     "import { auth } from '@/auth'; export const id = async () => (await auth())?.user?.id;",
   ],
-  ["username", "export const usernameTaken = (username: string) => username;"],
+  [
+    "useRef, since names are matched by word",
+    "import { useRef } from 'react'; export const r = useRef;",
+  ],
+  [
+    "username, the Player's handle",
+    "export const usernameTaken = (username: string) => username;",
+  ],
   [
     "third-party icons",
     "import { UserAdd02Icon } from '@hugeicons/core-free-icons'; export const i = UserAdd02Icon;",

@@ -1,8 +1,3 @@
-// A route action that reads the session by hand keeps its guarantee only while
-// whoever edits it remembers to. authedAction() and authedFormAction() take
-// the acting Player from the session for every action built with them.
-// Scoped to src/app/**/actions.ts in .oxlintrc.json.
-
 const SESSION_READS = new Set(["getSignedInPlayer", "getCurrentPlayer"]);
 
 function calledName(callee) {
@@ -18,7 +13,7 @@ const rule = {
     type: "problem",
     docs: {
       description:
-        "Route actions get the acting Player through authedAction, not a direct session read.",
+        "Route actions get the acting Player through authedAction, not a direct session read: a hand-written read holds only while every later edit keeps it.",
     },
     messages: {
       directRead:

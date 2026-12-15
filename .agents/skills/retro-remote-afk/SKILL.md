@@ -11,7 +11,7 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts 
 ## Terms
 
 - **Run attempt**: one attempt of a CI agent workflow run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
-- **Retro**: one pass, with the maintainer, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki/open-caddie/retros/`.
+- **Retro**: one pass, with the maintainer, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#vocabulary). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. Pull
@@ -25,7 +25,7 @@ It prints each run's directory, subject, status and URL. Keep the list for step 
 
 Then read what earlier Retros left:
 
-- every page in the wiki's `retros/`: its seen-once items (older pages split them into quirks and rule requests)
+- every page in the wiki's `open-caddie/retros/remote-afk/`: its seen-once items (older pages split them into quirks and rule requests)
 - every Finding: `gh issue list --label retro-finding --state all --limit 200 --json number,title,state,stateReason,body,comments`
 
 ## 2. Read the runs
@@ -73,7 +73,7 @@ Issues are public: paraphrase the transcripts, and keep out secrets and player d
 
 ## 5. Write the Retro page
 
-`~/Code/chief-of-staff-wiki/open-caddie/retros/<yyyy-mm-dd>.md` (add `-2` for a second Retro that day):
+`~/Code/chief-of-staff-wiki/open-caddie/retros/remote-afk/<yyyy-mm-dd>.md` (add `-2` for a second Retro that day):
 
 ```markdown
 ---

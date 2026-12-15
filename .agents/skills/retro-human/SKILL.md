@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 A **Human Retro** is one short page on one day of Matt's work on Open Caddie. You supply the **evidence**; he judges the day. The argument is a date (`yyyy-mm-dd`, Pacific); without one, it's yesterday.
 
-Pages live in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki`, at `open-caddie/days/<date>.md`. Follow that repo's `index.md` for pulling, committing and pushing. This repo is public: the page and the conversations stay out of it.
+Pages live in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki`, at `open-caddie/retros/human/<date>.md`. Follow that repo's `index.md` for pulling, committing and pushing. This repo is public: the page and the conversations stay out of it.
 
 If the page already exists, just show it.
 
@@ -67,4 +67,4 @@ The draft is done when every reversal has both halves, what landed and what repl
 
 ## 2. Save and show
 
-Commit and push the page. Add a line for `days/` to `open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out. If he corrects something, fix the page and push again.
+Commit and push the page. Add a line for `retros/human/` to `open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out. If he corrects something, fix the page and push again.

@@ -33,7 +33,14 @@ export const ageIdentityPath = (
   join(home, ".config", "age", "remote-agent-runs.txt");
 
 export const retrosDir = (home: string): string =>
-  join(home, "Code", "chief-of-staff-wiki", "open-caddie", "retros");
+  join(
+    home,
+    "Code",
+    "chief-of-staff-wiki",
+    "open-caddie",
+    "retros",
+    "remote-afk",
+  );
 
 const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
 

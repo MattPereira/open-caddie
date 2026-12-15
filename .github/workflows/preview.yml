@@ -1,0 +1,82 @@
+name: Preview — Deploy
+
+# Deploys a Vercel preview for a PR that changes what ships. Vercel's own git
+# deploys are off for every branch but main (`git.deploymentEnabled` in
+# vercel.json), because Hobby allows 100 deployments a day and a production
+# deploy past that fails too (docs/adr/0012-previews-deploy-from-actions.md).
+#
+# WHAT TRIGGERS IT
+#   pull_request: opened, reopened or pushed to, drafts included, when the PR's
+#     diff touches a path below. They are what `next build` and
+#     `pnpm db:migrate:checked` read. A new top-level input to the build gets
+#     no preview until it's added here.
+#   workflow_dispatch on a branch: deploys it whatever it changes.
+#
+# WHAT IT DOES
+#   Asks Vercel to build the commit from GitHub, and doesn't wait for it.
+#   Vercel reports the build itself, in its PR comment and its `Vercel` commit
+#   status. This job fails only when Vercel refuses the deployment, e.g. past
+#   the daily cap. Neither is part of CI's `Merge gate`.
+#
+# WHAT IT NEEDS
+#   secrets.VERCEL_TOKEN: scoped to the open-caddie project. Its expiry date is
+#     in docs/agents/credentials.md.
+#   vars.VERCEL_ORG_ID and vars.VERCEL_PROJECT_ID.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "next.config.ts"
+      - "tsconfig.json"
+      - "postcss.config.mjs"
+      - "drizzle.config.ts"
+      - "vercel.json"
+      - ".github/workflows/preview.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# Shared with preview-cleanup.yml, so closing a PR stops a deploy not yet made.
+concurrency:
+  group: preview-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # A fork's PR gets no secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && github.ref_name != github.event.repository.default_branch
+      || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Vercel for a preview
+        env:
+          REPO_ID: ${{ github.repository_id }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          body=$(jq -n --arg project "$VERCEL_PROJECT_ID" --argjson repoId "$REPO_ID" \
+            --arg ref "$HEAD_REF" --arg sha "$HEAD_SHA" \
+            '{name: "open-caddie", project: $project,
+              gitSource: {type: "github", repoId: $repoId, ref: $ref, sha: $sha}}')
+          status=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            "https://api.vercel.com/v13/deployments?forceNew=1&teamId=$VERCEL_ORG_ID" -d "$body")
+          if [ "$status" -ge 400 ]; then
+            reason=$(jq -r '.error | "\(.message) (\(.code))"' response.json || echo "no reason given")
+            echo "::error::Vercel refused the preview with $status: $reason"
+            exit 1
+          fi
+          echo "Vercel is building $(jq -r .inspectorUrl response.json)"

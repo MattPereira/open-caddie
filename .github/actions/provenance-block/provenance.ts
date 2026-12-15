@@ -20,7 +20,7 @@ export function provenanceBlock(run: ProvenancedRun): string {
   const host = run.langfuseHost.replace(/\/+$/, "");
   const cells: [string, string][] = [
     ["Issue", run.closes && `Closes #${run.closes}`],
-    ["Builder", `[Factory](${runUrl})`],
+    ["Author", `[Remote AFK](${runUrl})`],
     ["Spec", run.spec && `#${run.spec}`],
     [
       "Trace",

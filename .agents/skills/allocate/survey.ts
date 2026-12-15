@@ -64,7 +64,7 @@ export type Raw = {
 
 type Detail = { excerpt: string; lastComment?: string };
 
-export type Lane = "Human" | "Local" | "Factory";
+export type Lane = "HITL" | "Local AFK" | "Remote AFK";
 
 export type Interrupt = {
   n: number | null;
@@ -103,7 +103,7 @@ export type Picture = {
   warnings: string[];
 };
 
-export const CAPACITY: Record<Lane, number> = { Human: 2, Local: 3, Factory: 5 };
+export const CAPACITY: Record<Lane, number> = { HITL: 2, "Local AFK": 3, "Remote AFK": 5 };
 const PRIORITIES = ["P0", "P1", "P2"];
 const SIZES = ["XS", "S", "M", "L", "XL"];
 const DETAIL_LIMIT = 5;
@@ -285,7 +285,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       return { n: pr.number, title: pr.title, action, why, kind: action };
     },
   );
-  const used: Record<Lane, number> = { Human: 0, Local: 0, Factory: 0 };
+  const used: Record<Lane, number> = { HITL: 0, "Local AFK": 0, "Remote AFK": 0 };
   const running: Picture["running"] = [];
   const humanReady: Pick[] = [];
   const agentReady: (Pick & { forbidden: string[] })[] = [];
@@ -305,10 +305,10 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     if ((ready || status === "Blocked") && !item.priority)
       drift.unranked.push(n);
 
-    if (has("local-worker")) {
+    if (has("local-afk")) {
       if (worktreeFor(n, worktrees)?.orca?.live) {
-        used.Local++;
-        running.push({ lane: "Local", n, title });
+        used["Local AFK"]++;
+        running.push({ lane: "Local AFK", n, title });
         continue;
       }
       if (!prForIssue.has(n)) {
@@ -323,13 +323,13 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       }
     }
     if (status === "In progress" && has("human:in-progress")) {
-      used.Human++;
-      running.push({ lane: "Human", n, title });
+      used.HITL++;
+      running.push({ lane: "HITL", n, title });
       continue;
     }
     if (factoryRun(n, status, has, specsWithTickets)) {
-      used.Factory++;
-      running.push({ lane: "Factory", n, title });
+      used["Remote AFK"]++;
+      running.push({ lane: "Remote AFK", n, title });
       continue;
     }
     if (status === "Needs Human") {
@@ -391,26 +391,26 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     });
 
   const capacity = {} as Picture["capacity"];
-  for (const lane of ["Human", "Local", "Factory"] as const) {
+  for (const lane of ["HITL", "Local AFK", "Remote AFK"] as const) {
     const free = Math.max(0, CAPACITY[lane] - used[lane]);
     capacity[lane] = { limit: CAPACITY[lane], used: used[lane], free };
   }
 
-  const plan: Picture["plan"] = { Human: [], Local: [], Factory: [] };
+  const plan: Picture["plan"] = { HITL: [], "Local AFK": [], "Remote AFK": [] };
   const waiting: Picture["waiting"] = [];
   const place = (lane: Lane, pick: Pick) => {
     if (plan[lane].length < capacity[lane].free) plan[lane].push(pick);
     else waiting.push({ ...pick, lane });
   };
-  for (const pick of humanReady.sort(byQueueOrder)) place("Human", pick);
+  for (const pick of humanReady.sort(byQueueOrder)) place("HITL", pick);
   for (const { forbidden, ...pick } of agentReady.sort(byQueueOrder)) {
     if (forbidden.length > 0)
-      place("Local", {
+      place("Local AFK", {
         ...pick,
         action: "build",
-        why: `edits ${forbidden.join(", ")}, factory can't`,
+        why: `edits ${forbidden.join(", ")}, Remote AFK can't`,
       });
-    else place("Factory", { ...pick, action: "implement" });
+    else place("Remote AFK", { ...pick, action: "implement" });
   }
 
   const withDetail = <T extends { n: number | null }>(list: T[]) =>
@@ -432,9 +432,9 @@ export function buildPicture(raw: Raw, now: Date): Picture {
         .map(({ kind: _kind, ...i }) => i),
     ),
     plan: {
-      Human: withDetail(plan.Human),
-      Local: withDetail(plan.Local),
-      Factory: withDetail(plan.Factory),
+      HITL: withDetail(plan.HITL),
+      "Local AFK": withDetail(plan["Local AFK"]),
+      "Remote AFK": withDetail(plan["Remote AFK"]),
     },
     waiting,
     running,

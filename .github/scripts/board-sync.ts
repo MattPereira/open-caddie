@@ -29,7 +29,7 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
         "agent:explore",
         "agent:implement-spec",
         "agent:in-progress",
-        "local-worker",
+        "local-afk",
         "human:in-progress",
       )(issue) || issue.openSubIssues.length > 0,
   ],
@@ -39,10 +39,10 @@ const STATUS_RULES: [Status, (issue: Issue) => boolean][] = [
 ];
 
 const LANE_RULES: [Lane, (issue: Issue) => boolean][] = [
-  ["Local", labelled("local-worker")],
-  ["Human", labelled("ready-for-human", "needs-a-human", "human:in-progress")],
+  ["Local AFK", labelled("local-afk")],
+  ["HITL", labelled("ready-for-human", "needs-a-human", "human:in-progress")],
   [
-    "Factory",
+    "Remote AFK",
     (issue) =>
       labelled("ready-for-agent")(issue) ||
       issue.labels.some((label) => label.startsWith("agent:")) ||

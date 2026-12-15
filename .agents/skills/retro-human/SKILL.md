@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 A **Human Retro** is one short page on one day of Matt's work on Open Caddie. You supply the **evidence**; he judges the day. The argument is a date (`yyyy-mm-dd`, Pacific); without one, it's yesterday.
 
-Pages live in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki`, at `open-caddie/retros/human/<date>.md`. Follow that repo's `index.md` for pulling, committing and pushing. This repo is public: the page and the conversations stay out of it.
+Pages live in the private Chief of Staff wiki, `~/Code/home/wiki`, at `solo/open-caddie/retros/human/<date>.md`. Follow the wiki's `README.md` for committing and pushing: other sessions share that checkout. This repo is public: the page and the conversations stay out of it.
 
 If the page already exists, just show it.
 
@@ -25,10 +25,12 @@ TZ=America/Los_Angeles git log origin/main --since="<date> 00:00" --until="<date
 gh issue list --state all --limit 200 --search "created:<day>" --json number,title,createdAt
 gh issue list --state closed --limit 200 --search "closed:<day>" --json number,title,stateReason,closedAt
 gh pr list --state closed --limit 200 --search "is:unmerged closed:<day>" --json number,title,closedAt
-TZ=America/Los_Angeles git -C ~/Code/chief-of-staff-wiki log -p --since="<date> 00:00" --until="<date> 23:59:59"
+TZ=America/Los_Angeles git -C ~/Code/home log -p --since="<date> 00:00" --until="<date> 23:59:59" -- wiki
 ```
 
 `<day>` is the Pacific day as a GitHub range with its UTC offset, such as `2026-12-14T00:00:00-08:00..2026-12-14T23:59:59-08:00` (`-07:00` in summer). Open a PR or issue when its title doesn't settle a claim.
+
+In the wiki log, skip `ec9972a` and `5f6ecd4` (2026-12-15): they moved old pages into this wiki, so those pages show up as new.
 
 In the conversations, a session's first `MATT` message may have been written by the session that launched it, so quote Matt only from later messages or the Chief of Staff's session.
 
@@ -67,4 +69,4 @@ The draft is done when every reversal has both halves, what landed and what repl
 
 ## 2. Save and show
 
-Commit and push the page. Add a line for `retros/human/` to `open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out. If he corrects something, fix the page and push again.
+Commit and push the page. Add a line for `retros/human/` to `solo/open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out. If he corrects something, fix the page and push again.

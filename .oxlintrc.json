@@ -209,8 +209,7 @@
     },
     {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
-      "files": [
-      ],
+      "files": [],
       "rules": { "local/no-comments": "off" }
     }
   ]

@@ -22,7 +22,7 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 ## Board
 
-The Kanban board, the labels that move its cards, and the terms Lane, Capacity and Interrupt: `docs/agents/project-board.md`.
+The Kanban board, the labels that move its cards, and the terms Lane and Queue order: `docs/agents/project-board.md`.
 
 ## Pull requests as a triage surface
 

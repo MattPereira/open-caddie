@@ -60,6 +60,15 @@ orca worktree create --name <n>-<slug> --issue <n> --base-branch origin/main --n
 
 The human drives this session, so `--no-parent` keeps it top-level instead of nested under yours.
 
+Orca doesn't wake you for a top-level session, so end every prompt with this, `<handle>` being your own `$ORCA_TERMINAL_HANDLE`:
+
+```text
+Once your PR is open with green checks, and again after each round of changes the human asks for, ping the Chief of Staff:
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "PR ready: #<pr>" --body "<PR link, and what changed since the last ping>" </dev/null
+```
+
+On a ping, check the PR against its issue and the wiki, then tell the human it's good to merge or what to fix.
+
 ### Remote AFK
 
 `gh issue edit <n> --add-label agent:implement`. The label starts a Remote Agent Run.

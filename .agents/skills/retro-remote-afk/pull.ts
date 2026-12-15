@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 export const remoteAgentRunsDir = (
@@ -32,15 +32,16 @@ export const ageIdentityPath = (
   env.REMOTE_AGENT_RUNS_AGE_KEY ||
   join(home, ".config", "age", "remote-agent-runs.txt");
 
-const RETROS_DIR = "docs/factory/wiki/retros";
+export const retrosDir = (home: string): string =>
+  join(home, "Code", "chief-of-staff-wiki", "open-caddie", "retros");
 
-const USAGE = `Usage: node .agents/skills/retro-factory/pull.ts [run-id ...] [options]
+const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
 
   --last N           the N most recent Remote Agent Runs (default 10, or every
                      one with --not-retroed; ignored with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
   --workflow NAME    explore, implement, implement-spec or review (repeatable)
-  --not-retroed      only run attempts no Retro page in ${RETROS_DIR} lists`;
+  --not-retroed      only run attempts no Retro page in ${retrosDir("~")} lists`;
 
 export type RemoteAgentRunsOptions = {
   runIds: string[];
@@ -368,13 +369,15 @@ const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
     .filter(isComplete);
 };
 
-const readRetroPages = (): string[] => {
-  const dir = fileURLToPath(new URL(`../../../${RETROS_DIR}`, import.meta.url));
-  return existsSync(dir)
-    ? readdirSync(dir)
-        .filter((name) => name.endsWith(".md"))
-        .map((name) => readFileSync(join(dir, name), "utf8"))
-    : [];
+export const readRetroPages = (dir: string): string[] => {
+  if (!existsSync(dir)) {
+    throw new Error(
+      `No Retro pages at ${dir}, so every run attempt would look new. Clone the private Chief of Staff wiki there first.`,
+    );
+  }
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => readFileSync(join(dir, name), "utf8"));
 };
 
 const decrypt = (dir: string): void => {
@@ -383,7 +386,7 @@ const decrypt = (dir: string): void => {
   const identity = ageIdentityPath(process.env, homedir());
   if (!existsSync(identity)) {
     throw new Error(
-      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/retro-factory/KEY.md.`,
+      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/retro-remote-afk/KEY.md.`,
     );
   }
   if (spawnSync("age", ["--version"]).error) {
@@ -463,10 +466,17 @@ function main() {
   const runs = new Map<string, string[] | undefined>();
   const warnings: string[] = [];
   if (options.notRetroed) {
+    let retroPages;
+    try {
+      retroPages = readRetroPages(retrosDir(homedir()));
+    } catch (error) {
+      console.error((error as Error).message);
+      process.exit(1);
+    }
     const selection = selectNotRetroed(
       listArtifacts(),
       options,
-      readRetroPages(),
+      retroPages,
       new Date(),
     );
     for (const { runId, name } of selection.artifacts) {

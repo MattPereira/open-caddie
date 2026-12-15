@@ -22,7 +22,7 @@ Some procedures you delegate live in other skills, installed beside this one. To
 
 - **Retro** (`../retro/SKILL.md`): run a retro on about one in five of your subagents' sessions, including those an `implement-spec` run dispatches. Pick first the ones where something went wrong. In place of retro's last step, decide yourself which candidates are worth pursuing, then pursue them.
 - **Large chunks of work**: write a spec with `../to-spec/SKILL.md`, break it into tickets with `../to-tickets/SKILL.md`, publish both to the issue tracker, then implement them with `../implement-spec/SKILL.md`.
-- **Retro of factory runs** (`../retro-factory/SKILL.md`): for Remote Agent Runs of work you put on the board for the factory.
+- **Retro of Remote AFK runs** (`../retro-remote-afk/SKILL.md`): for Remote Agent Runs of work you put on the board for the factory.
 
 ## Remember
 

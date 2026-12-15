@@ -36,7 +36,7 @@ Before proposing calls, have a read-only subagent check every Triage card agains
 | `→ ready-for-human` | The human has to drive it: building it, or a product decision too big for one question (`/grilling`), or a loose idea too big for one session (`/wayfinder`); Why names the session |
 | `→ ready-for-*` + `blocked by #n` | Buildable after open work; add the native blocker so the board shows it Blocked |
 | `→ needs-info` | Missing something only the reporter can supply; the call carries the question |
-| `→ agent:explore` | The call depends on what the code does; a billed factory run checks it |
+| `→ agent:explore` | The call depends on what the code does; a billed Remote AFK run checks it |
 | `close` | Done by a merged PR, a duplicate, or not worth doing; the call names why |
 
 A product call that one answer settles goes in the table as a question, with your recommended answer as the call.

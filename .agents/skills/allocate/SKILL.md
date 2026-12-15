@@ -26,7 +26,7 @@ It does the fetching and deriving and prints one JSON picture, so you spend your
 
 - `interrupts`: the Interrupts, in the order to handle them, each with a suggested `action`: `fix`, `merge`, `review`, `resume` or `unblock`.
 - `capacity`: each Lane's `limit`, `used` and `free` slots.
-- `plan`: the proposed picks per Lane. They're the top Ready cards in queue order, up to each Lane's free slots. A Remote AFK pick is `implement`. A Local AFK pick is `build`; it lands there only when its body names a path the factory may not edit, so the human's machine stays free. A HITL pick is `start`. An unprioritized card has a `why` that says so.
+- `plan`: the proposed picks per Lane. They're the top Ready cards in queue order, up to each Lane's free slots. A Remote AFK pick is `implement`. A Local AFK pick is `build`; it lands there only when its body names a path a Remote AFK run may not edit, so the human's machine stays free. A HITL pick is `start`. An unprioritized card has a `why` that says so.
 - `waiting`: the Ready cards left over once every slot is full, in queue order.
 - `running`: the work that fills the used slots.
 - `drift`: the open Triage cards, and the Ready or Blocked cards with no Priority.
@@ -39,7 +39,7 @@ The top 5 interrupts and the top 5 picks in each Lane carry a `detail`: a body e
 node .agents/skills/allocate/survey.ts bodies <n>...
 ```
 
-Move a Remote AFK pick to Local AFK by hand when it needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there), needs their input along the way, or edits a path the factory may not touch without naming it in the body.
+Move a Remote AFK pick to Local AFK by hand when it needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there), needs their input along the way, or edits a path a Remote AFK run may not touch without naming it in the body.
 
 Done when every interrupt and pick is understood well enough to describe in 8 words.
 
@@ -72,7 +72,7 @@ Print the **Interrupts** first, then one table per Lane that has picks: HITL, Re
 
 | | Action | Item | What | P | Size | Why |
 | --- | --- | --- | --- | --- | --- | --- |
-| L1 | `build` | [#413](…) | Blocked status in board sync | P1 | M | edits .github/, factory can't |
+| L1 | `build` | [#413](…) | Blocked status in board sync | P1 | M | edits .github/, Remote AFK can't |
 
 **Running**: Remote AFK [#298](…), Local AFK [#300](…), HITL [#292](…)
 ```
@@ -84,7 +84,7 @@ When `drift` is non-empty, add one line: `3 in Triage, 2 unranked → run /prior
 End with:
 
 ```markdown
-Reply yes to start H1, R1, R2 and L1 (2 billed runs, 1 local worker), or edit it: "drop R2", "move R1 to local", "add #398", "L1 on codex".
+Reply yes to start H1, R1, R2 and L1 (2 billed runs, 1 local worker), or edit it: "drop R2", "move R1 to Local AFK", "add #398", "L1 on codex".
 ```
 
 Ask a follow-up only for an edit you can't act on as given. A swap still has to fit each Lane's free slots, unless the human says to go over them.

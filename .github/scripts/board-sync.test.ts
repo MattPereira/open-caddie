@@ -152,6 +152,7 @@ describe("board lane", () => {
   it.each([
     [["local-afk"], "Local AFK"],
     [["local-afk", "ready-for-human", "agent:blocked"], "Local AFK"],
+    [["local-afk", "ready-for-agent"], "Local AFK"],
     [["ready-for-human"], "HITL"],
     [["human:in-progress"], "HITL"],
     [["needs-a-human"], "HITL"],

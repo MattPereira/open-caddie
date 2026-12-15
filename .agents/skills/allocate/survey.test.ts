@@ -375,7 +375,7 @@ describe("plan", () => {
       {
         n: 1,
         action: "build",
-        why: "edits .github/, lint-staged.config.mjs, factory can't",
+        why: "edits .github/, lint-staged.config.mjs, Remote AFK can't",
       },
     ]);
     expect(result.plan["Remote AFK"].map((p) => p.n)).toEqual([3, 4, 5, 6, 7]);

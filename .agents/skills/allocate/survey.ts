@@ -408,7 +408,7 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       place("Local AFK", {
         ...pick,
         action: "build",
-        why: `edits ${forbidden.join(", ")}, factory can't`,
+        why: `edits ${forbidden.join(", ")}, Remote AFK can't`,
       });
     else place("Remote AFK", { ...pick, action: "implement" });
   }

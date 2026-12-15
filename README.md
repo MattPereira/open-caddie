@@ -94,3 +94,5 @@ pnpm test:db:cleanup <run-id>
 
 Use the same database configuration as the stopped run. Cleanup requires one
 explicit run ID; it never sweeps other runs or removes the configured database.
+
+Throwaway line for testing #620.

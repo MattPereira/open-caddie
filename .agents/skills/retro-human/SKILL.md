@@ -1,6 +1,6 @@
 ---
 name: retro-human
-description: Draft a Human Retro, one short page on a day's work, and add the human's own line to it.
+description: Draft a Human Retro, one short page on a day's work.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ A **Human Retro** is one short page on one day of Matt's work on Open Caddie. Yo
 
 Pages live in the private Chief of Staff wiki, `~/Code/chief-of-staff-wiki`, at `open-caddie/days/<date>.md`. Follow that repo's `index.md` for pulling, committing and pushing. This repo is public: the page and the conversations stay out of it.
 
-If the page already exists, skip to step 3 when its **Matt** section is empty, and otherwise just show it.
+If the page already exists, just show it.
 
 ## 1. Draft
 
@@ -54,8 +54,6 @@ Write the page:
 ## Discoveries
 
 - ...
-
-## Matt
 ```
 
 - **Focus**: what was the day about? Group the day into two or three themes, one bullet each; a list of merges is not an answer.
@@ -69,17 +67,4 @@ The draft is done when every reversal has both halves, what landed and what repl
 
 ## 2. Save and show
 
-Commit and push the draft with the **Matt** section empty. Add a line for `days/` to `open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out, and ask:
-
-> Was it a good day, and what did I get wrong?
-
-## 3. Add his line
-
-When he answers:
-
-1. Put his answer under **Matt**, word for word.
-2. Fix any fact he corrected, in the sections above.
-3. Add each Discovery he left standing to `shared/working-together.md` in the wiki, under the day's date. When an entry there already says it, add the new moment to that entry as evidence instead.
-4. Commit and push.
-
-If he moves on without answering, leave the section empty and let it go.
+Commit and push the page. Add a line for `days/` to `open-caddie/index.md` if it has none; single pages aren't indexed. Then show Matt the whole page and the reversals left out. If he corrects something, fix the page and push again.

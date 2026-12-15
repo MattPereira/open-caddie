@@ -20,6 +20,10 @@ In a `/chief-of-staff` session, or when the human asks what to work on next: `do
 
 When a workflow fails on auth, or you add, replace or need the expiry date of a secret: `docs/agents/credentials.md`.
 
+### Preview deploys
+
+When a PR has no Vercel preview, needs one, or its preview failed, or when you add a new input to the build: `docs/agents/preview-deploys.md`.
+
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

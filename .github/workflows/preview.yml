@@ -1,0 +1,93 @@
+name: Preview — Deploy
+
+# Deploys a Vercel preview for a PR that changes what ships. Vercel's own git
+# deploys are off for every branch but main (`git.deploymentEnabled` in
+# vercel.json), because Hobby allows 100 deployments a day and a production
+# deploy past that fails too (docs/adr/0012-previews-deploy-from-actions.md).
+#
+# WHAT TRIGGERS IT
+#   pull_request: opened, reopened or pushed to, drafts included, when the PR's
+#     diff touches a path below. They are what `next build` and
+#     `pnpm db:migrate:checked` read. A new top-level input to the build gets
+#     no preview until it's added here.
+#   workflow_dispatch on a branch: deploys it whatever it changes, and comments
+#     on its open PR if it has one.
+#
+# WHAT IT DOES
+#   .github/scripts/preview-deploy.ts asks Vercel to build the commit from
+#   GitHub, waits for it, and keeps one PR comment with the URL, or why there
+#   is none. On a branch's first preview, Neon's Vercel integration cancels
+#   that deployment and starts another with the new `preview/<branch>`
+#   database, so the first preview costs two deployments and the script
+#   follows the second.
+#   Not part of CI's `Merge gate`: a failed or capped preview blocks nothing.
+#
+# WHAT IT NEEDS
+#   secrets.VERCEL_TOKEN: scoped to the open-caddie project. Its expiry date is
+#     in docs/agents/credentials.md. Only the deploy step gets it.
+#   vars.VERCEL_ORG_ID and vars.VERCEL_PROJECT_ID.
+#   The script runs from main, never the PR, whose branch may carry
+#   agent-written code. So a change to it takes effect once merged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "next.config.ts"
+      - "tsconfig.json"
+      - "postcss.config.mjs"
+      - "drizzle.config.ts"
+      - "vercel.json"
+      - ".github/workflows/preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read # the checkout
+  pull-requests: write # the preview comment
+
+# Shared with preview-cleanup.yml, so closing a PR stops its waiting run.
+# Cancelling a run stops the wait, not the deployment.
+concurrency:
+  group: preview-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # A fork's PR gets no secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && github.ref_name != github.event.repository.default_branch
+      || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main's script
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Deploy the preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PULL: ${{ github.event.pull_request.number }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .github/scripts/preview-deploy.ts

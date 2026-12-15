@@ -64,10 +64,10 @@ Orca doesn't wake you for a top-level session, so end every prompt with this, `<
 
 ```text
 Once your PR is open with green checks, and again after each round of changes the human asks for, ping the Chief of Staff:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "PR ready: #<pr>" --body "<PR link, and what changed since the last ping>" </dev/null
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "PR ready: #<pr>" --body "<PR link, and what the human decided that differs from the issue or the last ping, and why>" </dev/null
 ```
 
-On a ping, check the PR against its issue and the wiki, then tell the human it's good to merge or what to fix.
+A ping is for catching up; the human reviews the PR. Skim it for what changed direction, record those decisions in the wiki, and check what they affect: other issues, open PRs, your own plans. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
 
 ### Remote AFK
 

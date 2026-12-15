@@ -22,11 +22,11 @@ Run it from the repo root:
 node .agents/skills/allocate/survey.ts            # add --pretty to read it yourself
 ```
 
-It prints one JSON picture:
+It does the fetching and deriving and prints one JSON picture, so you spend your tokens on judgement only:
 
 - `interrupts`: the Interrupts, in the order to handle them, each with a suggested `action`: `fix`, `merge`, `review`, `resume` or `unblock`.
 - `capacity`: each Lane's `limit`, `used` and `free` slots.
-- `plan`: the proposed picks per Lane. They're the top Ready cards in queue order, up to each Lane's free slots. A Factory pick is `implement`. A Local pick is `build`; it lands there only when its body names a path the factory may not edit. A Human pick is `start`. An unprioritized card has a `why` that says so.
+- `plan`: the proposed picks per Lane. They're the top Ready cards in queue order, up to each Lane's free slots. A Factory pick is `implement`. A Local pick is `build`; it lands there only when its body names a path the factory may not edit, so the human's machine stays free. A Human pick is `start`. An unprioritized card has a `why` that says so.
 - `waiting`: the Ready cards left over once every slot is full, in queue order.
 - `running`: the work that fills the used slots.
 - `drift`: the open Triage cards, and the Ready or Blocked cards with no Priority.

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Prints one line per Survived/NoCoverage mutant in a Stryker JSON report,
-// keyed so a mutant still matches after unrelated lines move:
-//   file<TAB>mutator<TAB>original source<TAB>replacement
-// Usage: node survivors.mjs <mutation.json> [path prefix]
 import { readFileSync } from "node:fs";
 
 const [reportPath, prefix = ""] = process.argv.slice(2);
@@ -15,7 +11,6 @@ for (const [file, { source, mutants }] of Object.entries(report.files)) {
   const lines = source.split("\n");
   for (const mutant of mutants) {
     if (mutant.status !== "Survived" && mutant.status !== "NoCoverage") continue;
-    // Stryker locations are 1-based lines and 1-based columns.
     const { start, end } = mutant.location;
     const span = lines.slice(start.line - 1, end.line);
     span[span.length - 1] = span[span.length - 1].slice(0, end.column - 1);

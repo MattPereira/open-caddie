@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Prioritize's board I/O, so the agent spends its tokens on judgement only.
-// Runs on Node's type stripping: no imports of other .ts files, no enums.
-//   node .agents/skills/prioritize/board.ts read [--pretty]
-//   node .agents/skills/prioritize/board.ts bodies <n>...
-//   node .agents/skills/prioritize/board.ts set <n>=<priority>,<size> ...
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -114,7 +109,6 @@ function numbers(nodes: Nodes | undefined, state: "OPEN" | "CLOSED") {
     .map((n) => n.number);
 }
 
-// A tracking issue lists its sub-issues as `- [ ] #n` checklist lines.
 function checklist(body: string, open: Set<number>) {
   const refs = [...body.matchAll(/^\s*[-*] \[[ xX]\] #(\d+)/gm)].map((m) =>
     Number(m[1]),
@@ -232,7 +226,6 @@ async function json<T>(args: string[]): Promise<T> {
   return JSON.parse(await run(args)) as T;
 }
 
-// The board is user project 5 of the repo's owner (docs/agents/project-board.md).
 async function board() {
   const repo = (
     await run(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])

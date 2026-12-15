@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Downloads and decrypts the CI agent workflows' Remote Agent Runs, writes a
-// timeline.txt beside each one's transcripts, and prints where they are.
-// Runs on Node's type stripping: no imports of other .ts files, no enums.
-//   node .agents/skills/retro-factory/pull.ts [run-id ...] [options]
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -18,8 +14,6 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-// Shared by every worktree, and outlives both a deleted worktree and the
-// artifacts' expiry.
 export const remoteAgentRunsDir = (
   env: Record<string, string | undefined>,
   home: string,
@@ -31,7 +25,6 @@ export const remoteAgentRunsDir = (
     "remote-agent-runs",
   );
 
-// The private key matching .github/actions/upload-remote-agent-run/recipients.txt
 export const ageIdentityPath = (
   env: Record<string, string | undefined>,
   home: string,
@@ -116,7 +109,6 @@ export type RemoteAgentRunArtifact = {
   expiresAt: string;
 };
 
-// Names come from .github/actions/upload-remote-agent-run: remote-agent-run.<workflow>.<job>.<attempt>
 export const parseArtifactName = (
   name: string,
 ): { workflow: string; job: string; attempt: number } | undefined => {
@@ -136,7 +128,6 @@ const matchesFilters = (
 
 const DEFAULT_LAST = 10;
 
-/** Newest first. Expects artifacts newest first. */
 export const selectRunIds = (
   artifacts: RemoteAgentRunArtifact[],
   options: RemoteAgentRunsOptions,
@@ -154,7 +145,6 @@ export const selectRunIds = (
 
 const runAttemptKey = (runId: string, attempt: number) => `${runId}/${attempt}`;
 
-// A page with no front matter lists none.
 const retroedRunAttempts = (retroPage: string): string[] => {
   const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
   if (!frontMatter) return [];
@@ -164,7 +154,6 @@ const retroedRunAttempts = (retroPage: string): string[] => {
     if (/^\S/.test(line)) {
       const runs = /^runs:(.*)$/.exec(line);
       inRuns = Boolean(runs);
-      // Inline: runs: [123/1, 124/2]
       for (const [runAttempt] of runs?.[1].matchAll(/\d+\/\d+/g) ?? []) {
         runAttempts.push(runAttempt);
       }
@@ -178,11 +167,6 @@ const retroedRunAttempts = (retroPage: string): string[] => {
 
 const EXPIRY_WARNING_MS = 14 * 24 * 3_600_000;
 
-/**
- * Every run attempt's artifacts that no Retro page lists, newest first, with
- * a warning for each attempt that expires within 14 days. Expects artifacts
- * newest first. --last counts run attempts and is unlimited unless given.
- */
 export const selectNotRetroed = (
   artifacts: RemoteAgentRunArtifact[],
   options: RemoteAgentRunsOptions,
@@ -217,11 +201,6 @@ export const selectNotRetroed = (
   return { artifacts: [...attempts.values()].flat(), warnings };
 };
 
-/**
- * A run's artifacts still to fetch. Decided per artifact, not per run, so a
- * re-run's new attempt is fetched, and an artifact whose download was cut
- * short is fetched again.
- */
 export const artifactsToDownload = (
   names: string[],
   isComplete: (name: string) => boolean,
@@ -268,11 +247,6 @@ const MAX_TEXT = 200;
 const truncate = (text: string): string =>
   text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text;
 
-/**
- * One line per event of a Claude Code transcript (.jsonl): prompts, assistant
- * text, tool calls and results. Everything else (system prompts, api-request
- * blobs, attachments) is left out.
- */
 export const timeline = (transcript: string): string[] => {
   const lines: string[] = [];
   for (const raw of transcript.split("\n")) {
@@ -351,13 +325,11 @@ const listRunArtifactNames = (runId: string): string[] =>
     .split("\n")
     .filter(Boolean);
 
-// Complete once both files are in: gh extracts the zip in no set order.
 const isComplete = (dir: string): boolean =>
   existsSync(join(dir, "manifest.json")) &&
   (existsSync(join(dir, "sessions.tar.gz.age")) ||
     existsSync(join(dir, "sessions")));
 
-/** Without `only`, every artifact of the run. */
 const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
   const runDir = join(archive, runId);
   let names;
@@ -401,9 +373,6 @@ const readRetroPages = (): string[] => {
     : [];
 };
 
-// Encrypted by .github/actions/upload-remote-agent-run. Extracts to a temp
-// directory first, so an interrupted run never leaves a partial sessions/
-// that later runs would take as complete.
 const decrypt = (dir: string): void => {
   const encrypted = join(dir, "sessions.tar.gz.age");
   if (existsSync(join(dir, "sessions")) || !existsSync(encrypted)) return;
@@ -448,7 +417,6 @@ const jsonlIn = (dir: string): string[] =>
         .map((name) => join(dir, name))
     : [];
 
-// Rewritten on every pull, so a change to timeline() reaches old runs too.
 const writeTimeline = (dir: string): void => {
   const sections: string[] = [];
   const sessions = join(dir, "sessions");
@@ -517,7 +485,6 @@ function main() {
     process.exit(options.notRetroed ? 0 : 1);
   }
 
-  // Before pulling, so a missing age key or failed decrypt can't hide them.
   for (const warning of warnings) console.warn(`Warning: ${warning}`);
 
   const dirs = [...runs].flatMap(([runId, only]) =>

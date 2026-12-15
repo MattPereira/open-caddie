@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Allocate's survey: fetches the board, GitHub, git and Orca in parallel and
-// prints the derived picture as JSON, so the agent spends its tokens on
-// judgement only.
-// Runs on Node's type stripping: no imports of other .ts files, no enums.
-//   node .agents/skills/allocate/survey.ts [--pretty]
-//   node .agents/skills/allocate/survey.ts bodies <n>...
 import { execFile } from "node:child_process";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -13,7 +7,6 @@ import { promisify } from "node:util";
 type Login = { login: string };
 type Comment = { author: Login | null; body: string };
 
-// A card on the board (user project 5), as `gh project item-list` prints it.
 export type RawItem = {
   content: { number?: number; type: string };
   status?: string;
@@ -118,8 +111,6 @@ const EXCERPT_CHARS = 600;
 const COMMENT_CHARS = 400;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BOTS = new Set(["vercel", "github-actions"]);
-// What the implement prompts in .sandcastle/agent-workflows forbid the factory
-// to edit. survey.test.ts fails when this drifts from them.
 export const FACTORY_FORBIDDEN = [
   ".github/",
   ".husky/",
@@ -217,7 +208,6 @@ function detail(body: string, comments: Comment[]): Detail {
   };
 }
 
-// Worktrees and branches for an issue are named `<n>-<slug>`.
 function issueOf(w: { path: string; branch: string | null }) {
   const match =
     basename(w.path).match(/^(\d+)-/) ?? w.branch?.match(/^(\d+)-/);
@@ -255,10 +245,6 @@ const INTERRUPT_ORDER = [
 ] as const;
 type InterruptKind = (typeof INTERRUPT_ORDER)[number];
 
-// A card holds a Factory slot while its billed run is starting or running. A
-// spec chain builds one ticket at a time, so its queued tickets and its parent
-// hold none; the parent holds one only while the spec is being split, before
-// any ticket carries its `spec:<n>` label.
 function factoryRun(
   n: number,
   status: string,
@@ -320,7 +306,6 @@ export function buildPicture(raw: Raw, now: Date): Picture {
       drift.unranked.push(n);
 
     if (has("local-worker")) {
-      // A worker stays live after opening its PR, to watch CI.
       if (worktreeFor(n, worktrees)?.orca?.live) {
         used.Local++;
         running.push({ lane: "Local", n, title });
@@ -418,8 +403,6 @@ export function buildPicture(raw: Raw, now: Date): Picture {
     else waiting.push({ ...pick, lane });
   };
   for (const pick of humanReady.sort(byQueueOrder)) place("Human", pick);
-  // Agent work goes to the Factory; only a card the factory may not edit
-  // takes a Local slot, so the human's machine stays free.
   for (const { forbidden, ...pick } of agentReady.sort(byQueueOrder)) {
     if (forbidden.length > 0)
       place("Local", {
@@ -484,8 +467,6 @@ export type OrcaWorktree = {
 
 type OrcaPs = { result: { worktrees: OrcaWorktree[] } };
 
-// "done" agents are idle at their prompt, still live; a live worker needs both
-// an open terminal and an agent in it.
 export function orcaInfo(o: OrcaWorktree): RawWorktree["orca"] {
   return {
     comment: o.comment ?? "",
@@ -537,7 +518,6 @@ async function fetchRaw(): Promise<Raw> {
   const owner = repo.split("/")[0] ?? "";
   const [me, board, issues, prs, porcelain, orca] = await Promise.all([
     run("gh", ["api", "user", "-q", ".login"]),
-    // The board is user project 5 of the repo's owner (docs/agents/project-board.md).
     json<{ items: RawItem[] }>("gh", [
       "project",
       "item-list",

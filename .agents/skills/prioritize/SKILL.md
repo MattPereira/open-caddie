@@ -18,7 +18,7 @@ Every issue or PR number you print is a Markdown link to it.
 node .agents/skills/prioritize/board.ts read            # add --pretty to read it yourself
 ```
 
-It prints every open card in queue order, plus `recentMerges`: the PRs merged in the last 14 days and the issues each closed. When an excerpt isn't enough to judge a card, read the full bodies and human comments, in parallel:
+It does the board I/O, so you spend your tokens on judgement only. It prints every open card in queue order, plus `recentMerges`: the PRs merged in the last 14 days and the issues each closed. When an excerpt isn't enough to judge a card, read the full bodies and human comments, in parallel:
 
 ```bash
 node .agents/skills/prioritize/board.ts bodies <n>...

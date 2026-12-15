@@ -67,7 +67,7 @@ Once your PR is open with green checks, and again after each round of changes th
 $ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "PR ready: #<pr>" --body "<PR link, and what the human decided that differs from the issue or the last ping, and why>" </dev/null
 ```
 
-A ping is for catching up; the human reviews the PR. Skim it for what changed direction, record those decisions in the wiki, and check what they affect: other issues, open PRs, your own plans. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
+A ping is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
 
 ### Remote AFK
 

@@ -16,6 +16,10 @@ Before reading or moving a card on the Kanban board, or when Lane or Queue order
 
 In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/agents/chief-of-staff.md`.
 
+### Preview deploys
+
+When a PR has no Vercel preview, needs one, or its preview failed, or when you add a new input to the build: `docs/agents/preview-deploys.md`.
+
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

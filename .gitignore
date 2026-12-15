@@ -75,5 +75,5 @@ stryker.log
 /.claude/worktrees/
 
 # Symlink to the private Chief of Staff wiki. No trailing slash: git sees a
-# symlink as a file, so `/wiki/` wouldn't match it
-/wiki
+# symlink as a file, so `/docs/wiki/` wouldn't match it
+/docs/wiki

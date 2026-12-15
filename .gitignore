@@ -75,4 +75,4 @@ stryker.log
 /.claude/worktrees/
 
 # chief-of-staff wiki, kept local
-/docs/chief-of-staff/
+/docs/chief-of-staff/wiki

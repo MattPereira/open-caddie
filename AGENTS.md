@@ -10,7 +10,11 @@ Canonical triage labels use their default names. See `docs/agents/triage-labels.
 
 ### Project board
 
-Before reading or moving a card on the Kanban board, or when Lane, Capacity or Interrupt comes up: `docs/agents/project-board.md`.
+Before reading or moving a card on the Kanban board, or when Lane or Queue order comes up: `docs/agents/project-board.md`.
+
+### Chief of Staff
+
+In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/chief-of-staff/README.md`.
 
 ### Domain docs
 

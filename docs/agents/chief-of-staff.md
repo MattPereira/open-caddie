@@ -92,7 +92,7 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 
 ## Merge and clean up
 
-Before merging, find the open issues the PR does part of, and trim each to what's left. Then `gh pr merge <n> --squash`.
+Before merging, check the issues the PR mentions but doesn't close, and trim any it partly finishes. Then `gh pr merge <n> --squash`.
 
 Once it's merged:
 

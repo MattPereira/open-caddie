@@ -62,11 +62,11 @@ Domain code used to live in `lib/<domain>` folders where any file could import a
 - **Convention without enforcement**: an agent follows a failing check more reliably than a paragraph.
 - **One entry point per idea** (`player-name.ts`, `holes.ts`, …): the file names didn't say why they were split out. Most existed only to keep `@/db` out of the browser bundle, marked by `// Client-safe.` comments that nothing enforced. Naming entry points by runtime makes the build and depcruise check it.
 
-Entry points import the db directly (no DB injection); Integration tests use per-worker databases ([ADR 0008](../../docs/adr/0008-per-worker-test-databases.md)). Layering and UI ownership are deferred.
+Entry points import the db directly (no DB injection); Integration tests use per-worker databases ([ADR 0008](../../docs/adr/0008-per-worker-test-databases.md)). UI ownership is deferred, and so is layering, apart from the one caller rule under Rules.
 
 ## Rules
 
-`pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) and `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`).
+`pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`) and the `no-restricted-imports` entry in `.oxlintrc.json` (only `tournaments`, `matches` and `rounds` import `editEvent`, `insertEventRounds` and `deleteEventRounds`, which check no access).
 
 ### Runtime checks
 
@@ -79,4 +79,4 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 A file whose first statement is `"use server"` is left out of the graph: a client component that imports a Server Action gets a server reference, not the action's code. Server components aren't checked; they may use `server.ts` freely. A failure prints the import chain, one file per line, from the client component to the server code.
 
-Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet.
+Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet. The one exception is the Event Round writes rule above.

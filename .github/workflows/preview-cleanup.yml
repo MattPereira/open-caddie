@@ -27,7 +27,7 @@ permissions:
   contents: write # deleting the git branch
   pull-requests: read # other PRs on the branch
 
-# Shared with preview.yml, so closing a PR stops its waiting run.
+# Shared with preview.yml, so closing a PR stops a deploy not yet made.
 concurrency:
   group: preview-${{ github.head_ref }}
   cancel-in-progress: true

@@ -92,9 +92,7 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 
 ## Merge and clean up
 
-Merge only a PR the human names, at the commit they signed off on: `gh pr merge <n> --squash --match-head-commit <sha>`. If commits landed since, tell them what changed and ask again.
-
-Before merging, find the open issues the PR does part of, and trim each to what's left.
+Before merging, find the open issues the PR does part of, and trim each to what's left. Then `gh pr merge <n> --squash`.
 
 Once it's merged:
 

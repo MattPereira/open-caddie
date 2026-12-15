@@ -22,7 +22,7 @@ When a workflow fails on auth, or you add, replace or need the expiry date of a 
 
 ### Preview deploys
 
-When a PR has no Vercel preview, needs one, or its preview failed, or when you add a new input to the build: `docs/agents/preview-deploys.md`.
+Only PRs touching the `paths` in `.github/workflows/preview.yml` get a Vercel preview. To force one: `gh workflow run preview.yml --ref <branch>`.
 
 ### Domain docs
 

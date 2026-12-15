@@ -7,7 +7,7 @@ date: 2026-12-15
 
 Vercel Hobby allows 100 deployments a day, and once they're spent, production deploys from `main` fail too. Vercel's git integration deployed every push to every branch, so on 2026-12-14 PRs that changed no app code used up the day. Git deploys are now on for `main` only, and a workflow creates previews through Vercel's API, only for open PRs that change what ships. Vercel still runs the build, so each preview migrates its own Neon branch as before ([ADR 0006](0006-migrations-run-in-vercel-build.md)). The cost is a `VERCEL_TOKEN` in GitHub that expires, and a path list to keep current.
 
-How it works: [docs/agents/preview-deploys.md](../agents/preview-deploys.md).
+How it works: the headers of `.github/workflows/preview.yml` and `preview-cleanup.yml`.
 
 ## Considered Options
 

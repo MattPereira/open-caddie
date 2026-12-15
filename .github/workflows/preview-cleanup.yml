@@ -1,0 +1,89 @@
+name: Preview — Clean Up
+
+# Frees a closed PR's Neon branch at once. Neon's free plan has 10 branches,
+# and its Vercel integration deletes a preview's only after the git branch is
+# gone, on some later preview deploy.
+#
+# WHAT TRIGGERS IT
+#   A PR closing, merged or not.
+#
+# WHAT IT DOES
+#   Deletes the Neon branch `preview/<git branch>`, if there is one. If the PR
+#   wasn't merged, it also deletes the git branch; the repo's "delete branch
+#   on merge" setting covers the merged ones. "Restore branch" on the PR page
+#   brings it back, and reopening the PR deploys a new preview.
+#   A branch another open PR still uses is left alone: as that PR's head,
+#   both are kept; as its base, the git branch is, since GitHub closes a PR
+#   whose base is deleted.
+#
+# WHAT IT NEEDS
+#   secrets.NEON_API_KEY and vars.NEON_PROJECT_ID.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write # deleting the git branch
+  pull-requests: read # other PRs on the branch
+
+# Shared with preview.yml, so closing a PR stops a deploy not yet made.
+concurrency:
+  group: preview-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-up:
+    # A fork's branch isn't ours to delete, and main is never a preview.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.head_ref != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - name: Find other open PRs on the branch
+        id: others
+        run: |
+          set -euo pipefail
+          as_head=$(gh pr list --state open --head "$HEAD_REF" --json number --jq length)
+          as_base=$(gh pr list --state open --base "$HEAD_REF" --json number --jq length)
+          echo "as-head=$as_head" >> "$GITHUB_OUTPUT"
+          echo "as-base=$as_base" >> "$GITHUB_OUTPUT"
+
+      - name: Delete the Neon branch
+        if: steps.others.outputs.as-head == '0'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          neon() {
+            curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" "$@"
+          }
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID"
+          branch="preview/$HEAD_REF"
+          id=$(neon "$api/branches?search=$(jq -rn --arg s "$branch" '$s|@uri')" \
+            | jq -r --arg name "$branch" '[.branches[] | select(.name == $name)][0].id // empty')
+          if [ -z "$id" ]; then
+            echo "No Neon branch $branch."
+            exit 0
+          fi
+          neon -X DELETE "$api/branches/$id" > /dev/null
+          echo "Deleted the Neon branch $branch."
+
+      - name: Delete the unmerged git branch
+        if: >-
+          !cancelled() && !github.event.pull_request.merged
+          && steps.others.outputs.as-head == '0' && steps.others.outputs.as-base == '0'
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$GH_REPO/git/ref/heads/$HEAD_REF" > /dev/null 2>&1; then
+            echo "$HEAD_REF is already gone."
+            exit 0
+          fi
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$HEAD_REF"
+          echo "Deleted $HEAD_REF."

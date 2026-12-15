@@ -1,7 +1,5 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Migrated from eslint-config-next (core-web-vitals + typescript) with
-  // @oxlint/migrate. Rules it couldn't carry over are listed in the PR for #164.
   "plugins": ["nextjs", "typescript", "react", "import", "jsx-a11y", "vitest"],
   "jsPlugins": ["./lint-rules/index.mjs"],
   "categories": { "correctness": "error" },
@@ -9,20 +7,11 @@
   "options": {
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error",
-    // Only `oxlint-disable` comments count, so a stale ESLint rule name can't
-    // look like it still suppresses something.
     "respectEslintDisableDirectives": false
   },
-  // oxlint also skips everything in .gitignore.
   "ignorePatterns": [
-    // Agent worktrees are full copies of the repo. Also excluded in
-    // tsconfig.json and vitest.config.ts. Ignoring them doesn't stop oxlint
-    // loading their nested .oxlintrc.json, which fails to parse as a nested
-    // config; `pnpm lint` passes -c so only this file is read.
     ".claude/worktrees/**",
-    // Vendored by `npx impeccable install`; updated upstream, not linted here.
     ".agents/skills/impeccable/**",
-    // Symlinks into .agents/skills, which is linted directly.
     ".claude/skills/**"
   ],
   "rules": {
@@ -85,7 +74,6 @@
     "react/no-string-refs": "error",
     "react/no-unescaped-entities": "error",
 
-    // React Compiler rules (eslint-plugin-react-hooks recommended).
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "react/static-components": "error",
@@ -109,19 +97,14 @@
     "jsx-a11y/aria-unsupported-elements": "warn",
     "jsx-a11y/role-has-required-aria-props": "warn",
     "jsx-a11y/role-supports-aria-props": "warn",
-    // Focusing an input the Player just asked to edit is fine; the rule is for
-    // raw DOM elements that grab focus on page load.
     "jsx-a11y/no-autofocus": ["error", { "ignoreNonDOM": true }],
-    // shadcn's Switch renders a button the rule can't see through.
     "jsx-a11y/label-has-associated-control": [
       "error",
       { "controlComponents": ["Switch"] }
     ],
 
-    // Only sees Vitest tests; Playwright's `forbidOnly` covers e2e in CI.
     "vitest/no-focused-tests": "error",
     "vitest/no-disabled-tests": "error",
-    // Correctness-category rules that add ceremony without catching bugs here.
     "vitest/require-mock-type-parameters": "off",
     "vitest/require-to-throw-message": "off",
 
@@ -131,8 +114,6 @@
   },
   "overrides": [
     {
-      // shadcn components are vendored as generated; fixing them here would be
-      // lost on the next `shadcn add`.
       "files": ["src/components/ui/**"],
       "rules": {
         "jsx-a11y/prefer-tag-over-role": "off",
@@ -141,8 +122,6 @@
       }
     },
     {
-      // Playwright fixtures hand their value to a callback named `use`, which
-      // this rule mistakes for React's `use`. E2e code has no React.
       "files": ["e2e/**"],
       "rules": { "react-hooks/rules-of-hooks": "off" }
     },
@@ -156,8 +135,6 @@
       }
     },
     {
-      // Sign-in side of ADR 0007: Auth.js config, session types, sign-in links
-      // and the login flow keep User naming.
       "files": [
         "src/auth.ts",
         "src/auth.types.d.ts",
@@ -174,8 +151,6 @@
       }
     },
     {
-      // Vendored: a comment deleted here comes back on the next `shadcn add`
-      // or skills update. impeccable is in ignorePatterns.
       "files": [
         "src/components/ui/**",
         ".agents/skills/setup-ts-deep-modules/**",
@@ -203,14 +178,8 @@
       "rules": { "local/no-raw-test-client": "error" }
     },
     {
-      // After src/test/** so it wins: the one place a test Client is built.
       "files": ["src/test/db/databases.ts"],
       "rules": { "local/no-raw-test-client": "off" }
-    },
-    {
-      // The ratchet: files still holding comments. /comment-audit shrinks it.
-      "files": [],
-      "rules": { "local/no-comments": "off" }
     }
   ]
 }

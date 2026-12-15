@@ -78,7 +78,14 @@ jobs:
         with:
           node-version: 24
 
+      # Only until the PR that adds the script merges: its own runs check out
+      # main, which doesn't have it yet.
+      - name: Skip until main has the script
+        if: hashFiles('.github/scripts/preview-deploy.ts') == ''
+        run: echo "::warning::main has no preview-deploy.ts yet; no preview was deployed."
+
       - name: Deploy the preview
+        if: hashFiles('.github/scripts/preview-deploy.ts') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

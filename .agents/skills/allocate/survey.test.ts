@@ -505,7 +505,7 @@ describe("parsers", () => {
 describe("orcaInfo", () => {
   const agent = { agentType: "claude", state: "done", prompt: "x".repeat(200) };
 
-  it("is live only with an open terminal and an agent in it", () => {
+  it("is live only with an open terminal and an agent in it, even one done and idle at its prompt", () => {
     const at = (liveTerminalCount: number, agents: OrcaWorktree["agents"]) =>
       orcaInfo({ path: "/wt", liveTerminalCount, agents })?.live;
     expect([at(1, [agent]), at(0, [agent]), at(1, [])]).toEqual([

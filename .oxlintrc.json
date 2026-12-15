@@ -210,10 +210,6 @@
     {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
       "files": [
-        ".agents/skills/allocate/survey.ts",
-        ".agents/skills/prioritize/board.ts",
-        ".agents/skills/retro-factory/pull.ts",
-        ".agents/skills/test-audit/survivors.mjs",
         ".dependency-cruiser.cjs",
         ".dependency-cruiser.runtime.cjs",
         ".sandcastle/agent-workflows/explore/plan-schema.ts",

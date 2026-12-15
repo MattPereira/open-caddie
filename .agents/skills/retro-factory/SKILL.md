@@ -23,16 +23,16 @@ node .agents/skills/retro-factory/pull.ts 46075484519         # specific run ids
 node .agents/skills/retro-factory/pull.ts --since 7d --workflow review
 ```
 
-It downloads into the shared archive `~/.local/share/open-caddie/remote-agent-runs/` (under `$XDG_DATA_HOME` if set; `REMOTE_AGENT_RUNS_DIR` overrides it), outside every worktree, decrypts, and prints each run's directory with its workflow, job, subject, status, finish time and run URL. Runs already pulled are skipped; a re-run's new attempt is fetched.
+It downloads into the shared archive `~/.local/share/open-caddie/remote-agent-runs/` (under `$XDG_DATA_HOME` if set; `REMOTE_AGENT_RUNS_DIR` overrides it), outside every worktree so it outlives a deleted worktree and the artifacts' expiry, decrypts, and prints each run's directory with its workflow, job, subject, status, finish time and run URL. Runs already pulled are skipped. It decides per artifact, not per run, so a re-run's new attempt is fetched, and an artifact whose download was cut short is fetched again.
 
-Decrypting needs the maintainer's age key. When pull reports it missing, see [KEY.md](KEY.md).
+Decrypting needs the maintainer's age key. When pull reports it missing, see [KEY.md](KEY.md). It decrypts into a temp directory first, so an interrupted pull never leaves a partial `sessions/` that a later pull takes as complete.
 
 ### Layout
 
 `<archive>/<run-id>/remote-agent-run.<workflow>.<job>.<attempt>/` holds:
 
 - `manifest.json`: workflow, job, run URL, subject (`issue 176`, `pr 312`, `issues 12 14`, `spec 40`, `ticket 41`), job status, session ids.
-- `timeline.txt`: one line per prompt, assistant message, tool call and result, cut to 200 characters, `ERROR` on failed results. Subagents follow their session, each under its own heading.
+- `timeline.txt`: one line per prompt, assistant message, tool call and result, cut to 200 characters, `ERROR` on failed results. Subagents follow their session, each under its own heading. Rewritten on every pull, so a change to `timeline()` reaches runs pulled earlier.
 - `sessions/<project>/<session-id>.jsonl`: the raw Claude Code transcripts. Subagents' are under `sessions/<project>/<session-id>/subagents/`. Paths in them start `/home/runner/work/open-caddie/open-caddie`, the runner's checkout of this repo.
 
 ### Reading a run
@@ -49,7 +49,7 @@ A Retro reviews every run attempt no earlier Retro covered, records what it saw 
 node .agents/skills/retro-factory/pull.ts --not-retroed
 ```
 
-This fetches exactly the run attempts no page in `docs/factory/wiki/retros/` lists: failed and cancelled runs, and runs that left no PR, included. Each `Warning:` line is an attempt whose artifact expires within 14 days: cover it in this Retro.
+This fetches exactly the run attempts no page in `docs/factory/wiki/retros/` lists: failed and cancelled runs, and runs that left no PR, included. Each `Warning:` line is an attempt whose artifact expires within 14 days: cover it in this Retro. They print before pulling, so a missing age key or failed decrypt can't hide them.
 
 If it prints `Every Remote Agent Run is retroed.`, the Retro still gets a page (step 4) with an empty run list.
 

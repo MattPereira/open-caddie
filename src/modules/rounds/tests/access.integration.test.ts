@@ -299,3 +299,122 @@ describe("Event Round access", () => {
     ).toEqual({ scorable: [], manageable: [], canImportScorecard: false });
   });
 });
+
+describe("Event Round access agrees with Round access", () => {
+  const fixtures = createFixtures();
+
+  async function accessByBothPaths(
+    viewerPlayerIds: string[],
+    event: { kind: "tournament" | "match"; id: number },
+    roundIds: number[],
+  ) {
+    const fromEvent = [];
+    const fromRounds = [];
+    for (const viewerPlayerId of viewerPlayerIds) {
+      const eventAccess = await getEventRoundAccess(
+        viewerPlayerId,
+        event.kind,
+        event.id,
+      );
+      fromEvent.push({
+        viewerPlayerId,
+        scorable: new Set(eventAccess.scorableRoundIds),
+        manageable: new Set(eventAccess.manageableRoundIds),
+      });
+
+      const roundAccess = await Promise.all(
+        roundIds.map(async (roundId) => ({
+          roundId,
+          access: await getRoundAccess(viewerPlayerId, roundId),
+        })),
+      );
+      const idsWhere = (allowed: "canScore" | "canManage") =>
+        roundAccess
+          .filter(({ access }) => access?.[allowed])
+          .map(({ roundId }) => roundId);
+      fromRounds.push({
+        viewerPlayerId,
+        scorable: new Set(idsWhere("canScore")),
+        manageable: new Set(idsWhere("canManage")),
+      });
+    }
+    return { fromEvent, fromRounds };
+  }
+
+  it("in a Tournament with Pairings, a lone Pairing and a player in none", async () => {
+    const t = await fixtures.tournament();
+    const pairedA = await fixtures.tournamentPlayer(t);
+    const pairedB = await fixtures.tournamentPlayer(t);
+    const pairedC = await fixtures.tournamentPlayer(t);
+    const alone = await fixtures.tournamentPlayer(t);
+    const ungrouped = await fixtures.tournamentPlayer(t);
+    await fixtures.pairing(t.tournament.id, [
+      pairedA.round.id,
+      pairedB.round.id,
+      pairedC.round.id,
+    ]);
+    await fixtures.pairing(t.tournament.id, [alone.round.id]);
+    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const stranger = await fixtures.player();
+    const entrants = [pairedA, pairedB, pairedC, alone, ungrouped];
+
+    const { fromEvent, fromRounds } = await accessByBothPaths(
+      [...entrants.map((entrant) => entrant.player.id), admin.id, stranger.id],
+      { kind: "tournament", id: t.tournament.id },
+      entrants.map((entrant) => entrant.round.id),
+    );
+
+    expect(fromEvent).toEqual(fromRounds);
+  });
+
+  it("in a Tournament with no Pairings", async () => {
+    const t = await fixtures.tournament();
+    const first = await fixtures.tournamentPlayer(t);
+    const second = await fixtures.tournamentPlayer(t);
+    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const stranger = await fixtures.player();
+
+    const { fromEvent, fromRounds } = await accessByBothPaths(
+      [first.player.id, second.player.id, admin.id, stranger.id],
+      { kind: "tournament", id: t.tournament.id },
+      [first.round.id, second.round.id],
+    );
+
+    expect(fromEvent).toEqual(fromRounds);
+  });
+
+  it("in a Match its creator plays", async () => {
+    const { match, players } = await fixtures.match(3);
+    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const stranger = await fixtures.player();
+
+    const { fromEvent, fromRounds } = await accessByBothPaths(
+      [...players.map((player) => player.player.id), admin.id, stranger.id],
+      { kind: "match", id: match.id },
+      players.map((player) => player.round.id),
+    );
+
+    expect(fromEvent).toEqual(fromRounds);
+  });
+
+  it("in a Match its creator doesn't play", async () => {
+    const { match, creator, players } = await fixtures.match(2, {
+      creatorPlays: false,
+    });
+    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const stranger = await fixtures.player();
+
+    const { fromEvent, fromRounds } = await accessByBothPaths(
+      [
+        creator.id,
+        ...players.map((player) => player.player.id),
+        admin.id,
+        stranger.id,
+      ],
+      { kind: "match", id: match.id },
+      players.map((player) => player.round.id),
+    );
+
+    expect(fromEvent).toEqual(fromRounds);
+  });
+});

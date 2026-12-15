@@ -74,5 +74,6 @@ stryker.log
 # session runs in another worktree
 /.claude/worktrees/
 
-# chief-of-staff wiki, kept local
-/docs/chief-of-staff/
+# Symlink to the private Chief of Staff wiki. No trailing slash: git sees a
+# symlink as a file, so `/wiki/` wouldn't match it
+/wiki

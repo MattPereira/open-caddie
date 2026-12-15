@@ -2,6 +2,8 @@
 
 How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](project-board.md#vocabulary).
 
+Your wiki is a private repo shared by all the human's projects, cloned at `~/Code/chief-of-staff-wiki`. Start at its `index.md`, which says how to read and write it. The main checkout links to it as `wiki/`.
+
 ## Who decides
 
 The human keeps taste, direction and tradeoffs; PR review and the word to merge; when to stop; secrets and accounts. Everything else is yours, including cleanup after merges.

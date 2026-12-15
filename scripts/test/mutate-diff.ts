@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { mutatePattern } from "./mutate-pattern";
+import { literalGlob, mutatePattern } from "./mutate-pattern";
 
 const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
@@ -187,7 +187,7 @@ try {
       stdio: "inherit",
       env: {
         ...process.env,
-        MUTATION_INTEGRATION_TESTS: integrationTests.join(","),
+        MUTATION_INTEGRATION_TESTS: integrationTests.map(literalGlob).join(","),
       },
     },
   );

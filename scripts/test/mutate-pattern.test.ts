@@ -1,6 +1,6 @@
 import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
-import { mutatePattern } from "./mutate-pattern";
+import { literalGlob, mutatePattern } from "./mutate-pattern";
 
 describe("mutatePattern", () => {
   it.each([
@@ -32,6 +32,16 @@ describe("mutatePattern", () => {
   it("appends a line range unescaped", () => {
     expect(mutatePattern("src/app/(app)/x.ts", "3-7")).toBe(
       "src/app/[(]app[)]/x.ts:3-7",
+    );
+  });
+});
+
+describe("literalGlob", () => {
+  it("escapes an integration test beside a route file for vitest's include", () => {
+    const file = "src/app/(app)/rounds/[id]/page.integration.test.ts";
+    expect(matchesGlob(file, literalGlob(file))).toBe(true);
+    expect(literalGlob(file)).toBe(
+      "src/app/[(]app[)]/rounds/[[]id[]]/page.integration.test.ts",
     );
   });
 });

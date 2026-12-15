@@ -91,6 +91,23 @@
 
     "import/no-anonymous-default-export": "warn",
 
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@/modules/rounds/server",
+            "importNames": [
+              "editEvent",
+              "insertEventRounds",
+              "deleteEventRounds"
+            ],
+            "message": "These Event Round writes check no access. Only the tournaments and matches modules call them, after their own authorization check."
+          }
+        ]
+      }
+    ],
+
     "jsx-a11y/alt-text": ["warn", { "elements": ["img"], "img": ["Image"] }],
     "jsx-a11y/aria-props": "warn",
     "jsx-a11y/aria-proptypes": "warn",
@@ -157,6 +174,14 @@
         ".agents/skills/impeccable/**"
       ],
       "rules": { "local/no-comments": "off" }
+    },
+    {
+      "files": [
+        "src/modules/tournaments/**",
+        "src/modules/matches/**",
+        "src/modules/rounds/**"
+      ],
+      "rules": { "no-restricted-imports": "off" }
     },
     {
       "files": ["src/app/**/actions.ts"],

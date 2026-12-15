@@ -2,7 +2,12 @@
 
 import { z } from "zod";
 import { authedAction } from "@/modules/players/server";
-import * as rounds from "@/modules/rounds/server";
+import {
+  changeRoundSettings as changeSettings,
+  createRound as create,
+  deleteRound as remove,
+  recordScorecardChanges,
+} from "@/modules/rounds/server";
 import {
   RoundConfigSchema,
   RoundGreenieDeleteSchema,
@@ -15,21 +20,19 @@ import { refreshIfOk } from "../_lib/refresh";
 
 export const createRound = authedAction(
   RoundConfigSchema,
-  async (actor, values) =>
-    refreshIfOk(await rounds.createRound(actor.id, values)),
+  async (actor, values) => refreshIfOk(await create(actor.id, values)),
 );
 
 export const deleteRound = authedAction(
   z.number().int().positive(),
-  async (actor, roundId) =>
-    refreshIfOk(await rounds.deleteRound(actor.id, roundId)),
+  async (actor, roundId) => refreshIfOk(await remove(actor.id, roundId)),
 );
 
 export const changeRoundSettings = authedAction(
   RoundSettingsSchema,
   async (actor, { roundId, teeId, playerIndexOverride }) =>
     refreshIfOk(
-      await rounds.changeRoundSettings(actor.id, roundId, {
+      await changeSettings(actor.id, roundId, {
         teeId,
         playerIndexOverride:
           playerIndexOverride === "" ? null : playerIndexOverride,
@@ -41,7 +44,7 @@ export const recordRoundScorecardChanges = authedAction(
   RoundScorecardChangesSchema,
   async (actor, { roundId, scores, greenies }) =>
     refreshIfOk(
-      await rounds.recordScorecardChanges(actor.id, {
+      await recordScorecardChanges(actor.id, {
         scores: scores.map((score) => ({ roundId, ...score })),
         greenies: greenies.map((greenie) => ({ roundId, ...greenie })),
       }),
@@ -51,16 +54,14 @@ export const recordRoundScorecardChanges = authedAction(
 export const upsertRoundScore = authedAction(
   RoundScoreSchema,
   async (actor, score) =>
-    refreshIfOk(
-      await rounds.recordScorecardChanges(actor.id, { scores: [score] }),
-    ),
+    refreshIfOk(await recordScorecardChanges(actor.id, { scores: [score] })),
 );
 
 export const upsertRoundGreenie = authedAction(
   RoundGreenieSchema,
   async (actor, { roundId, hole, feet, inches }) =>
     refreshIfOk(
-      await rounds.recordScorecardChanges(actor.id, {
+      await recordScorecardChanges(actor.id, {
         greenies: [{ roundId, hole, distance: { feet, inches } }],
       }),
     ),
@@ -70,7 +71,7 @@ export const deleteRoundGreenie = authedAction(
   RoundGreenieDeleteSchema,
   async (actor, { roundId, hole }) =>
     refreshIfOk(
-      await rounds.recordScorecardChanges(actor.id, {
+      await recordScorecardChanges(actor.id, {
         greenies: [{ roundId, hole, distance: null }],
       }),
     ),

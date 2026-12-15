@@ -209,10 +209,7 @@
     },
     {
       // The ratchet: files still holding comments. /comment-audit shrinks it.
-      "files": [
-        "evals/scorecard-import/score.ts",
-        "evals/scorecard-import/spike.ts"
-      ],
+      "files": [],
       "rules": { "local/no-comments": "off" }
     }
   ]

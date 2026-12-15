@@ -14,7 +14,7 @@ The GitHub Actions secrets that can expire or need rotating. Check here first wh
 
 For the workflows that use one, and the permissions it needs: `git grep <SECRET> -- .github`.
 
-The key that decrypts Remote Agent Runs is separate: [KEY.md](../../.agents/skills/retro-factory/KEY.md).
+The key that decrypts Remote Agent Runs is separate: [KEY.md](../../.agents/skills/retro-remote-afk/KEY.md).
 
 ## Replacing one
 

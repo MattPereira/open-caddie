@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
   type RemoteAgentRunArtifact,
@@ -11,6 +14,7 @@ import {
   parseRemoteAgentRunsArgs,
   parseArtifactName,
   parseSince,
+  readRetroPages,
   selectNotRetroed,
   selectRunIds,
 } from "./pull";
@@ -368,6 +372,29 @@ describe("selectNotRetroed", () => {
     );
     expect(selectNotRetroed(artifacts, options, [], now).artifacts).toHaveLength(
       12,
+    );
+  });
+});
+
+describe("readRetroPages", () => {
+  const tempDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), "retros-"));
+    onTestFinished(() => rmSync(dir, { recursive: true }));
+    return dir;
+  };
+
+  it("reads every markdown page in the folder", () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "2026-12-09.md"), "first");
+    writeFileSync(join(dir, "2026-12-11.md"), "second");
+    writeFileSync(join(dir, ".gitkeep"), "");
+    expect(readRetroPages(dir)).toEqual(["first", "second"]);
+  });
+
+  it("refuses a missing folder rather than treating every run as new", () => {
+    const missing = join(tempDir(), "retros");
+    expect(() => readRetroPages(missing)).toThrow(
+      `No Retro pages at ${missing}`,
     );
   });
 });

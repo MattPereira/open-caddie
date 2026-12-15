@@ -9,6 +9,8 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
+Start the body with the provenance block in `docs/agents/pr-provenance.md`.
+
 Use this template for writing the PR body:
 
 ```markdown

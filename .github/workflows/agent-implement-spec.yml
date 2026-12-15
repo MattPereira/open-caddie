@@ -549,6 +549,16 @@ jobs:
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
 
+      - name: Write the provenance block
+        id: provenance
+        continue-on-error: true
+        uses: MattPereira/open-caddie/.github/actions/provenance-block@main
+        with:
+          closes: ${{ env.TICKET }}
+          spec: ${{ env.SPEC }}
+          langfuse-host: ${{ secrets.LANGFUSE_HOST }}
+          langfuse-project-id: ${{ vars.LANGFUSE_PROJECT_ID }}
+
       - name: Open the draft PR
         id: ship
         env:
@@ -557,17 +567,13 @@ jobs:
           # so `gh pr create` with it fails. This step runs nothing the agent
           # wrote: it reads the agent's summary as text and hands it to `gh`.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PROVENANCE: ${{ steps.provenance.outputs.markdown }}
         run: |
           set -euo pipefail
           title=$(gh issue view "$TICKET" --json title --jq .title)
           [ -s /tmp/pr-body.md ] || echo "Built by the implement-spec chain." > /tmp/pr-body.md
-          {
-            echo ""
-            echo "---"
-            echo ""
-            echo "Closes #${TICKET}. Part of spec #${SPEC}."
-            echo "Built unattended by [this run](${RUN_URL}); nobody has read it yet."
-          } >> /tmp/pr-body.md
+          printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"Closes #${TICKET}. [Run](${RUN_URL})"}" "$(cat /tmp/pr-body.md)" > /tmp/pr-body.md.new
+          mv /tmp/pr-body.md.new /tmp/pr-body.md
 
           # The agent holds no GitHub token, so it can't upload screenshots
           # itself; it leaves them in /tmp/evidence.

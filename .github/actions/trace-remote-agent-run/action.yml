@@ -7,7 +7,9 @@ description: >-
   (MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main), after
   the agent step and the Remote Agent Run upload, with `if: always()` and
   `continue-on-error: true`. Never fails: with no host or keys, or with
-  Langfuse unreachable, it warns and moves on. See ADR 0011.
+  Langfuse unreachable, it warns and moves on. Every session of the job lands
+  in one Langfuse session, `run-<run id>-<attempt>-<job>`, which the workflows
+  link to from PR bodies and verdicts. See ADR 0011.
 
 inputs:
   status:
@@ -69,6 +71,7 @@ runs:
         PLUGIN_SHA: b1619f994240ad49de4a97caa01d7d7853944fc0
         PLUGIN_DATE: 2026-10-26T16:54:47Z
         UV: ${{ steps.uv.outputs.uv-path }}
+        SESSION: run-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
         TAGS: ${{ steps.tags.outputs.tags }}
         HOST: ${{ inputs.langfuse-host }}
         PUBLIC_KEY: ${{ inputs.langfuse-public-key }}
@@ -94,7 +97,7 @@ runs:
         fi
 
         home=$HOME uv=$UV tags=$TAGS host=$HOST public_key=$PUBLIC_KEY secret_key=$SECRET_KEY
-        plugin_date=$PLUGIN_DATE
+        plugin_date=$PLUGIN_DATE session=$SESSION
         for name in $(compgen -e); do unset "$name" 2>/dev/null; done
         export HOME=$home PATH=/usr/bin:/bin
         export UV_NO_CONFIG=1 UV_CACHE_DIR="$work/uv-cache" UV_PYTHON_INSTALL_DIR="$work/uv-python"
@@ -106,14 +109,18 @@ runs:
 
         find "$projects" -mindepth 2 -maxdepth 2 -name '*.jsonl' -print0 |
           while IFS= read -r -d '' transcript; do
-            session=$(basename "$transcript" .jsonl)
+            transcript_id=$(basename "$transcript" .jsonl)
             start=$SECONDS
+            # The hook keys its state on session id and transcript path, so
+            # transcripts sharing one session id don't clash. With an id that
+            # isn't the file's name, it skips dropping history copied in by a
+            # fork or resume, which CI's fresh sessions never have.
             if jq -nc --arg s "$session" --arg t "$transcript" \
               '{session_id: $s, transcript_path: $t, hook_event_name: "SessionEnd"}' |
               timeout 300 "$uv" run --quiet --no-project --script "$hook"; then
-              echo "Replayed session $session in $((SECONDS - start))s."
+              echo "Replayed session $transcript_id in $((SECONDS - start))s."
             else
-              echo "::warning::Could not replay session $session."
+              echo "::warning::Could not replay session $transcript_id."
             fi
           done
         exit 0

@@ -105,8 +105,8 @@
       "sourceType": "github"
     },
     "pr": {
-      "commit": "bc6c12a718c5aba217b91bf6789104b2ac162969",
-      "computedHash": "8ed9128a77fabcd59369df01c07e73a2af39cb3d6475549334879ab517267b7c",
+      "commit": "c82360abc4c38edcf71b2e09f5c1fd4652769c9e",
+      "computedHash": "e5a25bcd065829689bc9adf72b9ca5048dfdd9e452028e8cdcd6d46d3b3a9317",
       "ref": "open-caddie",
       "skillPath": "skills/engineering/pr/SKILL.md",
       "source": "MattPereira/skills",
@@ -153,10 +153,10 @@
       "sourceType": "github"
     },
     "shadcn": {
-      "source": "shadcn/ui",
-      "sourceType": "github",
+      "computedHash": "28c135d75a16a268e26a44330ed70c831e35c6b8b6d8d384061e4adae5896a22",
       "skillPath": "skills/shadcn/SKILL.md",
-      "computedHash": "28c135d75a16a268e26a44330ed70c831e35c6b8b6d8d384061e4adae5896a22"
+      "source": "shadcn/ui",
+      "sourceType": "github"
     },
     "software-factory": {
       "commit": "bc6c12a718c5aba217b91bf6789104b2ac162969",

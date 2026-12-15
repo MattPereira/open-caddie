@@ -20,10 +20,6 @@ In a `/chief-of-staff` session, or when the human asks what to work on next: `do
 
 When a workflow fails on auth, or you add, replace or need the expiry date of a secret: `docs/agents/credentials.md`.
 
-### Preview deploys
-
-Only PRs touching the `paths` in `.github/workflows/preview.yml` get a Vercel preview. To force one: `gh workflow run preview.yml --ref <branch>`.
-
 ### Domain docs
 
 Single-context layout. See `docs/agents/domain.md`.

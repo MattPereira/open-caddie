@@ -32,9 +32,9 @@ Pick the Lane when you recommend the card. The board can't tell you: it shows ev
 
 Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
 
-1. Only the human can fill a gap, or it's a new UI feature or a major redesign → **HITL**.
-2. A few words in a few files → make the edit yourself, without a subagent.
-3. It edits `.github/` or `.husky/`, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Local Worker**.
+1. Only the human can fill a gap, or it's a new UI feature or a major redesign whose design isn't settled → **HITL**. Once a HITL session settles an issue, route it again by this list.
+2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to a **Local Worker**.
+3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote Agent Runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Local Worker**.
 4. Size L, or hard at any Size → **Local Worker**, because gaps surface midway and it can ask you, where a Remote Agent Run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
 5. Everything else → **Remote AFK**.
 
@@ -83,6 +83,6 @@ orca orchestration check --wait --types worker_done,escalation,question --timeou
 
 Each check marks its batch handled, so act on every message in it, then wait again, also after a timeout, until every worker has finished or been stopped.
 
-- **question**: answer it from the issue, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the issue's premise or approach is wrong, stop the worker, remove `local-afk`, and recommend a HITL `/grill-with-docs` for the issue.
+- **question**: answer it from the issue, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the issue's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`, then `orca orchestration worker-release --dispatch <dispatchId>` unless the human is watching its chat. Tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the orchestration guide's recovery for its stop reason, and tell the human.

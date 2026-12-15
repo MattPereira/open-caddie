@@ -89,3 +89,24 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 - **question**: answer it from the issue, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the issue's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`. Tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
+
+## Merge and clean up
+
+Merge only a PR the human names, at the commit they signed off on: `gh pr merge <n> --squash --match-head-commit <sha>`. If commits landed since, tell them what changed and ask again.
+
+Before merging, find the open issues the PR does part of, and trim each to what's left.
+
+Once it's merged:
+
+1. Remove the PR's worktree with `orca worktree rm`, after checking it has no uncommitted or unpushed work, then its local branch. GitHub deletes the remote one.
+2. Remove `local-afk` from the issue if it's still there.
+3. Bring the human's main checkout up to date with `git pull --ff-only`.
+4. Rebase your workers' open PRs that now conflict.
+5. Bring each HITL worktree up to date, and tell the human in one line:
+   - **Clean:** `git rebase origin/main`. If it has an open PR, `git push --force-with-lease`.
+   - **Uncommitted edits, in files main hasn't changed since:** `git rebase --autostash origin/main`.
+   - **Uncommitted edits that overlap with main's:** leave it, and ask for that session to rebase itself.
+
+## Wiki or this doc
+
+The wiki holds history: decisions, dates and evidence. This doc holds the rules. When a wiki rule has held up for a few sessions without the human correcting it, open a PR adding it here, and once that merges, note on the wiki page that the rule moved. Change a rule here by PR too.

@@ -16,22 +16,10 @@ agent-browser open "$APP/players"
 agent-browser wait '[data-hydrated]'
 ```
 
-## Click by ref, then confirm
+## Click by ref or role, not by text
 
-```bash
-agent-browser snapshot -i | grep Scoreboard   # - button "Scoreboard" [ref=e11]
-agent-browser scrollintoview @e11
-agent-browser click @e11
-agent-browser wait '[role=dialog]'            # whatever the click should show
-```
-
-Always scroll first: `click` prints `✓ Done` on an off-screen button even
-though nothing happened. Wait for something that wasn't on the page before; a
-timeout means the click missed. Take a new snapshot after each navigation,
-because old refs stop working. Icon buttons are listed by their `aria-label`.
-
-Use refs rather than `find text`, which can hit the wrong element or miss the
-button.
+Use `click @e11` (refs come from `snapshot -i`) or `find role button click --name Scoreboard`.
+Then confirm something changed, e.g. `wait '[role=dialog]'`.
 
 ## Check by reading the DOM
 

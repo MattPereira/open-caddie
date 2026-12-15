@@ -104,7 +104,3 @@ Once it's merged:
    - **Clean:** `git rebase origin/main`. If it has an open PR, `git push --force-with-lease`.
    - **Uncommitted edits, in files main hasn't changed since:** `git rebase --autostash origin/main`.
    - **Uncommitted edits that overlap with main's:** leave it, and ask for that session to rebase itself.
-
-## Wiki or this doc
-
-The wiki holds history: decisions, dates and evidence. This doc holds the rules. When a wiki rule has held up for a few sessions without the human correcting it, open a PR adding it here, and once that merges, note on the wiki page that the rule moved. Change a rule here by PR too.

@@ -13,15 +13,18 @@ const implementRun = {
   langfuseProjectId: "cmabc123",
 };
 
+const factory =
+  "[Factory](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/2)";
+const langfuse =
+  "[Langfuse](https://us.cloud.langfuse.com/project/cmabc123/sessions/run-48160188274-2-implement)";
+
 describe("provenanceBlock", () => {
-  it("lists the issue it closes, the Factory run and the run's Langfuse session", () => {
+  it("lists the issue it closes, the Factory run attempt and the run's Langfuse session", () => {
     expect(provenanceBlock(implementRun)).toBe(
       [
-        "| Provenance | |",
-        "| --- | --- |",
-        "| **Issue** | Closes #608 |",
-        "| **Lane** | Factory · [run 48160188274/2](https://github.com/MattPereira/open-caddie/actions/runs/48160188274) |",
-        "| **Trace** | [Langfuse](https://us.cloud.langfuse.com/project/cmabc123/sessions/run-48160188274-2-implement) |",
+        "| Issue | Builder | Trace |",
+        "| --- | --- | --- |",
+        `| Closes #608 | ${factory} | ${langfuse} |`,
       ].join("\n"),
     );
   });
@@ -29,27 +32,41 @@ describe("provenanceBlock", () => {
   it("names the spec a ticket belongs to", () => {
     expect(
       provenanceBlock({ ...implementRun, closes: "571", spec: "540" }),
-    ).toContain(
-      "| **Issue** | Closes #571 |\n| **Lane** | Factory · [run 48160188274/2](https://github.com/MattPereira/open-caddie/actions/runs/48160188274) |\n| **Spec** | #540 |\n| **Trace** | ",
-    );
-  });
-
-  it("starts at the Lane when the run closes no issue", () => {
-    expect(provenanceBlock({ ...implementRun, closes: "" })).toMatch(
-      /^\| Provenance \| \|\n\| --- \| --- \|\n\| \*\*Lane\*\* \| /,
+    ).toBe(
+      [
+        "| Issue | Builder | Spec | Trace |",
+        "| --- | --- | --- | --- |",
+        `| Closes #571 | ${factory} | #540 | ${langfuse} |`,
+      ].join("\n"),
     );
   });
 
   it("leaves out the trace when the Langfuse project id is unset", () => {
-    expect(
-      provenanceBlock({ ...implementRun, langfuseProjectId: "" }),
-    ).not.toContain("Trace");
+    expect(provenanceBlock({ ...implementRun, langfuseProjectId: "" })).toBe(
+      [
+        "| Issue | Builder |",
+        "| --- | --- |",
+        `| Closes #608 | ${factory} |`,
+      ].join("\n"),
+    );
   });
 
   it("leaves out the trace when the Langfuse host is unset", () => {
     expect(
       provenanceBlock({ ...implementRun, langfuseHost: "" }),
     ).not.toContain("Trace");
+  });
+
+  it("starts at the Builder when a review verdict closes no issue", () => {
+    expect(
+      provenanceBlock({ ...implementRun, job: "review", closes: "" }),
+    ).toBe(
+      [
+        "| Builder | Trace |",
+        "| --- | --- |",
+        `| ${factory} | [Langfuse](https://us.cloud.langfuse.com/project/cmabc123/sessions/run-48160188274-2-review) |`,
+      ].join("\n"),
+    );
   });
 
   it("drops trailing slashes from the Langfuse host", () => {

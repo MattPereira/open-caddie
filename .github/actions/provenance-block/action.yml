@@ -1,9 +1,9 @@
 name: Write a provenance block
 description: >-
   Writes the Markdown table that heads every PR body a workflow opens and foots
-  every review verdict: the issue it closes, its spec, the Factory Lane with
-  its GitHub Actions run, and the run's Langfuse session (`run-<run id>-<attempt>-<job>`, the session
-  trace-remote-agent-run sends the job's traces to). The Trace row is left out
+  every review verdict: the issue it closes, the Factory Builder linking its
+  GitHub Actions run attempt, its spec, and the run's Langfuse session (`run-<run id>-<attempt>-<job>`, the session
+  trace-remote-agent-run sends the job's traces to). The Trace column is left out
   when the Langfuse host or project id is unset. Run it from main
   (MattPereira/open-caddie/.github/actions/provenance-block@main): the agent can
   edit the job's checkout, and the block goes into a step that holds
@@ -29,7 +29,7 @@ inputs:
 
 outputs:
   markdown:
-    description: The block, a two-column table headed `| Provenance | |`, one row per item.
+    description: The block, a table with a header row of field names and one row of values.
     value: ${{ steps.block.outputs.markdown }}
 
 runs:

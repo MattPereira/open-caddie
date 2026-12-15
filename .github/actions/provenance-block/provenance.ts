@@ -15,24 +15,27 @@ export interface ProvenancedRun {
 }
 
 export function provenanceBlock(run: ProvenancedRun): string {
-  const runUrl = `${run.serverUrl}/${run.repository}/actions/runs/${run.runId}`;
+  const runUrl = `${run.serverUrl}/${run.repository}/actions/runs/${run.runId}/attempts/${run.attempt}`;
   const session = `run-${run.runId}-${run.attempt}-${run.job}`;
   const host = run.langfuseHost.replace(/\/+$/, "");
-  const lane = `Factory · [run ${run.runId}/${run.attempt}](${runUrl})`;
-  const trace =
-    host &&
-    run.langfuseProjectId &&
-    `[Langfuse](${host}/project/${run.langfuseProjectId}/sessions/${session})`;
+  const cells: [string, string][] = [
+    ["Issue", run.closes && `Closes #${run.closes}`],
+    ["Builder", `[Factory](${runUrl})`],
+    ["Spec", run.spec && `#${run.spec}`],
+    [
+      "Trace",
+      host &&
+        run.langfuseProjectId &&
+        `[Langfuse](${host}/project/${run.langfuseProjectId}/sessions/${session})`,
+    ],
+  ];
+  const present = cells.filter(([, value]) => value);
+  const row = (values: string[]) => `| ${values.join(" | ")} |`;
   return [
-    "| Provenance | |",
-    "| --- | --- |",
-    run.closes && `| **Issue** | Closes #${run.closes} |`,
-    `| **Lane** | ${lane} |`,
-    run.spec && `| **Spec** | #${run.spec} |`,
-    trace && `| **Trace** | ${trace} |`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+    row(present.map(([field]) => field)),
+    row(present.map(() => "---")),
+    row(present.map(([, value]) => value)),
+  ].join("\n");
 }
 
 function main() {

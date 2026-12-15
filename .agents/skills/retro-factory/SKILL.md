@@ -25,7 +25,7 @@ node .agents/skills/retro-factory/pull.ts --since 7d --workflow review
 
 It downloads into the shared archive `~/.local/share/open-caddie/remote-agent-runs/` (under `$XDG_DATA_HOME` if set; `REMOTE_AGENT_RUNS_DIR` overrides it), outside every worktree so it outlives a deleted worktree and the artifacts' expiry, decrypts, and prints each run's directory with its workflow, job, subject, status, finish time and run URL. Runs already pulled are skipped. It decides per artifact, not per run, so a re-run's new attempt is fetched, and an artifact whose download was cut short is fetched again.
 
-Decrypting needs the maintainer's age key. When pull reports it missing, see [KEY.md](KEY.md).
+Decrypting needs the maintainer's age key. When pull reports it missing, see [KEY.md](KEY.md). It decrypts into a temp directory first, so an interrupted pull never leaves a partial `sessions/` that a later pull takes as complete.
 
 ### Layout
 
@@ -49,7 +49,7 @@ A Retro reviews every run attempt no earlier Retro covered, records what it saw 
 node .agents/skills/retro-factory/pull.ts --not-retroed
 ```
 
-This fetches exactly the run attempts no page in `docs/factory/wiki/retros/` lists: failed and cancelled runs, and runs that left no PR, included. Each `Warning:` line is an attempt whose artifact expires within 14 days: cover it in this Retro.
+This fetches exactly the run attempts no page in `docs/factory/wiki/retros/` lists: failed and cancelled runs, and runs that left no PR, included. Each `Warning:` line is an attempt whose artifact expires within 14 days: cover it in this Retro. They print before pulling, so a missing age key or failed decrypt can't hide them.
 
 If it prints `Every Remote Agent Run is retroed.`, the Retro still gets a page (step 4) with an empty run list.
 

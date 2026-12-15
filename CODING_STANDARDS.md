@@ -6,10 +6,8 @@ Name and extract until the code needs no comment. `local/no-comments` bans
 comments in every JS/TS file oxlint lints, except vendored code
 (`src/components/ui`, `.agents/skills/impeccable` and
 `.agents/skills/setup-ts-deep-modules`), which an upstream update would
-overwrite. Files that still hold comments sit on a ratchet, the last override
-in `.oxlintrc.json`, until `/comment-audit` sweeps them. The rule allows only
-tool directives
-(`oxlint-disable*`, `@vitest-environment`, `@ts-expect-error`) and
+overwrite. The rule allows only tool directives (`oxlint-disable*`,
+`@vitest-environment`, `@ts-expect-error`) and
 `/** @internal <who uses it> */` for knip, whose reason stays. Plain JS keeps
 its types: `// @ts-check`, `// @ts-nocheck` and JSDoc blocks holding only type
 tags (`@type`, `@typedef`, `@param {T} name`, `@returns {T}`, `@template`,

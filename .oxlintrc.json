@@ -180,10 +180,6 @@
     {
       "files": ["src/test/db/databases.ts"],
       "rules": { "local/no-raw-test-client": "off" }
-    },
-    {
-      "files": [],
-      "rules": { "local/no-comments": "off" }
     }
   ]
 }

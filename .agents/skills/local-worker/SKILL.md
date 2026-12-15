@@ -39,4 +39,4 @@ Done when the PR is open, ready, and CI is green.
 
 ## 5. Report
 
-Once CI is green, send `worker_done` exactly as your preamble says: `--outcome succeeded` with the PR link in `--body`. If you stopped short, send `--outcome failed` with what's done and what's left. Leave the `local-worker` label to your coordinator.
+Once CI is green, send `worker_done` exactly as your preamble says: `--outcome succeeded` with the PR link in `--body`. If you stopped short, send `--outcome failed` with what's done and what's left. Leave the `local-afk` label to your coordinator.

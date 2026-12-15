@@ -106,7 +106,7 @@ function picture(cards: Card[], over: Partial<Raw> = {}) {
 const ready = (n: number, over: Partial<Card> = {}): Card => ({
   n,
   status: "Ready for Agent",
-  lane: "Factory",
+  lane: "Remote AFK",
   labels: ["ready-for-agent"],
   priority: "P1",
   size: "M",
@@ -172,7 +172,7 @@ describe("interrupts", () => {
     const result = picture(
       [
         { n: 1, status: "Needs Human", labels: ["agent:blocked"] },
-        { n: 2, status: "In progress", lane: "Local", labels: ["local-worker"] },
+        { n: 2, status: "In progress", lane: "Local AFK", labels: ["local-afk"] },
       ],
       {
         prs: [pr(10)],
@@ -218,16 +218,16 @@ describe("interrupts", () => {
 });
 
 describe("capacity", () => {
-  it("counts a slot per human:in-progress card, live Local Worker, and Factory card queued or running", () => {
+  it("counts a slot per human:in-progress card, live Local Worker, and Remote AFK card queued or running", () => {
     const result = picture(
       [
-        { n: 1, status: "In progress", lane: "Human", labels: ["human:in-progress"] },
-        { n: 2, status: "In review", lane: "Human", labels: ["human:in-progress"] },
-        { n: 3, status: "In progress", lane: "Local", labels: ["local-worker"] },
-        { n: 4, status: "In progress", lane: "Local", labels: ["local-worker"] },
-        { n: 5, status: "In progress", lane: "Factory", labels: ["agent:implement"] },
-        { n: 6, status: "In progress", lane: "Factory", labels: ["agent:in-progress"] },
-        { n: 7, status: "Needs Human", lane: "Factory", labels: ["agent:blocked"] },
+        { n: 1, status: "In progress", lane: "HITL", labels: ["human:in-progress"] },
+        { n: 2, status: "In review", lane: "HITL", labels: ["human:in-progress"] },
+        { n: 3, status: "In progress", lane: "Local AFK", labels: ["local-afk"] },
+        { n: 4, status: "In progress", lane: "Local AFK", labels: ["local-afk"] },
+        { n: 5, status: "In progress", lane: "Remote AFK", labels: ["agent:implement"] },
+        { n: 6, status: "In progress", lane: "Remote AFK", labels: ["agent:in-progress"] },
+        { n: 7, status: "Needs Human", lane: "Remote AFK", labels: ["agent:blocked"] },
       ],
       {
         prs: [pr(20, { closingIssuesReferences: [{ number: 2 }] })],
@@ -239,15 +239,15 @@ describe("capacity", () => {
       },
     );
     expect(result.capacity).toEqual({
-      Human: { limit: 2, used: 1, free: 1 },
-      Local: { limit: 3, used: 1, free: 2 },
-      Factory: { limit: 5, used: 2, free: 3 },
+      HITL: { limit: 2, used: 1, free: 1 },
+      "Local AFK": { limit: 3, used: 1, free: 2 },
+      "Remote AFK": { limit: 5, used: 2, free: 3 },
     });
     expect(result.running.map((r) => [r.lane, r.n])).toEqual([
-      ["Human", 1],
-      ["Local", 3],
-      ["Factory", 5],
-      ["Factory", 6],
+      ["HITL", 1],
+      ["Local AFK", 3],
+      ["Remote AFK", 5],
+      ["Remote AFK", 6],
     ]);
   });
 
@@ -255,8 +255,8 @@ describe("capacity", () => {
     const local = (n: number): Card => ({
       n,
       status: "In review",
-      lane: "Local",
-      labels: ["local-worker"],
+      lane: "Local AFK",
+      labels: ["local-afk"],
     });
     const result = picture([local(1), local(2), local(3)], {
       prs: [
@@ -270,17 +270,17 @@ describe("capacity", () => {
         worktree("/wt/3-dead", { orca: { comment: "", live: false, agents: [] } }),
       ],
     });
-    expect(result.capacity.Local.used).toBe(1);
+    expect(result.capacity["Local AFK"].used).toBe(1);
     expect(shape(result.interrupts).filter((i) => i.action === "resume")).toEqual([
       { n: 3, action: "resume", why: "local worker gone" },
     ]);
   });
 
-  it("counts one Factory slot per billed run, so a spec chain takes one", () => {
+  it("counts one Remote AFK slot per billed run, so a spec chain takes one", () => {
     const factory = (n: number, status: string, labels: string[]): Card => ({
       n,
       status,
-      lane: "Factory",
+      lane: "Remote AFK",
       labels,
     });
     const result = picture([
@@ -294,13 +294,13 @@ describe("capacity", () => {
       factory(8, "Needs Human", ["agent:implement-spec", "agent:blocked"]),
       factory(9, "In review", ["agent:implement-spec"]),
     ]);
-    expect(result.capacity.Factory.used).toBe(3);
+    expect(result.capacity["Remote AFK"].used).toBe(3);
     expect(result.running.map((r) => r.n)).toEqual([4, 5, 6]);
   });
 
   it("finds a Local Worker's worktree by its Orca comment", () => {
     const result = picture(
-      [{ n: 3, status: "In progress", lane: "Local", labels: ["local-worker"] }],
+      [{ n: 3, status: "In progress", lane: "Local AFK", labels: ["local-afk"] }],
       {
         worktrees: [
           main,
@@ -310,25 +310,25 @@ describe("capacity", () => {
         ],
       },
     );
-    expect(result.capacity.Local.used).toBe(1);
+    expect(result.capacity["Local AFK"].used).toBe(1);
   });
 
   it("proposes no more than each lane's free slots and keeps the rest waiting", () => {
     const factory = [1, 2, 3, 4, 5, 6].map((n) => ready(n));
     const human = [7, 8, 9].map((n) =>
-      ready(n, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
+      ready(n, { status: "Ready for Human", lane: "HITL", labels: ["ready-for-human"] }),
     );
     const result = picture([
       ...factory,
       ...human,
-      { n: 10, status: "In progress", lane: "Human", labels: ["human:in-progress"] },
+      { n: 10, status: "In progress", lane: "HITL", labels: ["human:in-progress"] },
     ]);
-    expect(result.plan.Factory.map((p) => p.n)).toEqual([1, 2, 3, 4, 5]);
-    expect(result.plan.Human.map((p) => p.n)).toEqual([7]);
+    expect(result.plan["Remote AFK"].map((p) => p.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(result.plan.HITL.map((p) => p.n)).toEqual([7]);
     expect(result.waiting.map((w) => [w.lane, w.n])).toEqual([
-      ["Human", 8],
-      ["Human", 9],
-      ["Factory", 6],
+      ["HITL", 8],
+      ["HITL", 9],
+      ["Remote AFK", 6],
     ]);
   });
 });
@@ -342,7 +342,7 @@ describe("plan", () => {
       ready(4, { priority: "P1", size: "S", ageDays: 1 }),
       ready(5, { priority: "P1", size: "S", ageDays: 5 }),
     ]);
-    expect(shape(result.plan.Factory)).toEqual([
+    expect(shape(result.plan["Remote AFK"])).toEqual([
       { n: 3, action: "implement", why: "" },
       { n: 5, action: "implement", why: "" },
       { n: 4, action: "implement", why: "" },
@@ -351,48 +351,48 @@ describe("plan", () => {
     ]);
   });
 
-  it("starts Ready for Human cards in the Human lane", () => {
+  it("starts Ready for Human cards in the HITL lane", () => {
     const result = picture([
-      ready(1, { status: "Ready for Human", lane: "Human", labels: ["ready-for-human"] }),
+      ready(1, { status: "Ready for Human", lane: "HITL", labels: ["ready-for-human"] }),
     ]);
-    expect(shape(result.plan.Human)).toEqual([
+    expect(shape(result.plan.HITL)).toEqual([
       { n: 1, action: "start", why: "" },
     ]);
   });
 
-  it("sends a card that names a factory-forbidden path to Local, and other cards never spill into Local", () => {
+  it("sends a card that names a factory-forbidden path to Local AFK, and other cards never spill into Local AFK", () => {
     const result = picture(
       [
         ready(1, { body: "Update `lint-staged.config.mjs` and `.github/actions/x.yml`." }),
         ready(2, { body: "Edit .husky/pre-commit." }),
         ...[3, 4, 5, 6, 7, 8].map((n) => ready(n, { body: "Edit src/a.ts." })),
-        { n: 9, status: "In progress", lane: "Local", labels: ["local-worker"] },
-        { n: 10, status: "In progress", lane: "Local", labels: ["local-worker"] },
+        { n: 9, status: "In progress", lane: "Local AFK", labels: ["local-afk"] },
+        { n: 10, status: "In progress", lane: "Local AFK", labels: ["local-afk"] },
       ],
       { worktrees: [main, worktree("/wt/9-a"), worktree("/wt/10-b")] },
     );
-    expect(shape(result.plan.Local)).toEqual([
+    expect(shape(result.plan["Local AFK"])).toEqual([
       {
         n: 1,
         action: "build",
         why: "edits .github/, lint-staged.config.mjs, factory can't",
       },
     ]);
-    expect(result.plan.Factory.map((p) => p.n)).toEqual([3, 4, 5, 6, 7]);
+    expect(result.plan["Remote AFK"].map((p) => p.n)).toEqual([3, 4, 5, 6, 7]);
     expect(result.waiting.map((w) => [w.lane, w.n])).toEqual([
-      ["Local", 2],
-      ["Factory", 8],
+      ["Local AFK", 2],
+      ["Remote AFK", 8],
     ]);
   });
 
   it("proposes only Ready cards", () => {
     const result = picture([
       { n: 1, status: "Triage" },
-      { n: 2, status: "Blocked", lane: "Factory", labels: ["ready-for-agent"] },
-      { n: 3, status: "In review", lane: "Factory", labels: ["ready-for-agent"] },
+      { n: 2, status: "Blocked", lane: "Remote AFK", labels: ["ready-for-agent"] },
+      { n: 3, status: "In review", lane: "Remote AFK", labels: ["ready-for-agent"] },
       { n: 4, status: "Done" },
     ]);
-    expect(result.plan).toEqual({ Human: [], Local: [], Factory: [] });
+    expect(result.plan).toEqual({ HITL: [], "Local AFK": [], "Remote AFK": [] });
     expect(result.waiting).toEqual([]);
   });
 
@@ -402,7 +402,7 @@ describe("plan", () => {
       ready(2, { priority: undefined }),
       ready(3, { status: "Blocked", priority: undefined }),
       ready(4),
-      { n: 5, status: "In progress", lane: "Factory", labels: ["agent:in-progress"] },
+      { n: 5, status: "In progress", lane: "Remote AFK", labels: ["agent:in-progress"] },
     ]);
     expect(result.drift).toEqual({ triage: [1], unranked: [2, 3] });
   });
@@ -423,7 +423,7 @@ describe("plan", () => {
       },
       NOW,
     );
-    expect(result.plan.Factory).toEqual([]);
+    expect(result.plan["Remote AFK"]).toEqual([]);
   });
 });
 

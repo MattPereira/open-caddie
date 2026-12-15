@@ -10,7 +10,7 @@ export type Status =
   | "In review"
   | "Done";
 
-export type Lane = "Factory" | "Local" | "Human";
+export type Lane = "Remote AFK" | "Local AFK" | "HITL";
 
 export interface Issue {
   number: number;

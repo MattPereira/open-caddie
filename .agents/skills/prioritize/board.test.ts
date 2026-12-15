@@ -52,14 +52,14 @@ describe("buildRead", () => {
 
   it("carries the board fields, labels and age", () => {
     const [card] = read({
-      items: [item(1, { lane: "Factory", priority: "P1", size: "S" })],
+      items: [item(1, { lane: "Remote AFK", priority: "P1", size: "S" })],
       issues: [issue(1, { labels: [{ name: "ready-for-agent" }] })],
     }).cards;
     expect(card).toMatchObject({
       n: 1,
       title: "issue 1",
       status: "Ready for Agent",
-      lane: "Factory",
+      lane: "Remote AFK",
       priority: "P1",
       size: "S",
       labels: ["ready-for-agent"],

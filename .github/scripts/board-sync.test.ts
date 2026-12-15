@@ -58,7 +58,7 @@ describe("board status", () => {
     [["agent:implement-spec"], "In progress"],
     [["ready-for-human"], "Ready for Human"],
     [["agent:in-progress"], "In progress"],
-    [["local-worker"], "In progress"],
+    [["local-afk"], "In progress"],
     [["human:in-progress"], "In progress"],
     [["ready-for-human", "human:in-progress"], "In progress"],
     [["agent:blocked"], "Needs Human"],
@@ -150,15 +150,15 @@ describe("board status", () => {
 
 describe("board lane", () => {
   it.each([
-    [["local-worker"], "Local"],
-    [["local-worker", "ready-for-human", "agent:blocked"], "Local"],
-    [["ready-for-human"], "Human"],
-    [["human:in-progress"], "Human"],
-    [["needs-a-human"], "Human"],
-    [["needs-a-human", "agent:blocked"], "Human"],
-    [["ready-for-agent"], "Factory"],
-    [["agent:blocked"], "Factory"],
-    [["agent:review"], "Factory"],
+    [["local-afk"], "Local AFK"],
+    [["local-afk", "ready-for-human", "agent:blocked"], "Local AFK"],
+    [["ready-for-human"], "HITL"],
+    [["human:in-progress"], "HITL"],
+    [["needs-a-human"], "HITL"],
+    [["needs-a-human", "agent:blocked"], "HITL"],
+    [["ready-for-agent"], "Remote AFK"],
+    [["agent:blocked"], "Remote AFK"],
+    [["agent:review"], "Remote AFK"],
     [[], null],
     [["needs-triage", "bug"], null],
     [["wait:dependency"], null],
@@ -167,8 +167,8 @@ describe("board lane", () => {
   });
 
   it.each([
-    [[["expand-contract"]], "Factory"],
-    [[["bug"], ["expand-contract", "agent:in-progress"]], "Factory"],
+    [[["expand-contract"]], "Remote AFK"],
+    [[["bug"], ["expand-contract", "agent:in-progress"]], "Remote AFK"],
     [[["ready-for-human"]], null],
   ])(
     "puts a parent whose open sub-issues are labelled %j in lane %s",
@@ -187,20 +187,20 @@ describe("which issues a sync writes", () => {
     ]);
     await syncBoard({ issues: [1, 2] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "Ready for Agent", lane: "Factory" },
-      2: { status: "Ready for Human", lane: "Human" },
+      1: { status: "Ready for Agent", lane: "Remote AFK" },
+      2: { status: "Ready for Human", lane: "HITL" },
     });
   });
 
   it("resyncs every open issue", async () => {
     const gh = fakeGitHub([
-      issue({ number: 1, labels: ["local-worker"] }),
+      issue({ number: 1, labels: ["local-afk"] }),
       issue({ number: 2, open: false }),
       issue({ number: 3 }),
     ]);
     await syncBoard("all", gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "In progress", lane: "Local" },
+      1: { status: "In progress", lane: "Local AFK" },
       3: { status: "Triage", lane: null },
     });
   });
@@ -248,7 +248,7 @@ describe("which issues a sync writes", () => {
     ]);
     await syncBoard(targetFrom({ ISSUE: "1" }), gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "In progress", lane: "Factory" },
+      1: { status: "In progress", lane: "Remote AFK" },
     });
   });
 
@@ -286,7 +286,7 @@ describe("which issues a sync writes", () => {
     const lines: string[] = [];
     await syncBoard({ issues: [2, 3] }, gh, (line) => lines.push(line));
     expect(Object.fromEntries(gh.written)).toEqual({
-      1: { status: "In progress", lane: "Factory" },
+      1: { status: "In progress", lane: "Remote AFK" },
       2: { status: "Triage", lane: null },
       3: { status: "Triage", lane: null },
     });
@@ -302,8 +302,8 @@ describe("which issues a sync writes", () => {
     await syncBoard({ issues: [1] }, gh, ignore);
     expect(Object.fromEntries(gh.written)).toEqual({
       1: { status: "Done", lane: null },
-      2: { status: "Ready for Agent", lane: "Factory" },
-      3: { status: "Blocked", lane: "Human" },
+      2: { status: "Ready for Agent", lane: "Remote AFK" },
+      3: { status: "Blocked", lane: "HITL" },
     });
   });
 
@@ -313,7 +313,10 @@ describe("which issues a sync writes", () => {
       issue({ number: 2, labels: ["ready-for-agent"], openBlockers: 1 }),
     ]);
     await syncBoard({ issues: [1] }, gh, ignore);
-    expect(gh.written.get(2)).toEqual({ status: "Blocked", lane: "Factory" });
+    expect(gh.written.get(2)).toEqual({
+      status: "Blocked",
+      lane: "Remote AFK",
+    });
   });
 
   it("syncs a blocked issue once on a full resync", async () => {

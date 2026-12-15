@@ -4,7 +4,8 @@ The factory is the agent environment that builds open-caddie: the CI agent workf
 
 ## Vocabulary
 
-- **Remote Agent Run**: one CI agent workflow run's recorded sessions. See the [retro-factory skill](../../.agents/skills/retro-factory/SKILL.md).
+- **Factory**: the whole system of triggers that start agent sessions, local and remote, as the [dictionary](https://github.com/mattpocock/dictionary-of-ai-coding/blob/main/dictionary/Software%20factory.md) defines it. Not one Lane: see [Lane](../agents/project-board.md#vocabulary).
+- **Remote Agent Run**: one CI agent workflow run's recorded sessions, the unit of Remote AFK work. See the [retro-factory skill](../../.agents/skills/retro-factory/SKILL.md).
 - **Run attempt**: one attempt of a workflow run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it. A re-run is a new attempt.
 - **Retro**: one human-started pass over every run attempt not yet retroed. Each Retro is one dated page in [wiki/retros/](wiki/retros/), whose front matter lists the run attempts it covered. A run attempt is _retroed_ once any Retro page lists it.
 - **Finding**: one recurring problem or pattern seen across runs, with its own page in [wiki/findings/](wiki/findings/) that collects evidence from Retro to Retro. Its status is `open`, `fixing`, `fixed` or `wontfix`.

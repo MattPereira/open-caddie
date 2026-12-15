@@ -45,7 +45,7 @@ Make the **mechanical** calls on every card, whatever its column:
 
 - `close` an issue a merged PR completed (`mergedBy`), or a tracking issue whose `checklist` (its `- [ ] #n` sub-issues) has no open sub-issue.
 - `→ ready-for-agent` a fully specified issue whose blockers all closed (`closedBlockers`, no open `blockedBy`).
-- Remove a stale label: `needs-triage` beside a `ready-*` label, `needs-info` on an answered card you route, `local-worker` once an open PR closes the issue.
+- Remove a stale label: `needs-triage` beside a `ready-*` label, `needs-info` on an answered card you route, `local-afk` once an open PR closes the issue.
 
 Category labels (`bug`, `enhancement`) stay as they are. Print one table, Triage calls then mechanical ones:
 
@@ -83,7 +83,7 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 A card too vague to size gets `?` and stays unranked.
 
-**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new issue, sized S, that one run builds in one PR; it must be an issue because the Factory takes one issue per run.
+**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new issue, sized S, that one run builds in one PR; it must be an issue because a Remote AFK run takes one issue.
 
 Rankings are sticky: every session plans its work from them. A card's current Priority and Size are the default; propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 
@@ -114,6 +114,6 @@ Apply each approved batch before that call:
 
 ## 3. Print the queue
 
-Re-read the board and print the ranked queue, one list per Lane (Human, Local, Factory), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`) and the XL cards to split.
+Re-read the board and print the ranked queue, one list per Lane (HITL, Local AFK, Remote AFK), each card's Priority, Size, age and What; Blocked cards marked with their blockers. Under it, list the cards left unsized (`?`) and the XL cards to split.
 
 Done when the queue is printed.

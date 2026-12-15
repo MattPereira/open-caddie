@@ -25,10 +25,13 @@ agent-browser click @e11
 agent-browser wait '[role=dialog]'            # whatever the click should show
 ```
 
-`click` prints `✓ Done` even when the button is off-screen and nothing
-happened, so always scroll first and confirm after. Take a new snapshot after
-each navigation: old refs stop working. `find text` can hit the wrong element,
-or miss a button with an icon.
+Always scroll first: `click` prints `✓ Done` on an off-screen button even
+though nothing happened. Wait for something that wasn't on the page before; a
+timeout means the click missed. Take a new snapshot after each navigation,
+because old refs stop working. Icon buttons are listed by their `aria-label`.
+
+Use refs rather than `find text`, which can hit the wrong element or miss the
+button.
 
 ## Check by reading the DOM
 

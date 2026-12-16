@@ -1,4 +1,4 @@
-# Agent vocabulary
+# AI vocabulary
 
 How we talk about agents and their work. Golf terms live in `GLOSSARY.md`; board terms in [project-board.md](project-board.md#board-terms).
 

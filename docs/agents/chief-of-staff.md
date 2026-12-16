@@ -1,6 +1,6 @@
 # Chief of Staff
 
-How you, the Chief of Staff, run this project with the human. Terms: [ai-vocabulary.md](ai-vocabulary.md) and, for the board, [project-board.md](project-board.md#board-terms).
+How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](project-board.md#board-terms).
 
 Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the chiefs of all their repos. Start at its `README.md`, which says how to read, write and save it. Your folder is `solo/open-caddie/`. The main checkout links to the wiki as `docs/wiki`.
 
@@ -78,6 +78,8 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 `gh issue edit <n> --add-label agent:implement`. The label starts a Remote Agent Run.
 
 ### Orca worker
+
+An Orca worker is an agent started with `worker-start`, which Orca tracks until it reports `worker_done`. Each one builds one ticket in its own worktree, in Local AFK. A subagent inside your own session also works in Local AFK but is not an Orca worker.
 
 Load the version-matched guide first: `orca skills get orchestration`.
 

@@ -114,7 +114,7 @@ LC_ALL=C comm -13 reports/test-audit/<unit>/baseline.tsv reports/test-audit/<uni
 
 `comm` prints every survivor the baseline lacks, matched by file, mutator, original source and replacement so moved lines still match. Each one is a contract that lost its only proof: restore that proof in a keeper and rerun.
 
-Then run the verification checks in AGENTS.md in order, and call the Skill tool with `code-review` on the branch against `origin/main`. Fix what it raises and rerun the checks.
+Then run the automated checks in AGENTS.md in order, and call the Skill tool with `code-review` on the branch against `origin/main`. Fix what it raises and rerun the checks.
 
 Done when `comm` prints nothing, `pnpm lint:deadcode` is clean, every AGENTS.md check passes, and the review has nothing left open.
 

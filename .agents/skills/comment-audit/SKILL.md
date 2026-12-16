@@ -51,7 +51,7 @@ Done when `pnpm lint` is green and every comment on the worklist is accounted fo
 
 ## 3. Verify
 
-Run `pnpm format`, then the verification checks in AGENTS.md, in order.
+Run `pnpm format`, then the automated checks in AGENTS.md, in order.
 
 Done when every check passes.
 

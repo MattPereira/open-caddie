@@ -24,6 +24,10 @@ When a workflow fails on auth, or you add, replace or need the expiry date of a 
 
 Single-context layout. See `docs/agents/domain.md`.
 
+### AI vocabulary
+
+When you write about agents or how they work, in docs, skills, issues or PRs, use the [Dictionary of AI Coding](https://github.com/mattpocock/dictionary-of-ai-coding/tree/main/dictionary)'s terms.
+
 ### Coding standards
 
 Follow [CODING_STANDARDS.md](./CODING_STANDARDS.md).
@@ -36,7 +40,7 @@ Domain code is moving into deep modules: see [src/modules/README.md](./src/modul
 
 Integration test files share modules, so they must not mock one themselves: see [src/test/README.md](./src/test/README.md) before writing one.
 
-## Verification checks
+## Automated checks
 
 Do these checks in this order before you report a change to `src/` as complete:
 

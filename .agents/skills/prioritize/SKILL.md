@@ -36,7 +36,7 @@ Before proposing calls, have a read-only subagent check every Triage card agains
 | `→ ready-for-human` | The human has to drive it: building it, or a product decision too big for one question (`/grilling`), or a loose idea too big for one session (`/wayfinder`); Why names the session |
 | `→ ready-for-*` + `blocked by #n` | Buildable after open work; add the native blocker so the board shows it Blocked |
 | `→ needs-info` | Missing something only the reporter can supply; the call carries the question |
-| `→ agent:explore` | The call depends on what the code does; a Remote Agent Run checks it |
+| `→ agent:explore` | The call depends on what the code does; a Remote AFK run checks it |
 | `close` | Done by a merged PR, a duplicate, or not worth doing; the call names why |
 
 A product call that one answer settles goes in the table as a question, with your recommended answer as the call.
@@ -83,7 +83,7 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 A card too vague to size gets `?` and stays unranked.
 
-**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new ticket, sized S, that one run builds in one PR; it needs an issue of its own because a Remote Agent Run takes one ticket.
+**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new ticket, sized S, that one run builds in one PR; it needs an issue of its own because a Remote AFK run takes one ticket.
 
 Rankings are sticky: every session plans its work from them. A card's current Priority and Size are the default; propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 

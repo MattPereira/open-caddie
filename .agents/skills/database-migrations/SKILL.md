@@ -52,7 +52,7 @@ The ticket is the change's whole scope. A later chain step's ticket ends with th
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
 4. `pnpm check`.
 5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
-6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a Remote Agent Run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
+6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a Remote AFK run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
 
 Done when every statement is classified, each breaking one is split or carries a `deploy-safe` reason, steps 2, 4 and 5 pass, and the PR is open.
 

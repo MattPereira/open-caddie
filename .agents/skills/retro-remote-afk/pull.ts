@@ -14,23 +14,23 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-export const remoteAgentRunsDir = (
+export const remoteAfkRunsDir = (
   env: Record<string, string | undefined>,
   home: string,
 ): string =>
-  env.REMOTE_AGENT_RUNS_DIR ||
+  env.REMOTE_AFK_RUNS_DIR ||
   join(
     env.XDG_DATA_HOME || join(home, ".local", "share"),
     "open-caddie",
-    "remote-agent-runs",
+    "remote-afk-runs",
   );
 
 export const ageIdentityPath = (
   env: Record<string, string | undefined>,
   home: string,
 ): string =>
-  env.REMOTE_AGENT_RUNS_AGE_KEY ||
-  join(home, ".config", "age", "remote-agent-runs.txt");
+  env.REMOTE_AFK_RUNS_AGE_KEY ||
+  join(home, ".config", "age", "remote-afk-runs.txt");
 
 export const retrosDir = (home: string): string =>
   join(
@@ -46,13 +46,13 @@ export const retrosDir = (home: string): string =>
 
 const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
 
-  --last N           the N most recent Remote Agent Runs (default 10, or every
+  --last N           the N most recent Remote AFK runs (default 10, or every
                      one with --not-retroed; ignored with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
   --workflow NAME    explore, implement, implement-spec or review (repeatable)
   --not-retroed      only run attempts no Retro page in ${retrosDir("~")} lists`;
 
-export type RemoteAgentRunsOptions = {
+export type RemoteAfkRunsOptions = {
   runIds: string[];
   last?: number;
   since?: Date;
@@ -73,10 +73,10 @@ export const parseSince = (value: string, now: Date): Date => {
   return date;
 };
 
-export const parseRemoteAgentRunsArgs = (
+export const parseRemoteAfkRunsArgs = (
   argv: string[],
   now: Date,
-): RemoteAgentRunsOptions => {
+): RemoteAfkRunsOptions => {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -109,7 +109,7 @@ export const parseRemoteAgentRunsArgs = (
   };
 };
 
-export type RemoteAgentRunArtifact = {
+export type RemoteAfkRunArtifact = {
   name: string;
   runId: string;
   workflow: string;
@@ -122,15 +122,23 @@ export type RemoteAgentRunArtifact = {
 export const parseArtifactName = (
   name: string,
 ): { workflow: string; job: string; attempt: number } | undefined => {
-  const match = /^remote-agent-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(name);
+  const match = /^remote-(?:afk|agent)-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(name);
   return match
     ? { workflow: match[1], job: match[2], attempt: Number(match[3]) }
     : undefined;
 };
 
+export const remoteAfkRunArtifacts = (
+  listed: Omit<RemoteAfkRunArtifact, "workflow" | "job" | "attempt">[],
+): RemoteAfkRunArtifact[] =>
+  listed.flatMap((artifact) => {
+    const parsed = parseArtifactName(artifact.name);
+    return parsed ? [{ ...artifact, ...parsed }] : [];
+  });
+
 const matchesFilters = (
-  artifact: RemoteAgentRunArtifact,
-  options: RemoteAgentRunsOptions,
+  artifact: RemoteAfkRunArtifact,
+  options: RemoteAfkRunsOptions,
 ): boolean =>
   (options.workflows.length === 0 ||
     options.workflows.includes(artifact.workflow)) &&
@@ -139,13 +147,13 @@ const matchesFilters = (
 const DEFAULT_LAST = 10;
 
 const newestFirst = (
-  artifacts: RemoteAgentRunArtifact[],
-): RemoteAgentRunArtifact[] =>
+  artifacts: RemoteAfkRunArtifact[],
+): RemoteAfkRunArtifact[] =>
   artifacts.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 export const selectRunIds = (
-  artifacts: RemoteAgentRunArtifact[],
-  options: RemoteAgentRunsOptions,
+  artifacts: RemoteAfkRunArtifact[],
+  options: RemoteAfkRunsOptions,
 ): string[] => {
   if (options.runIds.length > 0) return options.runIds;
   const last = options.last ?? DEFAULT_LAST;
@@ -183,13 +191,13 @@ const retroedRunAttempts = (retroPage: string): string[] => {
 const EXPIRY_WARNING_MS = 14 * 24 * 3_600_000;
 
 export const selectNotRetroed = (
-  artifacts: RemoteAgentRunArtifact[],
-  options: RemoteAgentRunsOptions,
+  artifacts: RemoteAfkRunArtifact[],
+  options: RemoteAfkRunsOptions,
   retroPages: string[],
   now: Date,
-): { artifacts: RemoteAgentRunArtifact[]; warnings: string[] } => {
+): { artifacts: RemoteAfkRunArtifact[]; warnings: string[] } => {
   const retroed = new Set(retroPages.flatMap(retroedRunAttempts));
-  const attempts = new Map<string, RemoteAgentRunArtifact[]>();
+  const attempts = new Map<string, RemoteAfkRunArtifact[]>();
   for (const artifact of newestFirst(artifacts)) {
     const key = runAttemptKey(artifact.runId, artifact.attempt);
     if (retroed.has(key) || !matchesFilters(artifact, options)) continue;
@@ -222,7 +230,7 @@ export const artifactsToDownload = (
 ): string[] =>
   names.filter((name) => parseArtifactName(name) && !isComplete(name));
 
-export type RemoteAgentRunManifest = {
+export type RemoteAfkRunManifest = {
   workflow: string;
   job: string;
   runId: string;
@@ -236,7 +244,7 @@ export type RemoteAgentRunManifest = {
 
 export const runSummary = (
   dir: string,
-  manifest: RemoteAgentRunManifest,
+  manifest: RemoteAfkRunManifest,
 ): string =>
   `${dir}\n  ${manifest.workflow} / ${manifest.job}, ${manifest.subject}: ${manifest.status}, ${manifest.finishedAt}. ${manifest.runUrl}`;
 
@@ -307,26 +315,21 @@ const gh = (args: string[]): string => {
 };
 
 const ARTIFACT_JQ =
-  '.artifacts[] | select(.expired | not) | select(.name | startswith("remote-agent-run.")) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at, expiresAt: .expires_at}';
+  '.artifacts[] | select(.expired | not) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at, expiresAt: .expires_at}';
 
-const listArtifacts = (): RemoteAgentRunArtifact[] =>
-  gh([
-    "api",
-    "--paginate",
-    "repos/{owner}/{repo}/actions/artifacts?per_page=100",
-    "--jq",
-    ARTIFACT_JQ,
-  ])
-    .split("\n")
-    .filter(Boolean)
-    .flatMap((line) => {
-      const artifact = JSON.parse(line) as Omit<
-        RemoteAgentRunArtifact,
-        "workflow" | "job" | "attempt"
-      >;
-      const parsed = parseArtifactName(artifact.name);
-      return parsed ? [{ ...artifact, ...parsed }] : [];
-    });
+const listArtifacts = (): RemoteAfkRunArtifact[] =>
+  remoteAfkRunArtifacts(
+    gh([
+      "api",
+      "--paginate",
+      "repos/{owner}/{repo}/actions/artifacts?per_page=100",
+      "--jq",
+      ARTIFACT_JQ,
+    ])
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line)),
+  );
 
 const listRunArtifactNames = (runId: string): string[] =>
   gh([
@@ -369,7 +372,7 @@ const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
     }
   }
   if (!existsSync(runDir)) {
-    console.error(`Skipping run ${runId}: no Remote Agent Run artifact.`);
+    console.error(`Skipping run ${runId}: no Remote AFK run artifact.`);
     return [];
   }
   return readdirSync(runDir)
@@ -395,7 +398,7 @@ const decrypt = (dir: string): void => {
   const identity = ageIdentityPath(process.env, homedir());
   if (!existsSync(identity)) {
     throw new Error(
-      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AGENT_RUNS_AGE_KEY, or see .agents/skills/retro-remote-afk/KEY.md.`,
+      `No age key at ${identity} to decrypt ${encrypted}. Set REMOTE_AFK_RUNS_AGE_KEY, or see .agents/skills/retro-remote-afk/KEY.md.`,
     );
   }
   if (spawnSync("age", ["--version"]).error) {
@@ -465,13 +468,13 @@ const writeTimeline = (dir: string): void => {
 function main() {
   let options;
   try {
-    options = parseRemoteAgentRunsArgs(process.argv.slice(2), new Date());
+    options = parseRemoteAfkRunsArgs(process.argv.slice(2), new Date());
   } catch (error) {
     console.error(`${(error as Error).message}\n\n${USAGE}`);
     process.exit(1);
   }
 
-  const archive = remoteAgentRunsDir(process.env, homedir());
+  const archive = remoteAfkRunsDir(process.env, homedir());
   const runs = new Map<string, string[] | undefined>();
   const warnings: string[] = [];
   if (options.notRetroed) {
@@ -502,8 +505,8 @@ function main() {
   if (runs.size === 0) {
     console.error(
       options.notRetroed
-        ? "Every Remote Agent Run is retroed."
-        : "No Remote Agent Runs match.",
+        ? "Every Remote AFK run is retroed."
+        : "No Remote AFK runs match.",
     );
     process.exit(options.notRetroed ? 0 : 1);
   }
@@ -523,11 +526,11 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`${dirs.length} Remote Agent Run(s) in ${archive}/:`);
+  console.log(`${dirs.length} Remote AFK run(s) in ${archive}/:`);
   for (const dir of dirs) {
     const manifest = JSON.parse(
       readFileSync(join(dir, "manifest.json"), "utf8"),
-    ) as RemoteAgentRunManifest;
+    ) as RemoteAfkRunManifest;
     console.log(runSummary(dir, manifest));
   }
 }

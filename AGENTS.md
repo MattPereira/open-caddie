@@ -26,7 +26,7 @@ Single-context layout. See `docs/agents/domain.md`.
 
 ### AI vocabulary
 
-When you write about agents or how they work, in docs, skills, issues or PRs, use the [Dictionary of AI Coding](https://github.com/mattpocock/dictionary-of-ai-coding/tree/main/dictionary)'s terms.
+When you write about agents or how they work, in docs, skills, issues or PRs, use our docs' terms where they define one, and otherwise the [Dictionary of AI Coding](https://github.com/mattpocock/dictionary-of-ai-coding/tree/main/dictionary)'s.
 
 ### Coding standards
 

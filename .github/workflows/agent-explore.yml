@@ -260,18 +260,18 @@ jobs:
           path: /tmp/evidence/*.png
           if-no-files-found: ignore
 
-      - name: Upload the Remote Agent Run
+      - name: Upload the Remote AFK run
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/upload-remote-afk-run@main
         with:
           subject: issues ${{ join(fromJSON(needs.claim.outputs.batch), ' ') }}
           status: ${{ job.status }}
 
-      - name: Trace the Remote Agent Run in Langfuse
+      - name: Trace the Remote AFK run in Langfuse
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/trace-remote-afk-run@main
         with:
           status: ${{ job.status }}
           issues: ${{ join(fromJSON(needs.claim.outputs.batch), ' ') }}

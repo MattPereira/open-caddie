@@ -4,14 +4,15 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
-  type RemoteAgentRunArtifact,
-  type RemoteAgentRunManifest,
+  type RemoteAfkRunArtifact,
+  type RemoteAfkRunManifest,
   ageIdentityPath,
-  remoteAgentRunsDir,
+  remoteAfkRunArtifacts,
+  remoteAfkRunsDir,
   runSummary,
   timeline,
   artifactsToDownload,
-  parseRemoteAgentRunsArgs,
+  parseRemoteAfkRunsArgs,
   parseArtifactName,
   parseSince,
   readRetroPages,
@@ -39,9 +40,9 @@ describe("parseSince", () => {
   });
 });
 
-describe("parseRemoteAgentRunsArgs", () => {
+describe("parseRemoteAfkRunsArgs", () => {
   it("defaults to every workflow, with no --last given", () => {
-    expect(parseRemoteAgentRunsArgs([], now)).toEqual({
+    expect(parseRemoteAfkRunsArgs([], now)).toEqual({
       runIds: [],
       last: undefined,
       since: undefined,
@@ -52,7 +53,7 @@ describe("parseRemoteAgentRunsArgs", () => {
 
   it("reads every option", () => {
     expect(
-      parseRemoteAgentRunsArgs(
+      parseRemoteAfkRunsArgs(
         [
           "--last",
           "3",
@@ -75,39 +76,49 @@ describe("parseRemoteAgentRunsArgs", () => {
   });
 
   it("reads --not-retroed, which takes no run ids", () => {
-    expect(parseRemoteAgentRunsArgs(["--not-retroed"], now).notRetroed).toBe(
+    expect(parseRemoteAfkRunsArgs(["--not-retroed"], now).notRetroed).toBe(
       true,
     );
     expect(() =>
-      parseRemoteAgentRunsArgs(["--not-retroed", "46075484519"], now),
+      parseRemoteAfkRunsArgs(["--not-retroed", "46075484519"], now),
     ).toThrow(/--not-retroed/);
   });
 
   it("takes run ids as positionals", () => {
     expect(
-      parseRemoteAgentRunsArgs(["46075484519", "46075484520"], now).runIds,
+      parseRemoteAfkRunsArgs(["46075484519", "46075484520"], now).runIds,
     ).toEqual(["46075484519", "46075484520"]);
   });
 
   it("rejects a bad --last or run id", () => {
-    expect(() => parseRemoteAgentRunsArgs(["--last", "0"], now)).toThrow(
+    expect(() => parseRemoteAfkRunsArgs(["--last", "0"], now)).toThrow(
       /--last/,
     );
-    expect(() => parseRemoteAgentRunsArgs(["--last", "x"], now)).toThrow(
+    expect(() => parseRemoteAfkRunsArgs(["--last", "x"], now)).toThrow(
       /--last/,
     );
-    expect(() => parseRemoteAgentRunsArgs(["abc"], now)).toThrow(/run id/);
-    expect(() => parseRemoteAgentRunsArgs(["x123"], now)).toThrow(/run id/);
-    expect(() => parseRemoteAgentRunsArgs(["123x"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAfkRunsArgs(["abc"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAfkRunsArgs(["x123"], now)).toThrow(/run id/);
+    expect(() => parseRemoteAfkRunsArgs(["123x"], now)).toThrow(/run id/);
   });
 
   it("accepts --last 1", () => {
-    expect(parseRemoteAgentRunsArgs(["--last", "1"], now).last).toBe(1);
+    expect(parseRemoteAfkRunsArgs(["--last", "1"], now).last).toBe(1);
   });
 });
 
 describe("parseArtifactName", () => {
   it("reads the workflow and job, hyphens and all", () => {
+    expect(
+      parseArtifactName("remote-afk-run.implement-spec.decompose.2"),
+    ).toEqual({
+      workflow: "implement-spec",
+      job: "decompose",
+      attempt: 2,
+    });
+  });
+
+  it("reads the remote-agent-run prefix older artifacts carry", () => {
     expect(
       parseArtifactName("remote-agent-run.implement-spec.decompose.2"),
     ).toEqual({
@@ -119,17 +130,17 @@ describe("parseArtifactName", () => {
 
   it("ignores other artifacts", () => {
     expect(parseArtifactName("explore-evidence")).toBeUndefined();
-    expect(parseArtifactName("remote-agent-run.review.review")).toBeUndefined();
+    expect(parseArtifactName("remote-afk-run.review.review")).toBeUndefined();
     expect(
-      parseArtifactName("old-remote-agent-run.review.review.1"),
+      parseArtifactName("old-remote-afk-run.review.review.1"),
     ).toBeUndefined();
     expect(
-      parseArtifactName("remote-agent-run.review.review.1.zip"),
+      parseArtifactName("remote-afk-run.review.review.1.zip"),
     ).toBeUndefined();
   });
 
   it("reads attempts past 9", () => {
-    expect(parseArtifactName("remote-agent-run.review.review.12")).toEqual({
+    expect(parseArtifactName("remote-afk-run.review.review.12")).toEqual({
       workflow: "review",
       job: "review",
       attempt: 12,
@@ -142,8 +153,8 @@ const artifact = (
   workflow: string,
   createdAt: string,
   { attempt = 1, job = workflow, expiresAt = "2027-02-27T00:00:00Z" } = {},
-): RemoteAgentRunArtifact => ({
-  name: `remote-agent-run.${workflow}.${job}.${attempt}`,
+): RemoteAfkRunArtifact => ({
+  name: `remote-afk-run.${workflow}.${job}.${attempt}`,
   runId,
   workflow,
   job,
@@ -160,7 +171,7 @@ describe("selectRunIds", () => {
     artifact("3", "explore", "2026-11-25T10:00:00Z"),
     artifact("2", "review", "2026-11-20T10:00:00Z"),
   ];
-  const options = parseRemoteAgentRunsArgs([], now);
+  const options = parseRemoteAfkRunsArgs([], now);
 
   it("takes the newest runs, once each, up to --last", () => {
     expect(selectRunIds(artifacts, options)).toHaveLength(4);
@@ -216,8 +227,8 @@ const retroPage = (...runAttempts: string[]) =>
   ].join("\n");
 
 describe("selectNotRetroed", () => {
-  const options = parseRemoteAgentRunsArgs(["--not-retroed"], now);
-  const names = (selection: { artifacts: RemoteAgentRunArtifact[] }) =>
+  const options = parseRemoteAfkRunsArgs(["--not-retroed"], now);
+  const names = (selection: { artifacts: RemoteAfkRunArtifact[] }) =>
     selection.artifacts.map(({ name }) => name);
 
   it("leaves out run attempts listed on a Retro page", () => {
@@ -236,7 +247,38 @@ describe("selectNotRetroed", () => {
           now,
         ),
       ),
-    ).toEqual(["remote-agent-run.review.review.1"]);
+    ).toEqual(["remote-afk-run.review.review.1"]);
+  });
+
+  it("selects artifacts with either prefix", () => {
+    const listed = [
+      {
+        name: "remote-afk-run.review.review.1",
+        runId: "5",
+        createdAt: "2026-11-29T10:00:00Z",
+        expiresAt: "2027-02-27T00:00:00Z",
+      },
+      {
+        name: "explore-evidence",
+        runId: "5",
+        createdAt: "2026-11-29T10:00:00Z",
+        expiresAt: "2027-02-27T00:00:00Z",
+      },
+      {
+        name: "remote-agent-run.implement.implement.1",
+        runId: "4",
+        createdAt: "2026-11-28T10:00:00Z",
+        expiresAt: "2027-02-26T00:00:00Z",
+      },
+    ];
+    expect(
+      names(
+        selectNotRetroed(remoteAfkRunArtifacts(listed), options, [], now),
+      ),
+    ).toEqual([
+      "remote-afk-run.review.review.1",
+      "remote-agent-run.implement.implement.1",
+    ]);
   });
 
   it("keeps every job of an unretroed attempt", () => {
@@ -249,8 +291,8 @@ describe("selectNotRetroed", () => {
       }),
     ];
     expect(names(selectNotRetroed(artifacts, options, [], now))).toEqual([
-      "remote-agent-run.implement-spec.implement.1",
-      "remote-agent-run.implement-spec.decompose.1",
+      "remote-afk-run.implement-spec.implement.1",
+      "remote-afk-run.implement-spec.decompose.1",
     ]);
   });
 
@@ -261,7 +303,7 @@ describe("selectNotRetroed", () => {
     ];
     expect(
       names(selectNotRetroed(artifacts, options, [retroPage("5/1")], now)),
-    ).toEqual(["remote-agent-run.review.review.2"]);
+    ).toEqual(["remote-afk-run.review.review.2"]);
   });
 
   it("reads Retro pages with an empty run list or no front matter", () => {
@@ -275,7 +317,7 @@ describe("selectNotRetroed", () => {
           now,
         ),
       ),
-    ).toEqual(["remote-agent-run.review.review.1"]);
+    ).toEqual(["remote-afk-run.review.review.1"]);
   });
 
   it("reads quoted run attempts and inline lists", () => {
@@ -360,9 +402,9 @@ describe("selectNotRetroed", () => {
     expect(
       names(selectNotRetroed(artifacts, { ...options, last: 2 }, [], now)),
     ).toEqual([
-      "remote-agent-run.review.review.1",
-      "remote-agent-run.implement.implement.1",
-      "remote-agent-run.implement.build.1",
+      "remote-afk-run.review.review.1",
+      "remote-afk-run.implement.implement.1",
+      "remote-afk-run.implement.build.1",
     ]);
   });
 
@@ -402,69 +444,73 @@ describe("readRetroPages", () => {
 describe("ageIdentityPath", () => {
   it("defaults to the key under ~/.config/age", () => {
     expect(ageIdentityPath({}, "/home/me")).toBe(
-      "/home/me/.config/age/remote-agent-runs.txt",
+      "/home/me/.config/age/remote-afk-runs.txt",
     );
   });
 
-  it("takes REMOTE_AGENT_RUNS_AGE_KEY over the default", () => {
+  it("takes REMOTE_AFK_RUNS_AGE_KEY over the default", () => {
     expect(
-      ageIdentityPath({ REMOTE_AGENT_RUNS_AGE_KEY: "/keys/k.txt" }, "/home/me"),
+      ageIdentityPath({ REMOTE_AFK_RUNS_AGE_KEY: "/keys/k.txt" }, "/home/me"),
     ).toBe("/keys/k.txt");
   });
 
-  it("ignores an empty REMOTE_AGENT_RUNS_AGE_KEY", () => {
-    expect(ageIdentityPath({ REMOTE_AGENT_RUNS_AGE_KEY: "" }, "/home/me")).toBe(
-      "/home/me/.config/age/remote-agent-runs.txt",
+  it("ignores an empty REMOTE_AFK_RUNS_AGE_KEY", () => {
+    expect(ageIdentityPath({ REMOTE_AFK_RUNS_AGE_KEY: "" }, "/home/me")).toBe(
+      "/home/me/.config/age/remote-afk-runs.txt",
     );
   });
 });
 
-describe("remoteAgentRunsDir", () => {
+describe("remoteAfkRunsDir", () => {
   it("defaults to the shared archive in the XDG data directory under home", () => {
-    expect(remoteAgentRunsDir({}, "/home/me")).toBe(
-      "/home/me/.local/share/open-caddie/remote-agent-runs",
+    expect(remoteAfkRunsDir({}, "/home/me")).toBe(
+      "/home/me/.local/share/open-caddie/remote-afk-runs",
     );
   });
 
   it("follows XDG_DATA_HOME", () => {
-    expect(remoteAgentRunsDir({ XDG_DATA_HOME: "/data" }, "/home/me")).toBe(
-      "/data/open-caddie/remote-agent-runs",
+    expect(remoteAfkRunsDir({ XDG_DATA_HOME: "/data" }, "/home/me")).toBe(
+      "/data/open-caddie/remote-afk-runs",
     );
   });
 
-  it("takes REMOTE_AGENT_RUNS_DIR over the default", () => {
+  it("takes REMOTE_AFK_RUNS_DIR over the default", () => {
     expect(
-      remoteAgentRunsDir(
-        { REMOTE_AGENT_RUNS_DIR: "/archive", XDG_DATA_HOME: "/data" },
+      remoteAfkRunsDir(
+        { REMOTE_AFK_RUNS_DIR: "/archive", XDG_DATA_HOME: "/data" },
         "/home/me",
       ),
     ).toBe("/archive");
   });
 
-  it("ignores empty REMOTE_AGENT_RUNS_DIR and XDG_DATA_HOME", () => {
+  it("ignores empty REMOTE_AFK_RUNS_DIR and XDG_DATA_HOME", () => {
     expect(
-      remoteAgentRunsDir(
-        { REMOTE_AGENT_RUNS_DIR: "", XDG_DATA_HOME: "" },
+      remoteAfkRunsDir(
+        { REMOTE_AFK_RUNS_DIR: "", XDG_DATA_HOME: "" },
         "/home/me",
       ),
-    ).toBe("/home/me/.local/share/open-caddie/remote-agent-runs");
+    ).toBe("/home/me/.local/share/open-caddie/remote-afk-runs");
   });
 });
 
 describe("artifactsToDownload", () => {
   const names = [
-    "remote-agent-run.review.review.1",
-    "remote-agent-run.review.review.2",
+    "remote-afk-run.review.review.1",
+    "remote-afk-run.review.review.2",
+    "remote-agent-run.review.review.3",
     "explore-evidence",
   ];
 
-  it("fetches each Remote Agent Run artifact with no manifest.json yet", () => {
+  it("fetches each Remote AFK run artifact with no manifest.json yet", () => {
     expect(
       artifactsToDownload(
         names,
-        (name) => name === "remote-agent-run.review.review.1",
+        (name) => name === "remote-afk-run.review.review.1",
       ),
-    ).toEqual(["remote-agent-run.review.review.2"]);
+    ).toEqual([
+      "remote-afk-run.review.review.2",
+      "remote-agent-run.review.review.3",
+    ]);
   });
 
   it("fetches nothing once every artifact has its manifest", () => {
@@ -474,7 +520,7 @@ describe("artifactsToDownload", () => {
 
 describe("runSummary", () => {
   it("gives the run's dir, then workflow, job, subject, status, finish and URL", () => {
-    const manifest: RemoteAgentRunManifest = {
+    const manifest: RemoteAfkRunManifest = {
       workflow: "Agent — Implement A Ticket",
       job: "implement",
       runId: "4",
@@ -487,11 +533,11 @@ describe("runSummary", () => {
     };
     expect(
       runSummary(
-        "/archive/4/remote-agent-run.implement.implement.1",
+        "/archive/4/remote-afk-run.implement.implement.1",
         manifest,
       ),
     ).toBe(
-      "/archive/4/remote-agent-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
+      "/archive/4/remote-afk-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
     );
   });
 });

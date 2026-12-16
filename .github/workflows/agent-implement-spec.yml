@@ -378,18 +378,18 @@ jobs:
           gh issue comment "$SPEC" --body \
             "Decomposed into ${total} tickets, labelled \`spec:${SPEC}\`. The chain takes it from here. <!-- factory:status -->"
 
-      - name: Upload the Remote Agent Run
+      - name: Upload the Remote AFK run
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/upload-remote-afk-run@main
         with:
           subject: spec ${{ env.SPEC }}
           status: ${{ job.status }}
 
-      - name: Trace the Remote Agent Run in Langfuse
+      - name: Trace the Remote AFK run in Langfuse
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/trace-remote-afk-run@main
         with:
           status: ${{ job.status }}
           issues: ${{ env.SPEC }}
@@ -635,18 +635,18 @@ jobs:
               --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi
 
-      - name: Upload the Remote Agent Run
+      - name: Upload the Remote AFK run
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/upload-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/upload-remote-afk-run@main
         with:
           subject: ticket ${{ env.TICKET }}
           status: ${{ job.status }}
 
-      - name: Trace the Remote Agent Run in Langfuse
+      - name: Trace the Remote AFK run in Langfuse
         if: always()
         continue-on-error: true
-        uses: MattPereira/open-caddie/.github/actions/trace-remote-agent-run@main
+        uses: MattPereira/open-caddie/.github/actions/trace-remote-afk-run@main
         with:
           status: ${{ job.status }}
           issues: ${{ env.TICKET }} ${{ env.SPEC }}

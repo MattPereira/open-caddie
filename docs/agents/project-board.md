@@ -24,6 +24,6 @@ Only issues go on the board; a PR shows as its issue's In review. A spec's child
 ## Board terms
 
 - **Lane**: how a card's next session runs. **[HITL](https://github.com/mattpocock/dictionary-of-ai-coding/blob/main/dictionary/Human-in-the-loop.md)** (human-in-the-loop): the human works with the agent during the session. **Local AFK** and **Remote AFK** ([away from keyboard](https://github.com/mattpocock/dictionary-of-ai-coding/blob/main/dictionary/AFK.md)): the agent runs unattended, on the human's machine or in GitHub Actions.
-- **Remote Agent Run**: one run of an agent workflow in GitHub Actions. It can hold several sessions.
+- **Remote AFK run**: one run of an agent workflow in GitHub Actions. It can hold several sessions.
 - **Prioritize**: the slow judgement call, made now and then (`/prioritize`). It routes the Triage column and gives every Ready for Agent, Ready for Human and Blocked card a **Priority** (P0–P2) and a **Size** (XS–XL). The ranking lasts between sessions.
 - **Queue order**: Priority, then Size (smaller first), then oldest. Unprioritized cards go last.

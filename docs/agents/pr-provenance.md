@@ -1,6 +1,6 @@
 # PR provenance block
 
-Every PR body starts with this table, then a blank line; every review verdict ends with it:
+Every PR body and every review verdict starts with this table, then a blank line:
 
 ```markdown
 | Issue       | Author                          | Spec    | Trace                     |

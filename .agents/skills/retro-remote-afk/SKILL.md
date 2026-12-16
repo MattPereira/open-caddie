@@ -35,7 +35,7 @@ Read every run's `timeline.txt`, an issue's implement and review runs together, 
 Each review verdict also lists rules the reviewer wanted and could not find. Collect them from the PR:
 
 ```bash
-gh pr view <pr> --json comments --jq '.comments[].body' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Evidence/{f=0} f'
+gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Evidence/{f=0} f'
 ```
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.

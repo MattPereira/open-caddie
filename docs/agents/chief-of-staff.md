@@ -121,3 +121,7 @@ Once it's merged:
    - **Clean:** `git rebase origin/main`. If it has an open PR, `git push --force-with-lease`.
    - **Uncommitted edits, in files main hasn't changed since:** `git rebase --autostash origin/main`.
    - **Uncommitted edits that overlap with main's:** leave it, and ask for that session to rebase itself.
+
+## Look up how a PR was built
+
+To see how a PR was built, open the session behind its Trace: [pr-provenance.md](pr-provenance.md).

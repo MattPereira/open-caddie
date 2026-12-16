@@ -386,12 +386,8 @@ jobs:
               echo "The fixes are on \`$FALLBACK_BRANCH\`${FALLBACK_URL:+, opened as ${FALLBACK_URL}}. Labelled \`agent:blocked\`: keep one of the two PRs."
             } >> /tmp/review-verdict.md
           fi
-          {
-            echo ""
-            echo "---"
-            echo ""
-            echo "${PROVENANCE:-"[Run](${RUN_URL})"}"
-          } >> /tmp/review-verdict.md
+          printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"[Run](${RUN_URL})"}" "$(cat /tmp/review-verdict.md)" > /tmp/review-verdict.md.new
+          mv /tmp/review-verdict.md.new /tmp/review-verdict.md
           # The agent holds no GitHub token, so it can't upload screenshots
           # itself; it leaves them in /tmp/evidence.
           # Uploads the agent's screenshots and swaps each /tmp/evidence path

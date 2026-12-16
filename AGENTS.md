@@ -38,13 +38,14 @@ Integration test files share modules, so they must not mock one themselves: see 
 
 ## Automated checks
 
-Run these in this order before you report a change to `src/` as complete:
+Do these checks in this order before you report a change to `src/` as complete:
 
 1. `pnpm typecheck`
 2. `pnpm lint:boundaries`, `pnpm check:module-tests` and `pnpm check:export-collisions`
 3. `pnpm test`
+4. `pnpm test:mutation`
 
-Or run all three with `pnpm check`. Then run `pnpm test:mutation`, which has no pass or fail: judge each surviving mutant with the `mutation-testing` skill.
+Or run the first three steps with `pnpm check`.
 
 `pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm lint:deadcode` runs knip (`knip.jsonc`), which fails on unused files, exports and dependencies; `pnpm check` runs both.
 

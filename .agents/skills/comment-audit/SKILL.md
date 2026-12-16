@@ -51,9 +51,9 @@ Done when `pnpm lint` is green and every comment on the worklist is accounted fo
 
 ## 3. Verify
 
-Run `pnpm format`, then the automated checks and mutation testing in AGENTS.md, in order.
+Run `pnpm format`, then the automated checks in AGENTS.md, in order.
 
-Done when every check passes and every surviving mutant is accounted for.
+Done when every check passes.
 
 ## 4. Open the PR
 

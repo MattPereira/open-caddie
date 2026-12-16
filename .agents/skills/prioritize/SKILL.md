@@ -83,7 +83,7 @@ Rank every card in Ready for Agent, Ready for Human and Blocked, including the o
 
 A card too vague to size gets `?` and stays unranked.
 
-**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new issue, sized S, that one run builds in one PR; it must be an issue because a Remote AFK run takes one issue.
+**Batches**: a run's fixed cost (docs, install, checks, review, CI) dwarfs an XS change, so propose a batch for two or more XS Ready for Agent cards in one area (one module or directory). A batch is one new ticket, sized S, that one run builds in one PR; it needs an issue of its own because a Remote Agent Run takes one ticket.
 
 Rankings are sticky: every session plans its work from them. A card's current Priority and Size are the default; propose a change only for a reason you can name, such as a new blocker, a fixed bug or stale momentum. Print the unranked cards and the changes, nothing else:
 

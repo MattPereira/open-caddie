@@ -36,16 +36,15 @@ Domain code is moving into deep modules: see [src/modules/README.md](./src/modul
 
 Integration test files share modules, so they must not mock one themselves: see [src/test/README.md](./src/test/README.md) before writing one.
 
-## Verification checks
+## Automated checks
 
-Do these checks in this order before you report a change to `src/` as complete:
+Run these in this order before you report a change to `src/` as complete:
 
 1. `pnpm typecheck`
 2. `pnpm lint:boundaries`, `pnpm check:module-tests` and `pnpm check:export-collisions`
 3. `pnpm test`
-4. `pnpm test:mutation`
 
-Or run the first three steps with `pnpm check`.
+Or run all three with `pnpm check`. Then run `pnpm test:mutation`, which has no pass or fail: judge each surviving mutant with the `mutation-testing` skill.
 
 `pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm lint:deadcode` runs knip (`knip.jsonc`), which fails on unused files, exports and dependencies; `pnpm check` runs both.
 

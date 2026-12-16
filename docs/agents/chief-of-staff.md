@@ -14,7 +14,7 @@ When it's unclear whose call something is, ask the human one question with a rec
 
 When something finishes, or the human asks what's next, recommend one step, why, and its Lane, then start it on their go. One go can cover several issues.
 
-**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a review instead of a new build.
+**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build.
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
@@ -81,12 +81,12 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 Load the version-matched guide first: `orca skills get orchestration`.
 
-Put lasting instructions in the issue, because `code-review` checks the PR against it. Then write this brief to a file outside the repo, adding only temporary instructions, such as a file to leave alone while another session edits it:
+Put lasting instructions in the ticket, because `code-review` checks the PR against it. Then write this brief to a file outside the repo, adding only temporary instructions, such as a file to leave alone while another session edits it:
 
 ```text
 Build <issue_url> by following `.agents/skills/implement/SKILL.md`, then run the AGENTS.md checks.
 
-- If the issue leaves a decision open, ask me and wait.
+- If the ticket leaves a decision open, ask me and wait.
 - You may run the subagents `code-review` needs.
 - Open a ready PR with the `pr` skill, with `Closes #<n>`.
 - Send `worker_done` only once CI is green, with the PR link. If you stop short, report it as failed, with what's left.
@@ -103,7 +103,7 @@ Leave `agent:review` off the PR: the worker runs `code-review` itself.
 
 Then end your turn: Orca wakes you when the worker has mail, and the guide covers messages, stops and recovery. What this project adds:
 
-- **question**: answer it from the issue, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the issue's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
+- **question**: answer it from the ticket, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the ticket's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`. Tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
 

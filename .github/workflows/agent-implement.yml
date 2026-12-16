@@ -11,7 +11,7 @@ name: Agent — Implement A Ticket
 #
 # WHAT IT DOES
 #   Checks the repo out, gives an agent the ticket and the repo's own
-#   verification checks, and opens a DRAFT pull request with whatever the
+#   automated checks, and opens a DRAFT pull request with whatever the
 #   agent committed. Draft, always: the human checkpoint we removed from the
 #   *build* has not been removed from the *merge*.
 #

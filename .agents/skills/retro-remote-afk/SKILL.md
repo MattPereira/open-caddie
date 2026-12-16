@@ -10,8 +10,8 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts 
 
 ## Terms
 
-- **Run attempt**: one attempt of a CI agent workflow run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
-- **Retro**: one pass, with the maintainer, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Run attempt**: one attempt of a Remote Agent Run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
+- **Retro**: one pass, with the human, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#vocabulary). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. Pull
@@ -21,7 +21,7 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/pull.ts --not-retroed
 ```
 
-It prints each run's directory, subject, status and URL. Keep the list for step 5. If it prints `Every Remote Agent Run is retroed.`, tell the maintainer and stop. If the age key is missing, see [KEY.md](KEY.md).
+It prints each run's directory, subject, status and URL. Keep the list for step 5. If it prints `Every Remote Agent Run is retroed.`, tell the human and stop. If the age key is missing, see [KEY.md](KEY.md).
 
 Then read what earlier Retros left:
 
@@ -51,7 +51,7 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 
 ## 4. Settle the Findings
 
-Read the code or doc each fix would change, then give the maintainer a short brief per new or reopened Finding:
+Read the code or doc each fix would change, then give the human a short brief per new or reopened Finding:
 
 1. **Cost**: how many runs it hit, and what it cost them.
 2. **Options**: 2 or 3, including "leave it", each naming the file it changes.

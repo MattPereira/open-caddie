@@ -45,14 +45,14 @@ Done when every step is filed under the parent with its blocker and `expand-cont
 
 ## Implementing a change
 
-The issue is the change's whole scope. A later chain step's ticket ends with the earlier step's merged PR; where they disagree, the PR wins. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
+The ticket is the change's whole scope. A later chain step's ticket ends with the earlier step's merged PR; where they disagree, the PR wins. When it turns out wrong (it needs more, or a later step's intent no longer fits), say so in the PR body's Summary (`pr` skill) for the reviewer to flag.
 
 1. Edit `src/db/schema.ts`.
 2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was created or renamed means the change reads as a rename: stop it. A table rename's SQL is yours to write. A step of a column rename or type change: read [EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md) for what the step contains; of a table rename, [EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md).
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
 4. `pnpm check`.
 5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
-6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a factory run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
+6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a Remote Agent Run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
 
 Done when every statement is classified, each breaking one is split or carries a `deploy-safe` reason, steps 2, 4 and 5 pass, and the PR is open.
 

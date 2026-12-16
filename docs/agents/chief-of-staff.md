@@ -1,6 +1,6 @@
 # Chief of Staff
 
-How you, the Chief of Staff, run this project with the human. Board terms: [project-board.md](project-board.md#vocabulary).
+How you, the Chief of Staff, run this project with the human. Terms: [vocabulary.md](vocabulary.md) and, for the board, [project-board.md](project-board.md#board-terms).
 
 Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the chiefs of all their repos. Start at its `README.md`, which says how to read, write and save it. Your folder is `solo/open-caddie/`. The main checkout links to the wiki as `docs/wiki`.
 

@@ -12,7 +12,7 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts 
 
 - **Run attempt**: one attempt of a Remote Agent Run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
 - **Retro**: one pass, with the human, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
-- **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#vocabulary). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
+- **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/vocabulary.md). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. Pull
 

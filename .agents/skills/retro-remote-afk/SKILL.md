@@ -1,6 +1,6 @@
 ---
 name: retro-remote-afk
-description: Run a Retro over every Remote Agent Run not yet retroed, or read specific runs by id.
+description: Run a Retro over every Remote AFK run not yet retroed, or read specific runs by id.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts 
 
 ## Terms
 
-- **Run attempt**: one attempt of a Remote Agent Run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
+- **Run attempt**: one attempt of a Remote AFK run, written `<run-id>/<attempt>` (e.g. `48160188274/1`), covering every job in it.
 - **Retro**: one pass, with the human, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
@@ -21,7 +21,7 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/pull.ts --not-retroed
 ```
 
-It prints each run's directory, subject, status and URL. Keep the list for step 5. If it prints `Every Remote Agent Run is retroed.`, tell the human and stop. If the age key is missing, see [KEY.md](KEY.md).
+It prints each run's directory, subject, status and URL. Keep the list for step 5. If it prints `Every Remote AFK run is retroed.`, tell the human and stop. If the age key is missing, see [KEY.md](KEY.md).
 
 Then read what earlier Retros left:
 

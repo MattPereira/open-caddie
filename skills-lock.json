@@ -9,8 +9,8 @@
       "sourceType": "github"
     },
     "chief-of-staff": {
-      "commit": "731acf30f91218e46ebfd775a225eed0d9c651f7",
-      "computedHash": "e5d5d875bac0c3c90abb13b2d1b7690e489028fa2581b49c006d6d7958dc82af",
+      "commit": "b8a42cf90a741e87ecfc1bc6377a55888a4eb4d3",
+      "computedHash": "ee8b08a93a3a11e361820dfb8d62c06a2c0d8d4d91619bbf611d6f3708441f03",
       "ref": "open-caddie",
       "skillPath": "skills/in-progress/chief-of-staff/SKILL.md",
       "source": "MattPereira/skills",

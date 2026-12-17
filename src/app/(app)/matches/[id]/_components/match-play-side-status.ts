@@ -20,7 +20,7 @@ export function matchPlaySideStatus(
 }
 
 function getSideTone(sideId: string, status: MatchPlayStatus): SideTone {
-  if (status.leadingSideId == null || status.holesUp === 0) return "neutral";
+  if (status.leadingSideId == null) return "neutral";
   return status.leadingSideId === sideId ? "winning" : "losing";
 }
 
@@ -37,6 +37,6 @@ function formatMatchStatusSubtext(sideId: string, contest: ContestStatus) {
 }
 
 function formatSideMatchStatus(sideId: string, status: MatchPlayStatus) {
-  if (status.leadingSideId == null || status.holesUp === 0) return "AS";
+  if (status.leadingSideId == null) return "AS";
   return `${status.holesUp} ${status.leadingSideId === sideId ? "UP" : "DN"}`;
 }

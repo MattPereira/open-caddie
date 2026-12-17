@@ -1,9 +1,10 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import { LoginPageForm } from "./_components/login-page-form";
-import { returnPath } from "./return-path";
+import { failedSignInReturnPath, returnPath } from "./return-path";
 
 type LoginPageProps = {
   searchParams: Promise<{
@@ -15,7 +16,11 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { callbackUrl, error, email } = await searchParams;
-  const returnTo = returnPath(callbackUrl);
+  const cookieStore = await cookies();
+  const returnTo =
+    error !== undefined && callbackUrl === undefined
+      ? failedSignInReturnPath((name) => cookieStore.get(name)?.value)
+      : returnPath(callbackUrl);
 
   const session = await auth();
   if (session?.user?.id) redirect(returnTo);

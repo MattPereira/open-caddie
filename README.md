@@ -42,7 +42,7 @@ The same thing works for a played round: pick the players, photograph the card, 
 
 ### Courses
 
-Every course keeps a scorecard per tee with its rating and slope, plus its own leaderboards — best rounds, fewest putts, and closest greenies — accumulated from every round played there. A global [records page](https://opencaddie.app/records) does the same across all courses, and each player has a profile with their round history and current index.
+Every course keeps a scorecard per tee with its rating and slope, plus its own leaderboards — best rounds, fewest putts, and closest greenies — accumulated from every round played there. A global records page does the same across all courses, and each player has a profile with their round history and current index.
 
 ![Course](public/screenshots/course.png)
 

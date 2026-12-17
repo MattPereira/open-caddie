@@ -25,6 +25,23 @@ test("a visitor signs in from a shared link and lands on the page it points to",
   ).toBeVisible();
 });
 
+test("a used-up sign-in link still remembers the page it was for", async ({
+  page,
+  baseURL,
+}) => {
+  const shared = seededPath("Mulligan Mafia Tournament at Bethpage Black");
+  await page.goto(`/api/auth/signin?callbackUrl=${encodeURIComponent(shared)}`);
+  await page.goto("/api/auth/callback/resend?token=used-up&email=a@b.c");
+  await expect(page).toHaveURL(/\/login\?error=/);
+  const failedLogin = page.url();
+
+  const link = mintSignInLink(roles.unattachedPlayer.email, baseURL);
+  await page.goto(link.href);
+  await page.goto(failedLogin);
+
+  await expect(page).toHaveURL(new RegExp(`${shared}(\\?|$)`));
+});
+
 async function expectSignedInAtHome(page: Page, role: Role | undefined) {
   if (!role) throw new Error("Set a role with test.use({ role })");
   await page.goto("/login");

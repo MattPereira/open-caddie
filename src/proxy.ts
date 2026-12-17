@@ -25,7 +25,7 @@ export const config = { matcher: "/((?!_next/).*)" };
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (isOpen(pathname) || refusesForItself(request)) return;
+  if (isOpen(pathname) || isServerActionCall(request)) return;
   if (await getSignedInPlayer()) return;
 
   const login = new URL("/login", request.nextUrl);
@@ -41,6 +41,6 @@ function isOpen(pathname: string) {
   );
 }
 
-function refusesForItself(request: NextRequest) {
+function isServerActionCall(request: NextRequest) {
   return request.method === "POST" && request.headers.has("next-action");
 }

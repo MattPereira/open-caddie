@@ -7,10 +7,11 @@ date: 2026-12-16
 
 A signed-out request to any page or preview image redirects to `/login`, which is also the welcome page, then returns to the requested page after sign-in. `src/proxy.ts` makes the check from the session JWT, so it reads no Postgres. Anything not on its list of open paths needs a session, so a new page is closed by default and a new file in `public/` must be added to the list.
 
-This supersedes ADR 0005's choice to keep pages public and ADR 0009 where it covers anonymous traffic. Neon's free plan allows 100 CU-hours a month, any request that reads Postgres wakes the compute for at least 5 minutes, and by 2026-12-16 crawlers and scrapers were keeping production awake 20 or more hours a day. ADR 0009 relied on the Vercel Firewall blocking AI bots. That was false until 2026-12-16, when Bot Protection was set to challenge and AI Bots to deny.
+Neon's free plan allows 100 CU-hours a month, any request that reads Postgres wakes the compute for at least 5 minutes, and by 2026-12-16 crawlers and scrapers were keeping production awake 20 or more hours a day.
 
 ## Considered options
 
+- **Public pages, with crawlers kept out by config.** We did this (ADR 0005, now deleted, then ADR 0009) so shared links opened without an account, and dropped it. `robots.txt` only stops bots that honor it, and the Vercel Firewall rule both ADRs relied on to block AI bots wasn't on until 2026-12-16, when Bot Protection was set to challenge and AI Bots to deny.
 - **Separate welcome page at `/`.** Rejected: one more page to build, and one more click to reach the sign-in form.
 - **Anonymous cache for home, Matches and Tournaments.** Rejected: it keeps shared links open, but scrapers walk hundreds of detail pages and the first visit to each still reads Postgres. It also adds clearing rules and refills after every write.
 - **Cache Components.** Rejected: about 33 files change before anything is cached, and its remote cache starts empty after each deployment.

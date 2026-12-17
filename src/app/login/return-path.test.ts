@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { returnPath } from "./return-path";
+import { failedSignInReturnPath, returnPath } from "./return-path";
 
 it.each(["/", "/matches/5", "/clubs/ccgc?season=2&tab=a"])(
   "returns to %s",
@@ -23,3 +23,21 @@ it.each([
 ])("goes home instead of to %j", (callbackUrl) => {
   expect(returnPath(callbackUrl)).toBe("/");
 });
+
+it.each(["authjs.callback-url", "__Secure-authjs.callback-url"])(
+  "returns to the page a failed sign-in was for, from the %s cookie",
+  (cookie) => {
+    expect(
+      failedSignInReturnPath((name) =>
+        name === cookie ? "https://opencaddie.test/matches/5?tab=a" : undefined,
+      ),
+    ).toBe("/matches/5?tab=a");
+  },
+);
+
+it.each([undefined, "not a url", "https://opencaddie.test//evil.test"])(
+  "goes home after a failed sign-in when the cookie is %j",
+  (value) => {
+    expect(failedSignInReturnPath(() => value)).toBe("/");
+  },
+);

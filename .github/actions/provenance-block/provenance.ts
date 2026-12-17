@@ -6,7 +6,7 @@ export interface ProvenancedRun {
   serverUrl: string;
   repository: string;
   runId: string;
-  attempt: string;
+  n: string;
   job: string;
   closes: string;
   spec: string;
@@ -15,8 +15,8 @@ export interface ProvenancedRun {
 }
 
 export function provenanceBlock(run: ProvenancedRun): string {
-  const runUrl = `${run.serverUrl}/${run.repository}/actions/runs/${run.runId}/attempts/${run.attempt}`;
-  const session = `run-${run.runId}-${run.attempt}-${run.job}`;
+  const runUrl = `${run.serverUrl}/${run.repository}/actions/runs/${run.runId}/attempts/${run.n}`;
+  const session = `run-${run.runId}-${run.n}-${run.job}`;
   const host = run.langfuseHost.replace(/\/+$/, "");
   const cells: [string, string][] = [
     ["Issue", run.closes && `Closes #${run.closes}`],
@@ -44,7 +44,7 @@ function main() {
     serverUrl: env.GITHUB_SERVER_URL ?? "",
     repository: env.GITHUB_REPOSITORY ?? "",
     runId: env.GITHUB_RUN_ID ?? "",
-    attempt: env.GITHUB_RUN_ATTEMPT ?? "",
+    n: env.GITHUB_RUN_ATTEMPT ?? "",
     job: env.GITHUB_JOB ?? "",
     closes: env.CLOSES ?? "",
     spec: env.SPEC ?? "",

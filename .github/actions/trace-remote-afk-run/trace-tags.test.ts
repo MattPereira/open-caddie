@@ -6,7 +6,7 @@ const implementRun = {
     "MattPereira/open-caddie/.github/workflows/agent-implement.yml@refs/heads/main",
   job: "implement",
   runId: "48160188274",
-  attempt: "2",
+  n: "2",
   status: "success",
   issues: "436",
   pr: "",
@@ -14,7 +14,7 @@ const implementRun = {
 };
 
 describe("traceTags", () => {
-  it("tags an implement run with its workflow, job, run attempt, issue and status", () => {
+  it("tags an implement run with its workflow, job, run, issue and status", () => {
     expect(traceTags(implementRun).tags).toEqual([
       "ci",
       "workflow:implement",

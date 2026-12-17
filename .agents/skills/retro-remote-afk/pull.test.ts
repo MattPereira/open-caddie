@@ -98,7 +98,7 @@ describe("parseArtifactName", () => {
     ).toEqual({
       workflow: "implement-spec",
       job: "decompose",
-      attempt: 2,
+      n: 2,
     });
   });
 
@@ -108,7 +108,7 @@ describe("parseArtifactName", () => {
     ).toEqual({
       workflow: "implement-spec",
       job: "decompose",
-      attempt: 2,
+      n: 2,
     });
   });
 
@@ -123,11 +123,11 @@ describe("parseArtifactName", () => {
     ).toBeUndefined();
   });
 
-  it("reads attempts past 9", () => {
+  it("reads a run numbered past 9", () => {
     expect(parseArtifactName("remote-afk-run.review.review.12")).toEqual({
       workflow: "review",
       job: "review",
-      attempt: 12,
+      n: 12,
     });
   });
 });
@@ -136,13 +136,13 @@ const artifact = (
   runId: string,
   workflow: string,
   createdAt: string,
-  { attempt = 1, job = workflow, expiresAt = "2027-02-27T00:00:00Z" } = {},
+  { n = 1, job = workflow, expiresAt = "2027-02-27T00:00:00Z" } = {},
 ): RemoteAfkRunArtifact => ({
-  name: `remote-afk-run.${workflow}.${job}.${attempt}`,
+  name: `remote-afk-run.${workflow}.${job}.${n}`,
   runId,
   workflow,
   job,
-  attempt,
+  n,
   createdAt,
   expiresAt,
 });
@@ -170,8 +170,8 @@ describe("remoteAfkRunArtifacts", () => {
       },
     ];
     expect(remoteAfkRunArtifacts(listed)).toEqual([
-      { ...listed[0], workflow: "review", job: "review", attempt: 1 },
-      { ...listed[2], workflow: "implement", job: "implement", attempt: 1 },
+      { ...listed[0], workflow: "review", job: "review", n: 1 },
+      { ...listed[2], workflow: "implement", job: "implement", n: 1 },
     ]);
   });
 });

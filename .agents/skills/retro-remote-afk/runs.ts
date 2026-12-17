@@ -20,7 +20,7 @@ export const retrosDir = (home: string): string =>
 export const readRetroPages = (dir: string): string[] => {
   if (!existsSync(dir)) {
     throw new Error(
-      `No Retro pages at ${dir}, so every run attempt would look new. Clone the private home repo, which holds the Chief of Staff wiki, to ~/Code/home first.`,
+      `No Retro pages at ${dir}, so every run would look new. Clone the private home repo, which holds the Chief of Staff wiki, to ~/Code/home first.`,
     );
   }
   return readdirSync(dir)
@@ -28,24 +28,24 @@ export const readRetroPages = (dir: string): string[] => {
     .map((name) => readFileSync(join(dir, name), "utf8"));
 };
 
-export const retroedRunAttempts = (retroPage: string): string[] => {
+export const retroedRuns = (retroPage: string): string[] => {
   const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
   if (!frontMatter) return [];
-  const runAttempts: string[] = [];
+  const runs: string[] = [];
   let inRuns = false;
   for (const line of frontMatter[1].split(/\r?\n/)) {
     if (/^\S/.test(line)) {
-      const runs = /^runs:(.*)$/.exec(line);
-      inRuns = Boolean(runs);
-      for (const [runAttempt] of runs?.[1].matchAll(/\d+\/\d+/g) ?? []) {
-        runAttempts.push(runAttempt);
+      const runsKey = /^runs:(.*)$/.exec(line);
+      inRuns = Boolean(runsKey);
+      for (const [run] of runsKey?.[1].matchAll(/\d+\/\d+/g) ?? []) {
+        runs.push(run);
       }
       continue;
     }
     const item = inRuns && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
-    if (item) runAttempts.push(item[1]);
+    if (item) runs.push(item[1]);
   }
-  return runAttempts;
+  return runs;
 };
 
 export const AGENT_WORKFLOWS = [
@@ -59,24 +59,24 @@ export type WorkflowRun = {
   id: string;
   workflow: string;
   title: string;
-  attempts: number;
+  runCount: number;
 };
 
-export const attemptsToCheck = (
-  runs: WorkflowRun[],
+export const runsToCheck = (
+  workflowRuns: WorkflowRun[],
   retroPages: string[],
-): { run: WorkflowRun; attempt: number }[] => {
-  const retroed = new Set(retroPages.flatMap(retroedRunAttempts));
-  return runs.flatMap((run) =>
-    Array.from({ length: run.attempts }, (_, i) => i + 1)
-      .filter((attempt) => !retroed.has(`${run.id}/${attempt}`))
-      .map((attempt) => ({ run, attempt })),
+): { workflowRun: WorkflowRun; n: number }[] => {
+  const retroed = new Set(retroPages.flatMap(retroedRuns));
+  return workflowRuns.flatMap((workflowRun) =>
+    Array.from({ length: workflowRun.runCount }, (_, i) => i + 1)
+      .filter((n) => !retroed.has(`${workflowRun.id}/${n}`))
+      .map((n) => ({ workflowRun, n })),
   );
 };
 
-export type ListedAttempt = {
-  run: WorkflowRun;
-  attempt: number;
+export type ListedRun = {
+  workflowRun: WorkflowRun;
+  n: number;
   startedAt: string;
   conclusion: string;
   stepNames: string[];
@@ -86,9 +86,9 @@ type ReadFrom =
   | { readFrom: "langfuse" }
   | { readFrom: "artifact"; why: string };
 
-export type RunAttempt = {
+export type RemoteAfkRun = {
   runId: string;
-  runAttempt: string;
+  id: string;
   workflow: string;
   title: string;
   startedAt: string;
@@ -102,7 +102,7 @@ const DAY_MS = 24 * 3_600_000;
 const LANGFUSE_WINDOW_MS = 30 * DAY_MS;
 
 const readFrom = (
-  listed: ListedAttempt,
+  listed: ListedRun,
   now: Date,
 ): ReadFrom => {
   if (!listed.stepNames.some((name) => TRACE_STEP.test(name))) {
@@ -117,31 +117,31 @@ const readFrom = (
   return { readFrom: "langfuse" };
 };
 
-export const runAttempts = (
-  listed: ListedAttempt[],
+export const runsToRetro = (
+  listed: ListedRun[],
   repoUrl: string,
   now: Date,
-): RunAttempt[] =>
+): RemoteAfkRun[] =>
   listed
-    .filter((attempt) => attempt.stepNames.some((name) => UPLOAD_STEP.test(name)))
+    .filter((run) => run.stepNames.some((name) => UPLOAD_STEP.test(name)))
     .toSorted((a, b) => b.startedAt.localeCompare(a.startedAt))
-    .map((attempt) => ({
-      runId: attempt.run.id,
-      runAttempt: `${attempt.run.id}/${attempt.attempt}`,
-      workflow: attempt.run.workflow,
-      title: attempt.run.title,
-      startedAt: attempt.startedAt,
-      conclusion: attempt.conclusion,
-      url: `${repoUrl}/actions/runs/${attempt.run.id}/attempts/${attempt.attempt}`,
-      ...readFrom(attempt, now),
+    .map((listed) => ({
+      runId: listed.workflowRun.id,
+      id: `${listed.workflowRun.id}/${listed.n}`,
+      workflow: listed.workflowRun.workflow,
+      title: listed.workflowRun.title,
+      startedAt: listed.startedAt,
+      conclusion: listed.conclusion,
+      url: `${repoUrl}/actions/runs/${listed.workflowRun.id}/attempts/${listed.n}`,
+      ...readFrom(listed, now),
     }));
 
-export const attemptSummary = (attempt: RunAttempt): string => {
+export const summarizeRun = (run: RemoteAfkRun): string => {
   const read =
-    attempt.readFrom === "langfuse"
-      ? `Langfuse, tag run:${attempt.runAttempt}`
-      : `artifact (${attempt.why}): pull.ts ${attempt.runId}`;
-  return `${attempt.runAttempt} ${attempt.workflow}, ${attempt.title}: ${attempt.conclusion}, ${attempt.startedAt}. ${attempt.url}\n  read from ${read}`;
+    run.readFrom === "langfuse"
+      ? `Langfuse, tag run:${run.id}`
+      : `artifact (${run.why}): pull.ts ${run.runId}`;
+  return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
 };
 
 const ARTIFACT_RETENTION_DAYS = 90;
@@ -153,19 +153,19 @@ export const listedSince = (now: Date): string =>
     .slice(0, 10);
 
 export const expiryWarnings = (
-  attempts: RunAttempt[],
+  runs: RemoteAfkRun[],
   now: Date,
 ): string[] =>
-  attempts
+  runs
     .filter(
-      (attempt) =>
-        new Date(attempt.startedAt).getTime() +
+      (run) =>
+        new Date(run.startedAt).getTime() +
           (ARTIFACT_RETENTION_DAYS - EXPIRY_WARNING_DAYS) * DAY_MS <=
         now.getTime(),
     )
     .map(
-      (attempt) =>
-        `${attempt.runAttempt} (${attempt.workflow}) started ${attempt.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
+      (run) =>
+        `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
 const gh = (args: string[]): string => {
@@ -185,7 +185,7 @@ const jsonLines = <T>(output: string): T[] =>
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
 
-const listRuns = (since: string): WorkflowRun[] =>
+const listWorkflowRuns = (since: string): WorkflowRun[] =>
   AGENT_WORKFLOWS.flatMap((workflow) =>
     jsonLines<Omit<WorkflowRun, "workflow">>(
       gh([
@@ -193,13 +193,13 @@ const listRuns = (since: string): WorkflowRun[] =>
         "--paginate",
         `repos/{owner}/{repo}/actions/workflows/agent-${workflow}.yml/runs?per_page=100&status=completed&created=>=${since}`,
         "--jq",
-        '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, attempts: .run_attempt}',
+        '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, runCount: .run_attempt}',
       ]),
     ).map((run) => ({ ...run, workflow })),
   );
 
-const listAttempt = (run: WorkflowRun, attempt: number): ListedAttempt => {
-  const path = `repos/{owner}/{repo}/actions/runs/${run.id}/attempts/${attempt}`;
+const listRun = (workflowRun: WorkflowRun, n: number): ListedRun => {
+  const path = `repos/{owner}/{repo}/actions/runs/${workflowRun.id}/attempts/${n}`;
   const { startedAt, conclusion } = JSON.parse(
     gh([
       "api",
@@ -217,7 +217,7 @@ const listAttempt = (run: WorkflowRun, attempt: number): ListedAttempt => {
   ])
     .split("\n")
     .filter(Boolean);
-  return { run, attempt, startedAt, conclusion, stepNames };
+  return { workflowRun, n, startedAt, conclusion, stepNames };
 };
 
 function main() {
@@ -230,17 +230,17 @@ function main() {
   }
   const now = new Date();
   const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
-  const listed = attemptsToCheck(listRuns(listedSince(now)), retroPages).map(
-    ({ run, attempt }) => listAttempt(run, attempt),
+  const listed = runsToCheck(listWorkflowRuns(listedSince(now)), retroPages).map(
+    ({ workflowRun, n }) => listRun(workflowRun, n),
   );
-  const attempts = runAttempts(listed, repoUrl, now);
-  if (attempts.length === 0) {
+  const runs = runsToRetro(listed, repoUrl, now);
+  if (runs.length === 0) {
     console.log("Every Remote AFK run is retroed.");
     return;
   }
-  console.log(`${attempts.length} run attempt(s) no Retro covers:`);
-  for (const attempt of attempts) console.log(attemptSummary(attempt));
-  for (const warning of expiryWarnings(attempts, now)) {
+  console.log(`${runs.length} Remote AFK run(s) no Retro covers:`);
+  for (const run of runs) console.log(summarizeRun(run));
+  for (const warning of expiryWarnings(runs, now)) {
     console.warn(`Warning: ${warning}`);
   }
 }

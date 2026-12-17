@@ -28,6 +28,6 @@ A Retro reads traces through the [Langfuse MCP](https://langfuse.com/docs/api-an
      --header "Authorization: Bearer <secret key, sk-lf-...>"
    ```
 
-3. Check it: ask Claude Code for the traces tagged `run:<run-id>/<attempt>` of a recent run attempt.
+3. Check it: ask Claude Code for the traces tagged `run:<run-id>/<n>` of a recent Remote AFK run.
 
 If the key leaks, delete it in Langfuse and make another. It can read every trace, so treat it like the age key.

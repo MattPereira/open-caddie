@@ -98,7 +98,8 @@ export type RunAttempt = {
 
 const UPLOAD_STEP = /^Upload the Remote (AFK|Agent) run$/i;
 const TRACE_STEP = /^Trace the Remote (AFK|Agent) run in Langfuse$/i;
-const LANGFUSE_WINDOW_MS = 30 * 24 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
+const LANGFUSE_WINDOW_MS = 30 * DAY_MS;
 
 const readFrom = (
   listed: ListedAttempt,
@@ -144,11 +145,28 @@ export const attemptSummary = (attempt: RunAttempt): string => {
 };
 
 const ARTIFACT_RETENTION_DAYS = 90;
+const EXPIRY_WARNING_DAYS = 14;
 
 export const listedSince = (now: Date): string =>
-  new Date(now.getTime() - ARTIFACT_RETENTION_DAYS * 24 * 3_600_000)
+  new Date(now.getTime() - ARTIFACT_RETENTION_DAYS * DAY_MS)
     .toISOString()
     .slice(0, 10);
+
+export const expiryWarnings = (
+  attempts: RunAttempt[],
+  now: Date,
+): string[] =>
+  attempts
+    .filter(
+      (attempt) =>
+        new Date(attempt.startedAt).getTime() +
+          (ARTIFACT_RETENTION_DAYS - EXPIRY_WARNING_DAYS) * DAY_MS <=
+        now.getTime(),
+    )
+    .map(
+      (attempt) =>
+        `${attempt.runAttempt} (${attempt.workflow}) started ${attempt.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
+    );
 
 const gh = (args: string[]): string => {
   const result = spawnSync("gh", args, {
@@ -222,6 +240,9 @@ function main() {
   }
   console.log(`${attempts.length} run attempt(s) no Retro covers:`);
   for (const attempt of attempts) console.log(attemptSummary(attempt));
+  for (const warning of expiryWarnings(attempts, now)) {
+    console.warn(`Warning: ${warning}`);
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();

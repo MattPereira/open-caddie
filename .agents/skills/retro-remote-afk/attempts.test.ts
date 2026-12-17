@@ -8,6 +8,7 @@ import {
   type WorkflowRun,
   attemptSummary,
   attemptsToCheck,
+  expiryWarnings,
   listedSince,
   readRetroPages,
   retroedRunAttempts,
@@ -242,5 +243,25 @@ describe("readRetroPages", () => {
     expect(() => readRetroPages(missing)).toThrow(
       `No Retro pages at ${missing}`,
     );
+  });
+});
+
+describe("expiryWarnings", () => {
+  it("warns about an attempt whose artifact expires within 14 days", () => {
+    expect(
+      expiryWarnings(
+        runAttempts(
+          [
+            listed("2", "2026-10-02T12:00:00Z"),
+            listed("1", "2026-10-02T12:00:01Z"),
+          ],
+          repoUrl,
+          now,
+        ),
+        now,
+      ),
+    ).toEqual([
+      "2/1 (implement) started 2026-10-02T12:00:00Z: its artifact expires 90 days after. Retro it before then.",
+    ]);
   });
 });

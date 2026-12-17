@@ -14,7 +14,7 @@ The GitHub Actions secrets that can expire or need rotating. Check here first wh
 
 For the workflows that use one, and the permissions it needs: `git grep <SECRET> -- .github`.
 
-The key that decrypts Remote AFK runs is separate: [KEY.md](../../.agents/skills/retro-remote-afk/KEY.md).
+The key that decrypts Remote AFK runs and the Langfuse key a Retro reads traces with are separate: [KEY.md](../../.agents/skills/retro-remote-afk/KEY.md).
 
 ## Replacing one
 

@@ -537,5 +537,10 @@
       "**Don't** introduce cool slate or zinc neutrals or pure `#000` text. The system's grays are warm taupe.",
       "**Don't** use solid red fills for destructive actions. Use the 10% Hazard Red tint."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "1ef2d5218a7f3cf6962dee02a98c7c7366dad79b559d4ed6aa6fac3b21f9abe2"
   }
 }

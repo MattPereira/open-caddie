@@ -10,7 +10,7 @@ export async function markEmailVerified(playerId: string, at: Date) {
     .where(eq(users.id, playerId));
 }
 
-export async function readAccountFields(playerId: string) {
+export async function readSignInFields(playerId: string) {
   const [row] = await db
     .select({
       name: users.name,

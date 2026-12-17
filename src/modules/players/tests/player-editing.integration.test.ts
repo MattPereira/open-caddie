@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { markEmailVerified, readAccountFields } from "@/test/db/seed";
+import { markEmailVerified, readSignInFields } from "@/test/db/seed";
 import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
@@ -70,7 +70,7 @@ describe("Player editing", () => {
         lastName: "Name",
         username: "newname",
       });
-      expect((await readAccountFields(player.id)).name).toBe("New Name");
+      expect((await readSignInFields(player.id)).name).toBe("New Name");
     });
 
     it("refuses a Player editing someone else", async () => {
@@ -122,13 +122,13 @@ describe("Player editing", () => {
           email: required(player.email, "fixture email").toUpperCase(),
         }),
       );
-      expect((await readAccountFields(player.id)).emailVerified).toEqual(
+      expect((await readSignInFields(player.id)).emailVerified).toEqual(
         verified,
       );
 
       const email = `changed-${crypto.randomUUID()}@example.com`;
       await players.updatePlayer(player.id, editOf(player, { email }));
-      expect(await readAccountFields(player.id)).toMatchObject({
+      expect(await readSignInFields(player.id)).toMatchObject({
         email,
         emailVerified: null,
       });

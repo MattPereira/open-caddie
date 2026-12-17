@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { readAccountFields } from "@/test/db/seed";
+import { readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -58,7 +58,7 @@ describe("Players", () => {
     if (!result.ok) throw new Error(result.error);
     return {
       ...(await stored(result.id)),
-      ...(await readAccountFields(result.id)),
+      ...(await readSignInFields(result.id)),
     };
   }
 

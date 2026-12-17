@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { readAccountFields } from "@/test/db/seed";
+import { readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -30,7 +30,7 @@ describe("Onboarding", () => {
         lastName: "Lee",
         username: "ann-lee",
       });
-      expect((await readAccountFields(player.id)).name).toBe("Ann Lee");
+      expect((await readSignInFields(player.id)).name).toBe("Ann Lee");
     });
 
     it("collapses spaces and punctuation into single dashes, none at the ends", async () => {

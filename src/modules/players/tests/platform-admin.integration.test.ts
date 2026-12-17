@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readAccountFields } from "@/test/db/seed";
+import { readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -46,7 +46,7 @@ describe("Platform Admin", () => {
         username: null,
         image: null,
       });
-      expect((await readAccountFields(result.id)).email).toBe(
+      expect((await readSignInFields(result.id)).email).toBe(
         "first.admin@example.com",
       );
     });

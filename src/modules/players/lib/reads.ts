@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { auth } from "@/auth";
 import { normalizeEmail } from "./email";
 import { canEditPlayer } from "./platform-admin";
@@ -24,14 +25,21 @@ const profileFields = {
   isPlatformAdmin: users.isPlatformAdmin,
 };
 
-export const getPlayerById = cache(async (id: string) => {
+async function selectPlayer<Fields extends Record<string, AnyPgColumn>>(
+  fields: Fields,
+  id: string,
+) {
   const [row] = await db
-    .select(profileFields)
+    .select(fields)
     .from(users)
     .where(eq(users.id, id))
     .limit(1);
   return row ?? null;
-});
+}
+
+export const getPlayerById = cache((id: string) =>
+  selectPlayer(profileFields, id),
+);
 
 export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   const [row] = await db
@@ -60,13 +68,7 @@ export const getCurrentPlayer = cache(async () => {
 export const getEditablePlayer = cache(async (id: string) => {
   const actor = await getCurrentPlayer();
   if (!actor || !canEditPlayer(actor, id)) return null;
-
-  const [row] = await db
-    .select({ ...profileFields, email: users.email })
-    .from(users)
-    .where(eq(users.id, id))
-    .limit(1);
-  return row ?? null;
+  return selectPlayer({ ...profileFields, email: users.email }, id);
 });
 
 export type EditablePlayer = NonNullable<

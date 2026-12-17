@@ -14,3 +14,20 @@ age-keygen -y ~/.config/age/remote-afk-runs.txt > .github/actions/upload-remote-
 ```
 
 The workflows use the action from main, so a change to it or to `recipients.txt` takes effect only once merged.
+
+## The Langfuse read key
+
+A Retro reads traces through the [Langfuse MCP](https://langfuse.com/docs/api-and-data-platform/features/mcp-server), which needs a key that can read. CI's Application key can only write traces, so it won't do. Like the age key, the read key lives only on the human's machine: never in the repository, `.mcp.json` or CI.
+
+1. In Langfuse Cloud (US), open the open-caddie project's **Settings → API Keys** and create a key with the Viewer or Developer role.
+2. Add the MCP to your own Claude Code config, not the project's:
+
+   ```bash
+   claude mcp add --scope user --transport http langfuse \
+     https://us.cloud.langfuse.com/api/public/mcp \
+     --header "Authorization: Bearer <secret key, sk-lf-...>"
+   ```
+
+3. Check it: ask Claude Code for the traces tagged `run:<run-id>/<attempt>` of a recent run attempt.
+
+If the key leaks, delete it in Langfuse and make another. It can read every trace, so treat it like the age key.

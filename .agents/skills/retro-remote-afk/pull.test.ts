@@ -1,7 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   type RemoteAfkRunArtifact,
@@ -15,8 +12,6 @@ import {
   parseRemoteAfkRunsArgs,
   parseArtifactName,
   parseSince,
-  readRetroPages,
-  selectNotRetroed,
   selectRunIds,
 } from "./pull";
 
@@ -47,7 +42,6 @@ describe("parseRemoteAfkRunsArgs", () => {
       last: undefined,
       since: undefined,
       workflows: [],
-      notRetroed: false,
     });
   });
 
@@ -71,17 +65,7 @@ describe("parseRemoteAfkRunsArgs", () => {
       last: 3,
       since: new Date("2026-11-28T12:00:00Z"),
       workflows: ["explore", "review"],
-      notRetroed: false,
     });
-  });
-
-  it("reads --not-retroed, which takes no run ids", () => {
-    expect(parseRemoteAfkRunsArgs(["--not-retroed"], now).notRetroed).toBe(
-      true,
-    );
-    expect(() =>
-      parseRemoteAfkRunsArgs(["--not-retroed", "46075484519"], now),
-    ).toThrow(/--not-retroed/);
   });
 
   it("takes run ids as positionals", () => {
@@ -163,6 +147,35 @@ const artifact = (
   expiresAt,
 });
 
+describe("remoteAfkRunArtifacts", () => {
+  it("keeps artifacts with either prefix, and drops the rest", () => {
+    const listed = [
+      {
+        name: "remote-afk-run.review.review.1",
+        runId: "5",
+        createdAt: "2026-11-29T10:00:00Z",
+        expiresAt: "2027-02-27T00:00:00Z",
+      },
+      {
+        name: "explore-evidence",
+        runId: "5",
+        createdAt: "2026-11-29T10:00:00Z",
+        expiresAt: "2027-02-27T00:00:00Z",
+      },
+      {
+        name: "remote-agent-run.implement.implement.1",
+        runId: "4",
+        createdAt: "2026-11-28T10:00:00Z",
+        expiresAt: "2027-02-26T00:00:00Z",
+      },
+    ];
+    expect(remoteAfkRunArtifacts(listed)).toEqual([
+      { ...listed[0], workflow: "review", job: "review", attempt: 1 },
+      { ...listed[2], workflow: "implement", job: "implement", attempt: 1 },
+    ]);
+  });
+});
+
 describe("selectRunIds", () => {
   const artifacts = [
     artifact("5", "review", "2026-11-29T10:00:00Z"),
@@ -210,234 +223,6 @@ describe("selectRunIds", () => {
     expect(selectRunIds(artifacts, { ...options, runIds: ["9"] })).toEqual([
       "9",
     ]);
-  });
-});
-
-const retroPage = (...runAttempts: string[]) =>
-  [
-    "---",
-    "date: 2026-12-01",
-    runAttempts.length ? "runs:" : "runs: []",
-    ...runAttempts.map((runAttempt) => `  - ${runAttempt}`),
-    "---",
-    "",
-    "# Retro 2026-12-01",
-    "",
-    "- 5/1 is mentioned here but not in the front matter",
-  ].join("\n");
-
-describe("selectNotRetroed", () => {
-  const options = parseRemoteAfkRunsArgs(["--not-retroed"], now);
-  const names = (selection: { artifacts: RemoteAfkRunArtifact[] }) =>
-    selection.artifacts.map(({ name }) => name);
-
-  it("leaves out run attempts listed on a Retro page", () => {
-    const artifacts = [
-      artifact("5", "review", "2026-11-29T10:00:00Z"),
-      artifact("4", "implement", "2026-11-28T10:00:00Z"),
-      artifact("3", "explore", "2026-11-25T10:00:00Z"),
-      artifact("2", "review", "2026-11-20T10:00:00Z"),
-    ];
-    expect(
-      names(
-        selectNotRetroed(
-          artifacts,
-          options,
-          [retroPage("2/1"), retroPage("3/1", "4/1")],
-          now,
-        ),
-      ),
-    ).toEqual(["remote-afk-run.review.review.1"]);
-  });
-
-  it("selects artifacts with either prefix", () => {
-    const listed = [
-      {
-        name: "remote-afk-run.review.review.1",
-        runId: "5",
-        createdAt: "2026-11-29T10:00:00Z",
-        expiresAt: "2027-02-27T00:00:00Z",
-      },
-      {
-        name: "explore-evidence",
-        runId: "5",
-        createdAt: "2026-11-29T10:00:00Z",
-        expiresAt: "2027-02-27T00:00:00Z",
-      },
-      {
-        name: "remote-agent-run.implement.implement.1",
-        runId: "4",
-        createdAt: "2026-11-28T10:00:00Z",
-        expiresAt: "2027-02-26T00:00:00Z",
-      },
-    ];
-    expect(
-      names(
-        selectNotRetroed(remoteAfkRunArtifacts(listed), options, [], now),
-      ),
-    ).toEqual([
-      "remote-afk-run.review.review.1",
-      "remote-agent-run.implement.implement.1",
-    ]);
-  });
-
-  it("keeps every job of an unretroed attempt", () => {
-    const artifacts = [
-      artifact("6", "implement-spec", "2026-11-29T11:00:00Z", {
-        job: "implement",
-      }),
-      artifact("6", "implement-spec", "2026-11-29T10:00:00Z", {
-        job: "decompose",
-      }),
-    ];
-    expect(names(selectNotRetroed(artifacts, options, [], now))).toEqual([
-      "remote-afk-run.implement-spec.implement.1",
-      "remote-afk-run.implement-spec.decompose.1",
-    ]);
-  });
-
-  it("takes a re-run's new attempt even when the first was retroed", () => {
-    const artifacts = [
-      artifact("5", "review", "2026-11-29T10:00:00Z", { attempt: 2 }),
-      artifact("5", "review", "2026-11-28T10:00:00Z", { attempt: 1 }),
-    ];
-    expect(
-      names(selectNotRetroed(artifacts, options, [retroPage("5/1")], now)),
-    ).toEqual(["remote-afk-run.review.review.2"]);
-  });
-
-  it("reads Retro pages with an empty run list or no front matter", () => {
-    const artifacts = [artifact("5", "review", "2026-11-29T10:00:00Z")];
-    expect(
-      names(
-        selectNotRetroed(
-          artifacts,
-          options,
-          [retroPage(), "# Notes\n\n- 5/1\n"],
-          now,
-        ),
-      ),
-    ).toEqual(["remote-afk-run.review.review.1"]);
-  });
-
-  it("reads quoted run attempts and inline lists", () => {
-    const artifacts = [
-      artifact("6", "review", "2026-11-29T10:00:00Z"),
-      artifact("5", "review", "2026-11-29T10:00:00Z"),
-      artifact("4", "review", "2026-11-28T10:00:00Z"),
-    ];
-    expect(
-      names(
-        selectNotRetroed(
-          artifacts,
-          options,
-          [retroPage('"6/1"'), "---\nruns: [5/1, '4/1']\n---\n"],
-          now,
-        ),
-      ),
-    ).toEqual([]);
-  });
-
-  it("warns of each unretroed attempt that expires within 14 days", () => {
-    const artifacts = [
-      artifact("7", "review", "2026-11-29T10:00:00Z", {
-        expiresAt: "2026-12-13T12:00:01Z",
-      }),
-      artifact("6", "review", "2026-11-28T10:00:00Z", {
-        expiresAt: "2026-12-13T12:00:00Z",
-      }),
-      artifact("5", "explore", "2026-11-27T10:00:00Z", {
-        expiresAt: "2026-12-01T00:00:00Z",
-      }),
-      artifact("4", "explore", "2026-11-26T10:00:00Z", {
-        expiresAt: "2026-12-01T00:00:00Z",
-      }),
-    ];
-    expect(
-      selectNotRetroed(artifacts, options, [retroPage("4/1")], now).warnings,
-    ).toEqual([
-      "Run 6 attempt 1 (review) expires 2026-12-13T12:00:00Z: Retro it before then.",
-      "Run 5 attempt 1 (explore) expires 2026-12-01T00:00:00Z: Retro it before then.",
-    ]);
-  });
-
-  it("still filters by workflow, --since and --last", () => {
-    const artifacts = [
-      artifact("5", "review", "2026-11-29T10:00:00Z"),
-      artifact("4", "implement", "2026-11-28T10:00:00Z"),
-      artifact("3", "explore", "2026-11-25T10:00:00Z"),
-      artifact("2", "review", "2026-11-20T10:00:00Z"),
-    ];
-    expect(
-      selectNotRetroed(
-        artifacts,
-        { ...options, workflows: ["review"] },
-        [],
-        now,
-      ).artifacts.map(({ runId }) => runId),
-    ).toEqual(["5", "2"]);
-    expect(
-      selectNotRetroed(
-        artifacts,
-        { ...options, since: new Date("2026-11-26T00:00:00Z") },
-        [],
-        now,
-      ).artifacts.map(({ runId }) => runId),
-    ).toEqual(["5", "4"]);
-    expect(
-      selectNotRetroed(artifacts, { ...options, last: 2 }, [], now).artifacts.map(
-        ({ runId }) => runId,
-      ),
-    ).toEqual(["5", "4"]);
-  });
-
-  it("takes the newest attempts when given artifacts oldest first", () => {
-    const artifacts = [
-      artifact("2", "review", "2026-11-20T10:00:00Z"),
-      artifact("3", "explore", "2026-11-25T10:00:00Z"),
-      artifact("4", "implement", "2026-11-28T09:00:00Z", { job: "build" }),
-      artifact("4", "implement", "2026-11-28T10:00:00Z"),
-      artifact("5", "review", "2026-11-29T10:00:00Z"),
-    ];
-    expect(
-      names(selectNotRetroed(artifacts, { ...options, last: 2 }, [], now)),
-    ).toEqual([
-      "remote-afk-run.review.review.1",
-      "remote-afk-run.implement.implement.1",
-      "remote-afk-run.implement.build.1",
-    ]);
-  });
-
-  it("takes every unretroed attempt when --last isn't given", () => {
-    const artifacts = Array.from({ length: 12 }, (_, i) =>
-      artifact(String(100 - i), "review", "2026-11-29T10:00:00Z"),
-    );
-    expect(selectNotRetroed(artifacts, options, [], now).artifacts).toHaveLength(
-      12,
-    );
-  });
-});
-
-describe("readRetroPages", () => {
-  const tempDir = () => {
-    const dir = mkdtempSync(join(tmpdir(), "retros-"));
-    onTestFinished(() => rmSync(dir, { recursive: true }));
-    return dir;
-  };
-
-  it("reads every markdown page in the folder", () => {
-    const dir = tempDir();
-    writeFileSync(join(dir, "2026-12-09.md"), "first");
-    writeFileSync(join(dir, "2026-12-11.md"), "second");
-    writeFileSync(join(dir, ".gitkeep"), "");
-    expect(readRetroPages(dir)).toEqual(["first", "second"]);
-  });
-
-  it("refuses a missing folder rather than treating every run as new", () => {
-    const missing = join(tempDir(), "retros");
-    expect(() => readRetroPages(missing)).toThrow(
-      `No Retro pages at ${missing}`,
-    );
   });
 });
 

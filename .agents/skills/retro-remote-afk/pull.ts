@@ -32,32 +32,18 @@ export const ageIdentityPath = (
   env.REMOTE_AFK_RUNS_AGE_KEY ||
   join(home, ".config", "age", "remote-afk-runs.txt");
 
-export const retrosDir = (home: string): string =>
-  join(
-    home,
-    "Code",
-    "home",
-    "wiki",
-    "solo",
-    "open-caddie",
-    "retros",
-    "remote-afk",
-  );
-
 const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
 
-  --last N           the N most recent Remote AFK runs (default 10, or every
-                     one with --not-retroed; ignored with run ids)
+  --last N           the N most recent Remote AFK runs (default 10; ignored
+                     with run ids)
   --since 7d         only runs since then: 12h, 7d, 2w or a date
-  --workflow NAME    explore, implement, implement-spec or review (repeatable)
-  --not-retroed      only run attempts no Retro page in ${retrosDir("~")} lists`;
+  --workflow NAME    explore, implement, implement-spec or review (repeatable)`;
 
 export type RemoteAfkRunsOptions = {
   runIds: string[];
   last?: number;
   since?: Date;
   workflows: string[];
-  notRetroed: boolean;
 };
 
 export const parseSince = (value: string, now: Date): Date => {
@@ -84,7 +70,6 @@ export const parseRemoteAfkRunsArgs = (
       last: { type: "string" },
       since: { type: "string" },
       workflow: { type: "string", multiple: true },
-      "not-retroed": { type: "boolean" },
     },
   });
   const last = values.last === undefined ? undefined : Number(values.last);
@@ -96,16 +81,11 @@ export const parseRemoteAfkRunsArgs = (
   for (const id of positionals) {
     if (!/^\d+$/.test(id)) throw new Error(`Not a run id: "${id}"`);
   }
-  const notRetroed = values["not-retroed"] ?? false;
-  if (notRetroed && positionals.length > 0) {
-    throw new Error("--not-retroed takes no run ids");
-  }
   return {
     runIds: positionals,
     last,
     since: values.since ? parseSince(values.since, now) : undefined,
     workflows: values.workflow ?? [],
-    notRetroed,
   };
 };
 
@@ -164,64 +144,6 @@ export const selectRunIds = (
     if (ids.length === last) break;
   }
   return ids;
-};
-
-const runAttemptKey = (runId: string, attempt: number) => `${runId}/${attempt}`;
-
-const retroedRunAttempts = (retroPage: string): string[] => {
-  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
-  if (!frontMatter) return [];
-  const runAttempts: string[] = [];
-  let inRuns = false;
-  for (const line of frontMatter[1].split(/\r?\n/)) {
-    if (/^\S/.test(line)) {
-      const runs = /^runs:(.*)$/.exec(line);
-      inRuns = Boolean(runs);
-      for (const [runAttempt] of runs?.[1].matchAll(/\d+\/\d+/g) ?? []) {
-        runAttempts.push(runAttempt);
-      }
-      continue;
-    }
-    const item = inRuns && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
-    if (item) runAttempts.push(item[1]);
-  }
-  return runAttempts;
-};
-
-const EXPIRY_WARNING_MS = 14 * 24 * 3_600_000;
-
-export const selectNotRetroed = (
-  artifacts: RemoteAfkRunArtifact[],
-  options: RemoteAfkRunsOptions,
-  retroPages: string[],
-  now: Date,
-): { artifacts: RemoteAfkRunArtifact[]; warnings: string[] } => {
-  const retroed = new Set(retroPages.flatMap(retroedRunAttempts));
-  const attempts = new Map<string, RemoteAfkRunArtifact[]>();
-  for (const artifact of newestFirst(artifacts)) {
-    const key = runAttemptKey(artifact.runId, artifact.attempt);
-    if (retroed.has(key) || !matchesFilters(artifact, options)) continue;
-    if (!attempts.has(key)) {
-      if (attempts.size === options.last) continue;
-      attempts.set(key, []);
-    }
-    attempts.get(key)?.push(artifact);
-  }
-  const warnings: string[] = [];
-  for (const attemptArtifacts of attempts.values()) {
-    const soonest = attemptArtifacts.reduce((soonest, artifact) =>
-      artifact.expiresAt < soonest.expiresAt ? artifact : soonest,
-    );
-    if (
-      new Date(soonest.expiresAt).getTime() - now.getTime() <=
-      EXPIRY_WARNING_MS
-    ) {
-      warnings.push(
-        `Run ${soonest.runId} attempt ${soonest.attempt} (${soonest.workflow}) expires ${soonest.expiresAt}: Retro it before then.`,
-      );
-    }
-  }
-  return { artifacts: [...attempts.values()].flat(), warnings };
 };
 
 export const artifactsToDownload = (
@@ -347,11 +269,11 @@ const isComplete = (dir: string): boolean =>
   (existsSync(join(dir, "sessions.tar.gz.age")) ||
     existsSync(join(dir, "sessions")));
 
-const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
+const pullRun = (archive: string, runId: string): string[] => {
   const runDir = join(archive, runId);
   let names;
   try {
-    names = only ?? listRunArtifactNames(runId);
+    names = listRunArtifactNames(runId);
   } catch (error) {
     console.error(`Skipping run ${runId}: ${(error as Error).message}`);
     return [];
@@ -376,20 +298,8 @@ const pullRun = (archive: string, runId: string, only?: string[]): string[] => {
     return [];
   }
   return readdirSync(runDir)
-    .filter((name) => !only || only.includes(name))
     .map((name) => join(runDir, name))
     .filter(isComplete);
-};
-
-export const readRetroPages = (dir: string): string[] => {
-  if (!existsSync(dir)) {
-    throw new Error(
-      `No Retro pages at ${dir}, so every run attempt would look new. Clone the private home repo, which holds the Chief of Staff wiki, to ~/Code/home first.`,
-    );
-  }
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".md"))
-    .map((name) => readFileSync(join(dir, name), "utf8"));
 };
 
 const decrypt = (dir: string): void => {
@@ -475,47 +385,16 @@ function main() {
   }
 
   const archive = remoteAfkRunsDir(process.env, homedir());
-  const runs = new Map<string, string[] | undefined>();
-  const warnings: string[] = [];
-  if (options.notRetroed) {
-    let retroPages;
-    try {
-      retroPages = readRetroPages(retrosDir(homedir()));
-    } catch (error) {
-      console.error((error as Error).message);
-      process.exit(1);
-    }
-    const selection = selectNotRetroed(
-      listArtifacts(),
-      options,
-      retroPages,
-      new Date(),
-    );
-    for (const { runId, name } of selection.artifacts) {
-      runs.set(runId, [...(runs.get(runId) ?? []), name]);
-    }
-    warnings.push(...selection.warnings);
-  } else {
-    const runIds = selectRunIds(
-      options.runIds.length > 0 ? [] : listArtifacts(),
-      options,
-    );
-    for (const runId of runIds) runs.set(runId, undefined);
-  }
-  if (runs.size === 0) {
-    console.error(
-      options.notRetroed
-        ? "Every Remote AFK run is retroed."
-        : "No Remote AFK runs match.",
-    );
-    process.exit(options.notRetroed ? 0 : 1);
-  }
-
-  for (const warning of warnings) console.warn(`Warning: ${warning}`);
-
-  const dirs = [...runs].flatMap(([runId, only]) =>
-    pullRun(archive, runId, only),
+  const runIds = selectRunIds(
+    options.runIds.length > 0 ? [] : listArtifacts(),
+    options,
   );
+  if (runIds.length === 0) {
+    console.error("No Remote AFK runs match.");
+    process.exit(1);
+  }
+
+  const dirs = runIds.flatMap((runId) => pullRun(archive, runId));
   try {
     for (const dir of dirs) {
       decrypt(dir);

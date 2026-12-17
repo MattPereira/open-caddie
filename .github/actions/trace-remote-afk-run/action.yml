@@ -2,13 +2,13 @@ name: Trace a Remote AFK run
 description: >-
   Replays every Claude Code session the job's agent produced through Langfuse's
   Claude Code hook, so each turn lands in Langfuse as a trace tagged with the
-  run attempt, workflow, job, status and the issues, PR and spec it served. Run
+  run, workflow, job, status and the issues, PR and spec it served. Run
   it from main
   (MattPereira/open-caddie/.github/actions/trace-remote-afk-run@main), after
   the agent step and the Remote AFK run upload, with `if: always()` and
   `continue-on-error: true`. Never fails: with no host or keys, or with
   Langfuse unreachable, it warns and moves on. Every session of the job lands
-  in one Langfuse session, `run-<run id>-<attempt>-<job>`, which the workflows
+  in one Langfuse session, `run-<run id>-<n>-<job>`, which the workflows
   link to from PR bodies and verdicts. See ADR 0011.
 
 inputs:

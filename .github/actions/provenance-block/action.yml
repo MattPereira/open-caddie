@@ -2,7 +2,7 @@ name: Write a provenance block
 description: >-
   Writes the Markdown table that heads every PR body a workflow opens and
   every review verdict: the issue it closes, the Remote AFK Author linking its
-  GitHub Actions run attempt, its spec, and the run's Langfuse session (`run-<run id>-<attempt>-<job>`, the session
+  Remote AFK run, its spec, and the run's Langfuse session (`run-<run id>-<n>-<job>`, the session
   trace-remote-afk-run sends the job's traces to). The Trace column is left out
   when the Langfuse host or project id is unset. Run it from main
   (MattPereira/open-caddie/.github/actions/provenance-block@main): the agent can

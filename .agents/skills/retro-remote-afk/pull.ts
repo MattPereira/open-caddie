@@ -94,22 +94,22 @@ export type RemoteAfkRunArtifact = {
   runId: string;
   workflow: string;
   job: string;
-  attempt: number;
+  n: number;
   createdAt: string;
   expiresAt: string;
 };
 
 export const parseArtifactName = (
   name: string,
-): { workflow: string; job: string; attempt: number } | undefined => {
+): { workflow: string; job: string; n: number } | undefined => {
   const match = /^remote-(?:afk|agent)-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(name);
   return match
-    ? { workflow: match[1], job: match[2], attempt: Number(match[3]) }
+    ? { workflow: match[1], job: match[2], n: Number(match[3]) }
     : undefined;
 };
 
 export const remoteAfkRunArtifacts = (
-  listed: Omit<RemoteAfkRunArtifact, "workflow" | "job" | "attempt">[],
+  listed: Omit<RemoteAfkRunArtifact, "workflow" | "job" | "n">[],
 ): RemoteAfkRunArtifact[] =>
   listed.flatMap((artifact) => {
     const parsed = parseArtifactName(artifact.name);

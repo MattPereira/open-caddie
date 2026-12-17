@@ -5,7 +5,7 @@ const implementRun = {
   serverUrl: "https://github.com",
   repository: "MattPereira/open-caddie",
   runId: "48160188274",
-  attempt: "2",
+  n: "2",
   job: "implement",
   closes: "608",
   spec: "",
@@ -19,7 +19,7 @@ const langfuse =
   "[Langfuse](https://us.cloud.langfuse.com/project/cmabc123/sessions/run-48160188274-2-implement)";
 
 describe("provenanceBlock", () => {
-  it("lists the issue it closes, the Remote AFK run attempt and the run's Langfuse session", () => {
+  it("lists the issue it closes, the Remote AFK run and the run's Langfuse session", () => {
     expect(provenanceBlock(implementRun)).toBe(
       [
         "| Issue | Author | Trace |",

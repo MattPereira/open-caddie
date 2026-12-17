@@ -4,27 +4,27 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
-  type ListedAttempt,
+  type ListedRun,
   type WorkflowRun,
-  attemptSummary,
-  attemptsToCheck,
   expiryWarnings,
   listedSince,
   readRetroPages,
-  retroedRunAttempts,
+  retroedRuns,
   retrosDir,
-  runAttempts,
-} from "./attempts";
+  runsToCheck,
+  runsToRetro,
+  summarizeRun,
+} from "./runs";
 
 const now = new Date("2026-12-17T12:00:00Z");
 const repoUrl = "https://github.com/MattPereira/open-caddie";
 
-const retroPage = (...runAttempts: string[]) =>
+const retroPage = (...runs: string[]) =>
   [
     "---",
     "date: 2026-12-01",
-    runAttempts.length ? "runs:" : "runs: []",
-    ...runAttempts.map((runAttempt) => `  - ${runAttempt}`),
+    runs.length ? "runs:" : "runs: []",
+    ...runs.map((run) => `  - ${run}`),
     "---",
     "",
     "# Retro 2026-12-01",
@@ -32,19 +32,19 @@ const retroPage = (...runAttempts: string[]) =>
     "- 5/1 is mentioned here but not in the front matter",
   ].join("\n");
 
-describe("retroedRunAttempts", () => {
-  it("reads the run attempts a page's front matter lists", () => {
-    expect(retroedRunAttempts(retroPage("2/1", "3/2"))).toEqual(["2/1", "3/2"]);
+describe("retroedRuns", () => {
+  it("reads the runs a page's front matter lists", () => {
+    expect(retroedRuns(retroPage("2/1", "3/2"))).toEqual(["2/1", "3/2"]);
   });
 
   it("reads an empty run list, or no front matter, as none", () => {
-    expect(retroedRunAttempts(retroPage())).toEqual([]);
-    expect(retroedRunAttempts("# Notes\n\n- 5/1\n")).toEqual([]);
+    expect(retroedRuns(retroPage())).toEqual([]);
+    expect(retroedRuns("# Notes\n\n- 5/1\n")).toEqual([]);
   });
 
-  it("reads quoted run attempts and inline lists", () => {
-    expect(retroedRunAttempts(retroPage('"6/1"'))).toEqual(["6/1"]);
-    expect(retroedRunAttempts("---\nruns: [5/1, '4/1']\n---\n")).toEqual([
+  it("reads quoted runs and inline lists", () => {
+    expect(retroedRuns(retroPage('"6/1"'))).toEqual(["6/1"]);
+    expect(retroedRuns("---\nruns: [5/1, '4/1']\n---\n")).toEqual([
       "5/1",
       "4/1",
     ]);
@@ -52,25 +52,25 @@ describe("retroedRunAttempts", () => {
 
   it("stops at the next key", () => {
     expect(
-      retroedRunAttempts("---\nruns:\n  - 5/1\nissues:\n  - 7/1\n---\n"),
+      retroedRuns("---\nruns:\n  - 5/1\nissues:\n  - 7/1\n---\n"),
     ).toEqual(["5/1"]);
   });
 });
 
-const run = (id: string, attempts = 1): WorkflowRun => ({
+const workflowRun = (id: string, runCount = 1): WorkflowRun => ({
   id,
   workflow: "implement",
   title: `Issue ${id}`,
-  attempts,
+  runCount,
 });
 
-describe("attemptsToCheck", () => {
-  it("takes every attempt of a run that no Retro page lists", () => {
+describe("runsToCheck", () => {
+  it("takes every run of a workflow run that no Retro page lists", () => {
     expect(
-      attemptsToCheck(
-        [run("5", 2), run("4"), run("3")],
+      runsToCheck(
+        [workflowRun("5", 2), workflowRun("4"), workflowRun("3")],
         [retroPage("5/1"), retroPage("3/1")],
-      ).map(({ run, attempt }) => `${run.id}/${attempt}`),
+      ).map(({ workflowRun, n }) => `${workflowRun.id}/${n}`),
     ).toEqual(["5/2", "4/1"]);
   });
 });
@@ -85,19 +85,19 @@ const listed = (
   id: string,
   startedAt: string,
   stepNames = tracedSteps,
-  attempt = 1,
-): ListedAttempt => ({
-  run: run(id),
-  attempt,
+  n = 1,
+): ListedRun => ({
+  workflowRun: workflowRun(id),
+  n,
   startedAt,
   conclusion: "success",
   stepNames,
 });
 
-describe("runAttempts", () => {
-  it("reads a traced attempt from Langfuse, newest first", () => {
+describe("runsToRetro", () => {
+  it("reads a traced run from Langfuse, newest first", () => {
     expect(
-      runAttempts(
+      runsToRetro(
         [
           listed("4", "2026-12-15T10:00:00Z"),
           listed("5", "2026-12-16T10:00:00Z", tracedSteps, 2),
@@ -108,7 +108,7 @@ describe("runAttempts", () => {
     ).toEqual([
       {
         runId: "5",
-        runAttempt: "5/2",
+        run: "5/2",
         workflow: "implement",
         title: "Issue 5",
         startedAt: "2026-12-16T10:00:00Z",
@@ -116,13 +116,13 @@ describe("runAttempts", () => {
         url: `${repoUrl}/actions/runs/5/attempts/2`,
         readFrom: "langfuse",
       },
-      expect.objectContaining({ runAttempt: "4/1", readFrom: "langfuse" }),
+      expect.objectContaining({ run: "4/1", readFrom: "langfuse" }),
     ]);
   });
 
-  it("reads an attempt from before tracing shipped from its artifact", () => {
+  it("reads a run from before tracing shipped from its artifact", () => {
     expect(
-      runAttempts(
+      runsToRetro(
         [
           listed("3", "2026-12-10T10:00:00Z", [
             "Upload the Remote Agent Run",
@@ -141,7 +141,7 @@ describe("runAttempts", () => {
 
   it("knows the trace step by its old name too", () => {
     expect(
-      runAttempts(
+      runsToRetro(
         [
           listed("3", "2026-12-15T10:00:00Z", [
             "Upload the Remote Agent Run",
@@ -154,9 +154,9 @@ describe("runAttempts", () => {
     ).toBe("langfuse");
   });
 
-  it("reads an attempt older than Langfuse's 30 days from its artifact", () => {
+  it("reads a run older than Langfuse's 30 days from its artifact", () => {
     expect(
-      runAttempts(
+      runsToRetro(
         [
           listed("2", "2026-11-17T11:59:59Z"),
           listed("1", "2026-11-17T12:00:00Z"),
@@ -165,18 +165,18 @@ describe("runAttempts", () => {
         now,
       ),
     ).toEqual([
-      expect.objectContaining({ runAttempt: "1/1", readFrom: "langfuse" }),
+      expect.objectContaining({ run: "1/1", readFrom: "langfuse" }),
       expect.objectContaining({
-        runAttempt: "2/1",
+        run: "2/1",
         readFrom: "artifact",
         why: "older than Langfuse's 30 days",
       }),
     ]);
   });
 
-  it("leaves out an attempt in which no agent ran", () => {
+  it("leaves out a run in which no agent ran", () => {
     expect(
-      runAttempts(
+      runsToRetro(
         [listed("6", "2026-12-16T10:00:00Z", ["Set up job", "Claim"])],
         repoUrl,
         now,
@@ -185,25 +185,25 @@ describe("runAttempts", () => {
   });
 });
 
-describe("attemptSummary", () => {
-  it("says where to read a traced attempt", () => {
-    const [attempt] = runAttempts(
+describe("summarizeRun", () => {
+  it("says where to read a traced run", () => {
+    const [run] = runsToRetro(
       [listed("5", "2026-12-16T10:00:00Z")],
       repoUrl,
       now,
     );
-    expect(attemptSummary(attempt)).toBe(
+    expect(summarizeRun(run)).toBe(
       `5/1 implement, Issue 5: success, 2026-12-16T10:00:00Z. ${repoUrl}/actions/runs/5/attempts/1\n  read from Langfuse, tag run:5/1`,
     );
   });
 
-  it("names the pull for an attempt read from its artifact", () => {
-    const [attempt] = runAttempts(
+  it("names the pull for a run read from its artifact", () => {
+    const [run] = runsToRetro(
       [listed("5", "2026-12-10T10:00:00Z", ["Upload the Remote AFK run"], 2)],
       repoUrl,
       now,
     );
-    expect(attemptSummary(attempt)).toMatch(
+    expect(summarizeRun(run)).toMatch(
       /\n {2}read from artifact \(ran before tracing shipped\): pull\.ts 5$/,
     );
   });
@@ -247,10 +247,10 @@ describe("readRetroPages", () => {
 });
 
 describe("expiryWarnings", () => {
-  it("warns about an attempt whose artifact expires within 14 days", () => {
+  it("warns about a run whose artifact expires within 14 days", () => {
     expect(
       expiryWarnings(
-        runAttempts(
+        runsToRetro(
           [
             listed("2", "2026-10-02T12:00:00Z"),
             listed("1", "2026-10-02T12:00:01Z"),

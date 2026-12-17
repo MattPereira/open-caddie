@@ -5,7 +5,7 @@ export interface TracedRun {
   workflowRef: string;
   job: string;
   runId: string;
-  attempt: string;
+  n: string;
   status: string;
   issues: string;
   pr: string;
@@ -27,7 +27,7 @@ export function traceTags(run: TracedRun): {
     "ci",
     `workflow:${workflow}`,
     `job:${run.job}`,
-    `run:${run.runId}/${run.attempt}`,
+    `run:${run.runId}/${run.n}`,
     `status:${run.status}`,
     ...trailingNumbers(run.pr).map((pr) => `pr:${pr}`),
     ...trailingNumbers(run.spec).map((spec) => `spec:${spec}`),
@@ -51,7 +51,7 @@ function main() {
     workflowRef: env.GITHUB_WORKFLOW_REF ?? "",
     job: env.GITHUB_JOB ?? "",
     runId: env.GITHUB_RUN_ID ?? "",
-    attempt: env.GITHUB_RUN_ATTEMPT ?? "",
+    n: env.GITHUB_RUN_ATTEMPT ?? "",
     status: env.STATUS ?? "",
     issues: env.ISSUES ?? "",
     pr: env.PR ?? "",

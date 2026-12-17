@@ -19,7 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { MatchPlayStatus, ScoredContest } from "@/modules/matches";
+import type { ScoredContest } from "@/modules/matches";
+import { matchPlaySideStatus, type SideTone } from "./match-play-side-status";
 import { cn } from "@/lib/utils";
 import { required } from "@/lib/required";
 
@@ -44,8 +45,6 @@ type MatchPlayHoleView = ScoredContest["holes"][number];
 export type MatchPlayView = Omit<ScoredContest, "sides"> & {
   sides: MatchPlaySideView[];
 };
-
-export type SideTone = "winning" | "losing" | "neutral";
 
 export type MatchPlaySideCardProps = {
   side: MatchPlaySideView;
@@ -80,15 +79,12 @@ export function MatchPlayCardRow({
   matchPlay: MatchPlayView;
   renderSideCard?: (props: MatchPlaySideCardProps) => ReactNode;
 }) {
-  const resultStatus = matchPlay.closeOut ?? matchPlay.finalStatus;
   const sideCards = matchPlay.sides.map((side, sideIndex) => {
-    const primaryValue = formatSideMatchStatus(side, resultStatus);
-    const primaryLabel = formatMatchStatusSubtext({
-      side,
+    const { primaryValue, primaryLabel, tone } = matchPlaySideStatus(
+      side.id,
       matchPlay,
-    });
+    );
     const secondary = formatSideSecondary(side);
-    const tone = getSideTone(side, resultStatus);
 
     if (renderSideCard) {
       return renderSideCard({
@@ -524,40 +520,6 @@ export function toMatchPlayView(
       };
     }),
   };
-}
-
-function getSideTone(
-  side: MatchPlaySideView,
-  status: MatchPlayStatus,
-): SideTone {
-  if (status.leadingSideId == null || status.holesUp === 0) return "neutral";
-  return status.leadingSideId === side.id ? "winning" : "losing";
-}
-
-function formatMatchStatusSubtext({
-  side,
-  matchPlay,
-}: {
-  side: MatchPlaySideView;
-  matchPlay: MatchPlayView;
-}) {
-  const { closeOut } = matchPlay;
-  if (closeOut) {
-    return side.id === closeOut.leadingSideId
-      ? `${closeOut.holesUp} & ${closeOut.holesRemaining}`
-      : "Final";
-  }
-  if (matchPlay.state === "unstarted") return undefined;
-  if (matchPlay.state === "complete") return "Final";
-  return `Thru ${matchPlay.holesCompleted}`;
-}
-
-function formatSideMatchStatus(
-  side: MatchPlaySideView,
-  status: MatchPlayStatus,
-) {
-  if (status.leadingSideId == null || status.holesUp === 0) return "AS";
-  return `${status.holesUp} ${status.leadingSideId === side.id ? "UP" : "DN"}`;
 }
 
 function formatSideSecondary(side: MatchPlaySideView) {

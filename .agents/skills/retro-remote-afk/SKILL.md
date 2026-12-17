@@ -50,7 +50,7 @@ gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Ru
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
-Then sum each issue's spend: the tokens and cost Langfuse gives every trace tagged `issue:<n>` in a run attempt this Retro covers (its `run:` tag), and one total for the Retro. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. An attempt read from its artifact adds nothing: say so beside the issue.
+Then sum each issue's spend: the tokens and cost Langfuse gives every trace tagged `issue:<n>` in a run attempt this Retro covers (its `run:` tag), and one total for the Retro. An explore trace carries every issue of its batch, so it counts in each of their rows: sum the total over distinct traces, not over the rows. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. An attempt read from its artifact adds nothing: say so beside the issue.
 
 ## 3. Rank
 

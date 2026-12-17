@@ -2,6 +2,7 @@ import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { normalizeEmail } from "./email";
+import { canEditPlayer } from "./platform-admin";
 import { db } from "@/db";
 import {
   clubs,
@@ -14,8 +15,21 @@ import {
   users,
 } from "@/db/schema";
 
+const profileFields = {
+  id: users.id,
+  firstName: users.firstName,
+  lastName: users.lastName,
+  username: users.username,
+  image: users.image,
+  isPlatformAdmin: users.isPlatformAdmin,
+};
+
 export const getPlayerById = cache(async (id: string) => {
-  const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  const [row] = await db
+    .select(profileFields)
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
   return row ?? null;
 });
 
@@ -42,6 +56,22 @@ export const getCurrentPlayer = cache(async () => {
   if (!player) return null;
   return getPlayerById(player.id);
 });
+
+export const getEditablePlayer = cache(async (id: string) => {
+  const actor = await getCurrentPlayer();
+  if (!actor || !canEditPlayer(actor, id)) return null;
+
+  const [row] = await db
+    .select({ ...profileFields, email: users.email })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  return row ?? null;
+});
+
+export type EditablePlayer = NonNullable<
+  Awaited<ReturnType<typeof getEditablePlayer>>
+>;
 
 export const getPlayerStatsById = cache(async (playerId: string) => {
   const [[row], [greeniesRow]] = await Promise.all([
@@ -125,18 +155,12 @@ export const getAllPlayers = cache(async () => {
 
   return db
     .select({
-      id: users.id,
-      email: users.email,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
-      isPlatformAdmin: users.isPlatformAdmin,
+      ...profileFields,
       roundsCount: sql<number>`coalesce("rc"."value", 0)`.mapWith(Number),
       greeniesCount: sql<number>`coalesce("gc"."value", 0)`.mapWith(Number),
     })
     .from(users)
     .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, users.id))
     .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, users.id))
-    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.email));
+    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.id));
 });

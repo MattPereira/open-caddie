@@ -45,12 +45,11 @@ export function toRoundScoreRow(round: RoundScoresTableRound): RoundScoreRow {
   const scoresByHole = new Map(
     round.scores.map((score) => [score.hole, score]),
   );
-  const player = { ...round, email: null };
 
   return {
     round,
-    playerName: displayName(player),
-    initials: getInitials(player),
+    playerName: displayName(round),
+    initials: getInitials(round),
     pars: HOLE_NUMBERS.map((hole) => scoresByHole.get(hole)?.par ?? null),
     metrics: {
       strokes: toMetricValues(

@@ -223,7 +223,6 @@ function filterPlayers(players: MatchPlayerOption[], query: string) {
   return players.filter((player) => {
     const haystack = [
       displayName(player),
-      player.email ?? "",
       player.username ?? "",
       player.firstName ?? "",
       player.lastName ?? "",

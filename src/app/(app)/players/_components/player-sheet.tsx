@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
 import { getInitials } from "@/modules/players";
+import type { EditablePlayer } from "@/modules/players/server";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -32,16 +33,6 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { createPlayer, deletePlayer, updatePlayer } from "../actions";
 import { PlayerFormSchema, type PlayerFormValues } from "../schema";
-
-export type EditablePlayer = {
-  id: string;
-  email: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
-  image: string | null;
-  isPlatformAdmin: boolean;
-};
 
 type PlayerSheetProps = (
   | { mode: "create"; player?: never }

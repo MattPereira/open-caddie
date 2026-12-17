@@ -8,11 +8,13 @@ export {
 export {
   getAllPlayers,
   getCurrentPlayer,
+  getEditablePlayer,
   getPlayerById,
   getPlayerRoundsById,
   getPlayerStatsById,
   getSignedInPlayer,
   hasPlayerWithEmail,
+  type EditablePlayer,
 } from "./lib/reads";
 export { getImageUploadPermission } from "./lib/image-upload-permission";
 export { isPlatformAdmin, requirePlatformAdmin } from "./lib/platform-admin";

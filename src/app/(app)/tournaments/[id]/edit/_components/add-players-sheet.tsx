@@ -178,7 +178,6 @@ function filterPlayers(players: AddablePlayer[], query: string) {
   return players.filter((player) => {
     const haystack = [
       displayName(player),
-      player.email ?? "",
       player.username ?? "",
       player.firstName ?? "",
       player.lastName ?? "",

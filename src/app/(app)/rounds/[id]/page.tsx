@@ -32,7 +32,7 @@ export async function generateMetadata({
   params,
 }: RoundPageProps): Promise<Metadata> {
   const round = await getRoundFromParams(params);
-  const playerName = round ? displayName({ ...round, email: null }) : null;
+  const playerName = round ? displayName(round) : null;
 
   return {
     title: playerName ? `${playerName} Round` : "Round",

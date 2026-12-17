@@ -13,7 +13,6 @@ import { SearchInput } from "@/components/shared/search-input";
 
 type Player = {
   id: string;
-  email: string | null;
   firstName: string | null;
   lastName: string | null;
   username: string | null;
@@ -86,7 +85,6 @@ function filterPlayers(players: Player[], query: string) {
   return players.filter((player) => {
     const haystack = [
       displayName(player),
-      player.email ?? "",
       player.username ?? "",
       player.firstName ?? "",
       player.lastName ?? "",

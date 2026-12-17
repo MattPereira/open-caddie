@@ -46,15 +46,17 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         update: trigger === "update" ? session?.user : undefined,
       });
     },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.username = token.username as string | null;
-        session.user.firstName = token.firstName as string | null;
-        session.user.lastName = token.lastName as string | null;
-        session.user.isPlatformAdmin = token.isPlatformAdmin === true;
-      }
-      return session;
+    session({ session, token }) {
+      return {
+        expires: session.expires,
+        user: {
+          id: token.id as string,
+          username: token.username as string | null,
+          firstName: token.firstName as string | null,
+          lastName: token.lastName as string | null,
+          isPlatformAdmin: token.isPlatformAdmin === true,
+        },
+      };
     },
   },
 });

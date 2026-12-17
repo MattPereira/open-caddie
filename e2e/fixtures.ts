@@ -29,7 +29,6 @@ export async function expectSignedInAs(page: Page, role: Role) {
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   const sidebar = page.getByRole("dialog", { name: "Sidebar" });
   await expect(sidebar.getByText(roles[role].name)).toBeVisible();
-  await expect(sidebar.getByText(roles[role].email)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sidebar).toBeHidden();
 }

@@ -9,6 +9,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { displayName } from "@/modules/players";
 import { getCurrentPlayer, getSignedInPlayer } from "@/modules/players/server";
 import { isBugReporter } from "@/modules/bug-reports/server";
 
@@ -20,10 +21,12 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const signedInPlayer = await getSignedInPlayer();
-  const player = signedInPlayer
-    ? ((await getCurrentPlayer()) ?? signedInPlayer)
-    : null;
-  const sidebarPlayer = player ? getSidebarPlayer(player) : null;
+  const player = await getCurrentPlayer();
+  const sidebarPlayer = signedInPlayer && {
+    id: signedInPlayer.id,
+    name: player ? displayName(player) : "Account",
+    image: player?.image ?? null,
+  };
   const canReportBugs = await isBugReporter(signedInPlayer?.id ?? null);
 
   return (
@@ -50,28 +53,4 @@ export default async function AppLayout({
       </SidebarInset>
     </SidebarProvider>
   );
-}
-
-type SidebarSourcePlayer = {
-  firstName?: string | null;
-  lastName?: string | null;
-  username?: string | null;
-  email?: string | null;
-  image?: string | null;
-  isPlatformAdmin?: boolean | null;
-  id?: string | null;
-};
-
-function getSidebarPlayer(player: SidebarSourcePlayer) {
-  const { firstName, lastName, username, email, image, isPlatformAdmin, id } =
-    player;
-  const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
-
-  return {
-    name: fullName || username || email || "Account",
-    email: email ?? "",
-    image: image ?? null,
-    isPlatformAdmin: isPlatformAdmin ?? false,
-    id: id ?? "",
-  };
 }

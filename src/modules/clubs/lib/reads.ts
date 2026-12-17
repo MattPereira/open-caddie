@@ -120,7 +120,6 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
   return db
     .select({
       id: users.id,
-      email: users.email,
       firstName: users.firstName,
       lastName: users.lastName,
       username: users.username,
@@ -135,7 +134,7 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
     .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, users.id))
     .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, users.id))
     .where(eq(clubs.handle, handle))
-    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.email));
+    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.id));
 });
 
 export const getClubMemberIds = cache(

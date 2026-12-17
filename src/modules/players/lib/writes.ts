@@ -5,7 +5,11 @@ import { rounds, users } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { normalizeEmail } from "./email";
-import { isPlatformAdmin, requirePlatformAdmin } from "./platform-admin";
+import {
+  canEditPlayer,
+  isPlatformAdmin,
+  requirePlatformAdmin,
+} from "./platform-admin";
 import { slugify, usernameCandidate } from "./username";
 
 export type PlayerWriteResult = { ok: true } | { ok: false; error: string };
@@ -102,7 +106,8 @@ export async function updatePlayer(
 ): Promise<PlayerWriteResult> {
   const { id } = values;
   const canManagePlayers = await isPlatformAdmin(actingPlayerId);
-  if (!canManagePlayers && actingPlayerId !== id) {
+  const actor = { id: actingPlayerId, isPlatformAdmin: canManagePlayers };
+  if (!canEditPlayer(actor, id)) {
     return { ok: false, error: "You can only edit your own profile." };
   }
 

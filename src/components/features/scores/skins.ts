@@ -17,8 +17,8 @@ export function toSkinsView(
       const round = required(roundsById.get(player.id), `Round ${player.id}`);
       return {
         ...player,
-        name: displayName({ ...round, email: null }),
-        initials: getInitials({ ...round, email: null }),
+        name: displayName(round),
+        initials: getInitials(round),
         image: round.image,
       };
     }),

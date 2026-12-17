@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -40,12 +41,14 @@ describe("Platform Admin", () => {
 
       expect(await players.isPlatformAdmin(result.id)).toBe(true);
       expect(await players.getPlayerById(result.id)).toMatchObject({
-        email: "first.admin@example.com",
         firstName: "First",
         lastName: "Admin",
         username: null,
         image: null,
       });
+      expect((await readSignInFields(result.id)).email).toBe(
+        "first.admin@example.com",
+      );
     });
 
     it("refuses an email a former Platform Admin still uses", async () => {

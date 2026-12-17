@@ -11,7 +11,6 @@ const member = (
   },
 ) => ({
   roundId,
-  email: null,
   firstName: name.firstName ?? null,
   lastName: name.lastName ?? null,
   username: name.username ?? null,

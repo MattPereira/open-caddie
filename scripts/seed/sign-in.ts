@@ -35,19 +35,25 @@ const origin =
   readAgentServer(process.cwd())?.url ??
   "http://localhost:3000";
 
-const { createSignInLinkForEmail } = await import("@/lib/auth/sign-in-link");
+const { createSignInLink, createSignInLinkForEmail } =
+  await import("@/lib/auth/sign-in-link");
 const { getAllPlayers } = await import("@/modules/players/server");
 
-async function platformAdminEmail() {
-  const admin = (await getAllPlayers()).find(
-    (p) => p.isPlatformAdmin && p.email,
-  );
-  if (!admin?.email) throw new Error("No Platform Admin has an email.");
-  return admin.email;
+async function createPlatformAdminSignInLink() {
+  const admins = (await getAllPlayers()).filter((p) => p.isPlatformAdmin);
+  let error = "No Platform Admin exists.";
+  for (const { id } of admins) {
+    const link = await createSignInLink({ playerId: id, origin });
+    if (link.ok) return link;
+    error = link.error;
+  }
+  throw new Error(error);
 }
 
-const email = who === "admin" ? await platformAdminEmail() : who;
-const result = await createSignInLinkForEmail({ email, origin });
+const result =
+  who === "admin"
+    ? await createPlatformAdminSignInLink()
+    : await createSignInLinkForEmail({ email: who, origin });
 if (!result.ok) throw new Error(result.error);
 console.log(result.url);
 process.exit(0);

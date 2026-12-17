@@ -151,7 +151,6 @@ export const getAddablePlayersForTournament = cache(
       .select({
         clubId: seasons.clubId,
         id: users.id,
-        email: users.email,
         firstName: users.firstName,
         lastName: users.lastName,
         username: users.username,
@@ -187,7 +186,6 @@ const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
       player: {
         roundId: rounds.id,
         playerId: users.id,
-        email: users.email,
         firstName: users.firstName,
         lastName: users.lastName,
         username: users.username,

@@ -343,7 +343,6 @@ export const getLowestRoundsByCourseId = cache(
         firstName: users.firstName,
         lastName: users.lastName,
         username: users.username,
-        email: users.email,
         image: users.image,
       })
       .from(roundSummaries)
@@ -369,7 +368,6 @@ export const getFewestPuttsRoundsByCourseId = cache(
         firstName: users.firstName,
         lastName: users.lastName,
         username: users.username,
-        email: users.email,
         image: users.image,
       })
       .from(roundSummaries)

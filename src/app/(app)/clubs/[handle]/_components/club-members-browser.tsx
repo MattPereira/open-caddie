@@ -10,7 +10,6 @@ import { Card, CardContent } from "@/components/ui/card";
 
 type ClubMember = {
   id: string;
-  email: string | null;
   firstName: string | null;
   lastName: string | null;
   username: string | null;
@@ -72,7 +71,6 @@ function filterMembers(members: ClubMember[], query: string) {
   return members.filter((member) => {
     const haystack = [
       displayName(member),
-      member.email ?? "",
       member.username ?? "",
       member.firstName ?? "",
       member.lastName ?? "",

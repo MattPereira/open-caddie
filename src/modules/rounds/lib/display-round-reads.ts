@@ -468,7 +468,6 @@ export const getMatchRounds = cache(
 );
 
 export type SeasonRound = Omit<TournamentRound, "kind" | "yards"> & {
-  email: string | null;
   courseHandle: string;
   courseName: string;
   playerIndex: number | null;
@@ -488,7 +487,6 @@ export const getSeasonRounds = cache(
       db
         .select({
           ...roundRowFields,
-          email: users.email,
           courseHandle: courses.handle,
           courseName: courses.name,
         })

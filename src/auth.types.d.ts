@@ -1,4 +1,4 @@
-import type { DefaultSession } from "next-auth";
+import type {} from "next-auth";
 
 declare module "next-auth" {
   interface Session {
@@ -8,7 +8,8 @@ declare module "next-auth" {
       firstName: string | null;
       lastName: string | null;
       isPlatformAdmin: boolean;
-    } & DefaultSession["user"];
+      name?: string | null;
+    };
   }
 
   interface User {

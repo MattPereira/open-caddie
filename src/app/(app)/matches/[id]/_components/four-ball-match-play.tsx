@@ -81,7 +81,7 @@ function FourBallTeamAvatarPair({ team }: { team: MatchPlaySideView }) {
   return (
     <div className="flex h-20 shrink-0">
       {team.rounds.slice(0, 2).map((round, i, arr) => {
-        const name = displayName({ ...round, email: null });
+        const name = displayName(round);
         const isFirst = i === 0;
         const isLast = i === arr.length - 1;
         return (
@@ -102,7 +102,7 @@ function FourBallTeamAvatarPair({ team }: { team: MatchPlaySideView }) {
                 />
               ) : null}
               <AvatarFallback className="rounded-none text-base">
-                {getInitials({ ...round, email: null })}
+                {getInitials(round)}
               </AvatarFallback>
             </Avatar>
           </div>

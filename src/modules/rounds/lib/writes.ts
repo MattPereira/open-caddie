@@ -245,7 +245,6 @@ async function syncEventRounds(
     if (moved.length !== locked.length) {
       const blocking = await tx
         .select({
-          email: users.email,
           firstName: users.firstName,
           lastName: users.lastName,
           username: users.username,

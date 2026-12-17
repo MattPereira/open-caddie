@@ -356,21 +356,26 @@ describe("retroBatch", () => {
     expect(batch.waiting).toBe(14);
   });
 
-  it("fills the batch to exactly 10", () => {
-    const runs = Array.from({ length: 11 }, (_, i) =>
+  const fiveThenRest = (count: number) => {
+    const runs = Array.from({ length: count }, (_, i) =>
       waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
     );
-    const batch = retroBatch(
+    return retroBatch(
       runs,
       new Map(runs.map((run) => [run.runId, [Number(run.runId) <= 5 ? 1 : 2]])),
     );
+  };
+
+  it("leaves out an issue that would take the total past 10", () => {
+    const batch = fiveThenRest(11);
     expect(batch.groups.map((group) => group.issue)).toEqual([1]);
-    expect(
-      retroBatch(
-        runs.slice(0, 10),
-        new Map(runs.map((run) => [run.runId, [Number(run.runId) <= 5 ? 1 : 2]])),
-      ).waiting,
-    ).toBe(0);
+    expect(batch.waiting).toBe(6);
+  });
+
+  it("fills the batch to exactly 10", () => {
+    const batch = fiveThenRest(10);
+    expect(batch.groups.map((group) => group.issue)).toEqual([1, 2]);
+    expect(batch.waiting).toBe(0);
   });
 
   it("places an issue by its oldest run, and stops at the first issue that doesn't fit", () => {

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, expectHydrated, expectSignedInAs, test } from "./fixtures";
-import { mintSignInLink } from "./database";
+import { mintSignInLink, unreachableDatabaseOrigin } from "./database";
 import { type Role, roles } from "./roles";
 import { seededPath } from "./seed-routes";
 
@@ -45,7 +45,7 @@ test("a used-up sign-in link still remembers the page it was for", async ({
 test.describe("signing out", () => {
   test.use({ role: "player" });
 
-  test("holds on the next page, even if a late response restores the session", async ({
+  test("holds until the next sign-in, even if a late response restores the session", async ({
     page,
     baseURL,
   }) => {
@@ -115,5 +115,27 @@ test.describe("as a Platform Admin", () => {
     await expect(
       page.getByRole("button", { name: "Add tournament" }),
     ).toBeVisible();
+  });
+});
+
+test.describe("signed in, with Postgres unreachable", () => {
+  test.use({ role: "player", baseURL: unreachableDatabaseOrigin });
+
+  test("opening a page still renews the session", async ({ request }) => {
+    const response = await request.get("/matches/1", { maxRedirects: 0 });
+
+    expect(response.headers().location).toBeUndefined();
+    const renewed = response
+      .headersArray()
+      .filter(
+        ({ name, value }) =>
+          name.toLowerCase() === "set-cookie" &&
+          value.startsWith("authjs.session-token="),
+      );
+    expect(renewed).toHaveLength(1);
+    const expires = /Expires=([^;]+)/i.exec(renewed[0].value)?.[1] ?? "";
+    const days = (Date.parse(expires) - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(399);
+    expect(days).toBeLessThanOrEqual(400);
   });
 });

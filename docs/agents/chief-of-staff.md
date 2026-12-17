@@ -48,14 +48,18 @@ Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL
 
 ### HITL
 
-Name the skill in the recommendation, so the human can change it: "Next: #345, HITL with `/prototype`. Go?" Use the issue's `Next: /<skill>` comment if it has one, otherwise:
+Name the skill in the recommendation, so the human can change it: "Next: #345, HITL with `/impeccable shape`. Go?" Use the issue's `Next: /<skill>` comment if it has one, otherwise:
 
-| The issue                  | Prompt                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| has an open decision       | `/grill-with-docs <issue_url>`                                                       |
-| is new UI or a redesign    | `/prototype <issue_url>`                                                             |
-| is too big for one session | `/wayfinder <issue_url>`                                                             |
-| is anything else           | `Work on <issue_url>. Read it and its comments, then propose a plan before editing.` |
+| The issue                                                 | Prompt                                                                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| has an open decision                                      | `/grill-with-docs <issue_url>`                                                                                                               |
+| adds new UI: a page, flow or control whose design is open | `/impeccable shape <issue_url>`                                                                                                              |
+| adds new UI whose design the issue already settles        | `/impeccable <issue_url>`                                                                                                                    |
+| fixes or refines existing UI                              | `/impeccable <command> <issue_url>`, picking the command that fits the issue from the Commands table in `.agents/skills/impeccable/SKILL.md` |
+| reports UI that feels wrong, with no clear fix            | `/impeccable critique <issue_url>`                                                                                                           |
+| has an open state or logic question                       | `/prototype <issue_url>`                                                                                                                     |
+| is too big for one session                                | `/wayfinder <issue_url>`                                                                                                                     |
+| is anything else                                          | `Work on <issue_url>. Read it and its comments, then propose a plan before editing.`                                                         |
 
 ```bash
 gh issue edit <n> --add-label human:in-progress --add-assignee @me

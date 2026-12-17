@@ -148,9 +148,11 @@ const RUN_LINK = /\[(?:Remote AFK|logs|Run)\]\([^)\s]*\/actions\/runs\/(\d+)/gi;
 
 export type RunMentions = { issues: number[]; texts: string[] };
 
+type IssuesByRun = Map<string, number[]>;
+
 export const issuesByRunId = (
   mentions: RunMentions[],
-): Map<string, number[]> => {
+): IssuesByRun => {
   const found = new Map<string, Set<number>>();
   for (const { issues, texts } of mentions) {
     for (const text of texts) {
@@ -177,7 +179,7 @@ const MAX_BATCH_RUNS = 10;
 
 const groupByIssue = (
   runs: RemoteAfkRun[],
-  issuesOf: Map<string, number[]>,
+  issuesOf: IssuesByRun,
 ): RetroGroup[] => {
   const groups = new Map<string, RetroGroup>();
   const oldestFirst = runs.toSorted((a, b) =>
@@ -196,7 +198,7 @@ const groupByIssue = (
 
 export const retroBatch = (
   runs: RemoteAfkRun[],
-  issuesOf: Map<string, number[]>,
+  issuesOf: IssuesByRun,
 ): RetroBatch => {
   const groups: RetroGroup[] = [];
   let taken = 0;

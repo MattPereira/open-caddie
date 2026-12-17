@@ -1,12 +1,12 @@
 ---
 name: retro-remote-afk
-description: Run a Retro over every Remote AFK run not yet retroed, or read specific runs by id.
+description: Run a Retro over every Remote AFK run attempt not yet retroed, reading its Langfuse traces first, or read specific runs by id.
 disable-model-invocation: true
 ---
 
 # Retro Remote AFK
 
-With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts <run-id> ...`), read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
+With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
 
 ## Terms
 
@@ -14,14 +14,14 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, pull them (`pull.ts 
 - **Retro**: one pass, with the human, over every run attempt no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
-## 1. Pull
+## 1. List
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
-node .agents/skills/retro-remote-afk/pull.ts --not-retroed
+node .agents/skills/retro-remote-afk/attempts.ts
 ```
 
-It prints each run's directory, subject, status and URL. Keep the list for step 5. If it prints `Every Remote AFK run is retroed.`, tell the human and stop. If the age key is missing, see [KEY.md](KEY.md).
+GitHub Actions, not Langfuse or the artifacts, says which run attempts a Retro covers: `attempts.ts` lists every agent workflow run attempt of the last 90 days that ran an agent and no Retro page lists, with its subject, status, URL and where to read it. Keep the list for step 5. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
 Then read what earlier Retros left:
 
@@ -30,7 +30,17 @@ Then read what earlier Retros left:
 
 ## 2. Read the runs
 
-Read every run's `timeline.txt`, an issue's implement and review runs together, and check what review caught that implement missed. Search the raw transcripts under `sessions/` only for the detail behind a timeline line: they are mostly system prompts and screenshots.
+Read Langfuse first. Pull an artifact only when Langfuse can't serve the attempt.
+
+- **Langfuse**: an attempt `attempts.ts` reads from Langfuse is found through the Langfuse MCP by its `run:<run-id>/<attempt>` tag. Each job is one Langfuse session, `run-<run-id>-<attempt>-<job>`. If the MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key).
+- **Artifact**, read through `pull.ts <run-id> ...`, only when:
+  1. Langfuse holds no trace for an attempt. It is still a run attempt of this Retro: read its artifact, and rank it in step 3 as the problem "trace export fails": seen once on the page, a Finding when it recurs.
+  2. `attempts.ts` says the attempt ran before tracing shipped, or is older than Langfuse Hobby's 30 days. Before tracing, a missing trace is expected, so it is no problem to rank.
+  3. An issue needs a run older than 30 days to make sense of this Retro's runs.
+
+  `pull.ts` downloads and decrypts the run's artifacts and writes each one's `timeline.txt`. Search its raw transcripts under `sessions/` only for the detail behind a timeline line: they are mostly system prompts and screenshots. If the age key is missing, see [KEY.md](KEY.md).
+
+Read an issue's implement and review runs together, and check what review caught that implement missed.
 
 Each review verdict also lists rules the reviewer wanted and could not find. Collect them from the PR:
 
@@ -40,9 +50,11 @@ gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Ru
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
+Then sum each issue's spend: the tokens and cost Langfuse gives every trace tagged `issue:<n>` in a run attempt this Retro covers (its `run:` tag), and one total for the Retro. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. An attempt read from its artifact adds nothing: say so beside the issue.
+
 ## 3. Rank
 
-Problems you saw and rules reviewers wanted climb one ladder. Match them by meaning, not wording. Before counting a problem's runs, search every timeline and transcript in the archive (the directory `pull.ts` prints) for it: an earlier Retro may have missed it.
+Problems you saw and rules reviewers wanted climb one ladder. Match them by meaning, not wording. Before counting a problem's runs, search the traces in Langfuse, and every timeline and transcript in the archive (the directory `pull.ts` prints), for it: an earlier Retro may have missed it.
 
 - **Seen once**: goes on the Retro page.
 - **Seen twice**, in this Retro or an earlier one: a new Finding.
@@ -63,7 +75,7 @@ Bring only Findings; seen-once items go straight to the page. Once every Finding
 - **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
 - **New evidence**: a comment on the issue.
 
-Write evidence as one line per run, saying what it showed, since artifacts expire after 90 days:
+Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
 
 ```markdown
 - [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: ...
@@ -85,6 +97,15 @@ runs:
 
 # Retro 2026-12-08
 
+## Spend
+
+API-equivalent, not spend.
+
+| Issue                                                   | Run attempts                 | Tokens    | Cost   |
+| ------------------------------------------------------- | ---------------------------- | --------- | ------ |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | 48158091987/1, 48160188274/1 | 4,210,000 | $12.40 |
+| Total                                                   | 2                            | 4,210,000 | $12.40 |
+
 ## Seen once
 
 ### [PR #445](https://github.com/MattPereira/open-caddie/pull/445), [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)
@@ -93,6 +114,6 @@ runs:
 - Rule wanted: ...
 ```
 
-`runs` is what marks run attempts retroed: list exactly the ones step 1 returned. Give each PR one heading, or each run when it has no PR, with its items as bullets.
+`runs` is what marks run attempts retroed: list exactly the ones step 1 returned, traced or not. An attempt with no trace is a seen-once item unless step 3 made it a Finding. Give each PR one heading, or each run when it has no PR, with its items as bullets.
 
-Commit and push the page, following the wiki's `README.md`. The Retro is done when `pull.ts --not-retroed` returns none of the attempts it covered, and every Finding is an issue.
+Commit and push the page, following the wiki's `README.md`. The Retro is done when `attempts.ts` returns none of the attempts it covered, and every Finding is an issue.

@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GolfBatIcon, UserMultipleIcon } from "@hugeicons/core-free-icons";
+import { GolfBatIcon } from "@hugeicons/core-free-icons";
 
 import { ClubStandingsSeasonSelect } from "@/app/(app)/clubs/[handle]/_components/club-standings-season-select";
-import { ClubMembersBrowser } from "@/app/(app)/clubs/[handle]/_components/club-members-browser";
+import { ClubMembersPrototype } from "@/app/(app)/clubs/[handle]/_components/club-members-prototype";
 import { PointRulesSummary } from "@/app/(app)/clubs/[handle]/_components/point-rules-summary";
 import { appPageIcons } from "@/components/layout/app-nav-items";
 import { StandingsTable } from "@/components/features/standings/standings-table";
-import { Badge } from "@/components/ui/badge";
 import {
   getClubByHandle,
   getClubMembersByHandle,
 } from "@/modules/clubs/server";
 import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
-import { getCurrentPlayer } from "@/modules/players/server";
+import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
 import { PageContent } from "@/components/layout/page-content";
 import { EditClubButton } from "../_components/edit-club-button";
 
@@ -57,6 +56,8 @@ export default async function ClubPage({
     ]);
   const seasonOptions = seasons.map((season) => season.season);
   const selectedSeason = getSelectedSeason(requestedSeason, seasonOptions);
+  // PROTOTYPE (#345): every Player, for the add-member picker.
+  const players = currentPlayer?.isPlatformAdmin ? await getAllPlayers() : [];
   const standings =
     selectedSeason == null
       ? null
@@ -105,20 +106,12 @@ export default async function ClubPage({
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-normal">
-            <HugeiconsIcon
-              icon={UserMultipleIcon}
-              className="size-5"
-              aria-hidden
-            />
-            Members
-          </h2>
-          <Badge variant="secondary">{members.length}</Badge>
-        </div>
-        <ClubMembersBrowser members={members} />
-      </section>
+      <ClubMembersPrototype
+        clubName={club.name}
+        members={members}
+        players={players}
+        isAdmin={currentPlayer?.isPlatformAdmin ?? false}
+      />
     </PageContent>
   );
 }

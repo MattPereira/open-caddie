@@ -1,11 +1,16 @@
 import NextAuth from "next-auth";
+import { decode } from "next-auth/jwt";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
 import { normalizeEmail, sessionTokenClaims } from "@/modules/players";
+
+const LONGEST_COOKIE_SECONDS = 400 * 24 * 60 * 60;
+const SIGNED_OUT_COOKIE = "signed-out";
 
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   adapter: DrizzleAdapter(db, {
@@ -14,7 +19,13 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
     sessionsTable: sessions,
     verificationTokensTable: verificationTokens,
   }),
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: LONGEST_COOKIE_SECONDS },
+  jwt: {
+    async decode(params) {
+      const restoredAfterSignOut = (await cookies()).has(SIGNED_OUT_COOKIE);
+      return restoredAfterSignOut ? null : decode(params);
+    },
+  },
   providers: [
     Google({
       allowDangerousEmailAccountLinking: true,
@@ -26,6 +37,18 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   pages: {
     signIn: "/login",
     error: "/login",
+  },
+  events: {
+    async signIn() {
+      (await cookies()).delete(SIGNED_OUT_COOKIE);
+    },
+    async signOut() {
+      (await cookies()).set(SIGNED_OUT_COOKIE, "1", {
+        maxAge: LONGEST_COOKIE_SECONDS,
+        httpOnly: true,
+        sameSite: "lax",
+      });
+    },
   },
   callbacks: {
     async signIn({ user }) {

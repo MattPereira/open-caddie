@@ -197,12 +197,11 @@ const groupByIssue = (
 export const retroBatch = (
   runs: RemoteAfkRun[],
   issuesOf: Map<string, number[]>,
-  maxRuns = MAX_BATCH_RUNS,
 ): RetroBatch => {
   const groups: RetroGroup[] = [];
   let taken = 0;
   for (const group of groupByIssue(runs, issuesOf)) {
-    if (groups.length > 0 && taken + group.runs.length > maxRuns) break;
+    if (groups.length > 0 && taken + group.runs.length > MAX_BATCH_RUNS) break;
     groups.push(group);
     taken += group.runs.length;
   }

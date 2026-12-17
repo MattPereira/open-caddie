@@ -1,6 +1,8 @@
 import { expect, expectHydrated, test } from "./fixtures";
 import { setAppTheme, setOsColorScheme } from "./theme";
 
+test.use({ role: "unattachedPlayer" });
+
 test.describe("OS dark, app light", () => {
   test.beforeEach(async ({ page }) => {
     await setOsColorScheme(page, "dark");
@@ -11,7 +13,7 @@ test.describe("OS dark, app light", () => {
     ["a missing tournament", "/tournaments/999999"],
     ["an unmatched URL", "/asdf"],
   ]) {
-    test(`a visitor to ${missingPage} sees the not-found page with a way home`, async ({
+    test(`a Player at ${missingPage} sees the not-found page with a way home`, async ({
       page,
     }) => {
       await page.goto(path);
@@ -19,7 +21,6 @@ test.describe("OS dark, app light", () => {
       await expect(
         page.getByRole("link", { name: "Open Caddie", exact: true }),
       ).toBeVisible();
-      await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
       await expect(
         page.getByRole("heading", { level: 1, name: "Page not found" }),
       ).toBeVisible();

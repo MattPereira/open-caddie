@@ -139,7 +139,7 @@
         "src/auth.ts",
         "src/auth.types.d.ts",
         "src/lib/auth/**",
-        "src/app/(app)/login/**",
+        "src/app/login/**",
         "src/app/api/auth/**"
       ],
       "rules": { "local/player-domain-term": "off" }

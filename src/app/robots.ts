@@ -4,7 +4,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/$", "/opengraph-image", "/*/opengraph-image"],
+      allow: ["/$", "/login", "/opengraph-image"],
       disallow: "/",
     },
   };

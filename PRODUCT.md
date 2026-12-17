@@ -37,7 +37,7 @@ Open Caddie records golf Courses, Rounds, Matches, Tournaments and Club Standing
 - Free and open source hobby project.
 - In production for one club. The code is multi-club so another group could adopt it.
 - Stack: Next.js App Router, React, Tailwind v4, shadcn/ui on Radix, Motion, and Postgres (Neon) via Drizzle. Auth.js with Google and email sign-in. AI SDK via AI Gateway. Hosted on Vercel.
-- Anonymous traffic must not wake the database (ADR 0005).
+- Every page requires sign-in, so anonymous traffic can't wake the database (ADR 0013).
 - Installable PWA (`src/app/manifest.ts`).
 
 ## Brand Commitments

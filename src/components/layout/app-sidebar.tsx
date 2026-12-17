@@ -39,7 +39,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { signOutAction } from "@/app/(app)/login/actions";
+import { signOutAction } from "@/app/login/actions";
 import { appNavItems } from "@/components/layout/app-nav-items";
 import { ReportBugDialog } from "@/components/layout/report-bug-dialog";
 

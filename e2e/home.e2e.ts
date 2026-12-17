@@ -1,6 +1,8 @@
 import { expect, expectHydrated, test } from "./fixtures";
 
-test("a signed-out visitor sees the home page", async ({ page }) => {
+test.use({ role: "unattachedPlayer" });
+
+test("a Player sees the home page", async ({ page }) => {
   await page.goto("/");
 
   await expect(

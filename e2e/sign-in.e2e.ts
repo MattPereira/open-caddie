@@ -1,15 +1,28 @@
 import type { Page } from "@playwright/test";
 
 import { expect, expectHydrated, expectSignedInAs, test } from "./fixtures";
-import type { Role } from "./roles";
+import { mintSignInLink } from "./database";
+import { type Role, roles } from "./roles";
+import { seededPath } from "./seed-routes";
 
-test("a signed-out visitor to a protected page is sent to sign in", async ({
+test("a visitor signs in from a shared link and lands on the page it points to", async ({
   page,
+  baseURL,
 }) => {
-  await page.goto("/rounds/new");
+  const shared = seededPath("Mulligan Mafia Tournament at Bethpage Black");
+  await page.goto(shared);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  const returnTo = new URL(page.url()).searchParams.get("callbackUrl");
+  expect(returnTo).toBe(shared);
 
-  await expect(page).toHaveURL("/login");
-  await expectHydrated(page);
+  const link = mintSignInLink(roles.unattachedPlayer.email, baseURL);
+  link.searchParams.set("callbackUrl", new URL(shared, baseURL).href);
+  await page.goto(link.href);
+
+  await expect(page).toHaveURL(new RegExp(`${shared}(\\?|$)`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Tournament" }),
+  ).toBeVisible();
 });
 
 async function expectSignedInAtHome(page: Page, role: Role | undefined) {

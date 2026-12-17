@@ -6,6 +6,7 @@ import { hasPlayerWithEmail } from "@/modules/players/server";
 
 export async function signInWithEmail(
   email: string,
+  returnTo: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) {
@@ -15,14 +16,14 @@ export async function signInWithEmail(
   await signIn("resend", {
     email: normalized,
     redirect: false,
-    redirectTo: "/",
+    redirectTo: returnTo,
   });
 
   return { ok: true };
 }
 
-export async function signInWithGoogle() {
-  await signIn("google", { redirectTo: "/" });
+export async function signInWithGoogle(returnTo: string) {
+  await signIn("google", { redirectTo: returnTo });
 }
 
 export async function signOutAction() {

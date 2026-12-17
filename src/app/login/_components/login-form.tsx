@@ -64,7 +64,7 @@ export function LoginForm({
       <form onSubmit={form.handleSubmit(handleSubmit)}>
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-semibold">Sign in</h1>
+            <h2 className="text-2xl font-semibold">Sign in</h2>
           </div>
           <Field data-invalid={!!emailError}>
             <FieldLabel htmlFor="email">Email</FieldLabel>

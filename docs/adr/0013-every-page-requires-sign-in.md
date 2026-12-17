@@ -1,0 +1,25 @@
+---
+status: accepted
+date: 2026-12-16
+---
+
+# Every page requires sign-in
+
+A signed-out request to any page or preview image redirects to `/login`, which is also the welcome page, then returns to the requested page after sign-in. `src/proxy.ts` makes the check from the session JWT, so it reads no Postgres. Anything not on its list of open paths needs a session, so a new page is closed by default and a new file in `public/` must be added to the list.
+
+This supersedes ADR 0005's choice to keep pages public and ADR 0009 where it covers anonymous traffic. Neon's free plan allows 100 CU-hours a month, any request that reads Postgres wakes the compute for at least 5 minutes, and by 2026-12-16 crawlers and scrapers were keeping production awake 20 or more hours a day. ADR 0009 relied on the Vercel Firewall blocking AI bots. That was false until 2026-12-16, when Bot Protection was set to challenge and AI Bots to deny.
+
+## Considered options
+
+- **Separate welcome page at `/`.** Rejected: one more page to build, and one more click to reach the sign-in form.
+- **Anonymous cache for home, Matches and Tournaments.** Rejected: it keeps shared links open, but scrapers walk hundreds of detail pages and the first visit to each still reads Postgres. It also adds clearing rules and refills after every write.
+- **Cache Components.** Rejected: about 33 files change before anything is cached, and its remote cache starts empty after each deployment.
+- **Firewall alone.** Rejected: it depends on spotting scrapers that pose as browsers.
+- **Neon's paid plan.** Still the fallback if the quota runs out first.
+
+## Consequences
+
+- People without an account can't open shared links, and those links preview as `/login` with the site-wide image.
+- The proxy is an extra layer. Pages and Server Actions keep their own permission checks.
+- Server Action calls pass the proxy, because a redirect would replace the action's "You must be signed in." with a generic failure when a session expires mid-Round. `authedAction` refuses them from the JWT, so they read no Postgres either. An action that skips it must make its own check before reading.
+- Signed-out sign-in attempts still read Postgres, to look up the Player.

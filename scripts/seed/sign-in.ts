@@ -40,12 +40,14 @@ const { createSignInLink, createSignInLinkForEmail } =
 const { getAllPlayers } = await import("@/modules/players/server");
 
 async function createPlatformAdminSignInLink() {
-  for (const player of await getAllPlayers()) {
-    if (!player.isPlatformAdmin) continue;
-    const link = await createSignInLink({ playerId: player.id, origin });
+  const admins = (await getAllPlayers()).filter((p) => p.isPlatformAdmin);
+  let error = "No Platform Admin exists.";
+  for (const { id } of admins) {
+    const link = await createSignInLink({ playerId: id, origin });
     if (link.ok) return link;
+    error = link.error;
   }
-  throw new Error("No Platform Admin has an email.");
+  throw new Error(error);
 }
 
 const result =

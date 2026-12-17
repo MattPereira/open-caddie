@@ -4,7 +4,7 @@ import { auth } from "@/test/mocks/auth";
 import { createFixtures, type FixturePlayer } from "@/test/fixtures";
 import * as players from "../server";
 
-describe("Who can read a Player's editable fields", () => {
+describe("Edit access", () => {
   const fixtures = createFixtures();
   let player: FixturePlayer;
 

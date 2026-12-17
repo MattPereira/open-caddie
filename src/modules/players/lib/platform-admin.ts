@@ -12,6 +12,13 @@ export async function isPlatformAdmin(playerId: string): Promise<boolean> {
   return player?.isPlatformAdmin === true;
 }
 
+export function canEditPlayer(
+  actor: { id: string; isPlatformAdmin: boolean },
+  playerId: string,
+): boolean {
+  return actor.isPlatformAdmin || actor.id === playerId;
+}
+
 export async function requirePlatformAdmin(
   playerId: string,
   error: string,

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { normalizeEmail } from "./email";
+import { canEditPlayer } from "./platform-admin";
 import { db } from "@/db";
 import {
   clubs,
@@ -58,7 +59,7 @@ export const getCurrentPlayer = cache(async () => {
 
 export const getEditablePlayer = cache(async (id: string) => {
   const actor = await getCurrentPlayer();
-  if (!actor || (actor.id !== id && !actor.isPlatformAdmin)) return null;
+  if (!actor || !canEditPlayer(actor, id)) return null;
 
   const [row] = await db
     .select({ ...profileFields, email: users.email })
@@ -154,12 +155,7 @@ export const getAllPlayers = cache(async () => {
 
   return db
     .select({
-      id: users.id,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
-      isPlatformAdmin: users.isPlatformAdmin,
+      ...profileFields,
       roundsCount: sql<number>`coalesce("rc"."value", 0)`.mapWith(Number),
       greeniesCount: sql<number>`coalesce("gc"."value", 0)`.mapWith(Number),
     })

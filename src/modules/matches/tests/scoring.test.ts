@@ -133,6 +133,80 @@ describe("scoreMatchPlay", () => {
     });
   });
 
+  it("keeps the close-out margin when holes are scored after the Match is decided", () => {
+    const a = Object.fromEntries(
+      Array.from({ length: 18 }, (_, i) => [i + 1, 4]),
+    );
+    const b = { ...a, 1: 5, 2: 5, 3: 5, 17: 5, 18: 5 };
+    const result = scoreMatchPlay({
+      holes,
+      format: "singles_match_play",
+      rounds: [round(1, 0, a), round(2, 0, b)],
+    });
+    if (result.status !== "ready") throw new Error("Expected ready Match Play");
+    expect(result.contests[0]).toMatchObject({
+      state: "complete",
+      finalStatus: { leadingSideId: "player-1", holesUp: 5 },
+      closeOut: { leadingSideId: "player-1", holesUp: 3, holesRemaining: 2 },
+    });
+  });
+
+  it("closes out on the first hole the lead exceeds the holes remaining", () => {
+    const a = Object.fromEntries(
+      Array.from({ length: 16 }, (_, i) => [i + 1, 4]),
+    );
+    const b = { ...a, 1: 5, 2: 5, 3: 5 };
+    const result = scoreMatchPlay({
+      holes,
+      format: "singles_match_play",
+      rounds: [round(1, 0, a), round(2, 0, b)],
+    });
+    if (result.status !== "ready") throw new Error("Expected ready Match Play");
+    expect(result.contests[0].closeOut).toEqual({
+      leadingSideId: "player-1",
+      holesUp: 3,
+      holesRemaining: 2,
+    });
+  });
+
+  it("counts only scored holes toward the close-out", () => {
+    const a = Object.fromEntries(
+      Array.from({ length: 16 }, (_, i) => [i + 2, 4]),
+    );
+    const b = { ...a, 2: 5, 3: 5, 4: 5 };
+    const result = scoreMatchPlay({
+      holes,
+      format: "singles_match_play",
+      rounds: [round(1, 0, a), round(2, 0, b)],
+    });
+    if (result.status !== "ready") throw new Error("Expected ready Match Play");
+    expect(result.contests[0]).toMatchObject({
+      state: "closed",
+      closeOut: { leadingSideId: "player-1", holesUp: 3, holesRemaining: 2 },
+    });
+  });
+
+  it.each([
+    { name: "level after 15 holes", leaderHoles: [] as number[], played: 15 },
+    { name: "dormie", leaderHoles: [1, 2], played: 16 },
+    { name: "won on the last hole", leaderHoles: [18], played: 18 },
+  ])("has no close-out when the Match is $name", ({ leaderHoles, played }) => {
+    const a = Object.fromEntries(
+      Array.from({ length: played }, (_, i) => [i + 1, 4]),
+    );
+    const b = {
+      ...a,
+      ...Object.fromEntries(leaderHoles.map((hole) => [hole, 5])),
+    };
+    const result = scoreMatchPlay({
+      holes,
+      format: "singles_match_play",
+      rounds: [round(1, 0, a), round(2, 0, b)],
+    });
+    if (result.status !== "ready") throw new Error("Expected ready Match Play");
+    expect(result.contests[0].closeOut).toBeNull();
+  });
+
   it("returns a tied final result when every hole is halved", () => {
     const scores = Object.fromEntries(
       Array.from({ length: 18 }, (_, i) => [i + 1, 4]),

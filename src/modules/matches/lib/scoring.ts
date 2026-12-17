@@ -39,10 +39,13 @@ export type ScoredContest = {
     }[];
   })[];
   finalStatus: MatchPlayStatus;
+  closeOut: MatchPlayCloseOut | null;
   holesCompleted: number;
   holesRemaining: number;
   state: "unstarted" | "in_progress" | "closed" | "complete";
 };
+
+type MatchPlayCloseOut = MatchPlayStatus & { holesRemaining: number };
 
 type MatchPlayScoringResult =
   | { status: "unavailable"; reason: "round_count" | "teams" }
@@ -277,6 +280,7 @@ function scoreContest(
     })),
     holes,
     finalStatus: result.finalStatus,
+    closeOut: findCloseOut(holes),
     holesCompleted,
     holesRemaining,
     state:
@@ -288,6 +292,18 @@ function scoreContest(
             ? "closed"
             : "in_progress",
   };
+}
+
+function findCloseOut(holes: MatchPlayHoleResult[]): MatchPlayCloseOut | null {
+  let holesRemaining = HOLE_COUNT;
+  for (const hole of holes) {
+    if (hole.status == null) continue;
+    holesRemaining -= 1;
+    if (holesRemaining > 0 && hole.status.holesUp > holesRemaining) {
+      return { ...hole.status, holesRemaining };
+    }
+  }
+  return null;
 }
 
 type MatchPlayPlayer = {

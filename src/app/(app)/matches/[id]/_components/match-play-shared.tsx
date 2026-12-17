@@ -80,14 +80,15 @@ export function MatchPlayCardRow({
   matchPlay: MatchPlayView;
   renderSideCard?: (props: MatchPlaySideCardProps) => ReactNode;
 }) {
+  const resultStatus = matchPlay.closeOut ?? matchPlay.finalStatus;
   const sideCards = matchPlay.sides.map((side, sideIndex) => {
-    const primaryValue = formatSideMatchStatus(side, matchPlay.finalStatus);
+    const primaryValue = formatSideMatchStatus(side, resultStatus);
     const primaryLabel = formatMatchStatusSubtext({
       side,
       matchPlay,
     });
     const secondary = formatSideSecondary(side);
-    const tone = getSideTone(side, matchPlay.finalStatus);
+    const tone = getSideTone(side, resultStatus);
 
     if (renderSideCard) {
       return renderSideCard({
@@ -540,14 +541,14 @@ function formatMatchStatusSubtext({
   side: MatchPlaySideView;
   matchPlay: MatchPlayView;
 }) {
+  const { closeOut } = matchPlay;
+  if (closeOut) {
+    return side.id === closeOut.leadingSideId
+      ? `${closeOut.holesUp} & ${closeOut.holesRemaining}`
+      : "Final";
+  }
   if (matchPlay.state === "unstarted") return undefined;
   if (matchPlay.state === "complete") return "Final";
-  if (
-    matchPlay.state === "closed" &&
-    side.id === matchPlay.finalStatus.leadingSideId
-  ) {
-    return `${matchPlay.finalStatus.holesUp} & ${matchPlay.holesRemaining}`;
-  }
   return `Thru ${matchPlay.holesCompleted}`;
 }
 

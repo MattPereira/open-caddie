@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { e2eDatabaseEnv } from "./e2e/database";
+import {
+  e2eDatabaseEnv,
+  unreachableDatabaseEnv,
+  unreachableDatabaseOrigin,
+} from "./e2e/database";
 
 const PORT = 3100;
 const CI = !!process.env.CI;
@@ -31,9 +35,16 @@ export default defineConfig({
       dependencies: ["auth-setup"],
     },
   ],
-  webServer: {
-    command: `rm -rf .next/cache/fetch-cache && next start --port ${PORT}`,
-    url: `http://localhost:${PORT}/robots.txt`,
-    env: { ...e2eDatabaseEnv, AUTH_TRUST_HOST: "true" },
-  },
+  webServer: [
+    {
+      command: `rm -rf .next/cache/fetch-cache && next start --port ${PORT}`,
+      url: `http://localhost:${PORT}/robots.txt`,
+      env: { ...e2eDatabaseEnv, AUTH_TRUST_HOST: "true" },
+    },
+    {
+      command: `next start --port ${new URL(unreachableDatabaseOrigin).port}`,
+      url: `${unreachableDatabaseOrigin}/robots.txt`,
+      env: { ...unreachableDatabaseEnv, AUTH_TRUST_HOST: "true" },
+    },
+  ],
 });

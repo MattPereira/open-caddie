@@ -37,6 +37,8 @@ before the action you are checking.
 
 ## Sign in
 
+Every page except `/login` redirects there until you sign in.
+
 ```bash
 agent-browser open "$(pnpm -s db:sign-in admin)"   # a Platform Admin
 ```
@@ -49,7 +51,7 @@ Seeded Players are `<key>@example.com`, keyed as in `PLAYERS` in
 
 The seed is a fixed, fictional world (`scripts/seed/world.ts`).
 `/tmp/seed-routes.txt` lists every seeded page and what it shows: read it
-before looking for a page. Play pages 404 until you sign in as a Scorer of
+before looking for a page. Play pages 404 unless you sign in as a Scorer of
 that Round, e.g. `admin`.
 
 Never write rows with SQL. When a page needs data the seed lacks, add it to

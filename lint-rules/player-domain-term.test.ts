@@ -84,7 +84,7 @@ const SIGN_IN_FILES = [
   "src/auth.ts",
   "src/auth.types.d.ts",
   "src/lib/auth/sign-in-link.ts",
-  "src/app/(app)/login/actions.ts",
+  "src/app/login/actions.ts",
   "src/app/api/auth/[...nextauth]/route.ts",
 ];
 

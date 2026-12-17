@@ -1,7 +1,9 @@
 import { expect, expectHydrated, test } from "./fixtures";
 import { seededPath } from "./seed-routes";
 
-test("a signed-out visitor opens a shared Tournament and sees its results", async ({
+test.use({ role: "unattachedPlayer" });
+
+test("a Player opens a shared Tournament and sees its results", async ({
   page,
 }) => {
   await page.goto(seededPath("Mulligan Mafia Tournament at Bethpage Black"));
@@ -28,7 +30,7 @@ test("a signed-out visitor opens a shared Tournament and sees its results", asyn
   await expect(winners.getByRole("heading", { name: "Skins" })).toBeVisible();
 });
 
-test("a signed-out visitor opens a shared Match and sees its players and status", async ({
+test("a Player opens a shared Match and sees its players and status", async ({
   page,
 }) => {
   await page.goto(

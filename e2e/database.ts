@@ -8,6 +8,13 @@ export const e2eDatabaseEnv = {
   DATABASE_LOCAL_SOCKET: "",
 };
 
+export const unreachableDatabaseOrigin = "http://localhost:3101";
+
+export const unreachableDatabaseEnv = {
+  ...e2eDatabaseEnv,
+  DATABASE_URL: "postgresql://postgres@127.0.0.1:1/unreachable",
+};
+
 export function pnpmOnE2eDatabase(
   args: string[],
   env: Record<string, string | undefined> = {},
@@ -17,4 +24,9 @@ export function pnpmOnE2eDatabase(
     encoding: "utf8",
     stdio: "pipe",
   });
+}
+
+export function mintSignInLink(email: string, origin: string | undefined) {
+  const link = pnpmOnE2eDatabase(["db:sign-in", email], { AUTH_URL: origin });
+  return new URL(link.trim());
 }

@@ -8,16 +8,18 @@ import { Button } from "@/components/ui/button";
 import { signInWithEmail, signInWithGoogle } from "../actions";
 
 export function LoginPageForm({
+  returnTo,
   hasAuthError = false,
   rejectedEmail,
 }: {
+  returnTo: string;
   hasAuthError?: boolean;
   rejectedEmail?: string;
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const onSubmit = async (values: LoginFormValues) => {
-    const result = await signInWithEmail(values.email);
+    const result = await signInWithEmail(values.email, returnTo);
 
     if (result.ok) {
       setSentTo(values.email);
@@ -27,7 +29,7 @@ export function LoginPageForm({
   };
 
   return (
-    <main className="flex min-h-[calc(100svh-3.5rem)] items-center justify-center p-6">
+    <>
       {sentTo ? (
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Alert variant="info">
@@ -48,7 +50,10 @@ export function LoginPageForm({
         </div>
       ) : (
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <LoginForm onSubmit={onSubmit} onGoogleSignIn={signInWithGoogle} />
+          <LoginForm
+            onSubmit={onSubmit}
+            onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
+          />
 
           {hasAuthError ? (
             <Alert variant="error">
@@ -65,6 +70,6 @@ export function LoginPageForm({
           ) : null}
         </div>
       )}
-    </main>
+    </>
   );
 }

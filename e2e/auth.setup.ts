@@ -1,4 +1,4 @@
-import { pnpmOnE2eDatabase } from "./database";
+import { mintSignInLink } from "./database";
 import {
   expect,
   expectHydrated,
@@ -9,11 +9,7 @@ import { type Role, roles, storageStatePath } from "./roles";
 
 for (const role of Object.keys(roles) as Role[]) {
   setup(`sign in as ${role}`, async ({ page, baseURL }) => {
-    const link = pnpmOnE2eDatabase(["db:sign-in", roles[role].email], {
-      AUTH_URL: baseURL,
-    }).trim();
-
-    await page.goto(link);
+    await page.goto(mintSignInLink(roles[role].email, baseURL).href);
     await expect(page).toHaveURL("/");
     await expectHydrated(page);
     await expectSignedInAs(page, role);

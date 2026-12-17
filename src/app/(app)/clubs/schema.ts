@@ -15,3 +15,8 @@ export const ClubFormSchema = z.object({
 
 export type ClubFormValues = z.infer<typeof ClubFormSchema>;
 export type { PointRules };
+
+export const ClubMembershipSchema = z.object({
+  clubId: z.number().int().positive(),
+  playerId: z.string().min(1),
+});

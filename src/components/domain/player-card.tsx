@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -21,11 +22,13 @@ export function PlayerCard({
   player,
   href,
   onClick,
+  endSlot,
   size = "default",
 }: {
   player: PlayerCardPlayer;
   href?: string;
   onClick?: () => void;
+  endSlot?: ReactNode;
   size?: "default" | "sm";
 }) {
   if (size === "sm") {
@@ -68,6 +71,7 @@ export function PlayerCard({
       header={name}
       href={href}
       onClick={onClick}
+      endSlot={endSlot}
     >
       {stats.length > 0 ? (
         <CardDescription className="truncate text-sm leading-snug">

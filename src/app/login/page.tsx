@@ -29,14 +29,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="relative isolate flex flex-1 flex-col sm:items-center sm:justify-center sm:gap-8 sm:p-8">
-      <div className="fixed inset-x-0 top-0 -z-10 h-[56svh] bg-hero sm:h-full">
+      <div className="fixed inset-x-0 top-0 -z-10 h-[56svh] overflow-hidden bg-hero sm:h-full">
         <Image
           src="/poipu-bay.jpg"
           alt=""
           fill
           sizes="(min-width: 640px) max(100vw, 189vh), 106vh"
           priority
-          className="object-cover object-[35%_100%] sm:object-center"
+          className="object-cover object-[35%_100%] sm:scale-105 sm:object-center sm:blur-[3px]"
         />
         <div
           aria-hidden

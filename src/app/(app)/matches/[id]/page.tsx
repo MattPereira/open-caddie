@@ -97,7 +97,6 @@ export default async function MatchPage({
                       id: round.id,
                       playerId: round.playerId,
                       teeId: round.teeId,
-                      email: null,
                       firstName: round.firstName,
                       lastName: round.lastName,
                       username: round.username,

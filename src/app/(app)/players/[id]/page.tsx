@@ -7,6 +7,7 @@ import { StatTile } from "@/components/shared/stat-tile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getCurrentPlayer,
+  getEditablePlayer,
   getPlayerById,
   getPlayerStatsById,
   getPlayerRoundsById,
@@ -38,14 +39,14 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
 
   if (!player) notFound();
 
-  const [currentPlayer, stats, rounds] = await Promise.all([
+  const [currentPlayer, editablePlayer, stats, rounds] = await Promise.all([
     getCurrentPlayer(),
+    getEditablePlayer(player.id),
     getPlayerStatsById(player.id),
     getPlayerRoundsById(player.id),
   ]);
   const name = displayName(player);
   const canManagePlayers = currentPlayer?.isPlatformAdmin ?? false;
-  const canEdit = canManagePlayers || currentPlayer?.id === player.id;
 
   return (
     <PageContent>
@@ -71,15 +72,12 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
             <h2 className="truncate text-xl font-medium tracking-normal">
               {name}
             </h2>
-            <p className="truncate text-sm text-muted-foreground">
-              {player.email ?? "-"}
-            </p>
           </div>
         </div>
 
-        {canEdit ? (
+        {editablePlayer ? (
           <PlayerProfileActions
-            player={player}
+            player={editablePlayer}
             canManagePlayers={canManagePlayers}
           />
         ) : null}

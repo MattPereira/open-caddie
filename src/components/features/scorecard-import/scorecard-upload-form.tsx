@@ -171,7 +171,7 @@ export function ScorecardUploadForm({
                   }
                 >
                   <PlayerCard
-                    player={{ ...player, email: null }}
+                    player={player}
                     size="default"
                     onClick={() => toggleRound(player.roundId)}
                   />

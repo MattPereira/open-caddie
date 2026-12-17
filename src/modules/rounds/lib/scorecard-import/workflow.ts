@@ -8,6 +8,7 @@ import { EVENT_KINDS, type EventKind } from "../events";
 import { recordScorecardChanges } from "../scorecard-writes";
 import type { RoundScorecard, RoundScorecardContext } from "./parser";
 import { HOLE_COUNT } from "@/modules/courses";
+import { displayName } from "@/modules/players";
 
 export type UploadRoundScorecardState = {
   error: string | null;
@@ -126,7 +127,6 @@ async function importRoundScorecard(
       firstName: users.firstName,
       lastName: users.lastName,
       username: users.username,
-      email: users.email,
     })
     .from(rounds)
     .innerJoin(users, eq(rounds.playerId, users.id))
@@ -323,20 +323,6 @@ function parseSelectedRoundIds(formData: FormData) {
         .filter((value) => Number.isInteger(value) && value > 0),
     ),
   ];
-}
-
-function displayName(player: {
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
-  email: string | null;
-}) {
-  const fullName = [player.firstName, player.lastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  return fullName || player.username || player.email || "Unnamed player";
 }
 
 function validateParsedRoundScores(

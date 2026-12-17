@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { markEmailVerified } from "@/test/db/seed";
+import { markEmailVerified, readAccountFields } from "@/test/db/seed";
 import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
@@ -69,8 +69,8 @@ describe("Player editing", () => {
         firstName: "New",
         lastName: "Name",
         username: "newname",
-        name: "New Name",
       });
+      expect((await readAccountFields(player.id)).name).toBe("New Name");
     });
 
     it("refuses a Player editing someone else", async () => {
@@ -122,11 +122,13 @@ describe("Player editing", () => {
           email: required(player.email, "fixture email").toUpperCase(),
         }),
       );
-      expect((await stored(player.id)).emailVerified).toEqual(verified);
+      expect((await readAccountFields(player.id)).emailVerified).toEqual(
+        verified,
+      );
 
       const email = `changed-${crypto.randomUUID()}@example.com`;
       await players.updatePlayer(player.id, editOf(player, { email }));
-      expect(await stored(player.id)).toMatchObject({
+      expect(await readAccountFields(player.id)).toMatchObject({
         email,
         emailVerified: null,
       });
@@ -137,7 +139,7 @@ describe("Player editing", () => {
       const otherUsername = `other-${crypto.randomUUID()}`;
       await setUsername(other, otherUsername);
       await setUsername(player, `mine-${crypto.randomUUID()}`);
-      const me = await stored(player.id);
+      const me = { ...player, ...(await stored(player.id)) };
 
       expect(
         await players.updatePlayer(
@@ -178,7 +180,7 @@ describe("Player editing", () => {
         ),
       ).toEqual({ ok: true });
       del.mockReset();
-      const me = await stored(player.id);
+      const me = { ...player, ...(await stored(player.id)) };
 
       await players.updatePlayer(player.id, editOf(me));
       expect(del).not.toHaveBeenCalled();

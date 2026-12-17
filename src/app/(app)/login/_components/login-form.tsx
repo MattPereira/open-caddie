@@ -5,14 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Image from "next/image";
-import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AiMagicIcon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -67,12 +65,6 @@ export function LoginForm({
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-2xl font-semibold">Sign in</h1>
-            <FieldDescription>
-              Forgot your email? Search the list of{" "}
-              <Link href="/players" className="text-muted-foreground">
-                players
-              </Link>
-            </FieldDescription>
           </div>
           <Field data-invalid={!!emailError}>
             <FieldLabel htmlFor="email">Email</FieldLabel>

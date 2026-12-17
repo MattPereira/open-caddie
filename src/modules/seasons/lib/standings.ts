@@ -7,7 +7,6 @@ import {
 import type { PointRules } from "@/modules/clubs";
 
 type StandingPlayer = SortablePlayer & {
-  email: string | null;
   image: string | null;
 };
 
@@ -194,12 +193,11 @@ function playerStandings(
       );
       const counted = rankedRounds.slice(0, countedRoundLimit);
       const countedRoundIds = new Set(counted.map((round) => round.id));
-      const { playerId, email, firstName, lastName, username, image } =
+      const { playerId, firstName, lastName, username, image } =
         playerRounds[0];
 
       return {
         playerId,
-        email,
         firstName,
         lastName,
         username,

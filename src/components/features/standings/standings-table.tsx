@@ -137,7 +137,6 @@ function toMobileStanding(standing: Standing): MobileStanding {
   return {
     playerId: standing.playerId,
     player: {
-      email: standing.email,
       firstName: standing.firstName,
       lastName: standing.lastName,
       username: standing.username,

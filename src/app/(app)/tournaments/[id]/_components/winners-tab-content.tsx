@@ -173,7 +173,7 @@ function toWinnerRows(
   metric: WinnerMetric,
 ): WinnerRow[] {
   return rounds.map((round) => {
-    const playerName = displayName({ ...round, email: null });
+    const playerName = displayName(round);
     const net = formatDecimalScore(round.netStrokes);
     const putts = formatWholeScore(round.totalPutts);
 
@@ -181,7 +181,7 @@ function toWinnerRows(
       key: `${metric}-${round.id}`,
       playerName,
       isGuest: round.isGuest,
-      initials: getInitials({ ...round, email: null }),
+      initials: getInitials(round),
       image: round.image,
       secondaryLabel: metric === "strokes" ? "Hcp" : "Net",
       secondaryValue:

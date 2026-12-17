@@ -10,7 +10,6 @@ import {
 
 function named(overrides: Partial<NamedPlayer> = {}): NamedPlayer {
   return {
-    email: null,
     firstName: null,
     lastName: null,
     username: null,
@@ -29,21 +28,17 @@ function sortable(overrides: Partial<SortablePlayer> = {}): SortablePlayer {
 }
 
 describe("displayName", () => {
-  it("falls back from full name to username, then email, then a placeholder", () => {
+  it("falls back from full name to username, then a placeholder", () => {
     const all = {
       firstName: "Ann",
       lastName: "Lee",
       username: "ann",
-      email: "a@example.com",
     };
     expect(displayName(named(all))).toBe("Ann Lee");
     expect(displayName(named({ ...all, lastName: null }))).toBe("Ann");
     expect(
       displayName(named({ ...all, firstName: null, lastName: null })),
     ).toBe("ann");
-    expect(displayName(named({ email: "a@example.com" }))).toBe(
-      "a@example.com",
-    );
     expect(displayName(named())).toBe("Unnamed player");
   });
 
@@ -67,11 +62,8 @@ describe("getInitials", () => {
     expect(getInitials(named({ username: " zed" }))).toBe("ZE");
   });
 
-  it("falls back to two characters of the username or email, then ?", () => {
-    expect(
-      getInitials(named({ username: "zed", email: "a@example.com" })),
-    ).toBe("ZE");
-    expect(getInitials(named({ email: "bo@example.com" }))).toBe("BO");
+  it("falls back to two characters of the username, then ?", () => {
+    expect(getInitials(named({ username: "zed" }))).toBe("ZE");
     expect(getInitials(named())).toBe("?");
   });
 });

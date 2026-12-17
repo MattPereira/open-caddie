@@ -1,5 +1,4 @@
 export type NamedPlayer = {
-  email: string | null;
   firstName: string | null;
   lastName: string | null;
   username: string | null;
@@ -10,7 +9,7 @@ export function displayName(player: NamedPlayer) {
     .filter(Boolean)
     .join(" ")
     .trim();
-  return full || player.username || player.email || "Unnamed player";
+  return full || player.username || "Unnamed player";
 }
 
 export function getInitials(player: NamedPlayer) {
@@ -18,7 +17,7 @@ export function getInitials(player: NamedPlayer) {
   const last = player.lastName?.trim()?.[0];
   const initials = `${first ?? ""}${last ?? ""}`.toUpperCase();
   if (initials) return initials;
-  const fallback = (player.username ?? player.email ?? "?").trim();
+  const fallback = (player.username ?? "?").trim();
   return fallback.slice(0, 2).toUpperCase();
 }
 

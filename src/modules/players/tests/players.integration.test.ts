@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
+import { readAccountFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -55,7 +56,10 @@ describe("Players", () => {
 
   async function created(result: players.PlayerCreateResult) {
     if (!result.ok) throw new Error(result.error);
-    return stored(result.id);
+    return {
+      ...(await stored(result.id)),
+      ...(await readAccountFields(result.id)),
+    };
   }
 
   async function setUsername(target: Editable, username: string) {
@@ -214,7 +218,41 @@ describe("Players", () => {
     });
   });
 
+  describe("getPlayerById", () => {
+    it("returns only the profile fields", async () => {
+      const player = await fixtures.player({ username: "ann-lee" });
+      expect(await players.getPlayerById(player.id)).toEqual({
+        id: player.id,
+        firstName: player.firstName,
+        lastName: player.lastName,
+        username: "ann-lee",
+        image: null,
+        isPlatformAdmin: false,
+      });
+    });
+  });
+
   describe("getAllPlayers", () => {
+    it("lists no Player's email", async () => {
+      await fixtures.player();
+      for (const listed of await players.getAllPlayers()) {
+        expect(listed).not.toHaveProperty("email");
+      }
+    });
+
+    it("orders by first name, last name, then Player id", async () => {
+      const tied = [
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+      ].map((p) => p.id);
+      const first = await fixtures.player({ firstName: "Aa", lastName: "Aa" });
+
+      const ids = (await players.getAllPlayers()).map((p) => p.id);
+
+      expect(ids.slice(0, 4)).toEqual([first.id, ...tied.sort()]);
+    });
+
     it("counts each Player's Rounds and Greenies, zero when none", async () => {
       const active = await fixtures.player();
       const idle = await fixtures.player();

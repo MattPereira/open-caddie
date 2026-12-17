@@ -273,10 +273,10 @@ function SkinFooter({
               >
                 {winner ? (
                   <abbr
-                    title={displayName({ ...winner, email: null })}
+                    title={displayName(winner)}
                     className="font-medium no-underline"
                   >
-                    {getInitials({ ...winner, email: null })}
+                    {getInitials(winner)}
                   </abbr>
                 ) : hole.result === "tied" ? (
                   "TIE"
@@ -336,7 +336,7 @@ function PlayerRow({
           {firstName}
         </span>
         <span className="block text-xs leading-tight text-muted-foreground">
-          {getInitials({ ...row.round, email: null })}
+          {getInitials(row.round)}
         </span>
       </TableCell>
       {nines.map((start) =>

@@ -22,7 +22,6 @@ export const getLowestRounds = cache(async (limit = 10) => {
       firstName: users.firstName,
       lastName: users.lastName,
       username: users.username,
-      email: users.email,
       image: users.image,
     })
     .from(roundSummaries)

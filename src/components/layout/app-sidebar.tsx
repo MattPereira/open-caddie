@@ -45,9 +45,7 @@ import { ReportBugDialog } from "@/components/layout/report-bug-dialog";
 
 type SidebarPlayer = {
   name: string;
-  email: string;
   image?: string | null;
-  isPlatformAdmin: boolean;
   id: string;
 };
 
@@ -123,9 +121,6 @@ export function AppSidebar({
                       <div className="grid flex-1 text-left text-sm leading-tight">
                         <span className="truncate text-base font-medium">
                           {player.name}
-                        </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {player.email}
                         </span>
                       </div>
                       <HugeiconsIcon icon={ExpandIcon} className="ml-auto" />

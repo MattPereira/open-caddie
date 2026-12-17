@@ -512,12 +512,12 @@ export function toMatchPlayView(
         };
       }
       const round = sideRounds[0];
-      const name = displayName({ ...round, email: null });
+      const name = displayName(round);
       return {
         ...side,
         name,
         label: round.firstName || name.split(" ")[0] || name,
-        initials: getInitials({ ...round, email: null }),
+        initials: getInitials(round),
         image: round.image,
         rounds: sideRounds,
       };
@@ -564,18 +564,16 @@ function formatSideSecondary(side: MatchPlaySideView) {
 }
 
 function formatRoundLabel(round: NetScoringRound) {
-  const name = displayName({ ...round, email: null });
+  const name = displayName(round);
   return round.firstName || name.split(" ")[0] || name;
 }
 
 function formatRoundInitials(round: NetScoringRound) {
-  return getInitials({ ...round, email: null });
+  return getInitials(round);
 }
 
 function formatTeamPlayerInitials(team: { rounds: NetScoringRound[] }) {
-  return team.rounds
-    .map((round) => getInitials({ ...round, email: null }))
-    .join(" · ");
+  return team.rounds.map((round) => getInitials(round)).join(" · ");
 }
 
 function formatStoredTeamName(name: string) {

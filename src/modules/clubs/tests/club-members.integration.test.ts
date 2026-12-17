@@ -181,5 +181,33 @@ describe("Club Members", () => {
       );
       expect(counts).toEqual({ [regular.id]: [2, 2], [newcomer.id]: [0, 0] });
     });
+
+    it("returns no Club Member's email", async () => {
+      const { club: created } = await club();
+      const member = await fixtures.player();
+      await fixtures.clubMember(created.id, member.id);
+
+      const [listed] = await clubs.getClubMembersByHandle(created.handle);
+
+      expect(listed.id).toBe(member.id);
+      expect(listed).not.toHaveProperty("email");
+    });
+
+    it("orders Club Members by first name, last name, then Player id", async () => {
+      const { club: created } = await club();
+      const tied = [
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+        await fixtures.player({ firstName: "Aa", lastName: "Bb" }),
+      ].map((p) => p.id);
+      const first = await fixtures.player({ firstName: "Aa", lastName: "Aa" });
+      for (const id of [...tied, first.id]) {
+        await fixtures.clubMember(created.id, id);
+      }
+
+      const members = await clubs.getClubMembersByHandle(created.handle);
+
+      expect(members.map((m) => m.id)).toEqual([first.id, ...tied.sort()]);
+    });
   });
 });

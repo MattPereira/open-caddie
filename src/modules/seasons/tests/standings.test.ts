@@ -47,7 +47,6 @@ function round(
     id: nextRoundId++,
     tournamentId,
     playerId,
-    email: null,
     firstName: null,
     lastName: playerId,
     username: null,

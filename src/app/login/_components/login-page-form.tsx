@@ -2,74 +2,63 @@
 
 import { useState } from "react";
 
-import { LoginForm, type LoginFormValues } from "./login-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { signInWithEmail, signInWithGoogle } from "../actions";
+import type { SignInError } from "../sign-in-error";
+import { LinkSent } from "./link-sent";
+import { LoginForm, type SendLinkResult } from "./login-form";
 
 export function LoginPageForm({
   returnTo,
-  hasAuthError = false,
-  rejectedEmail,
+  authError,
 }: {
   returnTo: string;
-  hasAuthError?: boolean;
-  rejectedEmail?: string;
+  authError: SignInError | undefined;
 }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [isSent, setIsSent] = useState(false);
+  const [shownError, setShownError] = useState(authError);
 
-  const onSubmit = async (values: LoginFormValues) => {
-    const result = await signInWithEmail(values.email, returnTo);
-
-    if (result.ok) {
-      setSentTo(values.email);
+  async function sendLink(to: string): Promise<SendLinkResult> {
+    setShownError(undefined);
+    try {
+      const result = await signInWithEmail(to, returnTo);
+      if (result.ok) {
+        setEmail(to);
+        setIsSent(true);
+      }
+      return result;
+    } catch {
+      return {
+        ok: false,
+        error: "We couldn't send the email. Please try again.",
+      };
     }
-
-    return result;
-  };
+  }
 
   return (
-    <>
-      {sentTo ? (
-        <div className="flex w-full max-w-sm flex-col gap-4">
-          <Alert variant="info">
-            <AlertTitle>Check your email</AlertTitle>
-            <AlertDescription>
-              Magic link sent to <span className="font-medium">{sentTo}</span>.
-              Click the link in the email to finish signing in.
-            </AlertDescription>
-          </Alert>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setSentTo(null);
-            }}
-          >
-            Use a different email
-          </Button>
-        </div>
+    <div className="flex flex-col gap-6">
+      {shownError ? (
+        <Alert variant="error" className="px-4 py-3 text-base">
+          <AlertTitle className="wrap-anywhere">{shownError.title}</AlertTitle>
+          <AlertDescription className="text-base">
+            {shownError.description}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {isSent ? (
+        <LinkSent
+          email={email}
+          onSendAgain={() => sendLink(email)}
+          onChangeEmail={() => setIsSent(false)}
+        />
       ) : (
-        <div className="flex w-full max-w-sm flex-col gap-4">
-          <LoginForm
-            onSubmit={onSubmit}
-            onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
-          />
-
-          {hasAuthError ? (
-            <Alert variant="error">
-              <AlertTitle>
-                {rejectedEmail
-                  ? `No account found for ${rejectedEmail}`
-                  : "No account found"}
-              </AlertTitle>
-              <AlertDescription>
-                If you are a new user, contact an admin to request account
-                creation
-              </AlertDescription>
-            </Alert>
-          ) : null}
-        </div>
+        <LoginForm
+          defaultEmail={email}
+          onSendLink={sendLink}
+          onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
+        />
       )}
-    </>
+    </div>
   );
 }

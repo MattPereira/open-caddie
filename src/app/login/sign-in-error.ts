@@ -1,0 +1,27 @@
+export type SignInError = { title: string; description: string };
+
+export function describeSignInError(
+  error: string,
+  rejectedEmail: string | undefined,
+): SignInError {
+  if (error === "Verification") {
+    return {
+      title: "That sign-in link no longer works",
+      description:
+        "Each link works once and lasts 24 hours. Enter your email below to get a new one.",
+    };
+  }
+  if (error === "AccessDenied") {
+    return {
+      title: rejectedEmail
+        ? `No account found for ${rejectedEmail}`
+        : "No account found",
+      description:
+        "Try another email, or ask the person who runs your club to add you.",
+    };
+  }
+  return {
+    title: "We couldn't sign you in",
+    description: "Something went wrong on our end. Please try again.",
+  };
+}

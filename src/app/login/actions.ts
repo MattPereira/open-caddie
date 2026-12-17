@@ -10,7 +10,11 @@ export async function signInWithEmail(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) {
-    return { ok: false, error: "No account found for this email." };
+    return {
+      ok: false,
+      error:
+        "No account found for this email. Check the spelling, or try another email.",
+    };
   }
 
   await signIn("resend", {

@@ -106,6 +106,7 @@ describe("runAttempts", () => {
       ),
     ).toEqual([
       {
+        runId: "5",
         runAttempt: "5/2",
         workflow: "implement",
         title: "Issue 5",
@@ -161,14 +162,14 @@ describe("runAttempts", () => {
         ],
         repoUrl,
         now,
-      ).map(({ runAttempt, readFrom, why }) => ({ runAttempt, readFrom, why })),
+      ),
     ).toEqual([
-      { runAttempt: "1/1", readFrom: "langfuse", why: undefined },
-      {
+      expect.objectContaining({ runAttempt: "1/1", readFrom: "langfuse" }),
+      expect.objectContaining({
         runAttempt: "2/1",
         readFrom: "artifact",
         why: "older than Langfuse's 30 days",
-      },
+      }),
     ]);
   });
 

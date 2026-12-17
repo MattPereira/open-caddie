@@ -82,16 +82,19 @@ export type ListedAttempt = {
   stepNames: string[];
 };
 
+type ReadFrom =
+  | { readFrom: "langfuse" }
+  | { readFrom: "artifact"; why: string };
+
 export type RunAttempt = {
+  runId: string;
   runAttempt: string;
   workflow: string;
   title: string;
   startedAt: string;
   conclusion: string;
   url: string;
-  readFrom: "langfuse" | "artifact";
-  why?: string;
-};
+} & ReadFrom;
 
 const UPLOAD_STEP = /^Upload the Remote (AFK|Agent) run$/i;
 const TRACE_STEP = /^Trace the Remote (AFK|Agent) run in Langfuse$/i;
@@ -100,7 +103,7 @@ const LANGFUSE_WINDOW_MS = 30 * 24 * 3_600_000;
 const readFrom = (
   listed: ListedAttempt,
   now: Date,
-): Pick<RunAttempt, "readFrom" | "why"> => {
+): ReadFrom => {
   if (!listed.stepNames.some((name) => TRACE_STEP.test(name))) {
     return { readFrom: "artifact", why: "ran before tracing shipped" };
   }
@@ -122,6 +125,7 @@ export const runAttempts = (
     .filter((attempt) => attempt.stepNames.some((name) => UPLOAD_STEP.test(name)))
     .toSorted((a, b) => b.startedAt.localeCompare(a.startedAt))
     .map((attempt) => ({
+      runId: attempt.run.id,
       runAttempt: `${attempt.run.id}/${attempt.attempt}`,
       workflow: attempt.run.workflow,
       title: attempt.run.title,
@@ -132,11 +136,10 @@ export const runAttempts = (
     }));
 
 export const attemptSummary = (attempt: RunAttempt): string => {
-  const runId = attempt.runAttempt.split("/")[0];
   const read =
     attempt.readFrom === "langfuse"
       ? `Langfuse, tag run:${attempt.runAttempt}`
-      : `artifact (${attempt.why}): pull.ts ${runId}`;
+      : `artifact (${attempt.why}): pull.ts ${attempt.runId}`;
   return `${attempt.runAttempt} ${attempt.workflow}, ${attempt.title}: ${attempt.conclusion}, ${attempt.startedAt}. ${attempt.url}\n  read from ${read}`;
 };
 

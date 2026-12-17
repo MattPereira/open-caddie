@@ -50,12 +50,16 @@ Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL
 
 Name the skill in the recommendation, so the human can change it: "Next: #345, HITL with `/prototype`. Go?" Use the issue's `Next: /<skill>` comment if it has one, otherwise:
 
-| The issue                  | Prompt                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| has an open decision       | `/grill-with-docs <issue_url>`                                                       |
-| is new UI or a redesign    | `/prototype <issue_url>`                                                             |
-| is too big for one session | `/wayfinder <issue_url>`                                                             |
-| is anything else           | `Work on <issue_url>. Read it and its comments, then propose a plan before editing.` |
+| The issue                                                | Prompt                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| has an open decision                                     | `/grill-with-docs <issue_url>`                                                       |
+| adds UI with the interaction pattern open                | `/prototype <issue_url>`                                                             |
+| is other UI: a settled pattern, a new page or a redesign | `/impeccable <issue_url>`                                                            |
+| has an open state or logic question                      | `/prototype <issue_url>`                                                             |
+| is too big for one session                               | `/wayfinder <issue_url>`                                                             |
+| is anything else                                         | `Work on <issue_url>. Read it and its comments, then propose a plan before editing.` |
+
+`/prototype` builds rough versions to choose from and ignores DESIGN.md; `/impeccable` builds to DESIGN.md but offers no choice when it adds to an existing page. So once the human picks a UI prototype's winner, have `/impeccable` build that winner for the PR in place of the prototype skill's own rewrite.
 
 ```bash
 gh issue edit <n> --add-label human:in-progress --add-assignee @me

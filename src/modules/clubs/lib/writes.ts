@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { clubMembers, clubs } from "@/db/schema";
@@ -68,7 +68,6 @@ export async function updateClub(
   return { ok: true };
 }
 
-/** @internal See `server.ts`. */
 export async function addClubMember(
   actingPlayerId: string,
   values: ClubMembership,
@@ -87,6 +86,25 @@ export async function addClubMember(
     }
     throw e;
   }
+
+  return { ok: true };
+}
+
+export async function removeClubMember(
+  actingPlayerId: string,
+  { clubId, playerId }: ClubMembership,
+): Promise<ClubWriteResult> {
+  const admin = await requirePlatformAdmin(
+    actingPlayerId,
+    "Only Platform Admins can remove Club Members.",
+  );
+  if (!admin.ok) return admin;
+
+  await db
+    .delete(clubMembers)
+    .where(
+      and(eq(clubMembers.clubId, clubId), eq(clubMembers.playerId, playerId)),
+    );
 
   return { ok: true };
 }

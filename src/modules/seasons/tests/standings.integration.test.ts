@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
+import { removeClubMember } from "@/modules/clubs/server";
 import {
   deleteTournament,
   getTournamentById,
@@ -540,6 +541,20 @@ describe("Standings", () => {
         roundsPlayed: 1,
         points: { participation: 10, strokes: 20, pars: 18 },
       });
+    });
+
+    it("stops counting a removed Club Member's Rounds", async () => {
+      const { t, clubId } = await club();
+      const player = await fixtures.player();
+      await card((await enter(t, player)).id);
+      expect(await memberStanding(clubId, player.id)).toBeDefined();
+
+      await removeClubMember(await fixtures.admin(), {
+        clubId,
+        playerId: player.id,
+      });
+
+      expect(await memberStanding(clubId, player.id)).toBeUndefined();
     });
 
     it("leaves Guests in the Tournament's own Rounds", async () => {

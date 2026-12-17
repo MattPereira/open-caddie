@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const siteName = "Open Caddie";
 export const siteDescription =
-  "A modern golf score keeper for singles, groups, and tournament play.";
+  "A modern golf score keeper for match and tournament play.";
 
 export function createPageMetadata({
   title,

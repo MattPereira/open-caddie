@@ -31,7 +31,8 @@ it("emails nothing to an address with no Player", async () => {
 
   expect(await signInWithEmail("nobody@example.com", "/matches/5")).toEqual({
     ok: false,
-    error: "No account found for this email.",
+    error:
+      "No account found for this email. Check the spelling, or try another email.",
   });
   expect(signIn).not.toHaveBeenCalled();
 });

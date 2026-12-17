@@ -1,12 +1,13 @@
 "use client";
 
 import { useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AiMagicIcon } from "@hugeicons/core-free-icons";
+import { Mail01Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,102 +18,96 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 const loginSchema = z.object({
-  email: z.email("Enter a valid email address"),
+  email: z.email("Enter your full email address, like you@example.com"),
 });
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<typeof loginSchema>;
 
-type LoginFormResult = { ok: true } | { ok: false; error: string };
-
-type LoginFormProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
-  onSubmit?: (
-    values: LoginFormValues,
-  ) => LoginFormResult | Promise<LoginFormResult>;
-  onGoogleSignIn?: () => Promise<void>;
-};
+export type SendLinkResult = { ok: true } | { ok: false; error: string };
 
 export function LoginForm({
-  className,
-  onSubmit,
+  defaultEmail,
+  onSendLink,
   onGoogleSignIn,
-  ...props
-}: LoginFormProps) {
+}: {
+  defaultEmail: string;
+  onSendLink: (email: string) => Promise<SendLinkResult>;
+  onGoogleSignIn: () => Promise<void>;
+}) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "" },
+    defaultValues: { email: defaultEmail },
   });
 
   const emailError = form.formState.errors.email;
 
-  function handleSubmit(values: LoginFormValues) {
+  function handleSubmit({ email }: LoginFormValues) {
     startTransition(async () => {
-      const result: LoginFormResult = onSubmit
-        ? await onSubmit(values)
-        : { ok: true };
-
-      if (!result.ok) {
-        form.setError("email", { message: result.error });
-      }
+      const result = await onSendLink(email);
+      if (!result.ok) form.setError("email", { message: result.error });
     });
   }
+
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form onSubmit={form.handleSubmit(handleSubmit)}>
+    <div className="flex flex-col gap-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
         <FieldGroup>
-          <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex flex-col gap-1.5 text-center">
             <h2 className="text-2xl font-semibold">Sign in</h2>
+            <p id="email-help" className="text-base text-muted-foreground">
+              We&apos;ll email you a link. No password needed.
+            </p>
           </div>
           <Field data-invalid={!!emailError}>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <FieldLabel htmlFor="email" className="text-base">
+              Email
+            </FieldLabel>
             <Input
               id="email"
-              size="xl"
+              size="2xl"
+              className="border-foreground/45 px-4 dark:border-foreground/45"
               autoComplete="email"
               aria-invalid={!!emailError}
+              aria-describedby="email-help email-error"
               type="email"
               placeholder="you@example.com"
               {...form.register("email")}
             />
-            <FieldError errors={[emailError]} />
+            <FieldError
+              id="email-error"
+              className="text-base"
+              errors={[emailError]}
+            />
           </Field>
-          <Field>
-            <Button
-              variant="secondary"
-              size="xl"
-              type="submit"
-              disabled={isPending}
-            >
-              <HugeiconsIcon icon={AiMagicIcon} data-icon="inline-start" />
-              {isPending ? "Sending magic link..." : "Send a magic link"}
-            </Button>
-          </Field>
-          <FieldSeparator>Or</FieldSeparator>
+          <Button size="2xl" type="submit" disabled={isPending}>
+            <HugeiconsIcon icon={Mail01Icon} data-icon="inline-start" />
+            {isPending ? "Sending..." : "Email me a sign-in link"}
+          </Button>
         </FieldGroup>
       </form>
-      {onGoogleSignIn ? (
-        <form action={onGoogleSignIn}>
-          <Field>
-            <Button
-              size="xl"
-              variant="secondary"
-              type="submit"
-              disabled={isPending}
-            >
-              <Image
-                src="/google.svg"
-                alt="Google Logo"
-                width={22}
-                height={22}
-              />
-              Sign in with Google
-            </Button>
-          </Field>
-        </form>
-      ) : null}
+      <FieldSeparator className="my-0 h-6 text-base">or</FieldSeparator>
+      <form action={onGoogleSignIn}>
+        <GoogleButton disabled={isPending} />
+      </form>
     </div>
+  );
+}
+
+function GoogleButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      size="2xl"
+      variant="outline"
+      type="submit"
+      className="w-full border-foreground/45 dark:border-foreground/45"
+      disabled={disabled || pending}
+    >
+      <Image src="/google.svg" alt="" width={24} height={24} />
+      {pending ? "Opening Google..." : "Sign in with Google"}
+    </Button>
   );
 }

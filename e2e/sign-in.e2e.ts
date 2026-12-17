@@ -42,6 +42,38 @@ test("a used-up sign-in link still remembers the page it was for", async ({
   await expect(page).toHaveURL(new RegExp(`${shared}(\\?|$)`));
 });
 
+test.describe("signing out", () => {
+  test.use({ role: "player" });
+
+  test("holds on the next page, even if a late response restores the session", async ({
+    page,
+    baseURL,
+  }) => {
+    await page.goto("/");
+    await expectHydrated(page);
+    const session = (await page.context().cookies()).filter(({ name }) =>
+      name.endsWith("authjs.session-token"),
+    );
+    expect(session).toHaveLength(1);
+
+    await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+    await page.getByRole("button", { name: roles.player.name }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await expect(page).toHaveURL("/login");
+
+    await page.goto("/players");
+    await expect(page).toHaveURL("/login?callbackUrl=%2Fplayers");
+
+    await page.context().addCookies(session);
+    await page.goto("/players");
+    await expect(page).toHaveURL("/login?callbackUrl=%2Fplayers");
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+    await page.goto(mintSignInLink(roles.player.email, baseURL).href);
+    await expectSignedInAtHome(page, "player");
+  });
+});
+
 async function expectSignedInAtHome(page: Page, role: Role | undefined) {
   if (!role) throw new Error("Set a role with test.use({ role })");
   await page.goto("/login");

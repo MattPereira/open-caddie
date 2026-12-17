@@ -108,7 +108,7 @@ describe("runsToRetro", () => {
     ).toEqual([
       {
         runId: "5",
-        run: "5/2",
+        id: "5/2",
         workflow: "implement",
         title: "Issue 5",
         startedAt: "2026-12-16T10:00:00Z",
@@ -116,7 +116,7 @@ describe("runsToRetro", () => {
         url: `${repoUrl}/actions/runs/5/attempts/2`,
         readFrom: "langfuse",
       },
-      expect.objectContaining({ run: "4/1", readFrom: "langfuse" }),
+      expect.objectContaining({ id: "4/1", readFrom: "langfuse" }),
     ]);
   });
 
@@ -165,9 +165,9 @@ describe("runsToRetro", () => {
         now,
       ),
     ).toEqual([
-      expect.objectContaining({ run: "1/1", readFrom: "langfuse" }),
+      expect.objectContaining({ id: "1/1", readFrom: "langfuse" }),
       expect.objectContaining({
-        run: "2/1",
+        id: "2/1",
         readFrom: "artifact",
         why: "older than Langfuse's 30 days",
       }),

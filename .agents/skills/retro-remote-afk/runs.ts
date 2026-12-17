@@ -88,7 +88,7 @@ type ReadFrom =
 
 export type RemoteAfkRun = {
   runId: string;
-  run: string;
+  id: string;
   workflow: string;
   title: string;
   startedAt: string;
@@ -125,23 +125,23 @@ export const runsToRetro = (
   listed
     .filter((run) => run.stepNames.some((name) => UPLOAD_STEP.test(name)))
     .toSorted((a, b) => b.startedAt.localeCompare(a.startedAt))
-    .map((run) => ({
-      runId: run.workflowRun.id,
-      run: `${run.workflowRun.id}/${run.n}`,
-      workflow: run.workflowRun.workflow,
-      title: run.workflowRun.title,
-      startedAt: run.startedAt,
-      conclusion: run.conclusion,
-      url: `${repoUrl}/actions/runs/${run.workflowRun.id}/attempts/${run.n}`,
-      ...readFrom(run, now),
+    .map((listed) => ({
+      runId: listed.workflowRun.id,
+      id: `${listed.workflowRun.id}/${listed.n}`,
+      workflow: listed.workflowRun.workflow,
+      title: listed.workflowRun.title,
+      startedAt: listed.startedAt,
+      conclusion: listed.conclusion,
+      url: `${repoUrl}/actions/runs/${listed.workflowRun.id}/attempts/${listed.n}`,
+      ...readFrom(listed, now),
     }));
 
 export const summarizeRun = (run: RemoteAfkRun): string => {
   const read =
     run.readFrom === "langfuse"
-      ? `Langfuse, tag run:${run.run}`
+      ? `Langfuse, tag run:${run.id}`
       : `artifact (${run.why}): pull.ts ${run.runId}`;
-  return `${run.run} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
+  return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
 };
 
 const ARTIFACT_RETENTION_DAYS = 90;
@@ -165,7 +165,7 @@ export const expiryWarnings = (
     )
     .map(
       (run) =>
-        `${run.run} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
+        `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
 const gh = (args: string[]): string => {
@@ -185,7 +185,7 @@ const jsonLines = <T>(output: string): T[] =>
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
 
-const listRuns = (since: string): WorkflowRun[] =>
+const listWorkflowRuns = (since: string): WorkflowRun[] =>
   AGENT_WORKFLOWS.flatMap((workflow) =>
     jsonLines<Omit<WorkflowRun, "workflow">>(
       gh([
@@ -230,7 +230,7 @@ function main() {
   }
   const now = new Date();
   const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
-  const listed = runsToCheck(listRuns(listedSince(now)), retroPages).map(
+  const listed = runsToCheck(listWorkflowRuns(listedSince(now)), retroPages).map(
     ({ workflowRun, n }) => listRun(workflowRun, n),
   );
   const runs = runsToRetro(listed, repoUrl, now);

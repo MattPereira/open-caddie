@@ -123,7 +123,7 @@ describe("parseArtifactName", () => {
     ).toBeUndefined();
   });
 
-  it("reads an n past 9", () => {
+  it("reads a run numbered past 9", () => {
     expect(parseArtifactName("remote-afk-run.review.review.12")).toEqual({
       workflow: "review",
       job: "review",

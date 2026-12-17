@@ -264,6 +264,7 @@ function scoreContest(
     hole.sides.every((side) => side.netScore != null),
   ).length;
   const holesRemaining = HOLE_COUNT - holesCompleted;
+  const closeOut = findCloseOut(holes);
   return {
     sides: sides.map((side) => ({
       id: side.id,
@@ -280,7 +281,7 @@ function scoreContest(
     })),
     holes,
     finalStatus: result.finalStatus,
-    closeOut: findCloseOut(holes),
+    closeOut,
     holesCompleted,
     holesRemaining,
     state:
@@ -288,7 +289,7 @@ function scoreContest(
         ? "unstarted"
         : holesRemaining === 0
           ? "complete"
-          : result.finalStatus.holesUp > holesRemaining
+          : closeOut
             ? "closed"
             : "in_progress",
   };

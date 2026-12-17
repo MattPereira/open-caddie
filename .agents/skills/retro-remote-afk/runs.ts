@@ -144,6 +144,95 @@ export const summarizeRun = (run: RemoteAfkRun): string => {
   return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
 };
 
+const RUN_LINK = /\[(?:Remote AFK|logs|Run)\]\([^)\s]*\/actions\/runs\/(\d+)/gi;
+
+export type RunMentions = { issues: number[]; texts: string[] };
+
+export const issuesByRunId = (
+  mentions: RunMentions[],
+): Map<string, number[]> => {
+  const found = new Map<string, Set<number>>();
+  for (const { issues, texts } of mentions) {
+    for (const text of texts) {
+      for (const [, runId] of text.matchAll(RUN_LINK)) {
+        const runIssues = found.get(runId) ?? new Set<number>();
+        for (const issue of issues) runIssues.add(issue);
+        found.set(runId, runIssues);
+      }
+    }
+  }
+  return new Map(
+    [...found].map(([runId, issues]) => [
+      runId,
+      [...issues].toSorted((a, b) => a - b),
+    ]),
+  );
+};
+
+export type RetroGroup = { issue?: number; runs: RemoteAfkRun[] };
+
+export type RetroBatch = { groups: RetroGroup[]; waiting: number };
+
+const MAX_BATCH_RUNS = 10;
+
+const groupByIssue = (
+  runs: RemoteAfkRun[],
+  issuesOf: Map<string, number[]>,
+): RetroGroup[] => {
+  const groups = new Map<string, RetroGroup>();
+  const oldestFirst = runs.toSorted((a, b) =>
+    a.startedAt.localeCompare(b.startedAt),
+  );
+  for (const run of oldestFirst) {
+    const issues = issuesOf.get(run.runId) ?? [];
+    const issue = issues.length === 1 ? issues[0] : undefined;
+    const key = issue === undefined ? `run ${run.id}` : `issue ${issue}`;
+    const group = groups.get(key) ?? { issue, runs: [] };
+    group.runs.push(run);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
+
+export const retroBatch = (
+  runs: RemoteAfkRun[],
+  issuesOf: Map<string, number[]>,
+  maxRuns = MAX_BATCH_RUNS,
+): RetroBatch => {
+  const groups: RetroGroup[] = [];
+  let taken = 0;
+  for (const group of groupByIssue(runs, issuesOf)) {
+    if (groups.length > 0 && taken + group.runs.length > maxRuns) break;
+    groups.push(group);
+    taken += group.runs.length;
+  }
+  return { groups, waiting: runs.length - taken };
+};
+
+export const summarizeBatch = ({ groups, waiting }: RetroBatch): string[] => {
+  const taken = groups.reduce((sum, group) => sum + group.runs.length, 0);
+  return [
+    `This Retro covers ${taken} Remote AFK run(s), oldest issue first:`,
+    ...groups.flatMap((group) => [
+      group.issue === undefined
+        ? "No single issue, a group of its own:"
+        : `Issue #${group.issue}:`,
+      ...group.runs.map(summarizeRun),
+    ]),
+    waiting === 0
+      ? "No more runs waiting."
+      : `${waiting} more waiting for the next Retro.`,
+  ];
+};
+
+export const parseRunsArgs = (args: string[]): { count: boolean } => {
+  const unknown = args.filter((arg) => arg !== "--count");
+  if (unknown.length > 0) {
+    throw new Error(`runs.ts takes only --count, not ${unknown.join(" ")}.`);
+  }
+  return { count: args.includes("--count") };
+};
+
 const ARTIFACT_RETENTION_DAYS = 90;
 const EXPIRY_WARNING_DAYS = 14;
 
@@ -220,26 +309,73 @@ const listRun = (workflowRun: WorkflowRun, n: number): ListedRun => {
   return { workflowRun, n, startedAt, conclusion, stepNames };
 };
 
+type Commented = { comments: { body: string }[] };
+type ListedIssue = Commented & { number: number };
+type ListedPr = Commented & {
+  body: string;
+  closingIssuesReferences: { number: number }[];
+};
+
+const listRunMentions = (since: string): RunMentions[] => {
+  const search = [
+    "--state",
+    "all",
+    "--search",
+    `updated:>=${since}`,
+    "--limit",
+    "1000",
+  ];
+  const issues = JSON.parse(
+    gh(["issue", "list", ...search, "--json", "number,comments"]),
+  ) as ListedIssue[];
+  const prs = JSON.parse(
+    gh([
+      "pr",
+      "list",
+      ...search,
+      "--json",
+      "body,comments,closingIssuesReferences",
+    ]),
+  ) as ListedPr[];
+  return [
+    ...issues.map((issue) => ({
+      issues: [issue.number],
+      texts: issue.comments.map((comment) => comment.body),
+    })),
+    ...prs.map((pr) => ({
+      issues: pr.closingIssuesReferences.map((issue) => issue.number),
+      texts: [pr.body, ...pr.comments.map((comment) => comment.body)],
+    })),
+  ];
+};
+
 function main() {
   let retroPages;
+  let count;
   try {
+    ({ count } = parseRunsArgs(process.argv.slice(2)));
     retroPages = readRetroPages(retrosDir(homedir()));
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
   }
   const now = new Date();
+  const since = listedSince(now);
   const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
-  const listed = runsToCheck(listWorkflowRuns(listedSince(now)), retroPages).map(
+  const listed = runsToCheck(listWorkflowRuns(since), retroPages).map(
     ({ workflowRun, n }) => listRun(workflowRun, n),
   );
   const runs = runsToRetro(listed, repoUrl, now);
+  if (count) {
+    console.log(runs.length);
+    return;
+  }
   if (runs.length === 0) {
     console.log("Every Remote AFK run is retroed.");
     return;
   }
-  console.log(`${runs.length} Remote AFK run(s) no Retro covers:`);
-  for (const run of runs) console.log(summarizeRun(run));
+  const batch = retroBatch(runs, issuesByRunId(listRunMentions(since)));
+  for (const line of summarizeBatch(batch)) console.log(line);
   for (const warning of expiryWarnings(runs, now)) {
     console.warn(`Warning: ${warning}`);
   }

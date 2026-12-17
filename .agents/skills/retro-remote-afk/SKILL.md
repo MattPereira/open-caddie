@@ -1,6 +1,6 @@
 ---
 name: retro-remote-afk
-description: Run a Retro over every Remote AFK run not yet retroed, reading its Langfuse traces first, or read specific runs by id.
+description: Run a Retro over the oldest batch of Remote AFK runs not yet retroed, reading its Langfuse traces first, or read specific runs by id.
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass, with the human, over every Remote AFK run no earlier Retro covered. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Retro**: one pass, with the human, over a batch of about 10 Remote AFK runs no earlier Retro covered: whole issues, oldest first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. List
@@ -21,7 +21,9 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
-GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers: `runs.ts` lists every agent workflow run of the last 90 days that ran an agent and no Retro page lists, with its subject, status, URL and where to read it. Keep the list for step 5. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
+GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
+
+The batch is capped at 10 runs, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run, while the total stays at or under 10. An issue with more than 10 runs comes alone. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
 Then read what earlier Retros left:
 
@@ -114,6 +116,6 @@ API-equivalent, not spend.
 - Rule wanted: ...
 ```
 
-`runs` is what marks runs retroed: list exactly the ones step 1 returned, traced or not. A run with no trace is a seen-once item unless step 3 made it a Finding. Give each PR one heading, or each run when it has no PR, with its items as bullets.
+`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding. Give each PR one heading, or each run when it has no PR, with its items as bullets.
 
-Commit and push the page, following the wiki's `README.md`. The Retro is done when `runs.ts` returns none of the runs it covered, and every Finding is an issue.
+Commit and push the page, following the wiki's `README.md`. The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.

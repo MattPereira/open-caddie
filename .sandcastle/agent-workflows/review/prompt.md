@@ -4,7 +4,9 @@ pull request #{{PR_NUMBER}}, and you know only what you read.
 Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
 
 - fixed point: `origin/{{BASE_REF}}`
-- spec: /tmp/review-spec.md
+- spec: /tmp/review-spec.md, the ticket, then comments from people with write
+  access, which can correct or rescope it: judge the PR against the two read
+  together
 - standards: CODING_STANDARDS.md
 - PR body: /tmp/pr-body.md, for the criteria the diff cannot show, like the
   evidence the ticket asks for

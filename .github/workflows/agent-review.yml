@@ -19,7 +19,8 @@ name: Agent — Review A Pull Request
 #     1. the diff              — what actually changed
 #     2. CODING_STANDARDS.md   — the rules, at the repo root
 #     3. the originating issue — what was asked for, read from the ticket the
-#                                PR closes, not from the PR description
+#                                PR closes and its comments, not from the PR
+#                                description
 #
 #   That independence is the whole value. An implementer that has argued
 #   itself into a shortcut will argue a reviewer that shares its context into
@@ -251,15 +252,11 @@ jobs:
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
-          if [ -n "$issue" ]; then
-            gh issue view "$issue" --json number,title,body \
-              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
-              > /tmp/review-spec.md
-          else
+          #    With one, the fetch-linked-issues step below writes the file.
+          if [ -z "$issue" ]; then
             echo "No spec available: this PR does not say which ticket it closes." \
-              > /tmp/review-spec.md
+              | tee /tmp/review-spec.md
           fi
-          cat /tmp/review-spec.md
 
       - name: Restore Bug Reports' snapshots
         id: restore-bug-report-snapshots
@@ -272,11 +269,12 @@ jobs:
           neon-project-id: ${{ vars.NEON_PROJECT_ID }}
           prod-database-url: ${{ secrets.PROD_READONLY_DATABASE_URL }}
 
-      - name: Fetch the linked issues
+      - name: Fetch the ticket and its linked issues
         # From main, never the checkout: see the action.
         uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
         with:
           issues: ${{ steps.sources.outputs.issue && format('[{0}]', steps.sources.outputs.issue) || '[]' }}
+          ticket-file: ${{ steps.sources.outputs.issue && '/tmp/review-spec.md' || '' }}
           github-token: ${{ secrets.FACTORY_PAT }}
 
       - name: Set up the agent run

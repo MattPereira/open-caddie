@@ -67,6 +67,25 @@ function cut(text: string): string {
   return `${text.slice(0, MAX_CHARACTERS)}\n\n[Cut here: ${over} more characters left out.]`;
 }
 
+function withComments(number: number, issue: Issue): string {
+  const comments = keptComments(issue).map(
+    (c) => `### ${c.author} (${c.createdAt})\n\n${c.body}`,
+  );
+  return [
+    issue.body,
+    ...(comments.length ? [`## Comments on #${number}`, ...comments] : []),
+  ].join("\n\n");
+}
+
+export async function ticketMarkdown(
+  number: number,
+  read: ReadIssue,
+): Promise<string> {
+  const ticket = await read(number);
+  if (!ticket) throw new Error(`#${number} is not an issue or PR.`);
+  return `# Ticket #${number}: ${ticket.title}\n\n${withComments(number, ticket)}\n`;
+}
+
 function section(
   number: number,
   issue: Issue | null,
@@ -77,17 +96,10 @@ function section(
   if (!hasWriteAccess(issue.authorAssociation))
     return `# #${number}\n\nLeft out: its author has no write access to this repo.`;
 
-  const comments = keptComments(issue).map(
-    (c) => `### ${c.author} (${c.createdAt})\n\n${c.body}`,
-  );
-  const text = [
-    issue.body,
-    ...(comments.length ? [`## Comments on #${number}`, ...comments] : []),
-  ].join("\n\n");
   const parentOf = children.length
     ? ` Parent of ${children.map((n) => `#${n}`).join(", ")}.`
     : "";
-  return `# #${number}: ${issue.title}\n\n${issue.kind}, ${issue.state}.${parentOf}\n\n${cut(text)}`;
+  return `# #${number}: ${issue.title}\n\n${issue.kind}, ${issue.state}.${parentOf}\n\n${cut(withComments(number, issue))}`;
 }
 
 export async function linkedIssuesMarkdown(
@@ -289,10 +301,18 @@ async function main() {
   if (!Array.isArray(tickets) || !tickets.every(Number.isInteger))
     throw new Error("ISSUES must be a JSON array of issue numbers.");
   const file = required("OUTPUT_FILE");
-  const markdown = await linkedIssuesMarkdown(
-    tickets,
-    cliReadIssue(required("GH_REPO")),
-  );
+  const read = cliReadIssue(required("GH_REPO"));
+
+  const ticketFile = process.env.TICKET_FILE;
+  if (ticketFile) {
+    if (tickets.length !== 1)
+      throw new Error("TICKET_FILE takes exactly one ticket in ISSUES.");
+    const ticket = await ticketMarkdown(tickets[0], read);
+    writeFileSync(ticketFile, ticket);
+    console.log(`Wrote the ticket to ${ticketFile}:\n${ticket}`);
+  }
+
+  const markdown = await linkedIssuesMarkdown(tickets, read);
   writeFileSync(file, markdown);
   console.log(`Wrote ${markdown.length} characters to ${file}:`);
   console.log((markdown.match(/^# #\d+/gm) ?? ["no linked issues"]).join("\n"));

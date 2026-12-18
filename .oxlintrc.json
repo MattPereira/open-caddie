@@ -110,7 +110,8 @@
 
     "local/player-domain-term": "error",
     "local/no-dynamic-sql-raw": "error",
-    "local/no-comments": "error"
+    "local/no-comments": "error",
+    "local/round-table-writes": "error"
   },
   "overrides": [
     {

@@ -253,13 +253,15 @@ export const expiryWarnings = (
         `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
-const gh = (args: string[]): string => {
+export const gh = (args: string[]): string => {
   const result = spawnSync("gh", args, {
     encoding: "utf8",
     maxBuffer: 1 << 28,
   });
   if (result.status !== 0) {
-    throw new Error(`gh ${args.join(" ")} failed:\n${result.stderr}`);
+    throw new Error(
+      `gh ${args.join(" ")} failed:\n${result.error?.message ?? result.stderr}`,
+    );
   }
   return result.stdout;
 };
@@ -345,23 +347,27 @@ const listRunMentions = (since: string): RunMentions[] => {
   ];
 };
 
+export const listWaitingRuns = (now: Date): RemoteAfkRun[] => {
+  const retroPages = readRetroPages(retrosDir(homedir()));
+  const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
+  const listed = runsToCheck(
+    listWorkflowRuns(listedSince(now)),
+    retroPages,
+  ).map(({ workflowRun, n }) => listRun(workflowRun, n));
+  return runsToRetro(listed, repoUrl, now);
+};
+
 function main() {
-  let retroPages;
+  const now = new Date();
   let count;
+  let runs;
   try {
     ({ count } = parseRunsArgs(process.argv.slice(2)));
-    retroPages = readRetroPages(retrosDir(homedir()));
+    runs = listWaitingRuns(now);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
   }
-  const now = new Date();
-  const since = listedSince(now);
-  const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
-  const listed = runsToCheck(listWorkflowRuns(since), retroPages).map(
-    ({ workflowRun, n }) => listRun(workflowRun, n),
-  );
-  const runs = runsToRetro(listed, repoUrl, now);
   if (count) {
     console.log(runs.length);
     return;
@@ -370,7 +376,7 @@ function main() {
     console.log("Every Remote AFK run is retroed.");
     return;
   }
-  const batch = retroBatch(runs, issuesByRunId(listRunMentions(since)));
+  const batch = retroBatch(runs, issuesByRunId(listRunMentions(listedSince(now))));
   for (const line of summarizeBatch(batch)) console.log(line);
   for (const warning of expiryWarnings(runs, now)) {
     console.warn(`Warning: ${warning}`);

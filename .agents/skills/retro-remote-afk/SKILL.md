@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Retro Remote AFK
 
-With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no human watching: the [Retro automation](../../../docs/agents/retro-automation.md) started it, so settle Findings as step 4 says for that. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
+With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no human watching: the [Retro automation](../../../docs/agents/retro-automation.md) started it, so settle Findings as step 4 says for that. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so take no lock and write no page.
 
 ## Terms
 
@@ -17,11 +17,17 @@ With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no
 ## 1. List
 
 ```bash
+node .agents/skills/retro-remote-afk/gate.ts lock
+```
+
+The lock keeps the [Retro automation](../../../docs/agents/retro-automation.md#the-lock) from starting a second Retro over the same runs. If another Retro holds it, say so and stop, leaving the lock to that Retro. Once you hold it, release it with `gate.ts unlock` when the Retro ends: after step 5's push, or on stopping early.
+
+```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
-GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, say so and stop.
+GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, release the lock, say so and stop.
 
 The batch holds at most 3 issues, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
@@ -77,12 +83,12 @@ Bring only Findings; seen-once items go straight to the page. Once every Finding
 - **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
 - **New evidence**: a comment on the issue.
 
-**Unattended**, no one can answer, so the human settles each Finding later from the board. Write the same brief, and add new evidence as a comment as above, but file new and reopened Findings for the human to settle:
+**Unattended**, no one can answer, so the human settles each Finding later from the board, and no Retro starts by itself until they have. Write the same brief, and add new evidence as a comment as above, but file new and reopened Findings for the human to settle:
 
-- **New**: an issue labelled `retro-finding` and `ready-for-human`, with the problem, the evidence, the brief and a "Done when" per option. Give it a Priority and a Size as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
-- **Reopened**: reopen it, add `ready-for-human`, and comment with the new evidence and the brief.
+- **New**: an issue labelled `retro-finding` and `needs-triage`, with the problem, the evidence, the brief and a "Done when" per option. Give it a Priority and a Size as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
+- **Reopened**: reopen it, add `needs-triage`, remove any `ready-*` label, and comment with the new evidence and the brief.
 
-Leave every Finding open: only the human rejects one.
+`needs-triage` is an exception to Rank at filing, which gives an issue whose code you have read a `ready-*` label: here it marks a Finding the human hasn't decided. Settling one swaps it for a `ready-*` label, or closes the issue as not planned. Leave every Finding open: only the human rejects one.
 
 Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
 
@@ -125,4 +131,10 @@ API-equivalent, not spend.
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding. Give each PR one heading, or each run when it has no PR, with its items as bullets.
 
-Commit and push the page, following the wiki's `README.md`. The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.
+Commit and push the page, following the wiki's `README.md`, then release the lock:
+
+```bash
+node .agents/skills/retro-remote-afk/gate.ts unlock
+```
+
+The Retro is done when `runs.ts` no longer prints any run of its batch, every Finding is an issue, and the lock is released.

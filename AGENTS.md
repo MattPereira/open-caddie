@@ -49,7 +49,7 @@ Do these checks in this order before you report a change to `src/` as complete:
 3. `pnpm test`
 4. `pnpm test:mutation`
 
-Or run the first three steps with `pnpm check`. Its last line is `pnpm check exited 0: every step passed`, printed only on a pass, so a run piped through `tail` or `grep` that shows this line needs no repeat for the exit code.
+Or run the first three steps with `pnpm check`. It ends with `pnpm check exited 0: every step passed` only on a pass, so that line replaces checking the exit code, even through `tail` or `grep`.
 
 `pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm lint:deadcode` runs knip (`knip.jsonc`), which fails on unused files, exports and dependencies; `pnpm check` runs both.
 

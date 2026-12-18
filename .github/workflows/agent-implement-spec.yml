@@ -305,6 +305,13 @@ jobs:
             --jq '"# " + .title + "\n\n" + .body' > /tmp/spec.md
           cat /tmp/spec.md
 
+      - name: Fetch the linked issues
+        # From main, never the checkout: see the action.
+        uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
+        with:
+          issues: "[${{ needs.survey.outputs.spec }}]"
+          github-token: ${{ secrets.FACTORY_PAT }}
+
       - name: Set up the agent run
         uses: ./.github/actions/setup-agent
 
@@ -449,6 +456,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Fetch the linked issues
+        # From main, never the checkout: see the action.
+        uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
+        with:
+          issues: "[${{ needs.survey.outputs.ticket }}]"
+          github-token: ${{ secrets.FACTORY_PAT }}
 
       - name: Set up the agent run
         uses: ./.github/actions/setup-agent

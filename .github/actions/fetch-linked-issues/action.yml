@@ -1,0 +1,40 @@
+name: Fetch linked issues
+description: >-
+  Writes the parent of each given ticket, and every issue or PR its body and
+  kept comments name as `#n`, to /tmp/linked-issues.md for the agent, which
+  has no GitHub token. One level deep, and only text by people with write
+  access to this repo. Run it from main
+  (MattPereira/open-caddie/.github/actions/fetch-linked-issues@main), before any
+  step runs the branch's code.
+
+# Why from main, and why first: this step holds FACTORY_PAT. See
+# restore-bug-report-snapshots.
+
+inputs:
+  issues:
+    description: A JSON array of ticket numbers, e.g. [12] or [].
+    required: true
+  github-token:
+    description: Reads issues and pull requests.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The script is TypeScript, which Node.js 24 runs as it is.
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        package-manager-cache: false
+
+    - name: Write the linked issues
+      shell: bash
+      env:
+        ISSUES: ${{ inputs.issues }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        # .sandcastle/agent-workflows/shared/environment.ts names this path to
+        # the agent: change them together.
+        OUTPUT_FILE: /tmp/linked-issues.md
+      run: node "$GITHUB_ACTION_PATH/linked-issues.ts"

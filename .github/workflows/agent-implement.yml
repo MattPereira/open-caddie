@@ -177,6 +177,13 @@ jobs:
           neon-project-id: ${{ vars.NEON_PROJECT_ID }}
           prod-database-url: ${{ secrets.PROD_READONLY_DATABASE_URL }}
 
+      - name: Fetch the linked issues
+        # From main, never the checkout: see the action.
+        uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
+        with:
+          issues: "[${{ inputs.issue || github.event.issue.number }}]"
+          github-token: ${{ secrets.FACTORY_PAT }}
+
       - name: Set up the agent run
         uses: ./.github/actions/setup-agent
         with:

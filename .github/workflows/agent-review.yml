@@ -252,7 +252,7 @@ jobs:
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
-          #    With one, the fetch-linked-issues step below writes the file.
+          # With a ticket, the fetch-linked-issues step below writes this file.
           if [ -z "$issue" ]; then
             echo "No spec available: this PR does not say which ticket it closes." \
               | tee /tmp/review-spec.md

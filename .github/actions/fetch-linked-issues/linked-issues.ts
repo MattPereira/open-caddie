@@ -297,24 +297,24 @@ function required(name: string): string {
 }
 
 async function main() {
-  const tickets: unknown = JSON.parse(required("ISSUES"));
-  if (!Array.isArray(tickets) || !tickets.every(Number.isInteger))
+  const ticketNumbers: unknown = JSON.parse(required("ISSUES"));
+  if (!Array.isArray(ticketNumbers) || !ticketNumbers.every(Number.isInteger))
     throw new Error("ISSUES must be a JSON array of issue numbers.");
-  const file = required("OUTPUT_FILE");
+  const linkedIssuesFile = required("OUTPUT_FILE");
   const read = cliReadIssue(required("GH_REPO"));
 
   const ticketFile = process.env.TICKET_FILE;
   if (ticketFile) {
-    if (tickets.length !== 1)
+    if (ticketNumbers.length !== 1)
       throw new Error("TICKET_FILE takes exactly one ticket in ISSUES.");
-    const ticket = await ticketMarkdown(tickets[0], read);
+    const ticket = await ticketMarkdown(ticketNumbers[0], read);
     writeFileSync(ticketFile, ticket);
     console.log(`Wrote the ticket to ${ticketFile}:\n${ticket}`);
   }
 
-  const markdown = await linkedIssuesMarkdown(tickets, read);
-  writeFileSync(file, markdown);
-  console.log(`Wrote ${markdown.length} characters to ${file}:`);
+  const markdown = await linkedIssuesMarkdown(ticketNumbers, read);
+  writeFileSync(linkedIssuesFile, markdown);
+  console.log(`Wrote ${markdown.length} characters to ${linkedIssuesFile}:`);
   console.log((markdown.match(/^# #\d+/gm) ?? ["no linked issues"]).join("\n"));
 }
 

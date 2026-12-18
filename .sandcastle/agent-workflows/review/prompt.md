@@ -9,6 +9,14 @@ Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
 - PR body: /tmp/pr-body.md, for the criteria the diff cannot show, like the
   evidence the ticket asks for
 
+Tell the Spec axis to check every behaviour claim in the PR body (what the
+app does on main or after the change, wherever in the body it sits) against
+the test or command the body names for it. Run that test or command, or read
+it to see that it shows the claim. A claim with no proof, or one its proof
+does not show, is a finding. Write the test that settles it: when the claim
+holds, that fixes the finding; when it is false, fix the code if the ticket
+decides the behaviour, and otherwise leave the finding, saying what is true.
+
 A split that `scripts/checks/check-file-tokens.mjs` forced is in scope for any
 ticket: tell both axes so. Check moved code with
 `git diff --color-moved=plain --color-moved-ws=allow-indentation-change origin/{{BASE_REF}}...HEAD`,

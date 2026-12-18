@@ -34,6 +34,12 @@ Use this template for writing the PR body:
 <optional: potential ramifications of merge>
 ```
 
+## Behaviour claims
+
+A behaviour claim says what the app does, on main or after the change: which error a user sees, what an action returns, which check runs first, what stays the same. Claims sit anywhere in the body, the Summary and the left-out list included.
+
+Name the proof beside each claim: the test that shows it, by file and test name, or the command you ran and what it printed. When nothing you ran shows it, write the test, or cut the claim. A claim about main is proved on main: a test that passes there, or the command run against it.
+
 ## Sections
 
 Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.

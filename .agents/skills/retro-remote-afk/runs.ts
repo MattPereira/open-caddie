@@ -253,20 +253,16 @@ export const expiryWarnings = (
         `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
-export const run = (command: string, args: string[]): string => {
-  const result = spawnSync(command, args, {
+const gh = (args: string[]): string => {
+  const result = spawnSync("gh", args, {
     encoding: "utf8",
     maxBuffer: 1 << 28,
   });
   if (result.status !== 0) {
-    throw new Error(
-      `${command} ${args.join(" ")} failed:\n${result.error?.message ?? result.stderr}`,
-    );
+    throw new Error(`gh ${args.join(" ")} failed:\n${result.stderr}`);
   }
   return result.stdout;
 };
-
-export const gh = (args: string[]): string => run("gh", args);
 
 const jsonLines = <T>(output: string): T[] =>
   output
@@ -349,27 +345,23 @@ const listRunMentions = (since: string): RunMentions[] => {
   ];
 };
 
-export const listWaitingRuns = (now: Date): RemoteAfkRun[] => {
-  const retroPages = readRetroPages(retrosDir(homedir()));
-  const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
-  const listed = runsToCheck(
-    listWorkflowRuns(listedSince(now)),
-    retroPages,
-  ).map(({ workflowRun, n }) => listRun(workflowRun, n));
-  return runsToRetro(listed, repoUrl, now);
-};
-
 function main() {
-  const now = new Date();
+  let retroPages;
   let count;
-  let runs;
   try {
     ({ count } = parseRunsArgs(process.argv.slice(2)));
-    runs = listWaitingRuns(now);
+    retroPages = readRetroPages(retrosDir(homedir()));
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
   }
+  const now = new Date();
+  const since = listedSince(now);
+  const repoUrl = gh(["repo", "view", "--json", "url", "--jq", ".url"]).trim();
+  const listed = runsToCheck(listWorkflowRuns(since), retroPages).map(
+    ({ workflowRun, n }) => listRun(workflowRun, n),
+  );
+  const runs = runsToRetro(listed, repoUrl, now);
   if (count) {
     console.log(runs.length);
     return;
@@ -378,7 +370,7 @@ function main() {
     console.log("Every Remote AFK run is retroed.");
     return;
   }
-  const batch = retroBatch(runs, issuesByRunId(listRunMentions(listedSince(now))));
+  const batch = retroBatch(runs, issuesByRunId(listRunMentions(since)));
   for (const line of summarizeBatch(batch)) console.log(line);
   for (const warning of expiryWarnings(runs, now)) {
     console.warn(`Warning: ${warning}`);

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Retro Remote AFK
 
-With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so take no lock and write no page.
+Without run ids, run a Retro: steps 1 to 5. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
 
 ## Terms
 
@@ -17,14 +17,14 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step
 ## 1. List
 
 ```bash
-node .agents/skills/retro-remote-afk/gate.ts lock
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
+gh pr list -R MattPereira/home --search "Retro in:title" --json title,url
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
-`gate.ts lock` fails when an earlier Retro's page PR is still open, or another Retro holds [the lock](../../../docs/agents/retro-automation.md#the-lock). Then give the human what it printed and stop, leaving the lock as it is: `runs.ts` reads only merged pages, so it would print that Retro's batch again. Once you hold the lock, release it with `gate.ts unlock` when step 5's PR is open, or when you stop early.
+If an earlier Retro's page PR is still open, give the human its link and stop: `runs.ts` reads only merged pages, so it would print that Retro's batch again.
 
-GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, release the lock, tell the human and stop.
+GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
 The batch holds at most 3 issues, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
@@ -128,12 +128,6 @@ One row per run, grouped by issue, oldest issue first: Issue links the issue, or
 
 Commit the page, push the branch and open the PR, titled `Retro <yyyy-mm-dd>`, with `gh pr create -R MattPereira/home`. Its body says what the page adds to the wiki: the runs covered, the seen-once items and the Findings.
 
-Once the PR is open, release the lock:
-
-```bash
-node .agents/skills/retro-remote-afk/gate.ts unlock
-```
-
 Merge only when the human says to, which ends the session:
 
 ```bash
@@ -144,4 +138,4 @@ git -C ~/Code/home branch -D retro-<yyyy-mm-dd>
 git -C ~/Code/home pull --rebase --autostash
 ```
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, every Finding is an issue, and the lock is released.
+The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.

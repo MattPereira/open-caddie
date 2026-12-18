@@ -119,9 +119,9 @@ describe("runsToRetro", () => {
         startedAt: "2026-12-16T10:00:00Z",
         conclusion: "success",
         url: `${repoUrl}/actions/runs/5/attempts/2`,
-        readFrom: "langfuse",
+        trace: "langfuse",
       },
-      expect.objectContaining({ id: "4/1", readFrom: "langfuse" }),
+      expect.objectContaining({ id: "4/1", trace: "langfuse" }),
     ]);
   });
 
@@ -138,7 +138,7 @@ describe("runsToRetro", () => {
       ),
     ).toEqual([
       expect.objectContaining({
-        readFrom: "artifact",
+        trace: "none",
         why: "ran before tracing shipped",
       }),
     ]);
@@ -155,7 +155,7 @@ describe("runsToRetro", () => {
         ],
         repoUrl,
         now,
-      )[0].readFrom,
+      )[0].trace,
     ).toBe("langfuse");
   });
 
@@ -170,10 +170,10 @@ describe("runsToRetro", () => {
         now,
       ),
     ).toEqual([
-      expect.objectContaining({ id: "1/1", readFrom: "langfuse" }),
+      expect.objectContaining({ id: "1/1", trace: "langfuse" }),
       expect.objectContaining({
         id: "2/1",
-        readFrom: "artifact",
+        trace: "none",
         why: "older than Langfuse's 30 days",
       }),
     ]);
@@ -198,18 +198,18 @@ describe("summarizeRun", () => {
       now,
     );
     expect(summarizeRun(run)).toBe(
-      `5/1 implement, Issue 5: success, 2026-12-16T10:00:00Z. ${repoUrl}/actions/runs/5/attempts/1\n  read from Langfuse, tag run:5/1`,
+      `5/1 implement, Issue 5: success, 2026-12-16T10:00:00Z. ${repoUrl}/actions/runs/5/attempts/1\n  trace: Langfuse, tag run:5/1`,
     );
   });
 
-  it("names the pull for a run read from its artifact", () => {
+  it("says why a run has no trace", () => {
     const [run] = runsToRetro(
       [listed("5", "2026-12-10T10:00:00Z", ["Upload the Remote AFK run"], 2)],
       repoUrl,
       now,
     );
     expect(summarizeRun(run)).toMatch(
-      /\n {2}read from artifact \(ran before tracing shipped\): pull\.ts 5$/,
+      /\n {2}trace: none, ran before tracing shipped$/,
     );
   });
 });
@@ -332,7 +332,7 @@ const waiting = (id: string, day: number, runId = id): RemoteAfkRun => ({
   startedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00Z`,
   conclusion: "success",
   url: `${repoUrl}/actions/runs/${runId}/attempts/1`,
-  readFrom: "langfuse",
+  trace: "langfuse",
 });
 
 const ids = (batch: ReturnType<typeof retroBatch>) =>

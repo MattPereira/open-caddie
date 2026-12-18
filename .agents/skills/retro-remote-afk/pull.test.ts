@@ -372,15 +372,74 @@ describe("timeline", () => {
     ]);
   });
 
-  it("puts each event on one line, cut to 200 characters", () => {
-    const [line] = timeline(
-      jsonl(
-        at("21:04:21", "assistant", [
-          { type: "text", text: `a\nb${"x".repeat(300)}` },
-        ]),
+  const toolResult = (content: string, is_error = false) =>
+    at("21:04:30", "user", [
+      { type: "tool_result", tool_use_id: "t1", content, is_error },
+    ]);
+
+  it("keeps the agent's own messages whole, each on one line", () => {
+    expect(
+      timeline(
+        jsonl(
+          at("21:04:21", "assistant", [
+            { type: "text", text: `a\nb${"x".repeat(3000)}` },
+          ]),
+        ),
       ),
-    );
-    expect(line).toBe(`21:04:21 assistant: a b${"x".repeat(196)}…`);
+    ).toEqual([`21:04:21 assistant: a b${"x".repeat(3000)}`]);
+  });
+
+  it("cuts prompts to 200 characters and tool calls to 500", () => {
+    expect(
+      timeline(
+        jsonl(
+          at("21:04:21", "user", "p".repeat(201)),
+          at("21:04:22", "assistant", [
+            { type: "tool_use", id: "t1", name: "Bash", input: "c".repeat(600) },
+          ]),
+        ),
+      ),
+    ).toEqual([
+      `21:04:21 user: ${"p".repeat(200)}…`,
+      `21:04:22 tool Bash: "${"c".repeat(499)}…`,
+    ]);
+  });
+
+  it("keeps both ends of a result, and more of an error", () => {
+    const output = `${"a".repeat(1000)}${"-".repeat(1000)}${"z".repeat(500)}`;
+    expect(
+      timeline(jsonl(toolResult(output), toolResult(output, true))),
+    ).toEqual([
+      `21:04:30 result: ${"a".repeat(200)}…${"z".repeat(200)}`,
+      `21:04:30 ERROR result: ${"a".repeat(1000)}…${"z".repeat(500)}`,
+    ]);
+  });
+
+  it("leaves a result that fits uncut", () => {
+    expect(timeline(jsonl(toolResult("x".repeat(400))))).toEqual([
+      `21:04:30 result: ${"x".repeat(400)}`,
+    ]);
+  });
+
+  it("shows how long a tool call took from 30 seconds up", () => {
+    const call = (id: string, time: string) =>
+      at(time, "assistant", [
+        { type: "tool_use", id, name: "Bash", input: {} },
+      ]);
+    const result = (id: string, time: string) =>
+      at(time, "user", [
+        { type: "tool_result", tool_use_id: id, content: "done" },
+      ]);
+    expect(
+      timeline(
+        jsonl(
+          call("t1", "21:04:00"),
+          call("t2", "21:04:01"),
+          result("t1", "21:04:30"),
+          result("t2", "21:04:30"),
+        ),
+      ).slice(2),
+    ).toEqual(["21:04:30 result (30s): done", "21:04:30 result: done"]);
   });
 
   it("leaves out images, API blobs and other bookkeeping", () => {

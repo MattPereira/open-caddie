@@ -17,7 +17,7 @@ The workflows use the action from main, so a change to it or to `recipients.txt`
 
 ## The Langfuse read key
 
-A Retro reads traces through the [Langfuse MCP](https://langfuse.com/docs/api-and-data-platform/features/mcp-server), which needs a key that can read. CI's Application key can only write traces, so it won't do. Like the age key, the read key lives only on the human's machine: never in the repository, `.mcp.json` or CI.
+A Retro reads cost, and any step it needs from a trace, through the [Langfuse MCP](https://langfuse.com/docs/api-and-data-platform/features/mcp-server), which needs a key that can read. CI's Application key can only write traces, so it won't do. Like the age key, the read key lives only on the human's machine: never in the repository, `.mcp.json` or CI.
 
 1. In Langfuse Cloud (US), open the open-caddie project's **Settings → API Keys** and create a key with the Viewer or Developer role.
 2. Add the MCP to your own Claude Code config, not the project's:

@@ -82,9 +82,7 @@ export type ListedRun = {
   stepNames: string[];
 };
 
-type ReadFrom =
-  | { readFrom: "langfuse" }
-  | { readFrom: "artifact"; why: string };
+type Trace = { trace: "langfuse" } | { trace: "none"; why: string };
 
 export type RemoteAfkRun = {
   runId: string;
@@ -94,27 +92,27 @@ export type RemoteAfkRun = {
   startedAt: string;
   conclusion: string;
   url: string;
-} & ReadFrom;
+} & Trace;
 
 const UPLOAD_STEP = /^Upload the Remote (AFK|Agent) run$/i;
 const TRACE_STEP = /^Trace the Remote (AFK|Agent) run in Langfuse$/i;
 const DAY_MS = 24 * 3_600_000;
 const LANGFUSE_WINDOW_MS = 30 * DAY_MS;
 
-const readFrom = (
+const traceOf = (
   listed: ListedRun,
   now: Date,
-): ReadFrom => {
+): Trace => {
   if (!listed.stepNames.some((name) => TRACE_STEP.test(name))) {
-    return { readFrom: "artifact", why: "ran before tracing shipped" };
+    return { trace: "none", why: "ran before tracing shipped" };
   }
   if (
     now.getTime() - new Date(listed.startedAt).getTime() >
     LANGFUSE_WINDOW_MS
   ) {
-    return { readFrom: "artifact", why: "older than Langfuse's 30 days" };
+    return { trace: "none", why: "older than Langfuse's 30 days" };
   }
-  return { readFrom: "langfuse" };
+  return { trace: "langfuse" };
 };
 
 export const runsToRetro = (
@@ -133,15 +131,15 @@ export const runsToRetro = (
       startedAt: listed.startedAt,
       conclusion: listed.conclusion,
       url: `${repoUrl}/actions/runs/${listed.workflowRun.id}/attempts/${listed.n}`,
-      ...readFrom(listed, now),
+      ...traceOf(listed, now),
     }));
 
 export const summarizeRun = (run: RemoteAfkRun): string => {
-  const read =
-    run.readFrom === "langfuse"
+  const trace =
+    run.trace === "langfuse"
       ? `Langfuse, tag run:${run.id}`
-      : `artifact (${run.why}): pull.ts ${run.runId}`;
-  return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
+      : `none, ${run.why}`;
+  return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  trace: ${trace}`;
 };
 
 const RUN_LINK = /\[(?:Remote AFK|logs|Run)\]\([^)\s]*\/actions\/runs\/(\d+)/gi;

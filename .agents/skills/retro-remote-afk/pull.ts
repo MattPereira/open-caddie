@@ -172,6 +172,8 @@ export const runSummary = (
 
 type Block = {
   type: string;
+  id?: string;
+  tool_use_id?: string;
   text?: string;
   name?: string;
   input?: unknown;
@@ -188,12 +190,29 @@ const blockText = (content: string | Block[] | undefined): string =>
         )
         .join(" ");
 
-const MAX_TEXT = 200;
-const truncate = (text: string): string =>
-  text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text;
+type Cut = { head: number; tail: number };
+
+const PROMPT_CUT: Cut = { head: 200, tail: 0 };
+const TOOL_CALL_CUT: Cut = { head: 500, tail: 0 };
+const RESULT_CUT: Cut = { head: 200, tail: 200 };
+const ERROR_CUT: Cut = { head: 1000, tail: 500 };
+
+const truncate = (text: string, { head, tail }: Cut): string =>
+  text.length > head + tail
+    ? `${text.slice(0, head)}…${text.slice(text.length - tail)}`
+    : text;
+
+const SLOW_SECONDS = 30;
+
+const slowLabel = (start?: string, end?: string): string => {
+  if (!start || !end) return "";
+  const seconds = Math.round((Date.parse(end) - Date.parse(start)) / 1000);
+  return seconds >= SLOW_SECONDS ? ` (${seconds}s)` : "";
+};
 
 export const timeline = (transcript: string): string[] => {
   const lines: string[] = [];
+  const calledAt = new Map<string | undefined, string | undefined>();
   for (const raw of transcript.split("\n")) {
     if (!raw.trim()) continue;
     const event = JSON.parse(raw) as {
@@ -204,22 +223,32 @@ export const timeline = (transcript: string): string[] => {
     if ((event.type !== "user" && event.type !== "assistant") || !event.message)
       continue;
     const time = event.timestamp?.slice(11, 19) ?? "";
-    const add = (label: string, text: string) =>
-      lines.push(`${time} ${label}: ${truncate(text.replace(/\s+/g, " "))}`);
+    const add = (label: string, text: string, cut?: Cut) => {
+      const line = text.replace(/\s+/g, " ");
+      lines.push(`${time} ${label}: ${cut ? truncate(line, cut) : line}`);
+    };
+    const textCut = event.type === "user" ? PROMPT_CUT : undefined;
     const { content } = event.message;
     if (typeof content === "string") {
-      add(event.type, content);
+      add(event.type, content, textCut);
       continue;
     }
     for (const block of content) {
-      if (block.type === "text") add(event.type, block.text ?? "");
-      else if (block.type === "tool_use")
-        add(`tool ${block.name}`, JSON.stringify(block.input));
-      else if (block.type === "tool_result")
-        add(
-          block.is_error ? "ERROR result" : "result",
-          blockText(block.content),
+      if (block.type === "text") add(event.type, block.text ?? "", textCut);
+      else if (block.type === "tool_use") {
+        calledAt.set(block.id, event.timestamp);
+        add(`tool ${block.name}`, JSON.stringify(block.input), TOOL_CALL_CUT);
+      } else if (block.type === "tool_result") {
+        const slow = slowLabel(
+          calledAt.get(block.tool_use_id),
+          event.timestamp,
         );
+        add(
+          `${block.is_error ? "ERROR result" : "result"}${slow}`,
+          blockText(block.content),
+          block.is_error ? ERROR_CUT : RESULT_CUT,
+        );
+      }
     }
   }
   return lines;

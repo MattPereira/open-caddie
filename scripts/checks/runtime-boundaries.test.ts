@@ -1,19 +1,5 @@
-import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { promisify } from "node:util";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-const run = promisify(execFile);
-const ROOT = process.cwd();
-
-type Violation = {
-  rule: { name: string };
-  from: string;
-  to: string;
-  via?: { name: string }[];
-};
+import { beforeAll, describe, expect, it } from "vitest";
+import { cruiseFixtures, type Violation } from "./cruise-fixtures";
 
 const DB = "export const db = { query: () => [] };\n";
 const SERVER_ENTRY =
@@ -58,45 +44,16 @@ const FIXTURES = {
     'import { load } from "@/lib/db-helper";\n"use client";\nexport const H = () => load();\n',
 };
 
-let dir: string;
 let violations: Violation[];
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "runtime-boundaries-"));
-  for (const file of [
-    ".dependency-cruiser.cjs",
-    ".dependency-cruiser.runtime.cjs",
-    "scripts/checks/directive-files.cjs",
-    "tsconfig.json",
-  ]) {
-    await mkdir(dirname(join(dir, file)), { recursive: true });
-    await cp(join(ROOT, file), join(dir, file));
-  }
-  await symlink(join(ROOT, "node_modules"), join(dir, "node_modules"));
-  for (const [path, code] of Object.entries(FIXTURES)) {
-    await mkdir(dirname(join(dir, path)), { recursive: true });
-    await writeFile(join(dir, path), code);
-  }
-  const { stdout } = await run(
-    join(ROOT, "node_modules/.bin/depcruise"),
-    [
-      "--config",
-      ".dependency-cruiser.runtime.cjs",
-      "--output-type",
-      "json",
-      "src",
-    ],
-    { cwd: dir },
-  ).catch((error: { stdout?: string }) => {
-    if (error.stdout) return { stdout: error.stdout };
-    throw error;
+  violations = await cruiseFixtures({
+    config: ".dependency-cruiser.runtime.cjs",
+    configFiles: ["scripts/checks/directive-files.cjs"],
+    fixtures: FIXTURES,
+    targets: ["src"],
   });
-  violations = JSON.parse(stdout).summary.violations;
 }, 60_000);
-
-afterAll(async () => {
-  await rm(dir, { recursive: true, force: true });
-});
 
 const clientViolationsFrom = (path: keyof typeof FIXTURES) =>
   violations.filter(

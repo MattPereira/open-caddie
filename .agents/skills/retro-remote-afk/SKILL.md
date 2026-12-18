@@ -69,11 +69,11 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 
 Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
-Then read the code or doc each fix would change, and give the human a short brief per new or reopened Finding:
+Then read the code or doc each fix would change, and under a `## Findings` header, give the human a numbered list with a short brief per new or reopened Finding, each marked new or reopened:
 
-1. **Problem**: what went wrong, in plain words for someone who hasn't read the runs, how many runs it hit, and what it cost them.
-2. **Recommendation**: fix it or leave it, how, and why.
-3. **Options**: 2 or 3, including "leave it", each naming the file it changes.
+- **Problem**: what went wrong, in plain words for someone who hasn't read the runs, how many runs it hit, and what it cost them.
+- **Recommendation**: fix it or leave it, how, and why.
+- **Options**: 2 or 3, including "leave it", each naming the file it changes.
 
 Bring only Findings; seen-once items go straight to the page. Once every Finding has an answer, file them:
 

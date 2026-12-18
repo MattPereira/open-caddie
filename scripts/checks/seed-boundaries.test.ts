@@ -61,8 +61,11 @@ beforeAll(async () => {
   for (const file of [
     ".dependency-cruiser.cjs",
     ".dependency-cruiser.seed.cjs",
+    "scripts/checks/directive-files.cjs",
+    "scripts/checks/package-scripts.cjs",
     "tsconfig.json",
   ]) {
+    await mkdir(dirname(join(dir, file)), { recursive: true });
     await cp(join(ROOT, file), join(dir, file));
   }
   await symlink(join(ROOT, "node_modules"), join(dir, "node_modules"));

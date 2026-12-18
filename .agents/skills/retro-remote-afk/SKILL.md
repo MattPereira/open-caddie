@@ -29,6 +29,8 @@ GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `
 
 The batch holds at most 3 issues, to keep the Retro's context and the Findings the human settles in one sitting small. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
+If it warns that a run has no artifact, the run's upload failed: its transcript is in Langfuse if the run was traced, and nowhere otherwise. It still belongs to its batch.
+
 Then read what earlier Retros left:
 
 - every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its seen-once items, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests)

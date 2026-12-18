@@ -62,6 +62,7 @@ export type WorkflowRun = {
   workflow: string;
   title: string;
   runCount: number;
+  checkSuiteId: string;
   latestRun: RunResult;
 };
 
@@ -122,13 +123,16 @@ const readFrom = (
   return { readFrom: "langfuse" };
 };
 
+const hasUploadStep = (stepNames: string[]): boolean =>
+  stepNames.some((name) => UPLOAD_STEP.test(name));
+
 export const runsToRetro = (
   listed: ListedRun[],
   repoUrl: string,
   now: Date,
 ): RemoteAfkRun[] =>
   listed
-    .filter((run) => run.stepNames.some((name) => UPLOAD_STEP.test(name)))
+    .filter((run) => hasUploadStep(run.stepNames))
     .toSorted((a, b) => b.startedAt.localeCompare(a.startedAt))
     .map((listed) => ({
       runId: listed.workflowRun.id,
@@ -290,7 +294,7 @@ const listWorkflowRuns = async (since: string): Promise<WorkflowRun[]> => {
           "--paginate",
           `repos/{owner}/{repo}/actions/workflows/agent-${workflow}.yml/runs?per_page=100&status=completed&created=>=${since}`,
           "--jq",
-          '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, runCount: .run_attempt, latestRun: {startedAt: .run_started_at, conclusion}}',
+          '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, runCount: .run_attempt, checkSuiteId: .check_suite_node_id, latestRun: {startedAt: .run_started_at, conclusion}}',
         ]),
       ).map((run) => ({ ...run, workflow })),
     ),
@@ -327,18 +331,18 @@ const listRun = async (
 
 const MAX_LOOKUPS_AT_ONCE = 8;
 
-export const listRuns = async (
-  toCheck: RunToCheck[],
-  gh: Gh,
-): Promise<ListedRun[]> => {
-  const listed: ListedRun[] = [];
-  const queue = toCheck.entries();
+const lookUpAll = async <T, R>(
+  items: T[],
+  lookUp: (item: T) => Promise<R>,
+): Promise<R[]> => {
+  const results: R[] = [];
+  const queue = items.entries();
   let failed = false;
   const lookUpFromQueue = async () => {
-    for (const [i, run] of queue) {
+    for (const [i, item] of queue) {
       if (failed) return;
       try {
-        listed[i] = await listRun(run, gh);
+        results[i] = await lookUp(item);
       } catch (error) {
         failed = true;
         throw error;
@@ -348,7 +352,122 @@ export const listRuns = async (
   await Promise.all(
     Array.from({ length: MAX_LOOKUPS_AT_ONCE }, lookUpFromQueue),
   );
-  return listed;
+  return results;
+};
+
+export const listRuns = (
+  toCheck: RunToCheck[],
+  gh: Gh,
+): Promise<ListedRun[]> => lookUpAll(toCheck, (run) => listRun(run, gh));
+
+const runKey = ({ workflowRun, n }: RunToCheck): string =>
+  `${workflowRun.id}/${n}`;
+
+const ARTIFACT_NAME = /^remote-(?:afk|agent)-run\..+\.(\d+)$/;
+
+const listRunsWithArtifact = async (gh: Gh): Promise<Set<string>> => {
+  const artifacts = jsonLines<{ runId: string; name: string }>(
+    await gh([
+      "api",
+      "--paginate",
+      "repos/{owner}/{repo}/actions/artifacts?per_page=100",
+      "--jq",
+      ".artifacts[] | {runId: (.workflow_run.id | tostring), name}",
+    ]),
+  );
+  return new Set(
+    artifacts.flatMap(({ runId, name }) => {
+      const n = ARTIFACT_NAME.exec(name)?.[1];
+      return n ? [`${runId}/${n}`] : [];
+    }),
+  );
+};
+
+type Page<T> = { pageInfo: { hasNextPage: boolean }; nodes: T[] };
+type CheckSuite = {
+  id: string;
+  checkRuns: Page<{ steps: Page<{ name: string }> | null }>;
+};
+
+const CHECK_SUITES_QUERY = `query($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on CheckSuite {
+      id
+      checkRuns(first: 20, filterBy: {checkType: ALL}) {
+        pageInfo { hasNextPage }
+        nodes {
+          steps(first: 60) { pageInfo { hasNextPage } nodes { name } }
+        }
+      }
+    }
+  }
+}`;
+const CHECK_SUITES_PER_CALL = 25;
+
+const hasNoUploadStep = ({ checkRuns }: CheckSuite): boolean =>
+  !checkRuns.pageInfo.hasNextPage &&
+  checkRuns.nodes.every(
+    ({ steps }) =>
+      steps !== null &&
+      !steps.pageInfo.hasNextPage &&
+      !hasUploadStep(steps.nodes.map((step) => step.name)),
+  );
+
+const listSuitesWithoutUpload = async (
+  suiteIds: string[],
+  gh: Gh,
+): Promise<Set<string>> => {
+  const batches = Array.from(
+    { length: Math.ceil(suiteIds.length / CHECK_SUITES_PER_CALL) },
+    (_, i) =>
+      suiteIds.slice(i * CHECK_SUITES_PER_CALL, (i + 1) * CHECK_SUITES_PER_CALL),
+  );
+  const suites = await lookUpAll(batches, async (ids) => {
+    const response = JSON.parse(
+      await gh([
+        "api",
+        "graphql",
+        "-f",
+        `query=${CHECK_SUITES_QUERY}`,
+        ...ids.flatMap((id) => ["-f", `ids[]=${id}`]),
+      ]),
+    ) as { data: { nodes: (CheckSuite | null)[] } };
+    return response.data.nodes.filter((suite) => suite !== null);
+  });
+  return new Set(
+    suites
+      .flat()
+      .filter(hasNoUploadStep)
+      .map((suite) => suite.id),
+  );
+};
+
+export const listAgentRuns = async (
+  toCheck: RunToCheck[],
+  gh: Gh,
+): Promise<{ listed: ListedRun[]; withoutArtifact: ListedRun[] }> => {
+  const withArtifact = await listRunsWithArtifact(gh);
+  const hasArtifact = (run: RunToCheck) => withArtifact.has(runKey(run));
+  const suiteIds = toCheck
+    .filter((run) => !hasArtifact(run))
+    .map((run) => run.workflowRun.checkSuiteId);
+  const withoutUpload = await listSuitesWithoutUpload(
+    [...new Set(suiteIds)],
+    gh,
+  );
+  const listed = await listRuns(
+    toCheck.filter(
+      (run) =>
+        hasArtifact(run) || !withoutUpload.has(run.workflowRun.checkSuiteId),
+    ),
+    gh,
+  );
+  return {
+    listed,
+    withoutArtifact: listed.filter(
+      (run) => hasUploadStep(run.stepNames) && !hasArtifact(run),
+    ),
+  };
 };
 
 type Commented = { comments: { body: string }[] };
@@ -406,10 +525,15 @@ async function main() {
   const repoUrl = (
     await gh(["repo", "view", "--json", "url", "--jq", ".url"])
   ).trim();
-  const listed = await listRuns(
+  const { listed, withoutArtifact } = await listAgentRuns(
     runsToCheck(await listWorkflowRuns(since), retroPages),
     gh,
   );
+  for (const run of withoutArtifact) {
+    console.warn(
+      `Warning: ${runKey(run)} (${run.workflowRun.workflow}) ran an agent but has no artifact, so its upload failed. It still counts as waiting.`,
+    );
+  }
   const runs = runsToRetro(listed, repoUrl, now);
   if (count) {
     console.log(runs.length);

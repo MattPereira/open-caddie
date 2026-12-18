@@ -79,4 +79,8 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 A file whose first statement is `"use server"` is left out of the graph: a client component that imports a Server Action gets a server reference, not the action's code. Server components aren't checked; they may use `server.ts` freely. A failure prints the import chain, one file per line, from the client component to the server code.
 
+### Seed check
+
+`.dependency-cruiser.seed.cjs` (**`seed-guards-before-db`**) starts from every `scripts/seed/` file a `package.json` script runs, follows static runtime imports only, and fails if any path reaches `src/db/index.ts`, which connects as it loads. A seed command must run `requireLocalDatabase()` first, so it loads module entry points with `await import(...)` after the guard.
+
 Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet.

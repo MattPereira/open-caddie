@@ -22,10 +22,9 @@ For new work, take the top Ready card from `node .agents/skills/prioritize/board
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote-afk/runs.ts --count
-gh pr list -R MattPereira/home --json title,url --jq '.[] | select(.title | test("^open-caddie AFK Retro [0-9]+"))'
 ```
 
-At 6 or more, recommend a [Retro](#retro), unless one is still running or the second command prints an open page PR: its runs count as waiting until that PR merges, so point the human to it instead.
+At 6 or more, recommend a [Retro](#retro), unless one is still running: its runs count as waiting until it commits its page, so point the human to it instead.
 
 ## Rank at filing
 
@@ -88,7 +87,7 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 #### Retro
 
-A Retro has no issue to label or link, and its page PR is on the home repo, so start it with its own prompt. `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
+A Retro has no issue to label or link, and no PR, so start it with its own prompt. `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
 
 ```bash
 orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent --agent claude --prompt "<prompt>" --json
@@ -97,8 +96,8 @@ orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent 
 ```text
 /retro-remote-afk
 
-Once the page PR is merged, ping the Chief of Staff:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> merged" --body "<page PR link, and the Findings filed>" </dev/null
+Once the page is pushed, ping the Chief of Staff:
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> done" --body "<page link, and the Findings filed>" </dev/null
 ```
 
 On that ping, count again and offer the next Retro.

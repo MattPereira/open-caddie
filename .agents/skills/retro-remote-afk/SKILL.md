@@ -11,7 +11,7 @@ With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass, with the human or unattended, over a batch of about 10 Remote AFK runs no earlier Retro covered: whole issues, oldest first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Retro**: one pass, with the human or unattended, over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. List
@@ -23,7 +23,7 @@ node .agents/skills/retro-remote-afk/runs.ts
 
 GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, say so and stop.
 
-The batch holds at most 10 runs, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run, and an issue with more than 10 runs comes alone. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
+The batch holds at most 3 issues, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
 Then read what earlier Retros left:
 

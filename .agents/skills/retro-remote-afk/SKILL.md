@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Retro Remote AFK
 
-With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
+With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no human watching: the [Retro automation](../../../docs/agents/retro-automation.md) started it, so settle Findings as step 4 says for that. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
 
 ## Terms
 
@@ -76,6 +76,14 @@ Bring only Findings; seen-once items go straight to the page. Once every Finding
 - **New**: an issue labelled `retro-finding` with the problem, the evidence, the chosen fix and a "Done when". Rank and label it as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
 - **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
 - **New evidence**: a comment on the issue.
+
+**Unattended**, no one can answer, so the human settles each Finding later from the board. Write the same brief, then:
+
+- **New**: an issue labelled `retro-finding` and `ready-for-human`, with the problem, the evidence, the brief and a "Done when" per option. Give it a Priority and a Size as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
+- **Reopened**: reopen it, add `ready-for-human`, and comment with the new evidence and the brief.
+- **New evidence**: a comment on the issue, as above.
+
+Close none as not planned: only the human rejects a Finding.
 
 Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
 

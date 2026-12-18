@@ -133,6 +133,41 @@ describe("scoreMatchPlay", () => {
     });
   });
 
+  it("keeps the close-out margin when holes are scored after the Match is decided", () => {
+    expect(
+      scoreSingles({ played: range(1, 18), leaderWins: [1, 2, 3, 17, 18] }),
+    ).toMatchObject({
+      state: "complete",
+      finalStatus: { leadingSideId: "player-1", holesUp: 5 },
+      closeOut: { leadingSideId: "player-1", holesUp: 3, holesRemaining: 2 },
+    });
+  });
+
+  it("closes out on the first hole the lead exceeds the holes remaining", () => {
+    expect(
+      scoreSingles({ played: range(1, 16), leaderWins: [1, 2, 3] }).closeOut,
+    ).toEqual({ leadingSideId: "player-1", holesUp: 3, holesRemaining: 2 });
+  });
+
+  it("counts only scored holes toward the close-out", () => {
+    expect(
+      scoreSingles({ played: range(2, 17), leaderWins: [2, 3, 4] }),
+    ).toMatchObject({
+      state: "closed",
+      closeOut: { leadingSideId: "player-1", holesUp: 3, holesRemaining: 2 },
+    });
+  });
+
+  it.each([
+    { name: "level after 15 holes", leaderWins: [] as number[], played: 15 },
+    { name: "dormie", leaderWins: [1, 2], played: 16 },
+    { name: "won on the last hole", leaderWins: [18], played: 18 },
+  ])("has no close-out when the Match is $name", ({ leaderWins, played }) => {
+    expect(
+      scoreSingles({ played: range(1, played), leaderWins }).closeOut,
+    ).toBeNull();
+  });
+
   it("returns a tied final result when every hole is halved", () => {
     const scores = Object.fromEntries(
       Array.from({ length: 18 }, (_, i) => [i + 1, 4]),
@@ -415,3 +450,28 @@ describe("scoreMatchPlay", () => {
     });
   });
 });
+
+function range(first: number, last: number) {
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
+function scoreSingles({
+  played,
+  leaderWins,
+}: {
+  played: number[];
+  leaderWins: number[];
+}) {
+  const leader = Object.fromEntries(played.map((hole) => [hole, 4]));
+  const trailer = {
+    ...leader,
+    ...Object.fromEntries(leaderWins.map((hole) => [hole, 5])),
+  };
+  const result = scoreMatchPlay({
+    holes,
+    format: "singles_match_play",
+    rounds: [round(1, 0, leader), round(2, 0, trailer)],
+  });
+  if (result.status !== "ready") throw new Error("Expected ready Match Play");
+  return result.contests[0];
+}

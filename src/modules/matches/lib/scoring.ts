@@ -39,10 +39,13 @@ export type ScoredContest = {
     }[];
   })[];
   finalStatus: MatchPlayStatus;
+  closeOut: MatchPlayCloseOut | null;
   holesCompleted: number;
   holesRemaining: number;
   state: "unstarted" | "in_progress" | "closed" | "complete";
 };
+
+type MatchPlayCloseOut = MatchPlayStatus & { holesRemaining: number };
 
 type MatchPlayScoringResult =
   | { status: "unavailable"; reason: "round_count" | "teams" }
@@ -261,6 +264,7 @@ function scoreContest(
     hole.sides.every((side) => side.netScore != null),
   ).length;
   const holesRemaining = HOLE_COUNT - holesCompleted;
+  const closeOut = findCloseOut(holes);
   return {
     sides: sides.map((side) => ({
       id: side.id,
@@ -277,6 +281,7 @@ function scoreContest(
     })),
     holes,
     finalStatus: result.finalStatus,
+    closeOut,
     holesCompleted,
     holesRemaining,
     state:
@@ -284,10 +289,22 @@ function scoreContest(
         ? "unstarted"
         : holesRemaining === 0
           ? "complete"
-          : result.finalStatus.holesUp > holesRemaining
+          : closeOut
             ? "closed"
             : "in_progress",
   };
+}
+
+function findCloseOut(holes: MatchPlayHoleResult[]): MatchPlayCloseOut | null {
+  let holesRemaining = HOLE_COUNT;
+  for (const hole of holes) {
+    if (hole.status == null) continue;
+    holesRemaining -= 1;
+    if (holesRemaining > 0 && hole.status.holesUp > holesRemaining) {
+      return { ...hole.status, holesRemaining };
+    }
+  }
+  return null;
 }
 
 type MatchPlayPlayer = {

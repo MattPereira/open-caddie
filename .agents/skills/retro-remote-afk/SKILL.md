@@ -11,16 +11,18 @@ Without run ids, run a Retro: steps 1 to 5. With run ids, read them as in step 2
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass, with the human, over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Retro**: one pass, with the human, over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. List
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
-gh pr list -R MattPereira/home --search "Retro in:title" --json title,url
+gh pr list -R MattPereira/home --json title,url --jq '.[] | select(.title | test("^open-caddie AFK Retro [0-9]+"))'
 node .agents/skills/retro-remote-afk/runs.ts
 ```
+
+This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 
 If an earlier Retro's page PR is still open, give the human its link and stop: `runs.ts` reads only merged pages, so it would print that Retro's batch again.
 
@@ -95,10 +97,10 @@ Issues are public: paraphrase the transcripts, and keep out secrets and player d
 The page reaches the wiki through a PR on the private home repo, not the straight-to-master commit the wiki's `README.md` describes. Write it in a worktree, because other sessions share the `~/Code/home` checkout:
 
 ```bash
-git -C ~/Code/home worktree add ../home-retro-<yyyy-mm-dd> -b retro-<yyyy-mm-dd> origin/master
+git -C ~/Code/home worktree add ../home-afk-retro-<n> -b open-caddie-afk-retro-<n> origin/master
 ```
 
-In that worktree, the page is `wiki/solo/open-caddie/retros/remote-afk/<yyyy-mm-dd>.md` (add `-2` to the page and branch for a second Retro that day):
+In that worktree, the page is `wiki/solo/open-caddie/retros/remote-afk/<nnn>.md`, the number padded to three digits (`012.md`) so pages sort in order:
 
 ```markdown
 ---
@@ -109,7 +111,7 @@ runs:
   - 48160188274/1
 ---
 
-# Retro 2026-12-08
+# AFK Retro 12
 
 3 runs, #440 and PR #332. $12.40 API-equivalent, not spend. 3 wait.
 
@@ -126,15 +128,15 @@ One row per run, grouped by issue, oldest issue first: Issue links the issue, or
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
 
-Commit the page, push the branch and open the PR, titled `Retro <yyyy-mm-dd>`, with `gh pr create -R MattPereira/home`. Its body says what the page adds to the wiki: the runs covered, the seen-once items and the Findings.
+Commit the page, push the branch and open the PR, titled with its number and what it covers, `open-caddie AFK Retro 12: open-caddie#440, open-caddie#332`, with `gh pr create -R MattPereira/home`. A bare `#440` there would link to the home repo's own issue. Its body says what the page adds to the wiki: the runs covered, the seen-once items and the Findings.
 
 Merge only when the human says to, which ends the session:
 
 ```bash
-gh pr merge <n> -R MattPereira/home --squash
-git -C ~/Code/home worktree remove ../home-retro-<yyyy-mm-dd>
-git -C ~/Code/home push origin --delete retro-<yyyy-mm-dd>
-git -C ~/Code/home branch -D retro-<yyyy-mm-dd>
+gh pr merge <pr> -R MattPereira/home --squash
+git -C ~/Code/home worktree remove ../home-afk-retro-<n>
+git -C ~/Code/home push origin --delete open-caddie-afk-retro-<n>
+git -C ~/Code/home branch -D open-caddie-afk-retro-<n>
 git -C ~/Code/home pull --rebase --autostash
 ```
 

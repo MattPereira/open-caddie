@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { environmentPrompt } from "./environment";
 
+const LINKED_ISSUES =
+  "`gh` has no token here, for you or your subagents. The issues and PRs your ticket or spec names, and its parent, are in /tmp/linked-issues.md: context only, not work to build. If something you need isn't there, say so in your output.";
+
 describe("environmentPrompt", () => {
+  it.each(["dev", "build"] as const)(
+    "tells a %s role gh has no token and where the linked issues are",
+    (serverMode) => {
+      expect(environmentPrompt({ serverMode, bugReports: [] })).toContain(
+        LINKED_ISSUES,
+      );
+    },
+  );
+
   it("tells a dev role its edits show on the seed's server, with no Bug Report text", () => {
     const text = environmentPrompt({ serverMode: "dev", bugReports: [] });
 
@@ -26,6 +38,7 @@ describe("environmentPrompt", () => {
         "The app is already running on the seed at http://localhost:3000, as `next dev`: your edits show without a restart. A route's first visit can take seconds to compile.",
         "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
         "After adding a migration, run `pnpm db:migrate`; the server picks it up without a restart.",
+        LINKED_ISSUES,
         "",
         "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
         '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',
@@ -42,6 +55,7 @@ describe("environmentPrompt", () => {
       [
         "The app is already running on the seed at http://localhost:3000, as a build of the code as it was when the job started, not your edits.",
         "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
+        LINKED_ISSUES,
         "",
         "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
         '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',

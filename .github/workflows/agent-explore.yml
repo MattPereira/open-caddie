@@ -27,10 +27,10 @@ name: Agent — Explore The Tickets
 #   Read where the tokens go before you read anything else. It is the
 #   enforcement, not the description. The prompt asks the agent to stay
 #   read-only. The batch is listed and claimed by a job of its own, before
-#   the agent exists. In the explore job the PAT goes to one step, the
-#   snapshot restore, which runs before the agent and runs code from main.
-#   The job's own GITHUB_TOKEN can read the code and nothing else. So the
-#   agent has nothing to write with.
+#   the agent exists. In the explore job the PAT goes to two steps, the
+#   snapshot restore and the linked issues fetch, which run before the agent
+#   and run code from main. The job's own GITHUB_TOKEN can read the code and
+#   nothing else. So the agent has nothing to write with.
 #
 # WHY EXPLORE BEFORE YOU COMMIT
 #   A ticket that looks like twenty minutes and is actually a schema change
@@ -233,6 +233,13 @@ jobs:
           neon-api-key: ${{ secrets.NEON_API_KEY }}
           neon-project-id: ${{ vars.NEON_PROJECT_ID }}
           prod-database-url: ${{ secrets.PROD_READONLY_DATABASE_URL }}
+
+      - name: Fetch the linked issues
+        # From main, never the checkout: see the action.
+        uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
+        with:
+          issues: ${{ needs.claim.outputs.batch }}
+          github-token: ${{ secrets.FACTORY_PAT }}
 
       - name: Set up the agent run
         uses: ./.github/actions/setup-agent

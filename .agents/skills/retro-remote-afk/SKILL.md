@@ -104,16 +104,16 @@ runs:
 
 3 runs, #440 and PR #332. $12.40 API-equivalent, not spend. 3 wait.
 
-| What                                                                      | Run                                                                                    | Tokens    | Cost   | Found                                                         |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------- | ------ | ------------------------------------------------------------- |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) implement   | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,100,000 | $6.10  | clean                                                         |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) review      | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,110,000 | $6.30  | Caught a test that could never fail.                          |
-|                                                                           |                                                                                        |           |        | Wanted: a rule that ... **→ Finding: [#450](https://github.com/MattPereira/open-caddie/issues/450)** |
-| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | —         | —      | ...                                                           |
-| Total                                                                     | 3                                                                                      | 4,210,000 | $12.40 |                                                               |
+| Issue | What | Run | Tokens | Cost | Found |
+| --- | --- | --- | --- | --- | --- |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,100,000 | $6.10 | clean |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,110,000 | $6.30 | Caught a test that could never fail. |
+|  |  |  |  |  | Wanted: a rule that ... **→ Finding: [#450](https://github.com/MattPereira/open-caddie/issues/450)** |
+| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | — | — | ... |
+| Total |  | 3 | 4,210,000 | $12.40 |  |
 ```
 
-One row per run, grouped by issue, oldest issue first: What is the issue (or a PR, for a run with no issue) and the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue.
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
 

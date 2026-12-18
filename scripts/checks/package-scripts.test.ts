@@ -1,5 +1,14 @@
-import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
   scripts: Record<string, string>;
@@ -48,4 +57,53 @@ it("check runs the file-size check", () => {
 it("check runs the module tests and export collision checks", () => {
   expect(scripts.check).toContain("pnpm run check:module-tests");
   expect(scripts.check).toContain("pnpm run check:export-collisions");
+});
+
+describe("check's verdict", () => {
+  const VERDICT = "pnpm check exited 0: every step passed";
+  const steps = [...scripts.check.matchAll(/pnpm run ([\w:-]+)/g)].map(
+    ([, step]) => step,
+  );
+  let bin: string;
+
+  beforeAll(() => {
+    bin = mkdtempSync(join(tmpdir(), "fake-pnpm-"));
+    writeFileSync(
+      join(bin, "pnpm"),
+      '#!/bin/sh\necho "ran $2"\n[ "$2" != "$FAILING_STEP" ]\n',
+      { mode: 0o755 },
+    );
+  });
+
+  afterAll(() => rmSync(bin, { recursive: true }));
+
+  function runCheck(failingStep = "") {
+    const { status, stdout } = spawnSync("sh", ["-c", scripts.check], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: [bin, dirname(process.execPath), process.env.PATH].join(
+          delimiter,
+        ),
+        FAILING_STEP: failingStep,
+      },
+    });
+    return { status, lines: stdout.trimEnd().split("\n") };
+  }
+
+  it("is the last line when every step passes", () => {
+    const { status, lines } = runCheck();
+    expect(status).toBe(0);
+    expect(lines).toEqual([...steps.map((step) => `ran ${step}`), VERDICT]);
+  });
+
+  it.each(steps)("is missing when %s fails", (step) => {
+    const { status, lines } = runCheck(step);
+    expect(status).not.toBe(0);
+    expect(lines.at(-1)).toBe(`ran ${step}`);
+  });
+
+  it("is not in the command pnpm prints before running it", () => {
+    expect(scripts.check).not.toContain(VERDICT);
+  });
 });

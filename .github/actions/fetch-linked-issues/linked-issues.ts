@@ -34,7 +34,7 @@ type ReadIssue = (number: number) => Promise<Issue | null>;
 const MAX_ISSUES = 15;
 const MAX_CHARACTERS = 6000;
 const STATUS_COMMENT = "<!-- factory:status -->";
-const REFERENCE = /(?<![\w&])#([1-9]\d{0,6})(?!\w)/g;
+const REFERENCE = /(?<![a-z0-9&])#([1-9]\d{0,6})(?![a-z0-9])/gi;
 
 function hasWriteAccess(association: Association): boolean {
   return ["OWNER", "MEMBER", "COLLABORATOR"].includes(association);

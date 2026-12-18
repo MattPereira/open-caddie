@@ -79,7 +79,7 @@ describe("which issues are linked", () => {
     );
   });
 
-  it.each(["(#2)", "#2.", "#3/#2", "**#2**", "a\n#2"])(
+  it.each(["(#2)", "#2.", "#3/#2", "**#2**", "_#2_", "a\n#2"])(
     "finds the reference in %j",
     async (body) => {
       const markdown = await write([1], { 1: issue({ body }), 2: issue() });

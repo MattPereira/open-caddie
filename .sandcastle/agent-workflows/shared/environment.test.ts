@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { environmentPrompt } from "./environment";
 
 const LINKED_ISSUES =
-  "`gh` has no token here, for you or your subagents. The issues and PRs your ticket names, and its parent, are in /tmp/linked-issues.md: context only, not work to build. If something you need isn't there, say so in your output.";
+  "`gh` has no token here, for you or your subagents. The issues and PRs your ticket or spec names, and its parent, are in /tmp/linked-issues.md: context only, not work to build. If something you need isn't there, say so in your output.";
 
 describe("environmentPrompt", () => {
   it.each(["dev", "build"] as const)(

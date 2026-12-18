@@ -6,13 +6,18 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import {
   type ListedRun,
   type WorkflowRun,
+  type RemoteAfkRun,
   expiryWarnings,
+  issuesByRunId,
   listedSince,
+  parseRunsArgs,
   readRetroPages,
+  retroBatch,
   retroedRuns,
   retrosDir,
   runsToCheck,
   runsToRetro,
+  summarizeBatch,
   summarizeRun,
 } from "./runs";
 
@@ -263,5 +268,211 @@ describe("expiryWarnings", () => {
     ).toEqual([
       "2/1 (implement) started 2026-10-02T12:00:00Z: its artifact expires 90 days after. Retro it before then.",
     ]);
+  });
+});
+
+const runLink = (text: string, runId: string) =>
+  `[${text}](${repoUrl}/actions/runs/${runId}/attempts/1)`;
+
+describe("issuesByRunId", () => {
+  it("finds a run's issue in its status comment, and through the PR it opened or reviewed", () => {
+    expect(
+      issuesByRunId([
+        {
+          issues: [571],
+          texts: [
+            `Implementer run **success** — [logs](${repoUrl}/actions/runs/1). <!-- factory:status -->`,
+          ],
+        },
+        {
+          issues: [571],
+          texts: [
+            `| Closes #571 | ${runLink("Remote AFK", "1")} |`,
+            `| ${runLink("Remote AFK", "2")} |`,
+          ],
+        },
+      ]),
+    ).toEqual(
+      new Map([
+        ["1", [571]],
+        ["2", [571]],
+      ]),
+    );
+  });
+
+  it("gives an explore run every issue of its batch", () => {
+    expect(
+      issuesByRunId([
+        { issues: [9], texts: [`_Ready._ [Logs](${repoUrl}/actions/runs/3)`] },
+        { issues: [4], texts: [`_Ready._ [Logs](${repoUrl}/actions/runs/3)`] },
+      ]).get("3"),
+    ).toEqual([4, 9]);
+  });
+
+  it("ignores a run cited as evidence rather than linked by the factory", () => {
+    expect(
+      issuesByRunId([
+        { issues: [700], texts: [`- ${runLink("3/1", "3")}, review of PR #5`] },
+      ]),
+    ).toEqual(new Map());
+  });
+
+  it("knows a run that a PR closing no issue links to, with no issue", () => {
+    expect(
+      issuesByRunId([{ issues: [], texts: [runLink("Remote AFK", "8")] }]),
+    ).toEqual(new Map([["8", []]]));
+  });
+});
+
+const waiting = (id: string, day: number, runId = id): RemoteAfkRun => ({
+  runId,
+  id,
+  workflow: "implement",
+  title: `Run ${id}`,
+  startedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00Z`,
+  conclusion: "success",
+  url: `${repoUrl}/actions/runs/${runId}/attempts/1`,
+  readFrom: "langfuse",
+});
+
+const ids = (batch: ReturnType<typeof retroBatch>) =>
+  batch.groups.map((group) => [group.issue, group.runs.map((run) => run.id)]);
+
+describe("retroBatch", () => {
+  it("takes whole issues, oldest first, while the total stays at or under 10", () => {
+    const runs = Array.from({ length: 23 }, (_, i) =>
+      waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
+    );
+    const issueOf = (runId: number) => 100 + Math.ceil(runId / 3);
+    const batch = retroBatch(
+      runs.toReversed(),
+      new Map(runs.map((run) => [run.runId, [issueOf(Number(run.runId))]])),
+    );
+    expect(ids(batch)).toEqual([
+      [101, ["1/1", "2/1", "3/1"]],
+      [102, ["4/1", "5/1", "6/1"]],
+      [103, ["7/1", "8/1", "9/1"]],
+    ]);
+    expect(batch.waiting).toBe(14);
+  });
+
+  const fiveThenRest = (count: number) => {
+    const runs = Array.from({ length: count }, (_, i) =>
+      waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
+    );
+    return retroBatch(
+      runs,
+      new Map(runs.map((run) => [run.runId, [Number(run.runId) <= 5 ? 1 : 2]])),
+    );
+  };
+
+  it("leaves out an issue that would take the total past 10", () => {
+    const batch = fiveThenRest(11);
+    expect(batch.groups.map((group) => group.issue)).toEqual([1]);
+    expect(batch.waiting).toBe(6);
+  });
+
+  it("fills the batch to exactly 10", () => {
+    const batch = fiveThenRest(10);
+    expect(batch.groups.map((group) => group.issue)).toEqual([1, 2]);
+    expect(batch.waiting).toBe(0);
+  });
+
+  it("places an issue by its oldest run, and stops at the first issue that doesn't fit", () => {
+    const runs = [
+      waiting("1/1", 1, "1"),
+      ...Array.from({ length: 9 }, (_, i) => waiting(`${i + 2}/1`, 2, `${i + 2}`)),
+      waiting("11/1", 3, "11"),
+      waiting("12/1", 20, "12"),
+    ];
+    const issuesOf = new Map<string, number[]>([
+      ["1", [7]],
+      ...runs.slice(1, 10).map((run): [string, number[]] => [run.runId, [8]]),
+      ["11", [9]],
+      ["12", [7]],
+    ]);
+    expect(ids(retroBatch(runs, issuesOf))).toEqual([[7, ["1/1", "12/1"]]]);
+  });
+
+  it("takes one issue with more than 10 runs whole", () => {
+    const runs = Array.from({ length: 12 }, (_, i) =>
+      waiting(`5/${i + 1}`, i + 1, "5"),
+    );
+    const batch = retroBatch(
+      [...runs, waiting("6/1", 1, "6")],
+      new Map([
+        ["5", [40]],
+        ["6", [41]],
+      ]),
+    );
+    expect(ids(batch)).toEqual([[40, runs.map((run) => run.id)]]);
+    expect(batch.waiting).toBe(1);
+  });
+
+  it("makes a run with no issue, or several, a group of its own, placed by date", () => {
+    const batch = retroBatch(
+      [
+        waiting("1/1", 1, "1"),
+        waiting("1/2", 2, "1"),
+        waiting("2/1", 3, "2"),
+        waiting("3/1", 4, "3"),
+        waiting("4/1", 5, "4"),
+      ],
+      new Map([
+        ["1", [4, 9]],
+        ["3", [4]],
+        ["4", [4]],
+      ]),
+    );
+    expect(ids(batch)).toEqual([
+      [undefined, ["1/1"]],
+      [undefined, ["1/2"]],
+      [undefined, ["2/1"]],
+      [4, ["3/1", "4/1"]],
+    ]);
+  });
+
+  it("takes nothing when nothing is waiting", () => {
+    expect(retroBatch([], new Map())).toEqual({ groups: [], waiting: 0 });
+  });
+});
+
+describe("summarizeBatch", () => {
+  it("prints the batch by issue, then how many runs wait", () => {
+    const [run] = runsToRetro(
+      [listed("5", "2026-12-16T10:00:00Z")],
+      repoUrl,
+      now,
+    );
+    expect(
+      summarizeBatch({
+        groups: [{ issue: 40, runs: [run] }, { runs: [run] }],
+        waiting: 3,
+      }),
+    ).toEqual([
+      "This Retro covers 2 Remote AFK run(s), oldest issue first:",
+      "Issue #40:",
+      summarizeRun(run),
+      "No single issue, a group of its own:",
+      summarizeRun(run),
+      "3 more waiting for the next Retro.",
+    ]);
+  });
+
+  it("says when no run is left over", () => {
+    expect(summarizeBatch({ groups: [], waiting: 0 }).at(-1)).toBe(
+      "No more runs waiting.",
+    );
+  });
+});
+
+describe("parseRunsArgs", () => {
+  it("reads --count", () => {
+    expect(parseRunsArgs([])).toEqual({ count: false });
+    expect(parseRunsArgs(["--count"])).toEqual({ count: true });
+  });
+
+  it("rejects anything else", () => {
+    expect(() => parseRunsArgs(["--all"])).toThrow(/--count, not --all/);
   });
 });

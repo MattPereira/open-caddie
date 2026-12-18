@@ -4,6 +4,7 @@ import noDynamicSqlRaw from "./no-dynamic-sql-raw.mjs";
 import noIntegrationModuleMock from "./no-integration-module-mock.mjs";
 import noRawTestClient from "./no-raw-test-client.mjs";
 import playerDomainTerm from "./player-domain-term.mjs";
+import roundTableWrites from "./round-table-writes.mjs";
 import serverEntryGuard from "./server-entry-guard.mjs";
 import useServerOnlyInActions from "./use-server-only-in-actions.mjs";
 
@@ -16,6 +17,7 @@ const plugin = {
     "no-integration-module-mock": noIntegrationModuleMock,
     "no-raw-test-client": noRawTestClient,
     "player-domain-term": playerDomainTerm,
+    "round-table-writes": roundTableWrites,
     "server-entry-guard": serverEntryGuard,
     "use-server-only-in-actions": useServerOnlyInActions,
   },

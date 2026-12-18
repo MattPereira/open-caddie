@@ -18,13 +18,10 @@ Without run ids, run a Retro: steps 1 to 5. With run ids, read them as in step 2
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
-gh pr list -R MattPereira/home --json title,url --jq '.[] | select(.title | test("^open-caddie AFK Retro [0-9]+"))'
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
-
-If an earlier Retro's page PR is still open, give the human its link and stop: `runs.ts` reads only merged pages, so it would print that Retro's batch again.
 
 GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
@@ -52,7 +49,7 @@ Read an issue's implement and review runs together, and check what review caught
 Each review verdict also lists rules the reviewer wanted and could not find. Collect them from the PR:
 
 ```bash
-gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Evidence/{f=0} f'
+gh pr view <pr> --json comments --jq '.comments[] | .url + "\n" + .body + "\n---"' | awk '/^https:.*#issuecomment-/{u=$0} /^## Rules this review wanted/{f=1; print u} /^---$|^## Evidence/{f=0} f'
 ```
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
@@ -66,41 +63,33 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 - **Seen once**: goes on the Retro page.
 - **Seen twice**, in this Retro or an earlier one: a new Finding.
 - **Severe** (broke main, leaked a secret or player data, ran up cost): a new Finding, even from one run.
-- **Already a Finding**: new evidence on its issue. If it was fixed, the fix didn't hold, so reopen it. If it was rejected, it stays closed.
+- **Already a Finding**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so offer to reopen it. If it was rejected, it stays closed.
+- **Declined on an earlier page**: goes on the Retro page, marked `declined`.
 
 ## 4. Settle the Findings
 
-First write the page and open its PR, as in step 5, so the human can read how the wiki changes. Open your message with the PR's link, then the page's table under one line: how many runs, their issues, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
-Then read the code or doc each fix would change, and give the human a short brief per new or reopened Finding under the table:
+Then, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
 
-1. **Cost**: how many runs it hit, and what it cost them.
-2. **Options**: 2 or 3, including "leave it", each naming the file it changes.
-3. **Recommendation**: which one, and why.
+End by asking which of them to file. Seen-once items and new evidence on an open or rejected Finding need no answer.
 
-Bring only Findings; seen-once items go straight to the page. Once every Finding has an answer, file them, then link their issues on the page and push it to its PR:
+- **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has **What happened** and **Evidence**, with enough context for an agent that has only the issue.
+- **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros don't offer it again.
+- **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
+- **New evidence**: a comment on the issue, without asking.
 
-- **New**: an issue labelled `retro-finding` with the problem, the evidence, the chosen fix and a "Done when". Rank and label it as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
-- **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
-- **New evidence**: a comment on the issue.
-
-Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
+Write evidence as one line per run. Link the exact place that shows the problem: the Langfuse step (the `url` the MCP returns with each observation), the review comment that wanted the rule, or both. Say in words what each link shows, because traces leave Langfuse after 30 days and artifacts expire after 90:
 
 ```markdown
-- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: ...
+- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: slept 240s on a log that had finished ([step](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)), and wanted a rule on waiting for logs ([review](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)).
 ```
 
 Issues are public: paraphrase the transcripts, and keep out secrets and player data.
 
 ## 5. Write the Retro page
 
-The page reaches the wiki through a PR on the private home repo, not the straight-to-master commit the wiki's `README.md` describes. Write it in a worktree, because other sessions share the `~/Code/home` checkout:
-
-```bash
-git -C ~/Code/home worktree add ../home-afk-retro-<n> -b open-caddie-afk-retro-<n> origin/master
-```
-
-In that worktree, the page is `wiki/solo/open-caddie/retros/remote-afk/<nnn>.md`, the number padded to three digits (`012.md`) so pages sort in order:
+Write it once the Findings are filed, so it links their issues. The page is `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/<nnn>.md`, the number padded to three digits (`012.md`) so pages sort in order:
 
 ```markdown
 ---
@@ -128,16 +117,6 @@ One row per run, grouped by issue, oldest issue first: Issue links the issue, or
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
 
-Commit the page, push the branch and open the PR, titled with its number and what it covers, `open-caddie AFK Retro 12: open-caddie#440, open-caddie#332`, with `gh pr create -R MattPereira/home`. A bare `#440` there would link to the home repo's own issue. Its body says what the page adds to the wiki: the runs covered, the seen-once items and the Findings.
-
-Merge only when the human says to, which ends the session:
-
-```bash
-gh pr merge <pr> -R MattPereira/home --squash
-git -C ~/Code/home worktree remove ../home-afk-retro-<n>
-git -C ~/Code/home push origin --delete open-caddie-afk-retro-<n>
-git -C ~/Code/home branch -D open-caddie-afk-retro-<n>
-git -C ~/Code/home pull --rebase --autostash
-```
+Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`. Then give the human the page's link and the Findings' issues.
 
 The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.

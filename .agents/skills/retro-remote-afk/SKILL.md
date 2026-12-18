@@ -1,12 +1,12 @@
 ---
 name: retro-remote-afk
-description: Run a Retro over the oldest batch of Remote AFK runs not yet retroed, reading its Langfuse traces first, or read specific runs by id.
+description: Run a Retro over the oldest batch of Remote AFK runs not yet retroed, with one subagent reading each issue's runs in full, or read specific runs by id.
 disable-model-invocation: true
 ---
 
 # Retro Remote AFK
 
-Without run ids, run a Retro: steps 1 to 5. With run ids, read them as in step 2 and answer what happened. That isn't a Retro, so write no page.
+Without run ids, run a Retro: steps 1 to 5. With run ids, give them to one reader as in step 2 and answer what happened. That isn't a Retro, so write no page.
 
 ## Terms
 
@@ -21,11 +21,13 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
+Run `runs.ts` in the background, since it takes over 2 minutes, and read what earlier Retros left (below) meanwhile.
+
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 
 GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
-The batch holds at most 3 issues, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
+The batch holds at most 3 issues, to keep the Retro's context and the Findings the human settles in one sitting small. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
 Then read what earlier Retros left:
 
@@ -34,31 +36,53 @@ Then read what earlier Retros left:
 
 ## 2. Read the runs
 
-Read Langfuse first. Pull an artifact only when Langfuse can't serve the run.
+Start one subagent per group of the batch, all at once, on your own model. Full traces are too big for your context, so only the readers open them. Give each this prompt:
 
-- **Langfuse**: a run `runs.ts` reads from Langfuse is found through the Langfuse MCP by its `run:<run-id>/<n>` tag. Each job is one Langfuse session, `run-<run-id>-<n>-<job>`. If the MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key).
-- **Artifact**, read through `pull.ts <run-id> ...`, only when:
-  1. Langfuse holds no trace for a run. It is still a run of this Retro: read its artifact, and rank it in step 3 as the problem "trace export fails": seen once on the page, a Finding when it recurs.
-  2. `runs.ts` says the run ran before tracing shipped, or is older than Langfuse Hobby's 30 days. Before tracing, a missing trace is expected, so it is no problem to rank.
-  3. An issue needs a run older than 30 days to make sense of this Retro's runs.
-
-  `pull.ts` downloads and decrypts the run's artifacts and writes each one's `timeline.txt`. Search its raw transcripts under `sessions/` only for the detail behind a timeline line: they are mostly system prompts and screenshots. If the age key is missing, see [KEY.md](KEY.md).
-
-Read an issue's implement and review runs together, and check what review caught that implement missed.
-
-Each review verdict also lists rules the reviewer wanted and could not find. Collect them from the PR:
-
-```bash
-gh pr view <pr> --json comments --jq '.comments[] | .url + "\n" + .body + "\n---"' | awk '/^https:.*#issuecomment-/{u=$0} /^## Rules this review wanted/{f=1; print u} /^---$|^## Evidence/{f=0} f'
+```text
+Read .agents/skills/retro-remote-afk/READER.md and follow it.
+Issue: #<issue>
+Runs: <run-id>/<n> <workflow>, started <time>; ...
+Read from: Langfuse | artifact (<why>)
 ```
+
+`runs.ts` says where to read each run from: Langfuse, or the artifact when the run ran before tracing shipped or is older than Langfuse Hobby's 30 days. If the Langfuse MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key) first.
+
+While they read, sum the spend with one `mcp__langfuse__queryMetrics` call, `fromTimestamp` and `toTimestamp` spanning the batch:
+
+```json
+{
+  "view": "observations",
+  "dimensions": [{ "field": "sessionId" }],
+  "metrics": [
+    { "measure": "totalTokens", "aggregation": "sum" },
+    { "measure": "totalCost", "aggregation": "sum" }
+  ],
+  "filters": [
+    {
+      "column": "tags",
+      "operator": "any of",
+      "value": ["run:<run-id>/<n>", "..."],
+      "type": "arrayOptions"
+    }
+  ],
+  "orderBy": [{ "field": "sum_totalCost", "direction": "desc" }],
+  "config": { "row_limit": 50 }
+}
+```
+
+Each job is one Langfuse session, `run-<run-id>-<n>-<job>`, which the page's `trace` link opens. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: its cells say `—`.
+
+When a report comes back, check that its `Read:` line accounts for every run. Send a new reader for any run left unread. A run that Langfuse should hold but doesn't is the problem "trace export fails": rank it in step 3. Before tracing shipped, a missing trace is expected, so it is no problem to rank.
+
+To check a claim a Finding will rest on, open that one step by the observation id its link ends with, with `mcp__langfuse__getObservation`, `fields: ["input", "output"]` and the same time span as the spend.
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
-Then sum each run's spend: the tokens and cost Langfuse gives every trace tagged with its `run:` tag, and one total for the Retro. Each job is one Langfuse session, holding a review's verdict turn as a second trace; note each session's id for the run's link. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: its cells say `—`.
-
 ## 3. Rank
 
-Problems you saw and rules reviewers wanted climb one ladder. Match them by meaning, not wording. Before counting a problem's runs, search the traces in Langfuse, and every timeline and transcript in the archive (the directory `pull.ts` prints), for it: an earlier Retro may have missed it.
+Problems you saw and rules reviewers wanted climb one ladder. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1.
+
+Only when neither has it, search Langfuse's last 30 days, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. List the matches without their text: `type: "TOOL"`, `fields: ["id", "startTime", "sessionId"]` and a filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`). Then open the one or two steps that decide it. Only sessions named `run-...` are Remote AFK runs.
 
 - **Seen once**: goes on the Retro page.
 - **Seen twice**, in this Retro or an earlier one: a new Finding.
@@ -68,7 +92,7 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 
 ## 4. Settle the Findings
 
-Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Below that, add one line with each reader's tokens, tool calls and time, from its subagent result; that line stays off the page. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
 Then, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
 

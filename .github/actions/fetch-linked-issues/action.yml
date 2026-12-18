@@ -3,17 +3,26 @@ description: >-
   Writes the parent of each given ticket, and every issue or PR its body and
   kept comments name as `#n`, to /tmp/linked-issues.md for the agent, which
   has no GitHub token. One level deep, and only text by people with write
-  access to this repo. Run it from main
+  access to this repo. With ticket-file, also writes the ticket itself: its
+  body, then its kept comments. Run it from main
   (MattPereira/open-caddie/.github/actions/fetch-linked-issues@main), before any
   step runs the branch's code.
 
 # Why from main, and why first: this step holds FACTORY_PAT. See
 # restore-bug-report-snapshots.
+#
+# A kept comment is by someone with write access and is not one of the
+# factory's status lines ("Building", "run failed"), which carry a hidden
+# `<!-- factory:status -->`. The implementers and the reviewer all get their
+# ticket from here, so they read the same one.
 
 inputs:
   issues:
     description: A JSON array of ticket numbers, e.g. [12] or [].
     required: true
+  ticket-file:
+    description: Where to write the ticket itself. Needs exactly one number in issues.
+    default: ""
   github-token:
     description: Reads issues and pull requests.
     required: true
@@ -32,6 +41,7 @@ runs:
       shell: bash
       env:
         ISSUES: ${{ inputs.issues }}
+        TICKET_FILE: ${{ inputs.ticket-file }}
         GH_TOKEN: ${{ inputs.github-token }}
         GH_REPO: ${{ github.repository }}
         # .sandcastle/agent-workflows/shared/environment.ts names this path to

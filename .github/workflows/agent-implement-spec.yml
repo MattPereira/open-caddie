@@ -457,11 +457,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch the linked issues
+      - name: Fetch the ticket and its linked issues
         # From main, never the checkout: see the action.
         uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
         with:
           issues: "[${{ needs.survey.outputs.ticket }}]"
+          ticket-file: /tmp/ticket.md
           github-token: ${{ secrets.FACTORY_PAT }}
 
       - name: Set up the agent run
@@ -485,31 +486,14 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$TICKET" || true
           gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
-      - name: Read the ticket and its spec
+      - name: Read the spec
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          # Same filter as agent-implement.yml: a comment reaches the agent
-          # only when its author has write access to this repo. The factory's
-          # own comments pass that (FACTORY_PAT posts them as you), so its
-          # status lines -- "Building", the failure that parked a ticket --
-          # carry a hidden `<!-- factory:status -->` and are dropped here.
-          gh issue view "$TICKET" --json number,title,body,comments \
-            | jq '.comments |= map(select(
-                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                and (.body | contains("<!-- factory:status -->") | not)))' \
-            > /tmp/ticket.json
-          jq -r '
-            "# " + .title + "\n\n" + .body
-            + (if (.comments | length) > 0
-               then "\n\n## Comments\n"
-                 + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
-               else "" end)
-          ' /tmp/ticket.json > /tmp/ticket.md
           gh issue view "$SPEC" --json number,title,body \
             --jq '"# Spec: " + .title + "\n\n" + .body' > /tmp/spec.md
-          cat /tmp/ticket.md
+          cat /tmp/spec.md
 
       - name: Open the branch
         id: branch

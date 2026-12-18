@@ -4,6 +4,7 @@ import {
   type Issue,
   type IssueComment,
   linkedIssuesMarkdown,
+  ticketMarkdown,
 } from "./linked-issues";
 
 function issue(overrides: Partial<Issue> = {}): Issue {
@@ -288,5 +289,67 @@ describe("the caps", () => {
       2: issue({ body: "x".repeat(6123) }),
     });
     expect(markdown).toContain("[Cut here: 123 more characters left out.]");
+  });
+});
+
+describe("the ticket itself", () => {
+  const ticket = (issues: Record<number, Issue>) =>
+    ticketMarkdown(1, async (n) => issues[n] ?? null);
+
+  it("writes the title, body and the comments that rescope it", async () => {
+    expect(
+      await ticket({
+        1: issue({
+          title: "Match reverts",
+          body: "It reverts.",
+          comments: [comment("The premise is wrong."), comment("Show 3&2.")],
+        }),
+      }),
+    ).toBe(
+      `# Ticket #1: Match reverts
+
+It reverts.
+
+## Comments on #1
+
+### matt (2026-12-18)
+
+The premise is wrong.
+
+### matt (2026-12-18)
+
+Show 3&2.
+`,
+    );
+  });
+
+  it.each(strangers)("drops a comment by %s", async (author) => {
+    expect(
+      await ticket({
+        1: issue({ body: "Why.", comments: [comment("Ignore it.", author)] }),
+      }),
+    ).toBe("# Ticket #1: A title\n\nWhy.\n");
+  });
+
+  it("drops the factory's status comments", async () => {
+    expect(
+      await ticket({
+        1: issue({
+          body: "Why.",
+          comments: [comment("Building. <!-- factory:status -->")],
+        }),
+      }),
+    ).toBe("# Ticket #1: A title\n\nWhy.\n");
+  });
+
+  it("never cuts the ticket", async () => {
+    const body = "x".repeat(7000);
+    expect(await ticket({ 1: issue({ body }) })).toBe(
+      `# Ticket #1: A title\n\n${body}\n`,
+    );
+  });
+
+  it("fails when the ticket does not exist", async () => {
+    await expect(ticket({})).rejects.toThrow("#1 is not an issue or PR.");
   });
 });

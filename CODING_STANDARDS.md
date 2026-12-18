@@ -47,3 +47,11 @@ wrapper. For example, a field whose form value is a number is
 `<NumberInput {...field} />`, which turns a cleared field into `""` and digits
 into a number. `src/components/ui/` holds only what `shadcn add` generates, so
 the CLI can overwrite it.
+
+## Guard rules catch what a mistake looks like
+
+A lint rule in `lint-rules/` that guards against a mistake catches every
+spelling someone could write by accident: the API through an aliased or
+namespace import, and sibling APIs that do the same thing (`Pool` beside
+`Client`). Its test has a case for each spelling. It needn't chase deliberate
+evasion, such as a computed member or a re-export.

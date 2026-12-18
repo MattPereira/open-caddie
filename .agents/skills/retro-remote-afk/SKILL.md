@@ -18,8 +18,11 @@ With no arguments, run a Retro: steps 1 to 5. With run ids, read them as in step
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
+gh pr list -R MattPereira/home --search "Retro in:title" --json title,url
 node .agents/skills/retro-remote-afk/runs.ts
 ```
+
+If an earlier Retro's page PR is still open, give the human its link and stop: `runs.ts` reads only merged pages, so it would print that Retro's batch again.
 
 GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
@@ -65,7 +68,7 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 
 ## 4. Settle the Findings
 
-Open with the Retro's table, as step 5 writes it on the page, under one line: how many runs, their issues, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+First write the page and open its PR, as in step 5, so the human can read how the wiki changes. Open your message with the PR's link, then the page's table under one line: how many runs, their issues, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
 Then read the code or doc each fix would change, and give the human a short brief per new or reopened Finding under the table:
 
@@ -73,7 +76,7 @@ Then read the code or doc each fix would change, and give the human a short brie
 2. **Options**: 2 or 3, including "leave it", each naming the file it changes.
 3. **Recommendation**: which one, and why.
 
-Bring only Findings; seen-once items go straight to the page. Once every Finding has an answer, file them:
+Bring only Findings; seen-once items go straight to the page. Once every Finding has an answer, file them, then link their issues on the page and push it to its PR:
 
 - **New**: an issue labelled `retro-finding` with the problem, the evidence, the chosen fix and a "Done when". Rank and label it as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
 - **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
@@ -89,7 +92,13 @@ Issues are public: paraphrase the transcripts, and keep out secrets and player d
 
 ## 5. Write the Retro page
 
-`~/Code/home/wiki/solo/open-caddie/retros/remote-afk/<yyyy-mm-dd>.md` (add `-2` for a second Retro that day):
+The page reaches the wiki through a PR on the private home repo, not the straight-to-master commit the wiki's `README.md` describes. Write it in a worktree, because other sessions share the `~/Code/home` checkout:
+
+```bash
+git -C ~/Code/home worktree add ../home-retro-<yyyy-mm-dd> -b retro-<yyyy-mm-dd> origin/master
+```
+
+In that worktree, the page is `wiki/solo/open-caddie/retros/remote-afk/<yyyy-mm-dd>.md` (add `-2` to the page and branch for a second Retro that day):
 
 ```markdown
 ---
@@ -113,8 +122,20 @@ runs:
 | Total |  | 3 | 4,210,000 | $12.40 |  |
 ```
 
-One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue once it has one.
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
 
-Commit and push the page, following the wiki's `README.md`. The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.
+Commit the page, push the branch and open the PR, titled `Retro <yyyy-mm-dd>`, with `gh pr create -R MattPereira/home`. Its body says what the page adds to the wiki: the runs covered, the seen-once items and the Findings.
+
+Merge only when the human says to, which ends the session:
+
+```bash
+gh pr merge <n> -R MattPereira/home --squash
+git -C ~/Code/home worktree remove ../home-retro-<yyyy-mm-dd>
+git -C ~/Code/home push origin --delete retro-<yyyy-mm-dd>
+git -C ~/Code/home branch -D retro-<yyyy-mm-dd>
+git -C ~/Code/home pull --rebase --autostash
+```
+
+The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.

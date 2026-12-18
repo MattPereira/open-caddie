@@ -18,7 +18,7 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-**Offer a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 2 minutes:
+**Offer a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 15 seconds:
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote-afk/runs.ts --count

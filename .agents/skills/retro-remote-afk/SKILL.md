@@ -21,7 +21,7 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
-Run `runs.ts` in the background, since it takes over 2 minutes, and read what earlier Retros left (below) meanwhile.
+Run `runs.ts` in the background, since it takes about 20 seconds, and read what earlier Retros left (below) meanwhile.
 
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 

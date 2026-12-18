@@ -11,14 +11,41 @@ const rule = {
     schema: [],
   },
   create(context) {
+    const viNames = new Set(["vi"]);
+    const namespaces = new Set();
+
+    function isVi(node) {
+      if (node.type === "Identifier") return viNames.has(node.name);
+      return (
+        node.type === "MemberExpression" &&
+        !node.computed &&
+        node.object.type === "Identifier" &&
+        namespaces.has(node.object.name) &&
+        node.property.name === "vi"
+      );
+    }
+
     return {
+      ImportDeclaration(node) {
+        if (node.source.value !== "vitest") return;
+        for (const specifier of node.specifiers) {
+          if (specifier.type === "ImportNamespaceSpecifier") {
+            namespaces.add(specifier.local.name);
+          } else if (
+            specifier.type === "ImportSpecifier" &&
+            specifier.imported.type === "Identifier" &&
+            specifier.imported.name === "vi"
+          ) {
+            viNames.add(specifier.local.name);
+          }
+        }
+      },
       CallExpression(node) {
         const { callee } = node;
         if (
           callee.type === "MemberExpression" &&
           !callee.computed &&
-          callee.object.type === "Identifier" &&
-          callee.object.name === "vi" &&
+          isVi(callee.object) &&
           MOCKS.has(callee.property.name)
         ) {
           context.report({

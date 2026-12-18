@@ -1,18 +1,23 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
 import { rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { gh, listWaitingRuns } from "./runs.ts";
+import { gh, listWaitingRuns, run } from "./runs.ts";
 
 const MIN_WAITING_RUNS = 6;
 const LOCK_HOURS = 3;
 
+export type PagePr = { title: string; url: string };
+
+export const openPagePr = (openPrs: PagePr[]): PagePr | undefined =>
+  openPrs.find(({ title }) => /^Retro \d{4}-\d{2}-\d{2}(-\d+)?$/.test(title));
+
 export type GateState = {
   lockTakenAt: Date | undefined;
   now: Date;
-  undecidedFindings: () => number[];
+  pagePr: () => PagePr | undefined;
   waitingRuns: () => number;
 };
 
@@ -23,7 +28,7 @@ const isLocked = (lockTakenAt: Date | undefined, now: Date): boolean =>
 export const decide = ({
   lockTakenAt,
   now,
-  undecidedFindings,
+  pagePr,
   waitingRuns,
 }: GateState): { start: boolean; why: string } => {
   if (lockTakenAt && isLocked(lockTakenAt, now)) {
@@ -32,12 +37,9 @@ export const decide = ({
       why: `a Retro took the lock at ${lockTakenAt.toISOString()}`,
     };
   }
-  const findings = undecidedFindings();
-  if (findings.length > 0) {
-    return {
-      start: false,
-      why: `Finding(s) ${findings.map((n) => `#${n}`).join(", ")} wait for the human's decision`,
-    };
+  const pr = pagePr();
+  if (pr) {
+    return { start: false, why: `the last Retro's page PR is open, ${pr.url}` };
   }
   const waiting = waitingRuns();
   return {
@@ -60,43 +62,54 @@ export const takeLock = (path: string, now: Date): void => {
   writeFileSync(path, "", { flag: "wx" });
 };
 
-const lockPath = (): string => {
-  const result = spawnSync(
-    "git",
-    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { encoding: "utf8" },
+const lockPath = (): string =>
+  join(
+    run("git", [
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-common-dir",
+    ]).trim(),
+    "retro-remote-afk.lock",
   );
-  if (result.status !== 0) {
-    throw new Error(`git rev-parse failed:\n${result.stderr}`);
-  }
-  return join(result.stdout.trim(), "retro-remote-afk.lock");
-};
 
-const listUndecidedFindings = (): number[] =>
-  (
+const findOpenPagePr = (): PagePr | undefined =>
+  openPagePr(
     JSON.parse(
       gh([
-        "issue",
+        "pr",
         "list",
+        "-R",
+        "MattPereira/home",
         "--state",
         "open",
-        "--label",
-        "retro-finding",
-        "--label",
-        "needs-triage",
+        "--limit",
+        "200",
         "--json",
-        "number",
+        "title,url",
       ]),
-    ) as { number: number }[]
-  ).map(({ number }) => number);
+    ) as PagePr[],
+  );
+
+const pullWiki = (): void => {
+  run("git", [
+    "-C",
+    join(homedir(), "Code", "home"),
+    "pull",
+    "--rebase",
+    "--autostash",
+  ]);
+};
 
 const check = (): void => {
   const now = new Date();
   const { start, why } = decide({
     lockTakenAt: lockTime(lockPath()),
     now,
-    undecidedFindings: listUndecidedFindings,
-    waitingRuns: () => listWaitingRuns(now).length,
+    pagePr: findOpenPagePr,
+    waitingRuns: () => {
+      pullWiki();
+      return listWaitingRuns(now).length;
+    },
   });
   console.log(`${start ? "Start" : "Skip"}: ${why}.`);
   process.exitCode = start ? 0 : 1;
@@ -105,6 +118,8 @@ const check = (): void => {
 const commands: Record<string, () => void> = {
   check,
   lock: () => {
+    const pr = findOpenPagePr();
+    if (pr) throw new Error(`The last Retro's page PR is open: ${pr.url}`);
     const path = lockPath();
     takeLock(path, new Date());
     console.log(`Took the Retro lock: ${path}`);

@@ -3,17 +3,38 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { type GateState, decide, lockTime, takeLock } from "./gate";
+import { type GateState, decide, lockTime, openPagePr, takeLock } from "./gate";
 
 const now = new Date("2026-12-18T12:00:00Z");
 const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
 
+const pagePr = {
+  title: "Retro 2026-12-18",
+  url: "https://github.com/MattPereira/home/pull/40",
+};
+
 const gate = (state: Partial<GateState> = {}) => ({
   lockTakenAt: undefined,
   now,
-  undecidedFindings: vi.fn(() => [] as number[]),
+  pagePr: vi.fn(() => undefined),
   waitingRuns: vi.fn(() => 6),
   ...state,
+});
+
+describe("openPagePr", () => {
+  it.each(["Retro 2026-12-18", "Retro 2026-12-18-2"])("finds %s", (title) => {
+    const other = { title: "Fix a typo", url: "other" };
+    expect(openPagePr([other, { ...pagePr, title }])?.url).toBe(pagePr.url);
+  });
+
+  it.each([
+    "Retro notes",
+    "Add Retro 2026-12-18",
+    "Retro 2026-12-18 follow-up",
+    "retro 2026-12-18",
+  ])("ignores %s", (title) => {
+    expect(openPagePr([{ ...pagePr, title }])).toBeUndefined();
+  });
 });
 
 describe("decide", () => {
@@ -23,7 +44,7 @@ describe("decide", () => {
       start: false,
       why: "a Retro took the lock at 2026-12-18T09:06:00.000Z",
     });
-    expect(state.undecidedFindings).not.toHaveBeenCalled();
+    expect(state.pagePr).not.toHaveBeenCalled();
     expect(state.waitingRuns).not.toHaveBeenCalled();
   });
 
@@ -31,11 +52,11 @@ describe("decide", () => {
     expect(decide(gate({ lockTakenAt: hoursAgo(3) })).start).toBe(true);
   });
 
-  it("skips while a Finding waits, without counting runs", () => {
-    const state = gate({ undecidedFindings: () => [12, 34] });
+  it("skips while a page PR is open, without counting runs", () => {
+    const state = gate({ pagePr: () => pagePr });
     expect(decide(state)).toEqual({
       start: false,
-      why: "Finding(s) #12, #34 wait for the human's decision",
+      why: "the last Retro's page PR is open, https://github.com/MattPereira/home/pull/40",
     });
     expect(state.waitingRuns).not.toHaveBeenCalled();
   });

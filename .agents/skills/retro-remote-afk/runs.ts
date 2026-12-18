@@ -253,18 +253,20 @@ export const expiryWarnings = (
         `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
-export const gh = (args: string[]): string => {
-  const result = spawnSync("gh", args, {
+export const run = (command: string, args: string[]): string => {
+  const result = spawnSync(command, args, {
     encoding: "utf8",
     maxBuffer: 1 << 28,
   });
   if (result.status !== 0) {
     throw new Error(
-      `gh ${args.join(" ")} failed:\n${result.error?.message ?? result.stderr}`,
+      `${command} ${args.join(" ")} failed:\n${result.error?.message ?? result.stderr}`,
     );
   }
   return result.stdout;
 };
+
+export const gh = (args: string[]): string => run("gh", args);
 
 const jsonLines = <T>(output: string): T[] =>
   output

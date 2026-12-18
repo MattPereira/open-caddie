@@ -27,7 +27,7 @@ The batch holds at most 10 runs, because step 2 reads every trace in one context
 
 Then read what earlier Retros left:
 
-- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its seen-once items (older pages split them into quirks and rule requests)
+- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its seen-once items, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests)
 - every Finding: `gh issue list --label retro-finding --state all --limit 200 --json number,title,state,stateReason,body,comments`
 
 ## 2. Read the runs
@@ -52,7 +52,7 @@ gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Ru
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
-Then sum each issue's spend: the tokens and cost Langfuse gives every trace tagged `issue:<n>` in a run this Retro covers (its `run:` tag), and one total for the Retro. An explore trace carries every issue of its batch, so it counts in each of their rows: sum the total over distinct traces, not over the rows. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: say so beside the issue.
+Then sum each run's spend: the tokens and cost Langfuse gives every trace tagged with its `run:` tag, and one total for the Retro. Each job is one Langfuse session, holding a review's verdict turn as a second trace; note each session's id for the run's link. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: its cells say `—`.
 
 ## 3. Rank
 
@@ -65,7 +65,9 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 
 ## 4. Settle the Findings
 
-Read the code or doc each fix would change, then give the human a short brief per new or reopened Finding:
+Open with the Retro's table, as step 5 writes it on the page, under one line: how many runs, their issues, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+
+Then read the code or doc each fix would change, and give the human a short brief per new or reopened Finding under the table:
 
 1. **Cost**: how many runs it hit, and what it cost them.
 2. **Options**: 2 or 3, including "leave it", each naming the file it changes.
@@ -93,29 +95,26 @@ Issues are public: paraphrase the transcripts, and keep out secrets and player d
 ---
 date: 2026-12-08
 runs:
-  - 48160188274/1
+  - 46330565715/1
   - 48158091987/1
+  - 48160188274/1
 ---
 
 # Retro 2026-12-08
 
-## Spend
+3 runs, #440 and PR #332. $12.40 API-equivalent, not spend. 3 wait.
 
-API-equivalent, not spend.
-
-| Issue                                                   | Runs                         | Tokens    | Cost   |
-| ------------------------------------------------------- | ---------------------------- | --------- | ------ |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) | 48158091987/1, 48160188274/1 | 4,210,000 | $12.40 |
-| Total                                                   | 2                            | 4,210,000 | $12.40 |
-
-## Seen once
-
-### [PR #445](https://github.com/MattPereira/open-caddie/pull/445), [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)
-
-- Problem: ...
-- Rule wanted: ...
+| What                                                                      | Run                                                                                    | Tokens    | Cost   | Found                                                         |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------- | ------ | ------------------------------------------------------------- |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) implement   | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,100,000 | $6.10  | clean                                                         |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) review      | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,110,000 | $6.30  | Caught a test that could never fail.                          |
+|                                                                           |                                                                                        |           |        | Wanted: a rule that ... **→ Finding: [#450](https://github.com/MattPereira/open-caddie/issues/450)** |
+| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | —         | —      | ...                                                           |
+| Total                                                                     | 3                                                                                      | 4,210,000 | $12.40 |                                                               |
 ```
 
-`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding. Give each PR one heading, or each run when it has no PR, with its items as bullets.
+One row per run, grouped by issue, oldest issue first: What is the issue (or a PR, for a run with no issue) and the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue.
+
+`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
 
 Commit and push the page, following the wiki's `README.md`. The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.

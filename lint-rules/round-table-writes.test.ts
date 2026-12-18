@@ -31,6 +31,8 @@ const FIXTURES = {
   "src/modules/matches/namespaced.ts": `import { db } from "@/db";\nimport * as schema from "@/db/schema";\nawait db.delete(schema.rounds);\nawait db.update(schema.roundScores).set({});\n`,
   "src/modules/matches/in-transaction.ts": `${IMPORTS}await db.transaction(async (tx) => { await tx.insert(roundScores).values({}); });\n`,
   "src/db/relative.ts": `import { db } from "@/db";\nimport { rounds } from "./schema";\nawait db.insert(rounds).values({});\n`,
+  "src/modules/matches/raw-sql.ts": `import { db } from "@/db";\nimport { sql } from "drizzle-orm";\nimport { greenies, rounds } from "@/db/schema";\nawait db.execute(sql\`delete from rounds where id = \${1}\`);\nawait db.execute(sql\`INSERT INTO "round_scores" (hole) values (1)\`);\nawait db.execute(sql\`update \${greenies} set feet = 1\`);\nawait db.execute(sql.raw("delete from public.rounds"));\nawait db.execute(sql\`select 1 from \${rounds} for update\`);\n`,
+  "src/modules/rounds/lib/raw-sql-reads.ts": `import { db } from "@/db";\nimport { sql } from "drizzle-orm";\nawait db.execute(sql\`select id from rounds where id = \${1} for update\`);\nawait db.execute(sql\`delete from courses where id = \${1}\`);\n`,
   "src/modules/matches/reads.ts": `${IMPORTS}await db.select().from(rounds).innerJoin(greenies, undefined);\nawait db.$count(roundScores);\n`,
   "src/modules/matches/other-tables.ts": `import { db } from "@/db";\nimport { matches } from "@/db/schema";\nawait db.insert(matches).values({});\n`,
   "src/modules/matches/local-rounds.ts": `import { db } from "@/db";\nconst rounds = [];\nrounds.push(1);\nawait db.delete(rounds);\n`,
@@ -79,6 +81,7 @@ describe("round-table-writes lint rule", () => {
     ["a namespace import", "src/modules/matches/namespaced.ts", 2],
     ["a transaction", "src/modules/matches/in-transaction.ts", 1],
     ["a relative schema import", "src/db/relative.ts", 1],
+    ["raw SQL", "src/modules/matches/raw-sql.ts", 4],
   ] as const)("rejects a write through %s", (_, path, count) => {
     expect(hits(path)).toHaveLength(count);
   });
@@ -87,6 +90,7 @@ describe("round-table-writes lint rule", () => {
     "src/modules/matches/reads.ts",
     "src/modules/matches/other-tables.ts",
     "src/modules/matches/local-rounds.ts",
+    "src/modules/rounds/lib/raw-sql-reads.ts",
   ] as const)("allows %s", (path) => {
     expect(hits(path)).toEqual([]);
   });

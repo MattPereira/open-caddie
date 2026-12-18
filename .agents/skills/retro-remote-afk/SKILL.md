@@ -11,7 +11,7 @@ With no arguments, run a Retro: steps 1 to 5. With `unattended`, run one with no
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass, with the human, over a batch of about 10 Remote AFK runs no earlier Retro covered: whole issues, oldest first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Retro**: one pass, with the human or unattended, over a batch of about 10 Remote AFK runs no earlier Retro covered: whole issues, oldest first. It leaves one dated page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 
 ## 1. List
@@ -21,7 +21,7 @@ git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved ed
 node .agents/skills/retro-remote-afk/runs.ts
 ```
 
-GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
+GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, say so and stop.
 
 The batch holds at most 10 runs, because step 2 reads every trace in one context. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run, and an issue with more than 10 runs comes alone. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
 
@@ -77,13 +77,12 @@ Bring only Findings; seen-once items go straight to the page. Once every Finding
 - **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
 - **New evidence**: a comment on the issue.
 
-**Unattended**, no one can answer, so the human settles each Finding later from the board. Write the same brief, then:
+**Unattended**, no one can answer, so the human settles each Finding later from the board. Write the same brief, and add new evidence as a comment as above, but file new and reopened Findings for the human to settle:
 
 - **New**: an issue labelled `retro-finding` and `ready-for-human`, with the problem, the evidence, the brief and a "Done when" per option. Give it a Priority and a Size as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
 - **Reopened**: reopen it, add `ready-for-human`, and comment with the new evidence and the brief.
-- **New evidence**: a comment on the issue, as above.
 
-Close none as not planned: only the human rejects a Finding.
+Leave every Finding open: only the human rejects one.
 
 Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
 

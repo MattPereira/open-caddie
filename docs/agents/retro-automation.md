@@ -17,9 +17,8 @@ orca automations create \
   --prompt "/retro-remote-afk unattended"
 ```
 
-- **Schedule**: daily at 09:00, the host's local time.
-- **Precheck**: runs in a shell in the repo's main checkout, before scheduled runs only. It exits 0, so the run goes ahead, only when `runs.ts --count` prints 10 or more. If `runs.ts` fails, it prints no count, so the test fails and the run is skipped. Skips show in `orca automations runs --id <id>` as `skipped_precheck`.
+- **Precheck**: runs in a shell in the repo's main checkout, before scheduled runs only, so it uses that checkout's `runs.ts` and the wiki as they stand: keep the checkout on `main`. A wiki behind its remote can start a Retro early; the Retro pulls it first, and stops if every run is retroed. It exits 0, so the run goes ahead, only when `runs.ts --count` prints 10 or more. If `runs.ts` fails, it prints no count, so the test fails and the run is skipped. Skips show in `orca automations runs --id <id>` as `skipped_precheck`.
 - **Precheck timeout**: 600 seconds. The count makes GitHub API calls for each run no Retro covers, so it grows with the runs waiting: it took 2m10s with 27 runs waiting on 2026-12-17. Raise it if skips say `Precheck timed out`.
-- **Run**: a Claude session in a new worktree off `origin/main`, with setup skipped since the Retro scripts need only Node. `unattended` tells the skill no one can settle Findings live: it files each as a `ready-for-human` issue instead (step 4).
+- **Run**: setup is skipped, since the Retro scripts need only Node. `unattended` tells the skill no one is there to settle Findings (step 4).
 
 `orca automations show <id>` should match the command above. `orca automations run <id>` skips the precheck, so it starts a Retro whatever the count.

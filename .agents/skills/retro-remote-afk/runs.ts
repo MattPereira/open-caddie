@@ -55,13 +55,14 @@ export const AGENT_WORKFLOWS = [
   "review",
 ] as const;
 
+type RunResult = { startedAt: string; conclusion: string };
+
 export type WorkflowRun = {
   id: string;
   workflow: string;
   title: string;
   runCount: number;
-  startedAt: string;
-  conclusion: string;
+  latestRun: RunResult;
 };
 
 type RunToCheck = { workflowRun: WorkflowRun; n: number };
@@ -289,7 +290,7 @@ const listWorkflowRuns = async (since: string): Promise<WorkflowRun[]> => {
           "--paginate",
           `repos/{owner}/{repo}/actions/workflows/agent-${workflow}.yml/runs?per_page=100&status=completed&created=>=${since}`,
           "--jq",
-          '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, runCount: .run_attempt, startedAt: .run_started_at, conclusion}',
+          '.workflow_runs[] | select(.conclusion != "skipped") | {id: (.id | tostring), title: .display_title, runCount: .run_attempt, latestRun: {startedAt: .run_started_at, conclusion}}',
         ]),
       ).map((run) => ({ ...run, workflow })),
     ),
@@ -304,7 +305,7 @@ const listRun = async (
   const path = `repos/{owner}/{repo}/actions/runs/${workflowRun.id}/attempts/${n}`;
   const { startedAt, conclusion } =
     workflowRun.runCount === 1
-      ? workflowRun
+      ? workflowRun.latestRun
       : (JSON.parse(
           await gh([
             "api",
@@ -312,7 +313,7 @@ const listRun = async (
             "--jq",
             "{startedAt: .run_started_at, conclusion: .conclusion}",
           ]),
-        ) as { startedAt: string; conclusion: string });
+        ) as RunResult);
   const jobs = await gh([
     "api",
     "--paginate",

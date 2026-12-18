@@ -68,8 +68,7 @@ const workflowRun = (id: string, runCount = 1): WorkflowRun => ({
   workflow: "implement",
   title: `Issue ${id}`,
   runCount,
-  startedAt: "2026-12-16T10:00:00Z",
-  conclusion: "success",
+  latestRun: { startedAt: "2026-12-16T10:00:00Z", conclusion: "success" },
 });
 
 describe("runsToCheck", () => {

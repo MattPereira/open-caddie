@@ -20,6 +20,9 @@ const config = {
   "{src/**,.dependency-cruiser*.cjs,scripts/checks/directive-files.cjs,tsconfig.json}":
     () =>
       "depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src",
+  "{src/**,scripts/seed/**,.dependency-cruiser*.cjs,scripts/checks/{directive-files,package-scripts}.cjs,package.json,tsconfig.json}":
+    () =>
+      "depcruise --output-type err-long --config .dependency-cruiser.seed.cjs scripts/seed",
   "{src/modules/**,scripts/checks/check-module-tests.mjs}": () =>
     "node scripts/checks/check-module-tests.mjs",
   "{src/modules/*/*.ts,src/db/schema.ts,scripts/checks/*export-collisions.mjs}":

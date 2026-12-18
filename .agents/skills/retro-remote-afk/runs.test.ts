@@ -1,11 +1,14 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
   type ListedRun,
-  type WorkflowRun,
   type RemoteAfkRun,
   expiryWarnings,
   issuesByRunId,
@@ -20,9 +23,7 @@ import {
   summarizeBatch,
   summarizeRun,
 } from "./runs";
-
-const now = new Date("2026-12-17T12:00:00Z");
-const repoUrl = "https://github.com/MattPereira/open-caddie";
+import { now, repoUrl, tracedSteps, workflowRun } from "./runs.fixtures";
 
 const retroPage = (...runs: string[]) =>
   [
@@ -62,13 +63,6 @@ describe("retroedRuns", () => {
   });
 });
 
-const workflowRun = (id: string, runCount = 1): WorkflowRun => ({
-  id,
-  workflow: "implement",
-  title: `Issue ${id}`,
-  runCount,
-});
-
 describe("runsToCheck", () => {
   it("takes every run of a workflow run that no Retro page lists", () => {
     expect(
@@ -79,12 +73,6 @@ describe("runsToCheck", () => {
     ).toEqual(["5/2", "4/1"]);
   });
 });
-
-const tracedSteps = [
-  "Run the agent",
-  "Upload the Remote AFK run",
-  "Trace the Remote AFK run in Langfuse",
-];
 
 const listed = (
   id: string,

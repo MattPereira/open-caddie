@@ -74,8 +74,6 @@ Each job is one Langfuse session, `run-<run-id>-<n>-<job>`, which the page's `tr
 
 When a report comes back, check that its `Read:` line accounts for every run. Send a new reader for any run left unread. A run that Langfuse should hold but doesn't is the problem "trace export fails": rank it in step 3. Before tracing shipped, a missing trace is expected, so it is no problem to rank.
 
-To check a claim a Finding will rest on, open that one step by the observation id its link ends with, with `mcp__langfuse__getObservation`, `fields: ["input", "output"]` and the same time span as the spend.
-
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
 ## 3. Rank
@@ -92,9 +90,17 @@ Only when neither has it, search Langfuse's last 30 days, since an earlier Retro
 
 ## 4. Settle the Findings
 
-Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Below that, add one line with each reader's tokens, tool calls and time, from its subagent result; that line stays off the page. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+First check every piece of evidence a new or reopened Finding rests on at its source, and correct or drop whatever the source doesn't show:
 
-Then, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
+- **A step**: open it with `mcp__langfuse__getObservation`, `fields: ["input", "output"]`, the observation id its link ends with and a time span that covers it, at most 90 days. If it has passed Langfuse's 30 days, keep the evidence and say it's unchecked.
+- **A run read from its artifact**: find it in the transcript.
+- **A wanted rule**: read the review comment.
+
+If a Finding no longer recurs after that, and isn't severe, it goes on the page as seen once.
+
+Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Below that, add one line with each reader's tokens, tool calls and time, from its subagent result; that line stays off the page. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+
+Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
 
 End by asking which of them to file. Seen-once items and new evidence on an open or rejected Finding need no answer.
 

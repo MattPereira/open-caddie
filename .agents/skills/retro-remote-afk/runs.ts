@@ -175,7 +175,7 @@ export type RetroGroup = { issue?: number; runs: RemoteAfkRun[] };
 
 export type RetroBatch = { groups: RetroGroup[]; waiting: number };
 
-const MAX_BATCH_RUNS = 10;
+const MAX_BATCH_GROUPS = 3;
 
 const groupByIssue = (
   runs: RemoteAfkRun[],
@@ -200,13 +200,8 @@ export const retroBatch = (
   runs: RemoteAfkRun[],
   issuesOf: IssuesByRun,
 ): RetroBatch => {
-  const groups: RetroGroup[] = [];
-  let taken = 0;
-  for (const group of groupByIssue(runs, issuesOf)) {
-    if (groups.length > 0 && taken + group.runs.length > MAX_BATCH_RUNS) break;
-    groups.push(group);
-    taken += group.runs.length;
-  }
+  const groups = groupByIssue(runs, issuesOf).slice(0, MAX_BATCH_GROUPS);
+  const taken = groups.reduce((sum, group) => sum + group.runs.length, 0);
   return { groups, waiting: runs.length - taken };
 };
 

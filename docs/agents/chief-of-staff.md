@@ -18,6 +18,15 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
+**Offer a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 2 minutes:
+
+```bash
+git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote-afk/runs.ts --count
+gh pr list -R MattPereira/home --json title,url --jq '.[] | select(.title | test("^Retro [0-9]{4}-[0-9]{2}-[0-9]{2}"))'
+```
+
+At 6 or more, recommend a [Retro](#retro), unless one is still running or the second command prints an open page PR: its runs count as waiting until that PR merges, so point the human to it instead.
+
 ## Rank at filing
 
 Read the code an issue touches, then file it with a Priority, a Size and a `ready-*` label, and report them in one line the human can overrule. An issue whose code you haven't read gets `needs-triage` instead.
@@ -76,6 +85,23 @@ $ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject 
 ```
 
 A ping is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
+
+#### Retro
+
+A Retro has no issue to label or link, and its page PR is on the home repo, so start it with its own prompt:
+
+```bash
+orca worktree create --name retro-<yyyy-mm-dd> --base-branch origin/main --no-parent --agent claude --prompt "<prompt>" --json
+```
+
+```text
+/retro-remote-afk
+
+Once the page PR is merged, ping the Chief of Staff:
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "Retro merged: <yyyy-mm-dd>" --body "<page PR link, and the Findings filed>" </dev/null
+```
+
+On that ping, count again and offer the next Retro.
 
 ### Remote AFK
 

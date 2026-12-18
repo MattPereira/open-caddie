@@ -339,7 +339,7 @@ const ids = (batch: ReturnType<typeof retroBatch>) =>
   batch.groups.map((group) => [group.issue, group.runs.map((run) => run.id)]);
 
 describe("retroBatch", () => {
-  it("takes whole issues, oldest first, while the total stays at or under 10", () => {
+  it("takes the 3 oldest issues, each whole", () => {
     const runs = Array.from({ length: 23 }, (_, i) =>
       waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
     );
@@ -356,60 +356,51 @@ describe("retroBatch", () => {
     expect(batch.waiting).toBe(14);
   });
 
-  const fiveThenRest = (count: number) => {
-    const runs = Array.from({ length: count }, (_, i) =>
-      waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
-    );
-    return retroBatch(
-      runs,
-      new Map(runs.map((run) => [run.runId, [Number(run.runId) <= 5 ? 1 : 2]])),
-    );
-  };
-
-  it("leaves out an issue that would take the total past 10", () => {
-    const batch = fiveThenRest(11);
-    expect(batch.groups.map((group) => group.issue)).toEqual([1]);
-    expect(batch.waiting).toBe(6);
-  });
-
-  it("fills the batch to exactly 10", () => {
-    const batch = fiveThenRest(10);
-    expect(batch.groups.map((group) => group.issue)).toEqual([1, 2]);
-    expect(batch.waiting).toBe(0);
-  });
-
-  it("places an issue by its oldest run, and stops at the first issue that doesn't fit", () => {
+  it("places an issue by its oldest run, and takes its newer runs with it", () => {
     const runs = [
       waiting("1/1", 1, "1"),
-      ...Array.from({ length: 9 }, (_, i) => waiting(`${i + 2}/1`, 2, `${i + 2}`)),
-      waiting("11/1", 3, "11"),
-      waiting("12/1", 20, "12"),
+      waiting("2/1", 2, "2"),
+      waiting("3/1", 3, "3"),
+      waiting("4/1", 4, "4"),
+      waiting("5/1", 20, "5"),
     ];
-    const issuesOf = new Map<string, number[]>([
-      ["1", [7]],
-      ...runs.slice(1, 10).map((run): [string, number[]] => [run.runId, [8]]),
-      ["11", [9]],
-      ["12", [7]],
+    const batch = retroBatch(
+      runs,
+      new Map([
+        ["1", [7]],
+        ["2", [8]],
+        ["3", [9]],
+        ["4", [10]],
+        ["5", [7]],
+      ]),
+    );
+    expect(ids(batch)).toEqual([
+      [7, ["1/1", "5/1"]],
+      [8, ["2/1"]],
+      [9, ["3/1"]],
     ]);
-    expect(ids(retroBatch(runs, issuesOf))).toEqual([[7, ["1/1", "12/1"]]]);
+    expect(batch.waiting).toBe(1);
   });
 
-  it("takes one issue with more than 10 runs whole", () => {
+  it("caps issues, not runs", () => {
     const runs = Array.from({ length: 12 }, (_, i) =>
       waiting(`5/${i + 1}`, i + 1, "5"),
     );
     const batch = retroBatch(
-      [...runs, waiting("6/1", 1, "6")],
+      [...runs, waiting("6/1", 13, "6")],
       new Map([
         ["5", [40]],
         ["6", [41]],
       ]),
     );
-    expect(ids(batch)).toEqual([[40, runs.map((run) => run.id)]]);
-    expect(batch.waiting).toBe(1);
+    expect(ids(batch)).toEqual([
+      [40, runs.map((run) => run.id)],
+      [41, ["6/1"]],
+    ]);
+    expect(batch.waiting).toBe(0);
   });
 
-  it("makes a run with no issue, or several, a group of its own, placed by date", () => {
+  it("makes a run with no issue, or several, a group of its own that counts toward the 3", () => {
     const batch = retroBatch(
       [
         waiting("1/1", 1, "1"),
@@ -428,8 +419,8 @@ describe("retroBatch", () => {
       [undefined, ["1/1"]],
       [undefined, ["1/2"]],
       [undefined, ["2/1"]],
-      [4, ["3/1", "4/1"]],
     ]);
+    expect(batch.waiting).toBe(2);
   });
 
   it("takes nothing when nothing is waiting", () => {

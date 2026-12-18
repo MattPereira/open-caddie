@@ -98,7 +98,17 @@ First check every piece of evidence a new or reopened Finding rests on at its so
 
 If a Finding no longer recurs after that, and isn't severe, it goes on the page as seen once.
 
-Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Below that, add one line with each reader's tokens, tool calls and time, from its subagent result; that line stays off the page. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+
+Next, under a `## Subagents` header, show what each reader cost, from its subagent result. The readers run at once, so the total time is the longest one's. This table stays off the page:
+
+```markdown
+| Issue | Tokens | Time |
+| --- | --- | --- |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | 252,083 | 84s |
+| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | 189,326 | 66s |
+| Total | 441,409 | 84s |
+```
 
 Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
 
@@ -109,11 +119,15 @@ End by asking which of them to file. Seen-once items and new evidence on an open
 - **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
 - **New evidence**: a comment on the issue, without asking.
 
-Write evidence as one line per run. Link the exact place that shows the problem: the Langfuse step (the `url` the MCP returns with each observation), the review comment that wanted the rule, or both. Say in words what each link shows, because traces leave Langfuse after 30 days and artifacts expire after 90:
+Write evidence as a table, one row per run. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its Run link is the evidence. Name each evidence link for what it shows, and let What happened stand without the links, because traces leave Langfuse after 30 days and artifacts expire after 90:
 
 ```markdown
-- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: slept 240s on a log that had finished ([step](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)), and wanted a rule on waiting for logs ([review](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)).
+| Work | What happened | Evidence | Run |
+| --- | --- | --- | --- |
+| Review PR #445 | Slept 240s on a log that had finished, and wanted a rule on waiting for logs. | [Sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)<br>[Wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>) | [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1) |
 ```
+
+Keep the run id as the Run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.
 
 Issues are public: paraphrase the transcripts, and keep out secrets and player data.
 

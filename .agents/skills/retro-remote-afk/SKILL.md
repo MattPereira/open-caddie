@@ -49,7 +49,7 @@ Read an issue's implement and review runs together, and check what review caught
 Each review verdict also lists rules the reviewer wanted and could not find. Collect them from the PR:
 
 ```bash
-gh pr view <pr> --json comments --jq '.comments[].body + "\n---"' | awk '/^## Rules this review wanted/{f=1} /^---$|^## Evidence/{f=0} f'
+gh pr view <pr> --json comments --jq '.comments[] | .url + "\n" + .body + "\n---"' | awk '/^https:.*#issuecomment-/{u=$0} /^## Rules this review wanted/{f=1; print u} /^---$|^## Evidence/{f=0} f'
 ```
 
 Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
@@ -63,28 +63,26 @@ Problems you saw and rules reviewers wanted climb one ladder. Match them by mean
 - **Seen once**: goes on the Retro page.
 - **Seen twice**, in this Retro or an earlier one: a new Finding.
 - **Severe** (broke main, leaked a secret or player data, ran up cost): a new Finding, even from one run.
-- **Already a Finding**: new evidence on its issue. If it was fixed, the fix didn't hold, so reopen it. If it was rejected, it stays closed.
+- **Already a Finding**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so offer to reopen it. If it was rejected, it stays closed.
+- **Declined on an earlier page**: goes on the Retro page, marked `declined`.
 
 ## 4. Settle the Findings
 
 Start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
-Then read the code or doc each fix would change, and under a `## Findings` header, give the human a numbered list with a short brief per new or reopened Finding, each marked new or reopened:
+Then, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
 
-- **Problem**: what went wrong, in plain words for someone who hasn't read the runs, how many runs it hit, and what it cost them.
-- **Recommendation**: fix it or leave it, how, and why.
-- **Options**: 2 or 3, including "leave it", each naming the file it changes.
+End by asking which of them to file. Seen-once items and new evidence on an open or rejected Finding need no answer.
 
-Bring only Findings; seen-once items go straight to the page. Once every Finding has an answer, file them:
+- **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has **What happened** and **Evidence**, with enough context for an agent that has only the issue.
+- **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros don't offer it again.
+- **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
+- **New evidence**: a comment on the issue, without asking.
 
-- **New**: an issue labelled `retro-finding` with the problem, the evidence, the chosen fix and a "Done when". Rank and label it as in [Rank at filing](../../../docs/agents/chief-of-staff.md#rank-at-filing).
-- **New, but "leave it"**: file it with the reason and only the `retro-finding` label, then `gh issue close <n> --reason "not planned"`, so later Retros find the rejection.
-- **New evidence**: a comment on the issue.
-
-Write evidence as one line per run, saying what it showed, since traces leave Langfuse after 30 days and artifacts expire after 90:
+Write evidence as one line per run. Link the exact place that shows the problem: the Langfuse step (the `url` the MCP returns with each observation), the review comment that wanted the rule, or both. Say in words what each link shows, because traces leave Langfuse after 30 days and artifacts expire after 90:
 
 ```markdown
-- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: ...
+- [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1), review of PR #445: slept 240s on a log that had finished ([step](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)), and wanted a rule on waiting for logs ([review](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)).
 ```
 
 Issues are public: paraphrase the transcripts, and keep out secrets and player data.

@@ -70,12 +70,13 @@ describe("planCorrection", () => {
     ["drops", correctedBody.replace(`${table}\n\n`, "")],
     ["changes", correctedBody.replace("Closes #521", "Closes #522")],
     ["adds a row to", correctedBody.replace(table, `${table}\n| a | b |`)],
+    ["names another ticket above", `Fixes #522.\n\n${correctedBody}`],
     ["puts another table above", `| a |\n| --- |\n\n${correctedBody}`],
-  ])("posts no body that %s the first table", (_, file) => {
+  ])("posts no body that %s the first table or its ticket", (_, file) => {
     expect(planCorrection(before, before, { body: file })).toEqual({
       edit: {},
       notes: [
-        "A fix made the PR's body false, but the body was **not updated**: the correction changed its first table, which the factory reads the ticket from.",
+        "A fix made the PR's body false, but the body was **not updated**: the correction changed its first table or the ticket it closes.",
       ],
     });
   });
@@ -88,11 +89,21 @@ describe("planCorrection", () => {
     });
   });
 
-  it("corrects a body that has no table", () => {
-    const plain = { ...before, body: "Closes #521. Left out: raw SQL." };
+  it("corrects a line above the table that has a pipe in it", () => {
+    const piped = { ...before, body: `Raw | ORM\n\n${body}` };
+    const file = `ORM | raw\n\n${body}`;
 
-    expect(
-      planCorrection(plain, plain, { body: "Closes #521. Catches raw SQL." }),
-    ).toEqual({ edit: { body: "Closes #521. Catches raw SQL." }, notes: [] });
+    expect(planCorrection(piped, piped, { body: file }).edit).toEqual({
+      body: file,
+    });
+  });
+
+  it("corrects a body that has no table and closes no ticket", () => {
+    const plain = { ...before, body: "Left out: raw SQL." };
+
+    expect(planCorrection(plain, plain, { body: "Catches raw SQL." })).toEqual({
+      edit: { body: "Catches raw SQL." },
+      notes: [],
+    });
   });
 });

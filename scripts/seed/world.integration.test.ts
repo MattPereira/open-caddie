@@ -15,6 +15,7 @@ import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
 import { tournamentSkinsTable } from "@/modules/tournaments";
 import { getAllTournaments } from "@/modules/tournaments/server";
 import { seedWorld } from "./world";
+import { PLAYERS } from "./world/players";
 import type { SeededRoute } from "./world/routes";
 
 describe("seedWorld", { tags: ["keeps-rows"] }, () => {
@@ -33,13 +34,17 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     return getMatchRounds(match.id);
   }
 
-  async function playerId(name: string) {
+  async function player(name: string) {
     return required(
       (await getAllPlayers()).find(
         (p) => `${p.firstName} ${p.lastName}` === name,
       ),
       name,
-    ).id;
+    );
+  }
+
+  async function playerId(name: string) {
+    return (await player(name)).id;
   }
 
   async function clubTournaments(clubHandle: string) {
@@ -148,6 +153,16 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     const [without] = rounds.filter((r) => r.playerIndexOverride === null);
     expect(without.playerId).toBe(collin);
     expect(new Set(rounds.map((r) => r.teeId)).size).toBe(2);
+  });
+
+  it("leaves the e2e unattached Player in no Club and no Round", async () => {
+    const { firstName, lastName } = PLAYERS.casey;
+    const casey = await player(`${firstName} ${lastName}`);
+    expect(casey.roundsCount).toBe(0);
+    for (const { handle } of await getAllClubsFull())
+      expect(
+        (await getClubMembersByHandle(handle)).map((m) => m.id),
+      ).not.toContain(casey.id);
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {

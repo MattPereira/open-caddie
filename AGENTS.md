@@ -53,6 +53,8 @@ Or run the first three steps with `pnpm check`.
 
 `pnpm lint` lints the whole repository with oxlint (`.oxlintrc.json`). `pnpm lint:deadcode` runs knip (`knip.jsonc`), which fails on unused files, exports and dependencies; `pnpm check` runs both.
 
+`pnpm check:doc-links` lists broken relative links and heading anchors in the agent docs; `pnpm check`, the pre-commit hook and CI run it.
+
 `pnpm format` formats the whole repository with oxfmt (`.oxfmtrc.json`).
 
 ### About agent-browser

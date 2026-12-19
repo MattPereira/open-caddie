@@ -10,6 +10,7 @@ const config = {
   ],
   [`!(${EDITABLE_CODE})`]: "oxfmt --no-error-on-unmatched-pattern",
 
+  "*": () => "node scripts/checks/check-doc-links.mjs",
   "*.{ts,tsx,mts,cts,js,mjs,cjs,json}": () => [
     "next typegen",
     "node node_modules/typescript-7/bin/tsc --noEmit",

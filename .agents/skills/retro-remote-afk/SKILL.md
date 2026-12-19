@@ -131,18 +131,18 @@ End by asking which of them to file. Items below the bar and new evidence on an 
 
 Write each issue body and evidence comment as **What happened**, then **Evidence**. A comment leaves out the two headings:
 
-- **What happened**: one short story across its runs, or a bullet per run when they are unrelated. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
-- **Evidence**: a table of links, one row per run. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its Evidence cell is `—` and its Run link is the evidence. Name each link for what it shows.
+- **What happened**: one short story across its runs. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Evidence**: one bullet per run, with its work, its run link, then its evidence links. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its run link is the evidence. Name each evidence link for what it shows.
 
 ```markdown
 Review slept 240s on a log that had finished, and wanted a rule on waiting for logs.
 
-| Work | Evidence | Run |
-| --- | --- | --- |
-| Review PR #445 | [Sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)<br>[Wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>) | [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1) |
+- Review PR #445 ([48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)): [sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>), [wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)
 ```
 
-Keep the run id as the Run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.
+When the runs are unrelated, tell each one's story in its own bullet, before its evidence links.
+
+Keep the run id as the run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.
 
 Issues are public: paraphrase the transcripts, and keep out secrets and player data.
 

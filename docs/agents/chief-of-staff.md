@@ -34,7 +34,7 @@ Read the code an issue touches, then file it with a Priority, a Size and a `read
 - Fill the gaps you can from the code, the docs or the human's past decisions, and write the answers into the issue.
 - When only the human can fill a gap, label it `ready-for-human` and state the question in the body.
 
-A recurring or severe problem in how agents work, in any Lane, is a [Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Before filing one, search `gh issue list --label retro-finding --state all`. On a match, comment with the new evidence, and reopen the issue if its fix didn't hold. Otherwise file it with that label.
+A problem in how agents work, in any Lane, is a [Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms) once it clears the bar defined there; below it, file nothing. Before filing one, search `gh issue list --label retro-finding --state all`. On a match, comment with the new evidence, and reopen the issue if its fix didn't hold, or if it was rejected and has [got worse](../../.agents/skills/retro-remote-afk/SKILL.md#3-rank) since. Otherwise file it with that label.
 
 When Triage builds up, offer to clear it by following the `prioritize` skill's `SKILL.md`; the human approves its tables.
 

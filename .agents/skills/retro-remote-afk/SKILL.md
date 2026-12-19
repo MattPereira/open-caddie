@@ -12,7 +12,10 @@ Without run ids, run a Retro: steps 1 to 5. With run ids, give them to one reade
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
 - **Retro**: one pass, with the human, over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
-- **Finding**: a recurring or severe problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms). Each is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
+- **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
+- **The bar**: a problem clears it in one of two ways.
+  - **Severe**: it broke main, leaked a secret or player data, or ran up cost. Once is enough.
+  - **Recurring and costly**: it was seen twice or more, and it either **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in) or wasted **5 minutes or more in total** across every run known to have hit it. A wanted rule counts by what its absence cost.
 
 ## 1. List
 
@@ -25,15 +28,13 @@ Run `runs.ts` in the background, since it takes about 20 seconds, and read what 
 
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 
-GitHub Actions, not Langfuse or the artifacts, says which runs a Retro covers. `runs.ts` finds every agent workflow run of the last 90 days that ran an agent and no Retro page lists, and prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
-
-The batch holds at most 3 issues, to keep the Retro's context and the Findings the human settles in one sitting small. It takes issues whole, so an issue's implement and review runs land in the same Retro, oldest issue first by its oldest run. It knows a run's issue from the factory's links to the run: its status or findings comment on the issue, and its provenance on the PR that closes the issue. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3. The runs left over, printed as `N more waiting`, wait for the next Retro. Keep the batch for step 5. `runs.ts --count` prints only how many runs no Retro covers.
+`runs.ts` prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. Keep the batch for step 5. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3 issues. The runs left over, printed as `N more waiting`, wait for the next Retro. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
 
 If it warns that a run has no artifact, the run's upload failed: its transcript is in Langfuse if the run was traced, and nowhere otherwise. It still belongs to its batch.
 
 Then read what earlier Retros left:
 
-- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its seen-once items, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests)
+- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its items below the bar and declined Findings, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests)
 - every Finding: `gh issue list --label retro-finding --state all --limit 200 --json number,title,state,stateReason,body,comments`
 
 ## 2. Read the runs
@@ -80,25 +81,32 @@ Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
 ## 3. Rank
 
-Problems you saw and rules reviewers wanted climb one ladder. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1.
+Rank problems you saw and rules reviewers wanted together, on what happened and what it cost: a later session, started from the issue, reads the code and works out the cause and the fix. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1, and add up its sightings and cost across all of them.
 
-Only when neither has it, search Langfuse's last 30 days, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. List the matches without their text: `type: "TOOL"`, `fields: ["id", "startTime", "sessionId"]` and a filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`). Then open the one or two steps that decide it. Only sessions named `run-...` are Remote AFK runs.
+When neither has it, and it changed an outcome or could plausibly reach 5 minutes if it recurs, search Langfuse's last 30 days for another sighting, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. Filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`), with `type: "TOOL"`. Only sessions named `run-...` are Remote AFK runs.
 
-- **Seen once**: goes on the Retro page.
-- **Seen twice**, in this Retro or an earlier one: a new Finding.
-- **Severe** (broke main, leaked a secret or player data, ran up cost): a new Finding, even from one run.
-- **Already a Finding**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so offer to reopen it. If it was rejected, it stays closed.
-- **Declined on an earlier page**: goes on the Retro page, marked `declined`.
+Whole traces and PR threads would fill your context, so here and in step 4 open only what decides a Finding:
+
+- **Steps**: list them without their text, `fields: ["id", "startTime", "sessionId"]`, then open the one or two that decide it with `mcp__langfuse__getObservation`.
+- **A subagent's step**: open its `output` only, unless its prompt is the evidence.
+- **A review**: fetch the one comment, `gh api repos/MattPereira/open-caddie/issues/comments/<id> --jq .body`.
+
+Then place each problem:
+
+- **Below the bar**: goes on the Retro page. If it was seen before, add how often and its total cost (`Seen 2 times, 70s in total.`), so later Retros can add to it.
+- **Clears the bar**: a new Finding.
+- **Already a Finding, open or fixed**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so offer to reopen it.
+- **Turned down before**, as a rejected Finding or marked `declined` on a page: offer it again only if it has got worse since. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 5 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page, marked `declined`.
 
 ## 4. Settle the Findings
 
 First check every piece of evidence a new or reopened Finding rests on at its source, and correct or drop whatever the source doesn't show:
 
-- **A step**: open it with `mcp__langfuse__getObservation`, `fields: ["input", "output"]`, the observation id its link ends with and a time span that covers it, at most 90 days. If it has passed Langfuse's 30 days, keep the evidence and say it's unchecked.
+- **A step**: open it with `fields: ["input", "output"]`, the observation id its link ends with and a time span that covers it, at most 90 days. If it has passed Langfuse's 30 days, keep the evidence and say it's unchecked.
 - **A run read from its artifact**: find it in the transcript.
 - **A wanted rule**: read the review comment.
 
-If a Finding no longer recurs after that, and isn't severe, it goes on the page as seen once.
+If a Finding no longer clears the bar after that, it goes on the page instead.
 
 Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
@@ -112,12 +120,12 @@ Next, under a `## Subagents` header, show what each reader cost, from its subage
 | Total | 441,409 | 84s |
 ```
 
-Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and what it cost them. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding. Stop at what the traces and reviews show: a later session, started from the issue, works out the cause and the fix.
+Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For one turned down before, say what got worse. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding.
 
-End by asking which of them to file. Seen-once items and new evidence on an open or rejected Finding need no answer.
+End by asking which of them to file. Items below the bar and new evidence on an open or rejected Finding need no answer.
 
 - **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has **What happened** and **Evidence**, with enough context for an agent that has only the issue.
-- **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros don't offer it again.
+- **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros offer it again only if it gets worse.
 - **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
 - **New evidence**: a comment on the issue, without asking.
 
@@ -161,8 +169,8 @@ runs:
 
 One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue once it has one.
 
-`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace is a seen-once item unless step 3 made it a Finding.
+`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace gets a Found row saying so.
 
 Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`. Then give the human the page's link and the Findings' issues.
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, and every Finding is an issue.
+The Retro is done when `runs.ts` no longer prints any run of its batch, every Finding the human accepted is an issue, and every one they declined is marked on the page.

@@ -4,6 +4,7 @@ config({ path: ".env.local", override: true });
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseScorecardImage } from "../../src/modules/courses/lib/scorecard-import/parser";
+import { runFileName, slugify } from "./run-name";
 
 const DEFAULT_MODEL = "anthropic/claude-haiku-4-5";
 
@@ -105,6 +106,11 @@ async function parseOne(
     };
   }
 
+  const outPath = join(
+    runsDir,
+    runFileName({ date: new Date(), imagePath, model }),
+  );
+
   const bytes = await readFile(imagePath);
   console.error(
     `> ${basename(imagePath)} (${(bytes.byteLength / 1024).toFixed(1)} KB) with ${model}...`,
@@ -131,10 +137,6 @@ async function parseOne(
     for (const c of checks) console.error(`    - [${c.scope}] ${c.message}`);
   }
 
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const slug = basename(imagePath, ext).replace(/[^a-z0-9-_]+/gi, "_");
-  const modelSlug = model.replace(/[^a-z0-9-_]+/gi, "_");
-  const outPath = `${runsDir}/${stamp}__${slug}__${modelSlug}.json`;
   const record = {
     imagePath,
     imageBytes: bytes.byteLength,
@@ -168,7 +170,7 @@ async function main() {
     process.exit(1);
   }
 
-  const modelSlug = model.replace(/[^a-z0-9-_]+/gi, "_");
+  const modelSlug = slugify(model);
   const runsDir = resolve(`evals/scorecard-import/runs/${modelSlug}`);
   await mkdir(runsDir, { recursive: true });
 

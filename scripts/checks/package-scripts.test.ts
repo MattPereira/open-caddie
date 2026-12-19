@@ -38,6 +38,10 @@ it("check runs the file-size check", () => {
   expect(scripts.check).toContain("pnpm run check:file-tokens");
 });
 
+it("check runs the doc link check", () => {
+  expect(scripts.check).toContain("pnpm run check:doc-links");
+});
+
 it("check runs the module tests and export collision checks", () => {
   expect(scripts.check).toContain("pnpm run check:module-tests");
   expect(scripts.check).toContain("pnpm run check:export-collisions");

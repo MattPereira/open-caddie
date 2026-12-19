@@ -1,5 +1,6 @@
 import { readFile, readdir, stat } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { imageSlug, latestRunPerImage } from "./run-name";
 
 type Tee = {
   name: string;
@@ -175,20 +176,6 @@ async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, "utf8")) as T;
 }
 
-async function latestRunPerImage(
-  modelDir: string,
-): Promise<Map<string, string>> {
-  const files = await readdir(modelDir);
-  const byImage = new Map<string, string>();
-  for (const f of files.sort()) {
-    const m = f.match(/^([^_]+(?:_[^_]+)*?)__(.+)__([^_]+(?:_[^_]+)*)\.json$/);
-    if (!m) continue;
-    const imageSlug = m[2];
-    byImage.set(imageSlug, join(modelDir, f));
-  }
-  return byImage;
-}
-
 async function main() {
   const expectedDir = resolve("evals/scorecard-import/expected");
   const runsRoot = resolve("evals/scorecard-import/runs");
@@ -202,8 +189,7 @@ async function main() {
   }
   const expected = new Map<string, Scorecard>();
   for (const f of expectedFiles) {
-    const slug = basename(f, ".json").replace(/[^a-z0-9-_]+/gi, "_");
-    expected.set(slug, await readJson<Scorecard>(join(expectedDir, f)));
+    expected.set(imageSlug(f), await readJson<Scorecard>(join(expectedDir, f)));
   }
 
   const modelDirs = (await readdir(runsRoot)).filter(async (d) => {
@@ -215,7 +201,7 @@ async function main() {
 
   for (const model of modelDirs) {
     const modelDir = join(runsRoot, model);
-    const runs = await latestRunPerImage(modelDir);
+    const runs = latestRunPerImage(await readdir(modelDir));
     let totalFields = 0;
     let totalDiffs = 0;
     const perCard: {
@@ -226,8 +212,8 @@ async function main() {
     }[] = [];
 
     for (const [slug, exp] of expected) {
-      const runPath = runs.get(slug);
-      if (!runPath) {
+      const runFile = runs.get(slug);
+      if (!runFile) {
         perCard.push({
           image: slug,
           fields: countFields(exp),
@@ -236,7 +222,9 @@ async function main() {
         });
         continue;
       }
-      const record = await readJson<{ parsed: Scorecard }>(runPath);
+      const record = await readJson<{ parsed: Scorecard }>(
+        join(modelDir, runFile),
+      );
       const diffs = diffScorecard(exp, record.parsed);
       const fields = countFields(exp);
       totalFields += fields;

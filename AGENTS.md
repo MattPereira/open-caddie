@@ -2,27 +2,27 @@
 
 ### Issue tracker
 
-Issues use GitHub; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
+Issues use GitHub; external PRs are not a triage surface. See [issue-tracker.md](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
-Canonical triage labels use their default names. See `docs/agents/triage-labels.md`.
+Canonical triage labels use their default names. See [triage-labels.md](docs/agents/triage-labels.md).
 
 ### Project board
 
-Before reading or moving a card on the Kanban board, or when Lane or Queue order comes up: `docs/agents/project-board.md`.
+Before reading or moving a card on the Kanban board, or when Lane or Queue order comes up: [project-board.md](docs/agents/project-board.md).
 
 ### Chief of Staff
 
-In a `/chief-of-staff` session, or when the human asks what to work on next: `docs/agents/chief-of-staff.md`.
+In a `/chief-of-staff` session, or when the human asks what to work on next: [chief-of-staff.md](docs/agents/chief-of-staff.md).
 
 ### Credentials
 
-When a workflow fails on auth, or you add, replace or need the expiry date of a secret: `docs/agents/credentials.md`.
+When a workflow fails on auth, or you add, replace or need the expiry date of a secret: [credentials.md](docs/agents/credentials.md).
 
 ### Domain docs
 
-Single-context layout. See `docs/agents/domain.md`.
+Single-context layout. See [domain.md](docs/agents/domain.md).
 
 ### AI vocabulary
 
@@ -59,7 +59,7 @@ Or run the first three steps with `pnpm check`.
 
 ### About agent-browser
 
-Drive the app in a real browser to check a change tests can't see, or to answer a question about a page yourself rather than asking: `docs/agents/agent-browser.md`.
+Drive the app in a real browser to check a change tests can't see, or to answer a question about a page yourself rather than asking: [agent-browser.md](docs/agents/agent-browser.md).
 
 ## This is NOT the Next.js you know
 

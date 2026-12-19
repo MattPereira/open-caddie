@@ -42,6 +42,13 @@ name: Agent — Review A Pull Request
 #   original PR gets the `agent:blocked` label, because a person has to pick
 #   which to keep.
 #
+# IT KEEPS THE PR'S TITLE AND BODY TRUE
+#   When a fix makes a line of the body false, the agent writes a corrected
+#   copy to a file, because it has no GitHub token. Once the fixes are on the
+#   PR's branch, .github/scripts/correct-pr-text.ts posts it. It never
+#   overwrites an edit someone made during the run, nor posts a body whose
+#   first table changed; the verdict says so instead.
+#
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the
@@ -80,9 +87,9 @@ name: Agent — Review A Pull Request
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
 #   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
 #     GitHub get it; the agent's step does not. It pushes the review's
-#     commits, posts its verdict and inline comments, and merges a clean
-#     step, so it needs Contents and Pull requests: write. The merge must be
-#     by this token: a push to main by GITHUB_TOKEN starts no workflow, so
+#     commits, corrects the PR's title and body, posts its verdict and
+#     inline comments, and merges a clean step, so it needs Contents and
+#     Pull requests: write. The merge must be by this token: a push to main by GITHUB_TOKEN starts no workflow, so
 #     expand-contract.yml would not start the next step. Keeping it out of
 #     the agent's environment is tidiness, not a wall: the agent shares the
 #     machine with the steps that push and post. The real defence is who can
@@ -119,9 +126,9 @@ on:
         type: number
 
 # A ceiling on the GITHUB_TOKEN, which reads the PR, checks the code out and
-# moves the status labels. Reading the ticket, pushing the fixes, posting the
-# verdict and the inline comments, marking the PR ready and merging a clean
-# step all go through FACTORY_PAT.
+# moves the status labels. Reading the ticket, pushing the fixes, correcting
+# the PR's title and body, posting the verdict and the inline comments,
+# marking the PR ready and merging a clean step all go through FACTORY_PAT.
 permissions:
   contents: read # the checkout
   issues: write # the status labels
@@ -248,7 +255,10 @@ jobs:
           #    which is the one thing here we do read from the PR. If there is
           #    no `Closes #n`, the Spec axis reports "no spec available"
           #    rather than inventing one.
-          gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
+          before="$RUNNER_TEMP/pr-before.json"
+          gh pr view "$PR_NUMBER" --json title,body > "$before"
+          jq -r .title "$before" > /tmp/pr-title.txt
+          jq -r .body "$before" > /tmp/pr-body.md
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
@@ -329,6 +339,7 @@ jobs:
           # Not a force push: if someone pushed to the branch during the run,
           # this is rejected.
           if push_to "$BRANCH"; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Rejected. Never force it, and never lose the fixes: push them to a
@@ -336,6 +347,32 @@ jobs:
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
           push_to "$FALLBACK_BRANCH"
           echo "fallback=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main's scripts
+        # Main's scripts, not the PR's, so a PR cannot edit the checks that
+        # merge it or the script that edits its body. After the agent's run,
+        # so the agent can't edit them either. Not after a rejected push: the
+        # fixes are on another branch.
+        if: steps.push.outputs.fallback != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: .factory-main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Correct the pull request's title and body
+        id: correct
+        # Only for fixes that reached the PR's branch. A failure here must not
+        # cost the PR its verdict, which says the text wasn't updated.
+        if: steps.push.outputs.pushed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          BEFORE: ${{ runner.temp }}/pr-before.json
+          CORRECTED_TITLE: /tmp/pr-title.corrected.txt
+          CORRECTED_BODY: /tmp/pr-body.corrected.md
+        run: node .factory-main/.github/scripts/correct-pr-text.ts
 
       - name: Write the provenance block
         id: provenance
@@ -379,6 +416,7 @@ jobs:
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
           PROVENANCE: ${{ steps.provenance.outputs.markdown }}
+          CORRECTION_NOTE: ${{ steps.correct.outcome == 'failure' && 'The step that corrects the PR title and body **failed**, so they may not match the fixes. See the logs.' || steps.correct.outputs.note }}
         run: |
           set -euo pipefail
           [ -s /tmp/review-verdict.md ] || \
@@ -390,6 +428,9 @@ jobs:
               echo "The push of this review's fixes to \`$BRANCH\` was **rejected**: the branch moved during this run. Nothing was force-pushed."
               echo "The fixes are on \`$FALLBACK_BRANCH\`${FALLBACK_URL:+, opened as ${FALLBACK_URL}}. Labelled \`agent:blocked\`: keep one of the two PRs."
             } >> /tmp/review-verdict.md
+          fi
+          if [ -n "$CORRECTION_NOTE" ]; then
+            printf '\n%s\n' "$CORRECTION_NOTE" >> /tmp/review-verdict.md
           fi
           printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"[Run](${RUN_URL})"}" "$(cat /tmp/review-verdict.md)" > /tmp/review-verdict.md.new
           mv /tmp/review-verdict.md.new /tmp/review-verdict.md
@@ -438,17 +479,6 @@ jobs:
           else
             echo "No verdict, so the PR stays a draft."
           fi
-
-      - name: Checkout main's merge checks
-        # Main's script, not the PR's, so a PR cannot edit the checks that
-        # merge it. Not after a rejected push: the fixes are on another branch.
-        if: steps.ready.outputs.ready == 'true' && steps.push.outputs.fallback != 'true'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          path: .factory-main
-          sparse-checkout: .github/scripts
-          persist-credentials: false
 
       - name: Act on the merge call
         if: steps.ready.outputs.ready == 'true' && steps.push.outputs.fallback != 'true'

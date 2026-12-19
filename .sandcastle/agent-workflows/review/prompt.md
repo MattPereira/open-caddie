@@ -31,6 +31,19 @@ concerns, one comment per finding. Its body says what decision it needs.
 You will be asked for each finding you fixed and each you left as structured
 output.
 
+## Keep the PR's title and body true
+
+After your last fix, reread /tmp/pr-title.txt and /tmp/pr-body.md. When one of
+your fixes made a line false, write the whole corrected text to a new file,
+which the workflow posts once your fixes are pushed:
+
+- body: copy /tmp/pr-body.md to /tmp/pr-body.corrected.md and edit the copy
+- title: /tmp/pr-title.corrected.txt, one line
+
+Change only the lines your fixes made false. Leave the body's first table as
+it is: the factory reads the ticket from it. When your fixes made nothing
+false, write neither file.
+
 ## The verdict
 
 Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:

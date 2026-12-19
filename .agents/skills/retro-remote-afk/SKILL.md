@@ -143,7 +143,7 @@ Review slept 240s on a log that had finished, and wanted a rule on waiting for l
 - **Remote AFK run:** [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)
 ```
 
-- **Problem**: a short summary of what happened across all its runs. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Problem**: a short summary of what happened across all its runs. With several runs, say what happened in each, naming its issue or PR. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
 - **Sources**: these three bullets for each run. With several runs, nest each run's Evidence and Remote AFK run under its Workflow bullet.
 - **Evidence**: every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. Name each link for what it shows. A run read from its artifact has no step, so leave this bullet out: its run link is the evidence.
 

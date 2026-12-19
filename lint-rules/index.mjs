@@ -1,4 +1,5 @@
 import noDirectSessionReadInActions from "./no-direct-session-read-in-actions.mjs";
+import noChildProcessInModules from "./no-child-process-in-modules.mjs";
 import noComments from "./no-comments.mjs";
 import noDynamicSqlRaw from "./no-dynamic-sql-raw.mjs";
 import noIntegrationModuleMock from "./no-integration-module-mock.mjs";
@@ -11,6 +12,7 @@ import useServerOnlyInActions from "./use-server-only-in-actions.mjs";
 const plugin = {
   meta: { name: "local" },
   rules: {
+    "no-child-process-in-modules": noChildProcessInModules,
     "no-comments": noComments,
     "no-direct-session-read-in-actions": noDirectSessionReadInActions,
     "no-dynamic-sql-raw": noDynamicSqlRaw,

@@ -167,6 +167,10 @@
       }
     },
     {
+      "files": ["src/modules/**"],
+      "rules": { "local/no-child-process-in-modules": "error" }
+    },
+    {
       "files": ["src/modules/*/server.ts"],
       "rules": { "local/server-entry-guard": "error" }
     },

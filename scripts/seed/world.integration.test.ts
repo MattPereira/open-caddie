@@ -34,13 +34,17 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     return getMatchRounds(match.id);
   }
 
-  async function playerId(name: string) {
+  async function player(name: string) {
     return required(
       (await getAllPlayers()).find(
         (p) => `${p.firstName} ${p.lastName}` === name,
       ),
       name,
-    ).id;
+    );
+  }
+
+  async function playerId(name: string) {
+    return (await player(name)).id;
   }
 
   async function clubTournaments(clubHandle: string) {
@@ -153,12 +157,7 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
 
   it("leaves the e2e unattached Player in no Club and no Round", async () => {
     const { firstName, lastName } = PLAYERS.casey;
-    const casey = required(
-      (await getAllPlayers()).find(
-        (p) => p.firstName === firstName && p.lastName === lastName,
-      ),
-      `${firstName} ${lastName}`,
-    );
+    const casey = await player(`${firstName} ${lastName}`);
     expect(casey.roundsCount).toBe(0);
     for (const { handle } of await getAllClubsFull())
       expect(

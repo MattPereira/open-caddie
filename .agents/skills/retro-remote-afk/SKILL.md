@@ -129,18 +129,18 @@ End by asking which of them to file. Items below the bar and new evidence on an 
 - **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
 - **New evidence**: a comment on the issue, without asking.
 
-Write each issue body and evidence comment as **What happened**, then **Evidence**. A comment leaves out the two headings:
-
-- **What happened**: one short story across its runs. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
-- **Evidence**: one bullet per run, with its work, its run link, then its evidence links. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its run link is the evidence. Name each evidence link for what it shows.
+Write evidence as one block per run: a short summary of what happened, then three bullets. An evidence comment is only its blocks. An issue body opens with **What happened**, the problem across all its runs, and puts the blocks under **Evidence**.
 
 ```markdown
 Review slept 240s on a log that had finished, and wanted a rule on waiting for logs.
 
-- Review PR #445 ([48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)): [sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>), [wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)
+- **Workflow:** Review PR #445
+- **Evidence:** [sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>), [wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)
+- **Remote AFK run:** [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)
 ```
 
-When the runs are unrelated, tell each one's story in its own bullet, before its evidence links.
+- **Summary**: stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Evidence**: every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. Name each link for what it shows. A run read from its artifact has no step, so leave this bullet out: its run link is the evidence.
 
 Keep the run id as the run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.
 

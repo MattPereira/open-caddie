@@ -28,7 +28,7 @@ node .agents/skills/prioritize/board.ts bodies <n>...
 
 Make one call for every card in the Triage column. Skip a `needs-info` card unless it is `answered`: a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read the comment before routing.
 
-Before proposing calls, have a read-only subagent check every Triage card against the code: does its premise still hold, does an existing guard already cover it, is its proposed fix buildable as written, does it need anything [a Remote AFK run can't do](../create-issue/SKILL.md#what-a-remote-afk-run-cant-do), even if only implied? Base each call on its findings, not the body alone; `→ agent:explore` is for a card that read can't settle.
+Before proposing calls, have a read-only subagent check every Triage card against the code: does its premise still hold, does an existing guard already cover it, is its proposed fix buildable as written, does it need anything [a Remote AFK run can't do](../../../docs/agents/remote-afk-limits.md), even if only implied? Base each call on its findings, not the body alone; `→ agent:explore` is for a card that read can't settle.
 
 | Call | When |
 | --- | --- |
@@ -61,7 +61,7 @@ Category labels (`bug`, `enhancement`) stay as they are. Print one table, Triage
 
 What is about 8 words in your own words; Why is about 5. Reply with yes or edits ("T3 → ready-for-human", "drop T2").
 
-Done when the human has approved the table, as proposed or edited, and every approved call is applied: `gh issue edit <n> --add-label … --remove-label needs-triage`, `gh issue edit <n> --add-blocked-by <m>`, or `gh issue close <n> --comment "<why>"`. Before labelling a card `ready-for-agent` that hits one of those limits, add the `**Not Remote AFK:**` line to its body. Post a `needs-info` question as a comment before labelling, and on a `ready-for-human` card routed to a session, a one-line comment naming it (`Next: /wayfinder`).
+Done when the human has approved the table, as proposed or edited, and every approved call is applied: `gh issue edit <n> --add-label … --remove-label needs-triage`, `gh issue edit <n> --add-blocked-by <m>`, or `gh issue close <n> --comment "<why>"`. Post a `needs-info` question as a comment before labelling, and on a `ready-for-human` card routed to a session, a one-line comment naming it (`Next: /wayfinder`).
 
 ## 2. Rank
 

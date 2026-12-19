@@ -50,17 +50,18 @@ Read from: Langfuse | artifact (<why>)
 
 `runs.ts` says where to read each run from: Langfuse, or the artifact when the run ran before tracing shipped or is older than Langfuse Hobby's 30 days. If the Langfuse MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key) first.
 
-While they read, sum the spend with one `mcp__langfuse__queryMetrics` call, `fromTimestamp` and `toTimestamp` spanning the batch:
+While they read, get each job's context and cost with one `mcp__langfuse__queryMetrics` call, `fromTimestamp` and `toTimestamp` spanning the batch:
 
 ```json
 {
   "view": "observations",
-  "dimensions": [{ "field": "sessionId" }],
+  "dimensions": [{ "field": "sessionId" }, { "field": "name" }],
   "metrics": [
-    { "measure": "totalTokens", "aggregation": "sum" },
+    { "measure": "inputTokens", "aggregation": "max" },
     { "measure": "totalCost", "aggregation": "sum" }
   ],
   "filters": [
+    { "column": "type", "operator": "=", "value": "GENERATION", "type": "string" },
     {
       "column": "tags",
       "operator": "any of",
@@ -73,7 +74,13 @@ While they read, sum the spend with one `mcp__langfuse__queryMetrics` call, `fro
 }
 ```
 
-Each job is one Langfuse session, `run-<run-id>-<n>-<job>`, which the page's `trace` link opens. Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: its cells say `—`.
+Each job is one Langfuse session, `run-<run-id>-<n>-<job>`, which the page's `trace` link opens. A job has one row per `name`:
+
+- **`LLM Call`** is the main agent. Its `max_inputTokens` is the job's **Context**: its largest context, which is also its final one unless the run compacted. `inputTokens` counts cached tokens, so this is the size the Claude Code status line shows.
+- **`Subagent LLM Call`** is the job's subagents. Their context stays off the page.
+- A job's **Cost** is the sum of its rows' `sum_totalCost`.
+
+Langfuse prices tokens at the API's list price, but CI runs on the Claude subscription, so this is API-equivalent, not spend. A run read from its artifact adds nothing: its cells say `—`.
 
 When a report comes back, check that its `Read:` line accounts for every run. Send a new reader for any run left unread. A run that Langfuse should hold but doesn't is the problem "trace export fails": rank it in step 3. Before tracing shipped, a missing trace is expected, so it is no problem to rank.
 
@@ -110,14 +117,14 @@ If a Finding no longer clears the bar after that, it goes on the page instead.
 
 Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
 
-Next, under a `## Subagents` header, show what each reader cost, from its subagent result. The readers run at once, so the total time is the longest one's. This table stays off the page:
+Next, under a `## Subagents` header, show what each reader cost, from its subagent result. Its token count is already the reader's final context plus its last reply, not a sum over its calls: write it as Context in thousands, and bold a reader over 150k, as in step 5. The readers run at once, so the total time is the longest one's, and the Total row holds only Time. This table stays off the page:
 
 ```markdown
-| Issue | Tokens | Time |
+| Issue | Context | Time |
 | --- | --- | --- |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) | 252,083 | 84s |
-| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | 189,326 | 66s |
-| Total | 441,409 | 84s |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | **152.1k** | 84s |
+| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | 89.3k | 66s |
+| Total |  | 84s |
 ```
 
 Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For one turned down before, say what got worse. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding.
@@ -168,16 +175,18 @@ runs:
 
 3 runs, #440 and PR #332. $12.40 API-equivalent, not spend. 3 wait.
 
-| Issue | What | Run | Tokens | Cost | Found |
+| Issue | What | Run | Context | Cost | Found |
 | --- | --- | --- | --- | --- | --- |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,100,000 | $6.10 | clean |
-|  | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 2,110,000 | $6.30 | Caught a test that could never fail. |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | **162.0k** | $6.10 | Over 150k: its last tests were thinner than its first, so the ticket should have been split. |
+|  | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 98.4k | $6.30 | Caught a test that could never fail. |
 |  |  |  |  |  | Wanted: a rule that ... **→ Finding: [#450](https://github.com/MattPereira/open-caddie/issues/450)** |
 | [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | — | — | ... |
-| Total |  | 3 | 4,210,000 | $12.40 |  |
+| Total |  | 3 | — | $12.40 |  |
 ```
 
-One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue once it has one.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue once it has one.
+
+A run over 150k, the [smart zone](../ask-matt/SKILL.md), has run long enough to lower the quality of its work. Bold its Context cell (`**162.0k**`) and give it a Found row of its own: whether its later work got worse, judged from its reader's report, which lists items in the order they happened, and whether its ticket should have been split. If nothing got worse, say so.
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace gets a Found row saying so.
 

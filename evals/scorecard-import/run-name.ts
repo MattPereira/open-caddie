@@ -7,6 +7,7 @@ export type RunName = {
 };
 
 const SEPARATOR = "__";
+const EXTENSION = ".json";
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/;
 const MODEL_SLUG = /^[^_]+(?:_[^_]+)*$/;
 
@@ -32,7 +33,7 @@ export function runFileName(run: {
     imageSlug: imageSlug(run.imagePath),
     modelSlug: slugify(run.model),
   };
-  const fileName = `${[parts.stamp, parts.imageSlug, parts.modelSlug].join(SEPARATOR)}.json`;
+  const fileName = `${[parts.stamp, parts.imageSlug, parts.modelSlug].join(SEPARATOR)}${EXTENSION}`;
   const parsed = parseRunFileName(fileName);
   if (
     parsed?.stamp !== parts.stamp ||
@@ -47,8 +48,8 @@ export function runFileName(run: {
 }
 
 export function parseRunFileName(fileName: string): RunName | null {
-  if (!fileName.endsWith(".json")) return null;
-  const name = fileName.slice(0, -".json".length);
+  if (!fileName.endsWith(EXTENSION)) return null;
+  const name = fileName.slice(0, -EXTENSION.length);
   const first = name.indexOf(SEPARATOR);
   const last = name.lastIndexOf(SEPARATOR);
   if (first === -1 || last <= first) return null;
@@ -64,7 +65,7 @@ export function parseRunFileName(fileName: string): RunName | null {
 export function latestRunPerImage(fileNames: string[]): Map<string, string> {
   const latest = new Map<string, { stamp: string; fileName: string }>();
   for (const fileName of fileNames) {
-    if (!fileName.endsWith(".json")) continue;
+    if (!fileName.endsWith(EXTENSION)) continue;
     const run = parseRunFileName(fileName);
     if (!run) {
       throw new Error(

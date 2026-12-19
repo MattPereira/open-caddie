@@ -106,6 +106,11 @@ async function parseOne(
     };
   }
 
+  const outPath = join(
+    runsDir,
+    runFileName({ date: new Date(), imagePath, model }),
+  );
+
   const bytes = await readFile(imagePath);
   console.error(
     `> ${basename(imagePath)} (${(bytes.byteLength / 1024).toFixed(1)} KB) with ${model}...`,
@@ -132,10 +137,6 @@ async function parseOne(
     for (const c of checks) console.error(`    - [${c.scope}] ${c.message}`);
   }
 
-  const outPath = join(
-    runsDir,
-    runFileName({ date: new Date(), imagePath, model }),
-  );
   const record = {
     imagePath,
     imageBytes: bytes.byteLength,

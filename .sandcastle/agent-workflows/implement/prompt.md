@@ -29,6 +29,9 @@ the workflow puts the provenance block above it. When the change shows in
 the UI, its Evidence section holds two dropdowns, `Before` and `After`, each
 laid out as below.
 
+Write the PR's title to /tmp/pr-title.txt, one line. Say what your change does,
+not what the issue first asked for: a comment may have changed the work.
+
 ## The app
 
 {{ENVIRONMENT}}

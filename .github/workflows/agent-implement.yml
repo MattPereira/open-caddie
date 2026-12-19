@@ -261,7 +261,8 @@ jobs:
           # The one hop that never had a choice: by default the built-in
           # GITHUB_TOKEN is not allowed to open a pull request, so
           # `gh pr create` with it fails. This step runs nothing the agent
-          # wrote: it reads the agent's summary as text and hands it to `gh`.
+          # wrote: it reads the agent's title and summary as text and hands
+          # them to `gh`.
           # `--attach` uploads the agent's screenshots and swaps each matching
           # /tmp/evidence path in the body for its URL. It needs a PAT too:
           # GITHUB_TOKEN is rejected.
@@ -269,7 +270,12 @@ jobs:
           PROVENANCE: ${{ steps.provenance.outputs.markdown }}
         run: |
           set -euo pipefail
-          title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
+          # Untrusted text: the first line that isn't blank, only ever passed
+          # quoted. 256 characters is GitHub's limit; a longer title would
+          # fail the run.
+          title="$(sed -n 's/^[[:space:]]*//; s/[[:space:]]*$//; /./{p;q}' /tmp/pr-title.txt || true)"
+          title="${title:0:256}"
+          [ -n "$title" ] || title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
           body_file=/tmp/pr-body.md
           [ -s "$body_file" ] || echo "Built by the implementer workflow." > "$body_file"
           printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"Closes #${ISSUE_NUMBER}. [Run](${RUN_URL})"}" "$(cat "$body_file")" > "$body_file.new"

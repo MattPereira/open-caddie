@@ -24,6 +24,8 @@ Include filenames, and lines of code. Remember that the agent that implements wi
 
    A one-way door takes `needs-a-human` or `blocked`. If you are weighing it up, that weighing is the answer: it is not an easy call.
 
+   The implementer is a Remote AFK run. An issue that needs anything on the list "What a Remote AFK run can't do" in `docs/agents/remote-afk-limits.md`, even if only implied, takes `needs-a-human`, and its comment names the limit.
+
 5. COMMENT. Write one Markdown `comment` per issue.
    - A duplicate's comment is ONE line: why it is the same issue. The workflow adds "Closed as duplicate of #N." under it.
    - A survivor's comment is skimmable, about 20 lines. Use the style guide in the `/pr` skill (`.agents/skills/pr/SKILL.md`).

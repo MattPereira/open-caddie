@@ -28,7 +28,7 @@ node .agents/skills/prioritize/board.ts bodies <n>...
 
 Make one call for every card in the Triage column. Skip a `needs-info` card unless it is `answered`: a non-bot comment came after the label went on. Agent comments posted from the human's account count too, so read the comment before routing.
 
-Before proposing calls, have a read-only subagent check every Triage card against the code: does its premise still hold, does an existing guard already cover it, is its proposed fix buildable as written? Base each call on its findings, not the body alone; `→ agent:explore` is for a card that read can't settle.
+Before proposing calls, have a read-only subagent check every Triage card against the code: does its premise still hold, does an existing guard already cover it, is its proposed fix buildable as written, does it need anything [a Remote AFK run can't do](../../../docs/agents/remote-afk-limits.md), even if only implied? Base each call on its findings, not the body alone; `→ agent:explore` is for a card that read can't settle. A card that hits a Remote AFK limit is still `→ ready-for-agent` when an agent on the human's machine can build it; name the limit in Why.
 
 | Call | When |
 | --- | --- |

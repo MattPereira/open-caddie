@@ -26,15 +26,9 @@ git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote
 
 At 6 or more, recommend a [Retro](#retro), unless one is still running: its runs count as waiting until it commits its page, so point the human to it instead.
 
-## Rank at filing
+## Keep the queue filled
 
-Read the code an issue touches, then file it with a Priority, a Size and a `ready-*` label, and report them in one line the human can overrule. An issue whose code you haven't read gets `needs-triage` instead.
-
-- Definitions: [prioritize](../../.agents/skills/prioritize/SKILL.md), **Rank**. Set them with `node .agents/skills/prioritize/board.ts set <n>=P1,S`.
-- Fill the gaps you can from the code, the docs or the human's past decisions, and write the answers into the issue.
-- When only the human can fill a gap, label it `ready-for-human` and state the question in the body.
-
-A problem in how agents work, in any Lane, is a [Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms) once it clears the bar defined there; below it, file nothing. Before filing one, search `gh issue list --label retro-finding --state all`. On a match, comment with the new evidence, and reopen the issue if its fix didn't hold, or if it was rejected and has [got worse](../../.agents/skills/retro-remote-afk/SKILL.md#3-rank) since. Otherwise file it with that label.
+File issues with the [create-issue](../../.agents/skills/create-issue/SKILL.md) skill.
 
 When Triage builds up, offer to clear it by following the `prioritize` skill's `SKILL.md`; the human approves its tables.
 
@@ -46,7 +40,7 @@ Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL
 
 1. Only the human can fill a gap, or it's a new UI feature or a major redesign whose design isn't settled → **HITL**. Once a HITL session settles an issue, route it again by this list.
 2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to an **Orca worker**.
-3. It edits `.github/`, `.husky/` or `lint-staged.config.mjs`, which Remote AFK runs may not touch, or needs the human's machine (local Postgres, Orca, a prod copy, a bug that only shows up there) → **Orca worker**.
+3. It needs something [a Remote AFK run can't do](remote-afk-limits.md) → **Orca worker**. A `**Not Remote AFK:**` line in the issue says so, but its absence proves nothing: check every done-when, and what the docs for that area require of such a change, against the list. When you find a limit the issue doesn't name, add the line.
 4. Size L, or hard at any Size → **Orca worker**, because gaps surface midway and it can ask you, where a Remote AFK run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
 5. Everything else → **Remote AFK**.
 

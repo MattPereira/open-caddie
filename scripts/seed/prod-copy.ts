@@ -4,12 +4,17 @@ import { requireProdCopyUrl } from "./local";
 import { PROD_COPY_DATABASE } from "./prod-copy-url";
 
 class ExitError extends Error {
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
+
   constructor(
     name: string,
-    readonly code: number | null,
-    readonly signal: NodeJS.Signals | null,
+    code: number | null,
+    signal: NodeJS.Signals | null,
   ) {
     super(`${name} exited with ${code ?? signal}`);
+    this.code = code;
+    this.signal = signal;
   }
 }
 

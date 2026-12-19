@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { imageSlug, latestRunPerImage } from "./run-name";
 
@@ -192,9 +192,9 @@ async function main() {
     expected.set(imageSlug(f), await readJson<Scorecard>(join(expectedDir, f)));
   }
 
-  const modelDirs = (await readdir(runsRoot)).filter(async (d) => {
-    return (await stat(join(runsRoot, d))).isDirectory();
-  });
+  const modelDirs = (await readdir(runsRoot, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
 
   console.log(`Expected: ${expected.size} cards from ${expectedDir}`);
   console.log(`Models:   ${modelDirs.length} in ${runsRoot}\n`);

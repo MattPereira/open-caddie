@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getPlayerToday } from "@/lib/dates/server";
 import { authedAction } from "@/modules/players/server";
 import * as rounds from "@/modules/rounds/server";
 import {
@@ -16,7 +17,9 @@ import { refreshIfOk } from "../_lib/refresh";
 export const createRound = authedAction(
   RoundConfigSchema,
   async (actor, values) =>
-    refreshIfOk(await rounds.createRound(actor.id, values)),
+    refreshIfOk(
+      await rounds.createRound(actor.id, values, await getPlayerToday()),
+    ),
 );
 
 export const deleteRound = authedAction(

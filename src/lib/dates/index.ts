@@ -59,8 +59,20 @@ export function parseDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-export function startOfTodayUtc(now: Date = new Date()): Date {
-  const today = new Date(now);
-  today.setUTCHours(0, 0, 0, 0);
-  return today;
+export const TIME_ZONE_COOKIE = "time-zone";
+
+export function startOfTodayIn(timeZone: string | undefined, now: Date): Date {
+  const { year, month, day } = Object.fromEntries(
+    localDateFormatter(timeZone)
+      .formatToParts(now)
+      .map((part) => [part.type, Number(part.value)]),
+  );
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function localDateFormatter(timeZone: string | undefined) {
+  try {
+    if (timeZone) return new Intl.DateTimeFormat("en-US", { timeZone });
+  } catch {}
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC" });
 }

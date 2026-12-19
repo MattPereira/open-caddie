@@ -3,17 +3,19 @@ import { redirect } from "next/navigation";
 import { getSignedInPlayer } from "@/modules/players/server";
 import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
 import { getUpcomingTournamentsForPlayer } from "@/modules/tournaments/server";
-import { startOfTodayUtc, toIsoDate } from "@/lib/dates";
+import { toIsoDate } from "@/lib/dates";
+import { getPlayerToday } from "@/lib/dates/server";
 import { RoundSetupForm } from "./_components/round-setup-form";
 
 export default async function NewRoundPage() {
   const player = await getSignedInPlayer();
   if (!player) redirect("/login");
 
+  const today = await getPlayerToday();
   const [courses, coursesWithTees, tournaments] = await Promise.all([
     getAllCourses(),
     getCoursesWithTees(),
-    getUpcomingTournamentsForPlayer(player.id),
+    getUpcomingTournamentsForPlayer(player.id, today),
   ]);
 
   const teesByCourseHandle = new Map(
@@ -24,7 +26,7 @@ export default async function NewRoundPage() {
     <main className="flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center p-5">
       <section className="flex w-full max-w-md flex-1 flex-col justify-center gap-6 sm:flex-none">
         <RoundSetupForm
-          defaultDateIso={toIsoDate(startOfTodayUtc())}
+          defaultDateIso={toIsoDate(today)}
           courses={courses.map((course) => ({
             handle: course.handle,
             name: course.name,

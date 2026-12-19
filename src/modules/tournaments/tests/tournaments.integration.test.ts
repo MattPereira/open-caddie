@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { parseDateOnly, startOfTodayIn, toIsoDate } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { getTournamentRounds } from "@/modules/rounds/server";
 import * as seasons from "@/modules/seasons/server";
@@ -250,11 +251,12 @@ describe("Tournaments", () => {
     });
   }
 
+  const TODAY = parseDateOnly("2030-06-15");
+
   function isoDaysFromToday(days: number) {
-    const date = new Date();
-    date.setUTCHours(0, 0, 0, 0);
+    const date = new Date(TODAY);
     date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
+    return toIsoDate(date);
   }
 
   describe("by id", () => {
@@ -356,6 +358,7 @@ describe("Tournaments", () => {
 
       const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
         player.id,
+        TODAY,
       );
 
       expect(upcoming.map((row) => row.id)).toEqual([
@@ -374,6 +377,7 @@ describe("Tournaments", () => {
 
       const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
         guest.id,
+        TODAY,
       );
 
       expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
@@ -387,9 +391,42 @@ describe("Tournaments", () => {
 
       const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
         player.id,
+        TODAY,
       );
 
       expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
+    });
+
+    async function upcomingIn(timeZone: string, now: string) {
+      const t = await fixtures.tournament({ date: "2030-06-15" });
+      const player = await fixtures.player();
+      await fixtures.clubMember(t.club.id, player.id);
+      const next = await sibling(t, "2030-06-16");
+
+      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
+        player.id,
+        startOfTodayIn(timeZone, new Date(now)),
+      );
+
+      return { t, next, ids: upcoming.map((row) => row.id) };
+    }
+
+    it("still lists today's Tournament to a Player west of UTC just before their midnight", async () => {
+      const { t, next, ids } = await upcomingIn(
+        "America/Los_Angeles",
+        "2030-06-16T06:30:00Z",
+      );
+
+      expect(ids).toEqual([t.tournament.id, next.tournament.id]);
+    });
+
+    it("no longer lists yesterday's Tournament to a Player east of UTC just after their midnight", async () => {
+      const { next, ids } = await upcomingIn(
+        "Australia/Sydney",
+        "2030-06-15T14:30:00Z",
+      );
+
+      expect(ids).toEqual([next.tournament.id]);
     });
   });
 

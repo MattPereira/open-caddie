@@ -19,6 +19,8 @@ import { getHomeEvents } from "./_lib/home-events";
 import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
 import { createPageMetadata } from "@/app/metadata";
 import { cn } from "@/lib/utils";
+import { toIsoDate } from "@/lib/dates";
+import { getPlayerToday } from "@/lib/dates/server";
 import { AddMatchButton } from "./matches/_components/add-match-button";
 import { AddTournamentButton } from "./tournaments/_components/add-tournament-button";
 
@@ -41,7 +43,7 @@ export default async function Home() {
     currentPlayer?.isPlatformAdmin ? getAllClubsWithSeasons() : [],
   ]);
 
-  const today = getLocalDateKey(new Date());
+  const today = toIsoDate(await getPlayerToday());
   const recentTournaments = homeEvents.tournaments
     .filter((tournament) => tournament.date <= today)
     .slice(0, RECENT_LIMIT);
@@ -117,14 +119,6 @@ export default async function Home() {
       </div>
     </PageContent>
   );
-}
-
-function getLocalDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
 }
 
 type HomeEvents = Awaited<ReturnType<typeof getHomeEvents>>;

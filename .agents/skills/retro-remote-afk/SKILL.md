@@ -124,17 +124,22 @@ Next, under a `## Findings` header, give the human a numbered list of the new an
 
 End by asking which of them to file. Items below the bar and new evidence on an open or rejected Finding need no answer.
 
-- **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has **What happened** and **Evidence**, with enough context for an agent that has only the issue.
+- **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has enough context for an agent that has only the issue.
 - **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros offer it again only if it gets worse.
 - **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
 - **New evidence**: a comment on the issue, without asking.
 
-Write evidence as a table, one row per run. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its Run link is the evidence. Name each evidence link for what it shows, and let What happened stand without the links, because traces leave Langfuse after 30 days and artifacts expire after 90:
+Write each issue body and evidence comment as **What happened**, then **Evidence**. A comment leaves out the two headings:
+
+- **What happened**: one short story across its runs, or a bullet per run when they are unrelated. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Evidence**: a table of links, one row per run. Every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. A run read from its artifact has no step, so its Evidence cell is `—` and its Run link is the evidence. Name each link for what it shows.
 
 ```markdown
-| Work | What happened | Evidence | Run |
-| --- | --- | --- | --- |
-| Review PR #445 | Slept 240s on a log that had finished, and wanted a rule on waiting for logs. | [Sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)<br>[Wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>) | [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1) |
+Review slept 240s on a log that had finished, and wanted a rule on waiting for logs.
+
+| Work | Evidence | Run |
+| --- | --- | --- |
+| Review PR #445 | [Sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>)<br>[Wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>) | [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1) |
 ```
 
 Keep the run id as the Run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.

@@ -132,11 +132,11 @@ End by asking which of them to file. Items below the bar and new evidence on an 
 Write each issue body and evidence comment under two headers:
 
 ```markdown
-## Problem
+### Problem
 
 Review slept 240s on a log that had finished, and wanted a rule on waiting for logs.
 
-## Sources
+### Sources
 
 - **Workflow:** Review PR #445
 - **Evidence:** [sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>), [wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)

@@ -1,6 +1,6 @@
 import { beforeEach } from "vitest";
 
-import { startOfTodayIn } from "@/lib/dates";
+import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
 import {
   addClubMember,
@@ -391,7 +391,7 @@ export function createFixtures() {
           tournamentId: null,
           teeId,
         },
-        startOfTodayIn("UTC", new Date()),
+        parseDateOnly(EVENT_DATE),
       ),
       "casualRound",
     );

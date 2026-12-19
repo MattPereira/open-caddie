@@ -64,7 +64,8 @@ export function brokenDocLinks(files, { installedSkills, exists, read }) {
 
   return files
     .filter(
-      (file) => !VENDORED.test(file) && !isInstalled(file, installedSkills),
+      (file) =>
+        !VENDORED.test(file) && !isInInstalledSkill(file, installedSkills),
     )
     .flatMap((file) =>
       relativeLinks(read(file)).flatMap(({ line, link }) => {
@@ -78,7 +79,7 @@ export function brokenDocLinks(files, { installedSkills, exists, read }) {
  * @param {string} file
  * @param {string[]} installedSkills
  */
-function isInstalled(file, installedSkills) {
+function isInInstalledSkill(file, installedSkills) {
   return installedSkills.some((skill) =>
     file.startsWith(`.agents/skills/${skill}/`),
   );
@@ -86,7 +87,7 @@ function isInstalled(file, installedSkills) {
 
 /** @param {string} markdown */
 function relativeLinks(markdown) {
-  const prose = withoutCodeBlocks(markdown).replace(INLINE_CODE, blank);
+  const prose = withoutCodeBlocks(markdown).replace(INLINE_CODE, blankOut);
   return [...prose.matchAll(INLINE_LINK), ...prose.matchAll(LINK_DEFINITION)]
     .sort((a, b) => a.index - b.index)
     .map((match) => ({
@@ -134,7 +135,7 @@ function withoutCodeBlocks(markdown) {
   let fence = "";
   return markdown
     .replaceAll("\r\n", "\n")
-    .replace(FRONTMATTER, blank)
+    .replace(FRONTMATTER, blankOut)
     .split("\n")
     .map((line) => {
       if (fence) {
@@ -148,7 +149,7 @@ function withoutCodeBlocks(markdown) {
 }
 
 /** @param {string} text */
-function blank(text) {
+function blankOut(text) {
   return text.replace(/[^\n]/g, " ");
 }
 

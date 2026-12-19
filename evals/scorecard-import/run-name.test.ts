@@ -4,6 +4,7 @@ import {
   latestRunPerImage,
   parseRunFileName,
   runFileName,
+  slugify,
 } from "./run-name";
 
 const date = new Date("2026-12-19T20:27:05.123Z");
@@ -29,7 +30,7 @@ describe("runFileName", () => {
     expect(parseRunFileName(runFileName({ date, imagePath, model }))).toEqual({
       stamp,
       imageSlug: imageSlug(imagePath),
-      modelSlug: model.replace(/[^a-z0-9-_]+/gi, "_"),
+      modelSlug: slugify(model),
     });
   });
 

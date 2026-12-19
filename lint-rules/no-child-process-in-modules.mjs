@@ -1,3 +1,5 @@
+const CHILD_PROCESS = new Set(["child_process", "node:child_process"]);
+
 const rule = {
   meta: {
     type: "problem",
@@ -12,11 +14,18 @@ const rule = {
     schema: [],
   },
   create(context) {
+    function check(node, source) {
+      if (source?.type === "Literal" && CHILD_PROCESS.has(source.value)) {
+        context.report({ node, messageId: "childProcess" });
+      }
+    }
+
     return {
-      ImportDeclaration(node) {
-        if (node.source.value === "node:child_process") {
-          context.report({ node, messageId: "childProcess" });
-        }
+      ImportDeclaration: (node) => check(node, node.source),
+      ImportExpression: (node) => check(node, node.source),
+      CallExpression(node) {
+        if (node.callee.type === "Identifier" && node.callee.name === "require")
+          check(node, node.arguments[0]);
       },
     };
   },

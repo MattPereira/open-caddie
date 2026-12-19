@@ -129,17 +129,22 @@ End by asking which of them to file. Items below the bar and new evidence on an 
 - **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
 - **New evidence**: a comment on the issue, without asking.
 
-Write evidence as one block per run: a short summary of what happened, then three bullets. An evidence comment is only its blocks. An issue body opens with **What happened**, the problem across all its runs, and puts the blocks under **Evidence**.
+Write each issue body and evidence comment under two headers:
 
 ```markdown
+## Problem
+
 Review slept 240s on a log that had finished, and wanted a rule on waiting for logs.
+
+## Sources
 
 - **Workflow:** Review PR #445
 - **Evidence:** [sleeps 240s](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/traces/<trace id>?observation=<observation id>), [wanted rule](https://github.com/MattPereira/open-caddie/pull/445#issuecomment-<id>)
 - **Remote AFK run:** [48160188274/1](https://github.com/MattPereira/open-caddie/actions/runs/48160188274/attempts/1)
 ```
 
-- **Summary**: stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Problem**: a short summary of what happened across all its runs. It stands without the links, because traces leave Langfuse after 30 days and artifacts expire after 90.
+- **Sources**: these three bullets for each run. With several runs, nest each run's Evidence and Remote AFK run under its Workflow bullet.
 - **Evidence**: every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. Name each link for what it shows. A run read from its artifact has no step, so leave this bullet out: its run link is the evidence.
 
 Keep the run id as the run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.

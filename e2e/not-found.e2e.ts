@@ -1,13 +1,9 @@
 import { expect, expectHydrated, test } from "./fixtures";
-import { setAppTheme, setOsColorScheme } from "./theme";
 
 test.use({ role: "unattachedPlayer" });
 
 test.describe("OS dark, app light", () => {
-  test.beforeEach(async ({ page }) => {
-    await setOsColorScheme(page, "dark");
-    await setAppTheme(page, "light");
-  });
+  test.use({ appTheme: "light", colorScheme: "dark" });
 
   for (const [missingPage, path] of [
     ["a missing tournament", "/tournaments/999999"],
@@ -17,6 +13,7 @@ test.describe("OS dark, app light", () => {
       page,
     }) => {
       await page.goto(path);
+      await expect(page.locator("html")).toHaveClass(/\blight\b/);
 
       await expect(
         page.getByRole("link", { name: "Open Caddie", exact: true }),

@@ -2,10 +2,22 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 import { type Role, roles, storageStatePath } from "./roles";
 
+type AppTheme = "light" | "dark" | "system";
+
 export const test = base.extend<{
+  appTheme: AppTheme | undefined;
   failOnPageError: void;
   role: Role | undefined;
 }>({
+  appTheme: [undefined, { option: true }],
+  context: async ({ appTheme, context }, use) => {
+    if (appTheme) {
+      await context.addInitScript((value) => {
+        localStorage.setItem("theme", value);
+      }, appTheme);
+    }
+    await use(context);
+  },
   role: [undefined, { option: true }],
   storageState: async ({ role, storageState }, use) => {
     await use(role ? storageStatePath(role) : storageState);

@@ -1,19 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { packageScriptFiles } from "./package-scripts.cjs";
 
 const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
   scripts: Record<string, string>;
 };
 
-const SCRIPT_FILE =
-  /(?:^|\s)(?:\.\/)?((?:src|scripts|evals)\/[\w./-]+\.(?:ts|mjs))/g;
-
-const referencedFiles = Object.entries(scripts).flatMap(([name, command]) =>
-  [...command.matchAll(SCRIPT_FILE)].map((match) => ({
-    name,
-    file: match[1],
-  })),
-);
+const referencedFiles = packageScriptFiles();
 
 describe("package.json scripts", () => {
   it("reference at least the seed and dev-agent scripts", () => {

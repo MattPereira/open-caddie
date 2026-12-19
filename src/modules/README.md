@@ -66,7 +66,7 @@ Entry points import the db directly (no DB injection); Integration tests use per
 
 ## Rules
 
-`pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`) and `lint-rules/round-table-writes.mjs` (only `rounds/lib/writes.ts` inserts or deletes a Round, and only `rounds/lib/scorecard-writes.ts` writes `round_scores` and `greenies`).
+`pnpm lint:boundaries`, `pnpm check:module-tests`, `pnpm check:export-collisions` and `pnpm lint` enforce the module rules. All four run in `pnpm check`, CI and the pre-commit hook. Each rule is defined, with its reason, in `.dependency-cruiser.cjs`, `.dependency-cruiser.runtime.cjs` (`index.ts` runs anywhere; client components run in the browser), `.dependency-cruiser.seed.cjs` (seed commands don't statically load `@/db`), `scripts/checks/check-module-tests.mjs` (every module has tests), `scripts/checks/check-export-collisions.mjs` (no entry point exports a name `src/db/schema.ts` exports) `lint-rules/server-entry-guard.mjs` (`server.ts` starts with `import "server-only"`) and `lint-rules/round-table-writes.mjs` (only `rounds/lib/writes.ts` inserts or deletes a Round, and only `rounds/lib/scorecard-writes.ts` writes `round_scores` and `greenies`).
 
 ### Runtime checks
 
@@ -78,5 +78,9 @@ Entry points import the db directly (no DB injection); Integration tests use per
 `.dependency-cruiser.runtime.cjs` is a second config because `reachable` can't skip type-only edges, and runs-anywhere code may `import type` from server files (`import type { MatchFormat } from "@/db/schema"`).
 
 A file whose first statement is `"use server"` is left out of the graph: a client component that imports a Server Action gets a server reference, not the action's code. Server components aren't checked; they may use `server.ts` freely. A failure prints the import chain, one file per line, from the client component to the server code.
+
+### Seed check
+
+`.dependency-cruiser.seed.cjs` (**`seed-guards-before-db`**) starts from every `scripts/seed/` file a `package.json` script runs, follows static runtime imports only, and fails if any path reaches `src/db/index.ts`, which connects as it loads. A seed command must run `requireLocalDatabase()` first, so it loads module entry points with `await import(...)` after the guard.
 
 Modules may import non-module code (`src/lib`, `src/db`, …). Layering (which modules may depend on which) isn't enforced yet.

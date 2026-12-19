@@ -31,6 +31,14 @@ Player, so a write that must not run for one passes `requireStoredPlayer`.
 and passes the form's FormData to the handler untouched for the module to
 parse.
 
+## "Today" is the Player's date
+
+Date-only rules compare against the Player's local date, read from the
+timezone cookie, falling back to UTC. Never call `new Date()` for "today" in a
+module; take it as a parameter. A page or action gets it from
+`getPlayerToday()` in `@/lib/dates/server`; a test passes a fixed date, or
+`startOfTodayIn(timeZone, now)` to stand a Player somewhere in the world.
+
 ## Style with the theme you have
 
 Color comes from the shadcn tokens in `src/app/globals.css`, with an opacity

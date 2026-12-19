@@ -1,5 +1,6 @@
 import { beforeEach } from "vitest";
 
+import { startOfTodayIn } from "@/lib/dates";
 import { required } from "@/lib/required";
 import {
   addClubMember,
@@ -382,12 +383,16 @@ export function createFixtures() {
           }))
         : where;
     const created = ok(
-      await createRound(roundPlayerId, {
-        courseHandle,
-        date,
-        tournamentId: null,
-        teeId,
-      }),
+      await createRound(
+        roundPlayerId,
+        {
+          courseHandle,
+          date,
+          tournamentId: null,
+          teeId,
+        },
+        startOfTodayIn("UTC", new Date()),
+      ),
       "casualRound",
     );
     return { id: created.roundId, playerId: roundPlayerId };

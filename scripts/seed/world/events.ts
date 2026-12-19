@@ -1,5 +1,6 @@
 import { addDays, format } from "date-fns";
 
+import { startOfTodayIn } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { matchFormatLabel } from "@/modules/matches";
 import { createMatch, type MatchCreateInput } from "@/modules/matches/server";
@@ -225,12 +226,16 @@ export async function seedCasualRound(
   },
 ): Promise<SeededRoute> {
   const { roundId } = ok(
-    await createRound(ids[plan.player], {
-      courseHandle: plan.course.handle,
-      date: plan.date,
-      tournamentId: null,
-      teeId: plan.course.tee(plan.tee),
-    }),
+    await createRound(
+      ids[plan.player],
+      {
+        courseHandle: plan.course.handle,
+        date: plan.date,
+        tournamentId: null,
+        teeId: plan.course.tee(plan.tee),
+      },
+      startOfTodayIn("UTC", new Date()),
+    ),
     `${plan.player}'s casual round`,
   );
   await writeScores(

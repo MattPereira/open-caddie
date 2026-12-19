@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { isClubMember } from "@/modules/clubs/server";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
-import { parseDateOnly, startOfTodayUtc } from "@/lib/dates";
+import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { pgCode } from "@/lib/pg-errors";
 import { displayName } from "@/modules/players";
@@ -51,6 +51,7 @@ const CANNOT_DELETE_ROUND = {
 export async function createRound(
   playerId: string,
   values: CreateRoundValues,
+  today: Date,
 ): Promise<CreateRoundResult> {
   const { courseHandle, date, tournamentId, teeId } = values;
 
@@ -89,7 +90,7 @@ export async function createRound(
           tournamentId: source.tournamentId,
         });
         if (!event) return { ok: false, error: "Tournament not found." };
-        const refusal = await refuseTournamentEntry(tx, playerId, {
+        const refusal = await refuseTournamentEntry(tx, playerId, today, {
           tournamentId: source.tournamentId,
           date: event.date,
         });
@@ -115,6 +116,7 @@ const ALREADY_IN_TOURNAMENT = "You already have a round for this tournament.";
 async function refuseTournamentEntry(
   tx: Transaction,
   playerId: string,
+  today: Date,
   tournament: { tournamentId: number; date: Date },
 ): Promise<string | null> {
   const [entry] = await tx
@@ -136,7 +138,7 @@ async function refuseTournamentEntry(
     .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
     .where(eq(tournaments.id, tournament.tournamentId));
   if (entry.hasRound) return ALREADY_IN_TOURNAMENT;
-  if (tournament.date < startOfTodayUtc()) {
+  if (tournament.date < today) {
     return "This Tournament has already been played.";
   }
   return entry.isClubMember

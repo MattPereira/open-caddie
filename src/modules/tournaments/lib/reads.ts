@@ -21,7 +21,6 @@ import {
   tournaments,
   users,
 } from "@/db/schema";
-import { startOfTodayUtc } from "@/lib/dates";
 import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { getTournamentRounds } from "@/modules/rounds/server";
@@ -105,7 +104,7 @@ export const getTournamentById = cache(async (tournamentId: number) => {
 });
 
 export const getUpcomingTournamentsForPlayer = cache(
-  async (playerId: string) => {
+  async (playerId: string, today: Date) => {
     return db
       .select({
         id: tournaments.id,
@@ -124,7 +123,7 @@ export const getUpcomingTournamentsForPlayer = cache(
       .innerJoin(courses, eq(tournaments.courseId, courses.id))
       .where(
         and(
-          gte(tournaments.date, startOfTodayUtc()),
+          gte(tournaments.date, today),
           or(
             isClubMember(playerId, seasons.clubId),
             exists(

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderWordmark } from "@/components/layout/header-wordmark";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { TimeZoneCookie } from "@/components/layout/time-zone-cookie";
 import { Button } from "@/components/ui/button";
 import {
   SidebarInset,
@@ -31,6 +32,7 @@ export default async function AppLayout({
 
   return (
     <SidebarProvider>
+      <TimeZoneCookie />
       <AppSidebar player={sidebarPlayer} canReportBugs={canReportBugs} />
       <SidebarInset>
         <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3">

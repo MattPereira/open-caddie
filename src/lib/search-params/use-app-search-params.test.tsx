@@ -20,7 +20,11 @@ type AppSearchParamsResult = ReturnType<typeof useAppSearchParams>;
 
 let root: Root | undefined;
 
-function Probe({ onRender }: { onRender: (r: AppSearchParamsResult) => void }) {
+function HookHost({
+  onRender,
+}: {
+  onRender: (hookResult: AppSearchParamsResult) => void;
+}) {
   onRender(useAppSearchParams());
   return null;
 }
@@ -30,9 +34,9 @@ function mount() {
   let result: AppSearchParamsResult | undefined;
   act(() =>
     root?.render(
-      createElement(Probe, {
-        onRender: (r) => {
-          result = r;
+      createElement(HookHost, {
+        onRender: (hookResult) => {
+          result = hookResult;
         },
       }),
     ),

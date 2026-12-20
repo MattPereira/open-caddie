@@ -40,6 +40,6 @@ export const environmentPrompt = ({
         ]
       : []),
     "`gh` has no token here, for you or your subagents. The issues and PRs your ticket or spec names, and its parent, are in /tmp/linked-issues.md: context only, not work to build. If something you need isn't there, say so in your output.",
-    "Wait on work with a call that blocks until it's done, never a fixed `sleep`. Run `pnpm check` and `pnpm test:mutation` in the foreground with a long Bash timeout (up to 600000 ms). Run a subagent with `run_in_background: false` when your next step needs its result. To wait on a background command, use Monitor with an until-loop; it's a deferred tool, so load it with ToolSearch first.",
+    "Wait on work with a call that blocks until it's done, never a fixed `sleep`. Run `pnpm check` and `pnpm test:mutation` in the foreground with a long Bash timeout (up to 600000 ms). Run a subagent with `run_in_background: false` when your next step needs its result. To wait on a background command, run a foreground loop with a deadline, `timeout <seconds> bash -c 'until <done>; do sleep 5; done'`, and if it hits the deadline, read the log before deciding whether to wait again.",
     ...bugReports.flatMap((n) => bugReport(n, serverMode)),
   ].join("\n");

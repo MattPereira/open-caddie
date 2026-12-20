@@ -18,11 +18,7 @@ export function useAppSearchParams() {
       get: (name: AppSearchParamName): string | undefined =>
         searchParams.get(name) ?? undefined,
       pathWith: (changes: Partial<AppSearchParams>): string =>
-        pathWithSearchParams(
-          pathname,
-          changes,
-          new URLSearchParams(searchParams.toString()),
-        ),
+        pathWithSearchParams(pathname, changes, searchParams),
     }),
     [pathname, searchParams],
   );

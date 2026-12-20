@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { courseHoles, roundScorecardImports, rounds, users } from "@/db/schema";
 import { isVercelBlobUrl } from "@/lib/images/blob";
+import { pathWithSearchParams } from "@/lib/search-params";
 import { getEventRoundAccess, readRoundAccess } from "../access";
 import { EVENT_KINDS, type EventKind } from "../events";
 import { recordScorecardChanges } from "../scorecard-writes";
@@ -284,7 +285,9 @@ async function importRoundScorecard(
 
   return {
     ok: true,
-    redirectPath: `${eventConfig.path(eventId)}?tab=rounds`,
+    redirectPath: pathWithSearchParams(eventConfig.path(eventId), {
+      tab: "rounds",
+    }),
   };
 }
 

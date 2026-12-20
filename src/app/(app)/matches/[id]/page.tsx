@@ -12,6 +12,7 @@ import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
 import { createPageMetadata } from "@/app/metadata";
 import { matchFormatLabel } from "@/modules/matches";
 import { formatDate } from "@/lib/dates";
+import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { PageContent } from "@/components/layout/page-content";
 import { UploadScorecardButton } from "@/components/features/scorecard-import/upload-scorecard-button";
 import { EditMatchButton } from "./_components/edit-match-button";
@@ -22,9 +23,7 @@ type MatchPageProps = {
   params: Promise<{
     id: string;
   }>;
-  searchParams?: Promise<{
-    tab?: string;
-  }>;
+  searchParams: Promise<PageSearchParams<"tab">>;
 };
 
 export const dynamic = "force-dynamic";
@@ -64,7 +63,9 @@ export default async function MatchPage({
   const currentPlayerRound = currentPlayer
     ? match.rounds.find((round) => round.playerId === currentPlayer.id)
     : null;
-  const defaultTab = getMatchDefaultTab(resolvedSearchParams?.tab);
+  const defaultTab = getMatchDefaultTab(
+    readSearchParam(resolvedSearchParams, "tab"),
+  );
 
   const [courses, players, eventAccess] = await Promise.all([
     canManage ? getCoursesWithTees() : [],

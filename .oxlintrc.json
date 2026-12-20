@@ -18,6 +18,18 @@
     "no-array-constructor": "error",
     "no-unused-expressions": "warn",
     "no-unused-vars": "warn",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/navigation",
+            "importNames": ["useSearchParams"],
+            "message": "Use useAppSearchParams from @/lib/search-params/use-app-search-params, so search param names are typed."
+          }
+        ]
+      }
+    ],
 
     "nextjs/google-font-display": "warn",
     "nextjs/google-font-preconnect": "warn",
@@ -158,6 +170,10 @@
         ".agents/skills/impeccable/**"
       ],
       "rules": { "local/no-comments": "off" }
+    },
+    {
+      "files": ["src/lib/search-params/use-app-search-params.ts"],
+      "rules": { "no-restricted-imports": "off" }
     },
     {
       "files": ["src/app/**/actions.ts"],

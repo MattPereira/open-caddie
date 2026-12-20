@@ -1,50 +1,41 @@
 "use client";
 
 import { useEffect, type ComponentProps } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
 
 import { Tabs } from "@/components/ui/tabs";
+import { useAppSearchParams } from "@/lib/search-params/use-app-search-params";
 
 type UrlTabsProps = Omit<
   ComponentProps<typeof Tabs>,
   "defaultValue" | "onValueChange" | "value"
 > & {
   defaultValue: string;
-  paramName?: string;
   values: readonly string[];
 };
 
-export function UrlTabs({
-  defaultValue,
-  paramName = "tab",
-  values,
-  ...props
-}: UrlTabsProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+export function UrlTabs({ defaultValue, values, ...props }: UrlTabsProps) {
+  const searchParams = useAppSearchParams();
   const selectedValue = getSelectedValue(
-    searchParams.get(paramName),
+    searchParams.get("tab"),
     values,
     defaultValue,
   );
 
   useEffect(() => {
-    if (searchParams.get(paramName) === selectedValue) return;
+    if (searchParams.get("tab") === selectedValue) return;
 
-    const params = new URLSearchParams(searchParams.toString());
-    params.set(paramName, selectedValue);
-    window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
-  }, [paramName, pathname, searchParams, selectedValue]);
-
-  function handleValueChange(nextValue: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set(paramName, nextValue);
-
-    const query = params.toString();
     window.history.replaceState(
       null,
       "",
-      query ? `${pathname}?${query}` : pathname,
+      searchParams.pathWith({ tab: selectedValue }),
+    );
+  }, [searchParams, selectedValue]);
+
+  function handleValueChange(nextValue: string) {
+    window.history.replaceState(
+      null,
+      "",
+      searchParams.pathWith({ tab: nextValue }),
     );
   }
 
@@ -54,7 +45,7 @@ export function UrlTabs({
 }
 
 function getSelectedValue(
-  value: string | null,
+  value: string | undefined,
   values: readonly string[],
   defaultValue: string,
 ) {

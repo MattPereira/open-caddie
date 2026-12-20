@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import {
   Select,
@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAppSearchParams } from "@/lib/search-params/use-app-search-params";
 
 export function ClubStandingsSeasonSelect({
   seasons,
@@ -19,14 +20,10 @@ export function ClubStandingsSeasonSelect({
   selectedSeason: number;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const searchParams = useAppSearchParams();
 
   function handleSeasonChange(value: string) {
-    const params = new URLSearchParams(searchParams);
-    params.set("season", value);
-    params.delete("club");
-    router.push(`${pathname}?${params.toString()}`);
+    router.push(searchParams.pathWith({ season: value }));
   }
 
   return (

@@ -16,15 +16,14 @@ import {
 import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
 import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
 import { PageContent } from "@/components/layout/page-content";
+import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { EditClubButton } from "../_components/edit-club-button";
 
 type ClubPageProps = {
   params: Promise<{
     handle: string;
   }>;
-  searchParams: Promise<{
-    season?: string;
-  }>;
+  searchParams: Promise<PageSearchParams<"season">>;
 };
 
 export const dynamic = "force-dynamic";
@@ -47,13 +46,14 @@ export default async function ClubPage({
 
   if (!club) notFound();
 
-  const [{ season: requestedSeason }, currentPlayer, members, seasons] =
+  const [resolvedSearchParams, currentPlayer, members, seasons] =
     await Promise.all([
       searchParams,
       getCurrentPlayer(),
       getClubMembersByHandle(club.handle),
       getClubSeasons(club.id),
     ]);
+  const requestedSeason = readSearchParam(resolvedSearchParams, "season");
   const allPlayers = currentPlayer?.isPlatformAdmin
     ? await getAllPlayers()
     : [];

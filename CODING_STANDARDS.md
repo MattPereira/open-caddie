@@ -63,3 +63,13 @@ spelling someone could write by accident: the API through an aliased or
 namespace import, and sibling APIs that do the same thing (`Pool` beside
 `Client`). Its test has a case for each spelling. It needn't chase deliberate
 evasion, such as a computed member or a re-export.
+
+## Search params have typed names
+
+Read and write URL search params through `src/lib/search-params`: a page
+types its prop with `PageSearchParams` and reads it with `readSearchParam`, a
+link or redirect is built with `pathWithSearchParams`, and a client component
+uses `useAppSearchParams`. A new param starts as a name in `AppSearchParams`.
+Lint bans `useSearchParams` elsewhere, but it can't catch a hand-written
+`"?tab=rounds"`. Auth.js's params (`callbackUrl`, `error`, `email`, `token`)
+stay hand-written, since Auth.js sets some of them.

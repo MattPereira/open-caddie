@@ -12,8 +12,6 @@ const config = {
   coverageAnalysis: "perTest",
   disableBail: true,
   concurrency: 4,
-  incremental: true,
-  incrementalFile: "reports/stryker-incremental.json",
   mutate: [],
   ignorePatterns: [
     ".claude/**",

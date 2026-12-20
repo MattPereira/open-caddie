@@ -8,11 +8,11 @@ start() {
     nohup "$GITHUB_ACTION_PATH/serve-dev.sh" "$port" "$dist_dir" >> "/tmp/app-$port.log" 2>&1 &
 }
 
-# Separate data caches keep rows from leaking between databases.
 start 3000 "$DATABASE_URL"
 ports=(3000)
 for n in $BUG_REPORTS; do
   port=$((3000 + n))
+  # Separate data caches keep rows from leaking between databases.
   rm -rf ".next/bug-$n"
   mkdir -p ".next/bug-$n"
   # Next rewrites its tsconfig; keep each snapshot's changes out of ours.
@@ -21,9 +21,6 @@ for n in $BUG_REPORTS; do
   ports+=("$port")
 done
 
-# A corrupt cache can hang startup. serve-dev.sh restarts cold after a kill,
-# logging "[setup-agent]"; only act on corruption since then.
-corrupt_since_restart='/\[setup-agent\]/ { c = 0 } /Cache corruption detected/ { c = 1 } END { exit !c }'
 deadline=$((SECONDS + 300))
 for port in "${ports[@]}"; do
   until curl -s -o /dev/null --max-time 30 "http://localhost:$port/"; do
@@ -31,11 +28,6 @@ for port in "${ports[@]}"; do
       echo "::error::The server on localhost:$port did not answer within five minutes."
       cat "/tmp/app-$port.log"
       exit 1
-    fi
-    if awk "$corrupt_since_restart" "/tmp/app-$port.log"; then
-      echo "::warning::The dev server on localhost:$port found its cache corrupt; restarting it cold."
-      pkill -f "^node .*next dev -p $port\$" || true
-      sleep 5
     fi
     sleep 1
   done

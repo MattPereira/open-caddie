@@ -8,9 +8,7 @@ start() {
     nohup "$GITHUB_ACTION_PATH/serve-dev.sh" "$port" "$dist_dir" >> "/tmp/app-$port.log" 2>&1 &
 }
 
-# Separate data caches keep rows from leaking between databases. Only the
-# seed gets the restored cache: copying it to another distDir makes
-# Turbopack hang and allocate ~700 MB/s until it is OOM-killed.
+# Separate data caches keep rows from leaking between databases.
 start 3000 "$DATABASE_URL"
 ports=(3000)
 for n in $BUG_REPORTS; do
@@ -23,8 +21,8 @@ for n in $BUG_REPORTS; do
   ports+=("$port")
 done
 
-# A corrupt restored cache can hang startup. serve-dev.sh restarts cold
-# after a kill, logging "[setup-agent]"; only act on corruption since then.
+# A corrupt cache can hang startup. serve-dev.sh restarts cold after a kill,
+# logging "[setup-agent]"; only act on corruption since then.
 corrupt_since_restart='/\[setup-agent\]/ { c = 0 } /Cache corruption detected/ { c = 1 } END { exit !c }'
 deadline=$((SECONDS + 300))
 for port in "${ports[@]}"; do

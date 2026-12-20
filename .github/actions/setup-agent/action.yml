@@ -63,28 +63,6 @@ runs:
         echo "AUTH_URL=http://localhost:3000" >> "$GITHUB_ENV"
         echo "AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-    - name: Name the seed's dev cache
-      # Unique per run, so every run saves its own and the next run restores
-      # the newest one for the same lockfile.
-      if: inputs.server-mode == 'dev'
-      id: dev-cache
-      shell: bash
-      run: |
-        prefix="next-dev-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-"
-        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
-        echo "NEXT_DEV_CACHE_KEY=${prefix}${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_ENV"
-
-    - name: Restore the seed's dev cache
-      # Turbopack's dev cache, so routes compile warm. Restore only: the job
-      # saves it with save-dev-cache once the seed's server has stopped, as a
-      # live server can be mid-write.
-      if: inputs.server-mode == 'dev'
-      uses: actions/cache/restore@v6
-      with:
-        path: .next/dev
-        key: ${{ env.NEXT_DEV_CACHE_KEY }}
-        restore-keys: ${{ steps.dev-cache.outputs.prefix }}
-
     - name: Start the app
       shell: bash
       env:

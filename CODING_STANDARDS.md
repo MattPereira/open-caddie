@@ -71,4 +71,5 @@ types its prop with `PageSearchParams` and reads it with `readSearchParam`, a
 link or redirect is built with `pathWithSearchParams`, and a client component
 uses `useAppSearchParams`. A new param starts as a name in `AppSearchParams`.
 Lint bans `useSearchParams` elsewhere, but it can't catch a hand-written
-`"?tab=rounds"`.
+`"?tab=rounds"`. Auth.js's params (`callbackUrl`, `error`, `email`, `token`)
+stay hand-written, since Auth.js sets some of them.

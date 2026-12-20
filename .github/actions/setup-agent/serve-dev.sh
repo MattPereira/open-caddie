@@ -6,10 +6,6 @@ set -u
 port=$1
 cache="${2:-.next}/dev/cache"
 
-# The parent kills next-server 100ms after a SIGTERM by default, which can cut
-# off Turbopack writing its cache.
-export NEXT_EXIT_TIMEOUT_MS=10000
-
 # Each cold server peaks around 3G; 5G leaves room for route compilation
 # while keeping two servers, the agent and Chrome within a 16G runner.
 memory_max=${CI_DEV_MEMORY_MAX:-5G}

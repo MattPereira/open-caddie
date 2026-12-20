@@ -3,6 +3,8 @@ import { environmentPrompt } from "./environment";
 
 const LINKED_ISSUES =
   "`gh` has no token here, for you or your subagents. The issues and PRs your ticket or spec names, and its parent, are in /tmp/linked-issues.md: context only, not work to build. If something you need isn't there, say so in your output.";
+const WAITING =
+  "Wait on work with a call that blocks until it's done, never a fixed `sleep`. Run `pnpm check` and `pnpm test:mutation` in the foreground with a long Bash timeout (up to 600000 ms). Run a subagent with `run_in_background: false` when your next step needs its result. To wait on a background command, run a foreground loop with a deadline, `timeout <seconds> bash -c 'until <done>; do sleep 5; done'`, and if it hits the deadline, read the log before deciding whether to wait again.";
 
 describe("environmentPrompt", () => {
   it.each(["dev", "build"] as const)(
@@ -10,6 +12,15 @@ describe("environmentPrompt", () => {
     (serverMode) => {
       expect(environmentPrompt({ serverMode, bugReports: [] })).toContain(
         LINKED_ISSUES,
+      );
+    },
+  );
+
+  it.each(["dev", "build"] as const)(
+    "tells a %s role to wait on work with a blocking call, never a fixed sleep",
+    (serverMode) => {
+      expect(environmentPrompt({ serverMode, bugReports: [] })).toContain(
+        WAITING,
       );
     },
   );
@@ -39,6 +50,7 @@ describe("environmentPrompt", () => {
         "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
         "After adding a migration, run `pnpm db:migrate`; the server picks it up without a restart.",
         LINKED_ISSUES,
+        WAITING,
         "",
         "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
         '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',
@@ -56,6 +68,7 @@ describe("environmentPrompt", () => {
         "The app is already running on the seed at http://localhost:3000, as a build of the code as it was when the job started, not your edits.",
         "Don't start, stop or restart a server, or run `pnpm build` (it breaks the running servers; CI builds). A server's log, crashes and restarts included, is /tmp/app-<port>.log, e.g. /tmp/app-3000.log.",
         LINKED_ISSUES,
+        WAITING,
         "",
         "Bug Report #12 has a snapshot: prod as it was when the report was filed, with this branch's migrations on top. It runs at http://localhost:3012 the same way. A URL from the report maps onto it: `https://<prod host>/players/7` is `http://localhost:3012/players/7`.",
         '- Sign in: `DATABASE_URL="${DATABASE_URL%/*}/open_caddie_bug_12" AUTH_URL=http://localhost:3012 pnpm -s db:sign-in admin`. For a Player, pass their email from the `user` table instead of `admin`.',

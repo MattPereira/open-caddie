@@ -88,6 +88,7 @@ describe("signed out", () => {
     "/api/cron/course-scorecard-import-cleanup",
     "/opengraph-image",
     "/icon",
+    "/icon.svg",
     "/apple-icon",
     "/pwa-icons/circle-192",
     "/manifest.webmanifest",

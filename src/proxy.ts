@@ -12,6 +12,7 @@ const OPEN_PATHS = new Set([
   "/login",
   "/opengraph-image",
   "/icon",
+  "/icon.svg",
   "/apple-icon",
   "/manifest.webmanifest",
   "/robots.txt",

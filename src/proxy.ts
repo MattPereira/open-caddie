@@ -9,6 +9,7 @@ import { auth } from "@/auth";
 import { getSignedInPlayer } from "@/modules/players/server";
 
 const OPEN_PATHS = new Set([
+  "/api/stats",
   "/login",
   "/opengraph-image",
   "/icon",

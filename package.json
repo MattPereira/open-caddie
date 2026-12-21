@@ -47,7 +47,8 @@
     "spike:scorecard": "tsx evals/scorecard-import/spike.ts",
     "neon": "neon --config-dir .neon-local --no-analytics",
     "prepare": "husky",
-    "seed:images": "tsx scripts/seed/images/build.ts"
+    "seed:images": "tsx scripts/seed/images/build.ts",
+    "icons": "tsx scripts/icons/generate.ts"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^3.0.112",

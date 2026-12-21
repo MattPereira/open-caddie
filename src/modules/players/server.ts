@@ -10,6 +10,7 @@ export {
   getCurrentPlayer,
   getEditablePlayer,
   getPlayerById,
+  getPlayerCount,
   getPlayerRoundsById,
   getPlayerStatsById,
   getSignedInPlayer,

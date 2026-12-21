@@ -68,6 +68,7 @@ describe("signed out", () => {
     "/icons",
     "/api/upload",
     "/api/authors",
+    "/api/stats/extra",
     "/no-such-page",
   ])("sends %s to /login, remembering it", async (path) => {
     expect(await redirectFor(path)).toBe(
@@ -86,6 +87,7 @@ describe("signed out", () => {
     "/login?error=AccessDenied",
     "/api/auth/callback/resend",
     "/api/cron/course-scorecard-import-cleanup",
+    "/api/stats",
     "/opengraph-image",
     "/icon",
     "/icon.svg",

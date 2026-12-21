@@ -232,6 +232,17 @@ describe("Players", () => {
     });
   });
 
+  describe("getPlayerCount", () => {
+    it("counts every Player getAllPlayers lists, with Rounds or without", async () => {
+      await round(player);
+
+      const listed = await players.getAllPlayers();
+
+      expect(listed.length).toBeGreaterThanOrEqual(2);
+      expect(await players.getPlayerCount()).toBe(listed.length);
+    });
+  });
+
   describe("getAllPlayers", () => {
     it("lists no Player's email", async () => {
       await fixtures.player();

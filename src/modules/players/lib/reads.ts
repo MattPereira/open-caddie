@@ -133,6 +133,8 @@ export const getPlayerRoundsById = cache(async (playerId: string) => {
     .orderBy(desc(roundSummaries.date), desc(roundSummaries.roundId));
 });
 
+export const getPlayerCount = cache(async () => db.$count(users));
+
 export const getAllPlayers = cache(async () => {
   const roundsCountSq = db
     .select({

@@ -15,6 +15,7 @@ import {
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SeasonStandings } from "@/modules/seasons/server";
 import { cn } from "@/lib/utils";
+import { countedRoundsLine } from "@/components/features/standings/counted-rounds-line";
 
 type Standing = SeasonStandings["players"][number];
 export type PointKey =
@@ -54,10 +55,15 @@ export function StandingsTable({ standings }: { standings: SeasonStandings }) {
   }
 
   return (
-    <ResponsiveTable
-      desktop={<DesktopStandingsTable players={standings.players} />}
-      mobile={<MobileStandingsList players={standings.players} />}
-    />
+    <div className="flex max-w-full min-w-0 flex-col gap-1.5 lg:w-fit">
+      <p className="text-right text-xs text-muted-foreground">
+        {countedRoundsLine(standings.countedRoundLimit)}
+      </p>
+      <ResponsiveTable
+        desktop={<DesktopStandingsTable players={standings.players} />}
+        mobile={<MobileStandingsList players={standings.players} />}
+      />
+    </div>
   );
 }
 

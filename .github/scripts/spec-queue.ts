@@ -87,7 +87,6 @@ async function specToWork(wake: Wake, gh: QueueGitHub): Promise<Spec | null> {
 
 function canStart(ticket: Ticket): boolean {
   return (
-    ticket.open &&
     ticket.labels.includes(QUEUED) &&
     !ticket.labels.includes(BLOCKED) &&
     ticket.openPulls.length === 0 &&

@@ -293,6 +293,7 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:queued" --color FEF2C0 \
             --description "Waiting for the implement-spec chain" || true
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$SPEC" --add-label "agent:implement-spec"
+          GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$SPEC" || true
 
           total=$(jq '.tickets | length' /tmp/queue.json)
           echo "Writing $total tickets for spec #${SPEC}."
@@ -591,7 +592,7 @@ jobs:
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
               --add-label "agent:blocked" --add-label "agent:queued"
             gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). The queue skips it, and the tickets that depend on it wait. Take \`agent:blocked\` off to retry it. <!-- factory:status -->"
+              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). The queue skips it, and the tickets that depend on it wait. Take \`agent:blocked\` off to retry it, within about 15 minutes. <!-- factory:status -->"
           fi
 
       - name: Upload the Remote AFK run
@@ -624,13 +625,14 @@ jobs:
   # It re-dispatches after a *failed* ticket too, and that is deliberate: the
   # implement job parks it with `agent:blocked`, which `survey` skips, so the
   # next run moves on to a different one. Without that filter this `always()`
-  # would retry the same broken ticket forever.
+  # would retry the same broken ticket forever. A failed `decompose` parks
+  # nothing, so it is left to the clock instead of retried at once.
   chain:
     needs: [survey, decompose, implement]
     if: |
       always() &&
       needs.survey.result == 'success' &&
-      contains(fromJSON('["decompose", "implement"]'), needs.survey.outputs.mode)
+      (needs.survey.outputs.mode == 'implement' || needs.decompose.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

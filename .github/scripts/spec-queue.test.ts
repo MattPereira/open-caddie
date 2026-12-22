@@ -4,6 +4,7 @@ import {
   type QueueGitHub,
   type Spec,
   type Ticket,
+  type Wake,
   wakeFrom,
 } from "./spec-queue";
 
@@ -51,15 +52,16 @@ function fakeGitHub(...specs: Spec[]): QueueGitHub {
   };
 }
 
-async function decide(
-  queue: Spec,
-  wake: Parameters<typeof nextAction>[0] = { spec: SPEC },
-) {
+async function decide(queue: Spec, wake: Wake = { spec: SPEC }) {
   const lines: string[] = [];
   const action = await nextAction(wake, fakeGitHub(queue), (line) =>
     lines.push(line),
   );
-  return { action, warnings: lines.filter((l) => l.startsWith("::warning::")) };
+  return {
+    action,
+    warnings: lines.filter((l) => l.startsWith("::warning::")),
+    notices: lines.filter((l) => l.startsWith("::notice::")),
+  };
 }
 
 const build = (number: number) => ({
@@ -157,6 +159,23 @@ describe("nextAction", () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it("doesn't warn about a dependent that is itself closed", async () => {
+    const { warnings } = await decide(
+      spec([ticket(2, { open: false, dependencies: [notPlanned] })]),
+    );
+    expect(warnings).toEqual([]);
+  });
+
+  it("names the parked tickets, and only those", async () => {
+    const parked = { labels: ["agent:queued", "agent:blocked"] };
+    const { notices } = await decide(
+      spec([ticket(1, parked), ticket(2), ticket(3, parked)]),
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toContain("#1, #3.");
+    expect((await decide(spec([ticket(2)]))).notices).toEqual([]);
+  });
+
   it.each<[string, Partial<Ticket>]>([
     ["is blocked", { labels: ["agent:queued", "agent:blocked"] }],
     ["is claimed", { labels: ["agent:in-progress"] }],
@@ -213,8 +232,8 @@ describe("wakeFrom", () => {
     expect(wakeFrom(env)).toEqual(wake);
   });
 
-  it("rejects a spec that isn't a number", () => {
-    expect(() => wakeFrom({ REQUESTED_SPEC: "#100" })).toThrow(
+  it.each(["#100", "100x"])("rejects %s as a spec number", (value) => {
+    expect(() => wakeFrom({ REQUESTED_SPEC: value })).toThrow(
       "REQUESTED_SPEC must be a number",
     );
   });

@@ -110,6 +110,41 @@ describe("a ticket the chief can start", () => {
   });
 });
 
+describe("a breaking schema change", () => {
+  const schemaTicket = (overrides: Partial<Ticket> = {}) =>
+    chiefTicket({
+      number: 14,
+      title: "Drop the notes column",
+      body: "**Breaking schema change:** drops `matches.notes`.\n\n## What",
+      labels: ["ready-for-human"],
+      ...overrides,
+    });
+
+  it("wakes the chief to draft its chain once the last blocker closes", async () => {
+    const { needs, pollsLeft } = await watch([
+      running(schemaTicket({ unmetBlockers: [12] })),
+      running(schemaTicket()),
+    ]);
+    expect(needs).toEqual([
+      {
+        key: "chain:14",
+        text: "#14 needs its expand-contract chain: Drop the notes column (Breaking schema change: drops `matches.notes`.)",
+      },
+    ]);
+    expect(pollsLeft).toBe(0);
+  });
+
+  it.each([
+    ["doesn't name the change", { body: "## What" }],
+    ["lacks ready-for-human", { labels: ["ready-for-agent"] }],
+    ["is closed", { open: false }],
+  ])("stays quiet when the ticket %s", async (_, overrides) => {
+    expect(await watch([running(schemaTicket(overrides)), closed])).toEqual(
+      FINISHED,
+    );
+  });
+});
+
 describe("isMet", () => {
   it.each([
     ["open", { state: "OPEN", stateReason: null }, false],

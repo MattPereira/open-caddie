@@ -51,17 +51,41 @@ const POLL_MS = 60_000;
 const GH_TIMEOUT_MS = 30_000;
 export const GIVE_UP_AFTER_FAILURES = 15;
 
-const NOT_REMOTE_AFK = /^\*\*Not Remote AFK:\*\*(.*)$/m;
+const HANDED_OVER = [
+  {
+    key: "start",
+    label: "ready-for-agent",
+    line: "Not Remote AFK",
+    need: "can start",
+  },
+  {
+    key: "chain",
+    label: "ready-for-human",
+    line: "Breaking schema change",
+    need: "needs its expand-contract chain",
+  },
+];
 
-function notRemoteAfkReason(ticket: Ticket): string | undefined {
-  return ticket.body.match(NOT_REMOTE_AFK)?.[1]?.trim();
+function reasonAfter(line: string, body: string): string | undefined {
+  return body.match(new RegExp(`^\\*\\*${line}:\\*\\*(.*)$`, "m"))?.[1]?.trim();
 }
 
-function canStart(ticket: Ticket): boolean {
+function handedOverNeed(ticket: Ticket): Need | undefined {
+  if (!isWaitingToStart(ticket)) return undefined;
+  for (const { key, label, line, need } of HANDED_OVER) {
+    const reason = reasonAfter(line, ticket.body);
+    if (reason !== undefined && ticket.labels.includes(label))
+      return {
+        key: `${key}:${ticket.number}`,
+        text: `#${ticket.number} ${need}: ${ticket.title} (${line}: ${reason})`,
+      };
+  }
+  return undefined;
+}
+
+function isWaitingToStart(ticket: Ticket): boolean {
   return (
     ticket.open &&
-    notRemoteAfkReason(ticket) !== undefined &&
-    ticket.labels.includes("ready-for-agent") &&
     !ticket.labels.includes("local-afk") &&
     !ticket.labels.includes("agent:blocked") &&
     ticket.unmetBlockers.length === 0 &&
@@ -77,11 +101,8 @@ function needsOf(spec: Spec): Need[] {
   const needs = new Map<string, string>();
   for (const ticket of spec.tickets) {
     const { number, title } = ticket;
-    if (canStart(ticket))
-      needs.set(
-        `start:${number}`,
-        `#${number} can start: ${title} (Not Remote AFK: ${notRemoteAfkReason(ticket)})`,
-      );
+    const handedOver = handedOverNeed(ticket);
+    if (handedOver) needs.set(handedOver.key, handedOver.text);
     if (ticket.open && ticket.labels.includes("agent:blocked"))
       needs.set(`blocked:${number}`, `#${number} is agent:blocked: ${title}`);
     for (const pull of ticket.openPulls)

@@ -30,6 +30,14 @@ Read CODING_STANDARDS.md.
   request.
 - Leave `.github/` untouched.
 
+You are a Remote AFK run, and docs/agents/remote-afk-limits.md lists what one
+can't do. When a "Done when" needs something on that list, even if only
+implied, stop: write the limit and what needs it to /tmp/not-remote-afk.txt, as
+one line, e.g. "edits `.husky/pre-commit`, to run the new check on commit."
+The workflow then hands the whole ticket to an agent without that limit, and
+drops anything you built. That file is only for a limit on the list. If
+anything else stops you, finish without a commit and say why.
+
 Write /tmp/pr-body.md in the voice of the `pr` skill: what the ticket asked
 for, what you built, what you deliberately left out. Start it at `## Summary`:
 the workflow puts the provenance block above it. When the change shows in

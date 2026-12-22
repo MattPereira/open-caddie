@@ -155,49 +155,25 @@ describe("nextAction", () => {
     },
   );
 
-  it("starts independent tickets together, in the spec's own order", async () => {
-    const { action } = await decide(spec([ticket(3), ticket(2)]));
-    expect(action).toEqual(build(3, 2));
+  it("starts every independent ticket together, in the spec's own order", async () => {
+    const numbers = [3, 1, 2, 4, 5, 6, 7, 8];
+    const { action } = await decide(spec(numbers.map((n) => ticket(n))));
+    expect(action).toEqual(build(...numbers));
   });
 
-  it("starts at most 3 tickets at once", async () => {
+  it("starts every ticket that can start while others build", async () => {
     const { action } = await decide(
-      spec([ticket(1), ticket(2), ticket(3), ticket(4)]),
+      spec([
+        claimed(1),
+        claimed(2),
+        claimed(3),
+        claimed(4),
+        ticket(5),
+        ticket(6),
+      ]),
+      { building: [1, 2, 3, 4] },
     );
-    expect(action).toEqual(build(1, 2, 3));
-  });
-
-  it("counts the builds already running towards the 3", async () => {
-    const { action } = await decide(
-      spec([claimed(1), claimed(2), ticket(3), ticket(4)]),
-      { building: [1, 2] },
-    );
-    expect(action).toEqual(build(3));
-  });
-
-  it("starts nothing while 3 builds run", async () => {
-    const { action } = await decide(
-      spec([claimed(1), claimed(2), claimed(3), ticket(4)]),
-      { building: [1, 2, 3] },
-    );
-    expect(action).toEqual(idle);
-  });
-
-  it("counts a running build whose ticket was closed by hand", async () => {
-    const { action } = await decide(
-      spec([claimed(1, { open: false }), ticket(2), ticket(3), ticket(4)]),
-      { building: [1] },
-    );
-    expect(action).toEqual(build(2, 3));
-  });
-
-  it("frees a finished build's place, even while its run is still ending", async () => {
-    const finished = { labels: ["spec:100"], openPulls: [50] };
-    const { action } = await decide(
-      spec([ticket(1, finished), claimed(2), claimed(3), ticket(4)]),
-      { building: [1, 2, 3] },
-    );
-    expect(action).toEqual(build(4));
+    expect(action).toEqual(build(5, 6));
   });
 
   it("doesn't start a dependent beside its dependency", async () => {
@@ -207,12 +183,11 @@ describe("nextAction", () => {
     expect(action).toEqual(build(1, 3));
   });
 
-  it("parks a ticket whose build died, and gives its place away", async () => {
-    const { action } = await decide(
-      spec([claimed(1), claimed(2), claimed(3), ticket(4), ticket(5)]),
-      { building: [1, 2] },
-    );
-    expect(action).toEqual({ ...build(4), park: [3] });
+  it("parks a ticket whose build died, and not one still building", async () => {
+    const { action } = await decide(spec([claimed(1), claimed(2), ticket(3)]), {
+      building: [1],
+    });
+    expect(action).toEqual({ ...build(3), park: [2] });
   });
 
   it("parks a dead build's ticket when nothing else can start", async () => {
@@ -238,19 +213,17 @@ describe("nextAction", () => {
     },
   );
 
-  it("neither parks nor counts a dead build whose ticket is closed", async () => {
+  it("leaves a dead build's ticket alone when it is closed", async () => {
     const dead = claimed(1, { open: false, completed: true });
-    const { action } = await decide(
-      spec([dead, ticket(2), ticket(3), ticket(4)]),
-    );
-    expect(action).toEqual(build(2, 3, 4));
+    const { action } = await decide(spec([dead, ticket(2)]));
+    expect(action).toEqual(build(2));
   });
 
   it("releases, and doesn't park, a ticket whose build died after opening its PR", async () => {
     const { action } = await decide(
-      spec([claimed(1, { openPulls: [50] }), ticket(2), ticket(3), ticket(4)]),
+      spec([claimed(1, { openPulls: [50] }), ticket(2)]),
     );
-    expect(action).toEqual({ ...build(2, 3, 4), release: [1] });
+    expect(action).toEqual({ ...build(2), release: [1] });
   });
 
   it("doesn't park a ticket whose build finishes while the queue is read", async () => {
@@ -429,11 +402,11 @@ describe("workQueue", () => {
   });
 
   it("never builds a ticket twice when woken again", async () => {
-    const queue = spec([ticket(1), ticket(2), ticket(3), ticket(4)]);
+    const queue = spec([ticket(1), ticket(2)]);
     const gh = fakeGitHub([queue]);
     await work(gh);
     expect(await work(gh)).toEqual(idle);
-    expect(gh.building).toEqual([1, 2, 3]);
+    expect(gh.building).toEqual([1, 2]);
   });
 
   it("puts a ticket whose build didn't start back in the queue, starts the rest, and fails", async () => {

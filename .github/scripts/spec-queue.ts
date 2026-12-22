@@ -55,7 +55,6 @@ const QUEUED = "agent:queued";
 const BLOCKED = "agent:blocked";
 const IN_PROGRESS = "agent:in-progress";
 const WORKFLOW = "agent-implement-spec.yml";
-const MAX_BUILDS = 3;
 const RUN_SHOWS_UP_WITHIN_MS = 10 * 60_000;
 const IDLE: Action = { mode: "idle" };
 
@@ -85,20 +84,17 @@ export async function nextAction(
   noteParked(spec.number, open, log);
   warnOfUnlabelled(open, log);
 
-  const claimed = spec.tickets.filter(isClaimed);
-  const dead = claimed.filter((ticket) => buildDied(ticket, building, now));
-  const places = Math.max(0, MAX_BUILDS - (claimed.length - dead.length));
-  const start = open.filter(canStart).slice(0, places).map(toNumber);
-  const deadAndOpen = dead.filter((ticket) => ticket.open);
-  const park = deadAndOpen
+  const start = open.filter(canStart).map(toNumber);
+  const dead = open.filter((ticket) => buildDied(ticket, building, now));
+  const park = dead
     .filter((ticket) => ticket.openPulls.length === 0)
     .map(toNumber);
-  const release = deadAndOpen
+  const release = dead
     .filter((ticket) => ticket.openPulls.length > 0)
     .map(toNumber);
 
   log(
-    `Spec #${spec.number}: ${open.length} open ticket(s), ${MAX_BUILDS - places} of ${MAX_BUILDS} builds running. Starting: ${issueRefs(start) || "none"}.`,
+    `Spec #${spec.number}: ${open.length} open ticket(s). Starting: ${issueRefs(start) || "none"}.`,
   );
   if (start.length + park.length + release.length === 0) return IDLE;
   return { mode: "build", spec: spec.number, start, park, release };
@@ -184,7 +180,7 @@ function isClaimed(ticket: Ticket): boolean {
 }
 
 function buildDied(ticket: Ticket, building: number[], now: Date): boolean {
-  if (building.includes(ticket.number)) return false;
+  if (!isClaimed(ticket) || building.includes(ticket.number)) return false;
   const claimedFor = now.getTime() - (ticket.claimedAt?.getTime() ?? 0);
   return claimedFor >= RUN_SHOWS_UP_WITHIN_MS;
 }

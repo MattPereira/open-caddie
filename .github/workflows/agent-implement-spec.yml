@@ -9,13 +9,14 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #
 # Everything before this ran once, on one ticket, because a person put a label
 # on it. This one takes a *spec*, splits it into tickets, and works through
-# them on its own, up to 3 at once, building each ticket from a `main` that
-# already has the code it depends on.
+# them on its own, building every ticket that can start at once, each from a
+# `main` that already has the code it depends on.
 #
 # There are two kinds of run:
 #
 #   A QUEUE RUN.  One at a time. `survey` reads the queue, claims every ticket
-#     that can start while there is a place, and starts a build run for each.
+#     that can start, and starts a build run for each. Nothing caps how many
+#     run at once but the 8 tickets `decompose` may file per spec.
 #     If the spec has no tickets yet, `decompose` splits it instead: an agent
 #     reads the spec issue and files sub-issues of it, joined by native
 #     blocked-by links, each with a "Done when" a reviewer can check.
@@ -26,7 +27,7 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 # WHAT TRIGGERS IT
 #   A queue run: the `agent:implement-spec` label on a spec; a ticket closing;
 #   the clock, every 15 minutes, as the backup; the button; and the `wake` job
-#   of a run that split a spec or built a ticket.
+#   of a run that split a spec.
 #   A build run: only `survey`, by filling in the `ticket` input.
 #
 # HOW A SPEC MOVES
@@ -37,18 +38,18 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #        ┌─────────┐   no tickets yet   ┌───────────┐
 #        │ survey  ├───────────────────►│ decompose ├──► wake
 #        └────┬────┘                    └───────────┘
-#             │ claims, then starts, up to 3 at once
+#             │ claims, then starts, all at once
 #      ┌──────┼──────┐
 #      ▼      ▼      ▼
 #   ┌───────────┐
 #   │ implement ├──► draft PR ──► agent-review ──► merge
-#   └─────┬─────┘                                    │
-#         ▼                                          ▼
-#       wake                     ticket closes, which starts a queue run
+#   └───────────┘                                    │
+#                                                    ▼
+#                                ticket closes, which starts a queue run
 #
-#   A finished build, whether it opened a PR or failed, frees its place, and
-#   `wake` starts a queue run to fill it. When nothing can start, nothing runs
-#   until the next ticket closes.
+#   A finished build wakes nothing: only a merge can unblock another ticket.
+#   When nothing can start, no build starts until the next ticket
+#   closes.
 #
 #   .github/scripts/spec-queue.ts makes `survey`'s decisions. The workflow has
 #   no memory between runs. The issues are the state:
@@ -63,12 +64,10 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #     `agent:queued` for `agent:in-progress`. If the build can't be started,
 #     the ticket goes back to `agent:queued`, the queue run fails, and the
 #     clock tries again.
-#   - The spec's tickets with `agent:in-progress` are the running builds, and
-#     hold the 3 places.
 #   - A ticket claimed over 10 minutes ago with no build run still going has a
 #     dead build: its runner was lost before it could report. The next queue
-#     run parks it like a failed build and gives its place away. If it had
-#     already opened its PR, the ticket only loses the label.
+#     run parks the ticket like a failed build's, or, if the build had already
+#     opened its PR, only takes the label off.
 #   - Don't put `agent:implement` on a spec's ticket: the queue can't see that
 #     workflow's runs, and would take the claim for a dead build's.
 #   - The ticket closes when its PR merges, never here. If you close that PR
@@ -152,7 +151,7 @@ on:
     - cron: "*/15 * * * *"
 
   # 3. The button, and how this workflow starts itself: `survey` starts build
-  #    runs, and `wake` starts queue runs.
+  #    runs, and `wake` starts the first queue run after a split.
   workflow_dispatch:
     inputs:
       spec_issue:
@@ -465,7 +464,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          # Retried, because failing here holds the ticket's place until the
+          # Retried, because failing here leaves the ticket claimed until the
           # queue takes this build for dead.
           for wait in 5 15 30 0; do
             claimed=$(gh issue view "$TICKET" --json state,labels \
@@ -672,17 +671,10 @@ jobs:
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
   # ── wake ──────────────────────────────────────────────────────────────────
-  # Starts a queue run: after `decompose`, for the first tickets; after a
-  # build, to fill the place it freed. The queue run ends the loop when `survey`
-  # finds nothing to start.
-  #
-  # It runs after a *failed* build too, and that is deliberate: `implement`
-  # parked the ticket with `agent:blocked`, which `survey` skips, so the next
-  # queue run moves on to a different one. A failed `decompose` parks nothing,
-  # so it is left to the clock instead of retried at once.
+  # Starts a queue run after `decompose`, to build the first tickets. A failed
+  # `decompose` skips it, and is left to the clock instead of retried at once.
   wake:
-    needs: [survey, decompose, implement]
-    if: always() && (inputs.ticket || needs.decompose.result == 'success')
+    needs: [survey, decompose]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -694,7 +686,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SPEC: ${{ inputs.spec_issue || needs.survey.outputs.spec }}
+          SPEC: ${{ needs.survey.outputs.spec }}
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail

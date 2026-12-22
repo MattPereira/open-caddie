@@ -4,6 +4,7 @@ import {
   ResponsiveTable,
   TableFrame,
 } from "@/components/shared/responsive-table";
+import { countedRoundsLine } from "@/components/features/standings/counted-rounds-line";
 import {
   StandingsDesktopRowGroup,
   type DesktopStanding,
@@ -15,7 +16,6 @@ import {
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SeasonStandings } from "@/modules/seasons/server";
 import { cn } from "@/lib/utils";
-import { countedRoundsLine } from "@/components/features/standings/counted-rounds-line";
 
 type Standing = SeasonStandings["players"][number];
 export type PointKey =

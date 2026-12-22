@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CountedRoundLimitSchema,
   countedRoundLimitFields,
+  DEFAULT_COUNTED_ROUND_LIMIT,
 } from "@/modules/clubs";
 
 function errors(input: unknown) {
@@ -48,7 +49,7 @@ describe("Counted Round limit on the Club form", () => {
   it("shows a Club with no limit with the switch on, and 10 to switch back to", () => {
     expect(countedRoundLimitFields(null)).toEqual({
       everyRoundCounts: true,
-      best: 10,
+      best: DEFAULT_COUNTED_ROUND_LIMIT,
     });
   });
 });

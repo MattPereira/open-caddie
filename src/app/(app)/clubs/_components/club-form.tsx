@@ -15,8 +15,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  countedRoundLimitFields,
+  DEFAULT_COUNTED_ROUND_LIMIT,
+} from "@/modules/clubs";
 import { createClub, updateClub } from "../actions";
-import { countedRoundLimitFields } from "@/modules/clubs";
 import {
   ClubFormSchema,
   type ClubFormValues,
@@ -46,8 +49,6 @@ const defaultPointRules: PointRules = {
   greenies: { tiers: [{ maxFt: null, pts: 0 }] },
 };
 
-const NEW_CLUB_LIMIT = 10;
-
 function toFormValues(club?: AdminClub): ClubFormValues {
   if (!club) {
     return {
@@ -55,7 +56,7 @@ function toFormValues(club?: AdminClub): ClubFormValues {
       name: "",
       logo: "",
       pointRules: defaultPointRules,
-      countedRoundLimit: countedRoundLimitFields(NEW_CLUB_LIMIT),
+      countedRoundLimit: countedRoundLimitFields(DEFAULT_COUNTED_ROUND_LIMIT),
     };
   }
   return {

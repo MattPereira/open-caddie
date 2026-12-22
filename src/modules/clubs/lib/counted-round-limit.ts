@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const LIMIT_WHEN_SWITCHED_BACK = 10;
+export const DEFAULT_COUNTED_ROUND_LIMIT = 10;
 
 const LimitSchema = z
   .number({ message: "Enter how many Rounds count" })
@@ -35,6 +35,6 @@ export function countedRoundLimitFields(
 ): CountedRoundLimitFields {
   return {
     everyRoundCounts: limit === null,
-    best: limit ?? LIMIT_WHEN_SWITCHED_BACK,
+    best: limit ?? DEFAULT_COUNTED_ROUND_LIMIT,
   };
 }

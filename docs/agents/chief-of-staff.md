@@ -83,7 +83,7 @@ A ping is for catching up; the human reviews the PR. Skim it for what changed di
 
 ### Retro
 
-A Retro runs unattended, but it has no issue to label or link and no PR, so start it with its own prompt. `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
+A Retro runs unattended, but it has no issue to label or link and no PR, so start it with its own prompt. `<handle>` is your own `$ORCA_TERMINAL_HANDLE`, and `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
 
 ```bash
 orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent --agent claude --prompt "<prompt>" --json
@@ -96,11 +96,11 @@ Once the page is pushed, or if you can't finish, ping the Chief of Staff:
 $ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> <done or stopped>" --body "<page link and the Findings filed or reopened, or what stopped you>" </dev/null
 ```
 
-If it stopped, tell the human why. When it's done:
+If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
 
 1. Show the human the page's run table, then each new or reopened Finding with its issue link. The Findings wait in Triage; to turn one down, the human closes its issue as not planned.
-2. Remove the Retro's worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
-3. Count again.
+2. Once its session is idle, since it writes its last message after the ping, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
+3. [Count again](#recommend-one-next-step), and start the next Retro at 6 or more.
 
 ### Remote AFK
 

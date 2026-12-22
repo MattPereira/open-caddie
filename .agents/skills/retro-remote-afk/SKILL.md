@@ -119,7 +119,7 @@ Then file what's left:
 
 - **New**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has enough context for an agent that has only the issue.
 - **Reopened**: reopen the issue, leave it only the two labels a new one gets, so it waits in Triage too, and comment with the evidence. For one rejected before, say what got worse.
-- **New evidence** on an open or rejected Finding: a comment on the issue.
+- **New evidence** on any other Finding: a comment on its issue.
 
 Write each issue body and evidence comment under two headers:
 
@@ -179,7 +179,7 @@ Commit the page straight to master and push it, as **Saving** in the wiki's `REA
 
 ## 6. Report
 
-Your last message is the only report the human gets in chat, so it always holds these, in this order:
+Your last message is this session's only report, so it always holds these, in this order:
 
 1. The page's table, with nothing above it. Under it, one line: how many runs, the total cost and how many runs wait.
 2. `## Findings`: a numbered list of the Findings you filed or reopened, each linked and marked new or reopened, or `None`. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. For one turned down before, say what got worse. Link each piece of evidence as its issue does.
@@ -195,4 +195,4 @@ Your last message is the only report the human gets in chat, so it always holds 
 
 4. The page's link.
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, every new or reopened Finding is an open issue, and your last message starts with the table.
+The Retro is done when `runs.ts` no longer prints any run of its batch, every new or reopened Finding is an open issue, all new evidence is on its issue, and your last message holds all four parts, table first.

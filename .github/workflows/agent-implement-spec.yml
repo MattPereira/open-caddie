@@ -15,8 +15,8 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 # There are two kinds of run:
 #
 #   A QUEUE RUN.  One at a time. `survey` reads the queue, claims every ticket
-#     that can start, and starts a build run for each. Nothing caps how many
-#     run at once but the 8 tickets `decompose` may file per spec.
+#     that can start, and starts a build run for each. There is no cap on
+#     builds running at once; `decompose` files at most 8 tickets per spec.
 #     If the spec has no tickets yet, `decompose` splits it instead: an agent
 #     reads the spec issue and files sub-issues of it, joined by native
 #     blocked-by links, each with a "Done when" a reviewer can check.
@@ -47,9 +47,9 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #                                                    ▼
 #                                ticket closes, which starts a queue run
 #
-#   A finished build wakes nothing: only a merge can unblock another ticket.
-#   When nothing can start, no build starts until the next ticket
-#   closes.
+#   A finished build wakes nothing: it unblocks no ticket until its PR merges.
+#   When nothing can start, no build starts until a ticket closes, or the clock
+#   finds one a person put back in the queue.
 #
 #   .github/scripts/spec-queue.ts makes `survey`'s decisions. The workflow has
 #   no memory between runs. The issues are the state:

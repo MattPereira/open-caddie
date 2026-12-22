@@ -161,7 +161,7 @@ describe("nextAction", () => {
     expect(action).toEqual(build(...numbers));
   });
 
-  it("starts every ticket that can start while others build", async () => {
+  it("starts new tickets however many builds are running", async () => {
     const { action } = await decide(
       spec([
         claimed(1),

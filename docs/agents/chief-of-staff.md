@@ -12,9 +12,11 @@ When it's unclear whose call something is, ask the human one question with a rec
 
 ## Recommend one next step
 
-When something finishes, or the human asks what's next, recommend one step, why, and its Lane, then start it on their go. One go can cover several issues.
+When something finishes, or the human asks what's next, recommend one step, why, and its Lane, then start it on their go. One go can cover several issues, and [a running spec](#a-running-spec) already has it for its Orca tickets.
 
-**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build.
+**Look for a running spec** when your session starts, since the last session's check ended with it, and whenever you recommend what's next, since nothing wakes you when the human labels one. Start [its check](#a-running-spec) unless it's already running.
+
+**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build. A running spec's tickets are exempt: they keep starting.
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
@@ -137,6 +139,25 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 - **question**: answer it from the ticket, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the ticket's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`. Then [decide who merges the PR](#decide-who-merges), and tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
+
+### A running spec
+
+A spec runs from when the human labels it `agent:implement-spec` until it closes. The label is their go for the spec's Orca tickets, so start those without asking. Its HITL tickets still wait for their go.
+
+Start the check when a spec gets the label, from the main checkout, as a background command, so that its exit wakes you:
+
+```bash
+node scripts/chief/watch-spec.ts
+```
+
+It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a PR for the spec conflicts, a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
+
+1. Run the restart command it printed, in the background again, before you act. Its `--known` list keeps the check from waking you again for what it just told you. A new session has no list, so its first check reports everything outstanding.
+2. Rank the spec's new `**Not Remote AFK:**` tickets, including those still waiting on a blocker: `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Give one that holds up others a higher Priority than the rest.
+3. Act on what it named:
+   - **Can start**: start it, in queue order.
+   - **Conflicts**: rebase the PR onto `origin/main` in an Orca worktree on its branch and `git push --force-with-lease`. Then add `agent:review` to it if you will merge it, since the rebase rewrote the commits its review covered. If its worker is still running, ask the worker to rebase instead. A HITL ticket's PR follows step 5 of [Merge and clean up](#merge-and-clean-up).
+   - **`agent:blocked`**: find out why from the ticket's last comment and its logs. Once that's fixed, take the label off to retry it. Tell the human if the fix needs their decision.
 
 ## Decide who merges
 

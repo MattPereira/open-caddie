@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { getSeasonStandings, startNextSeason } from "@/modules/seasons/server";
 import { required } from "@/lib/required";
+import { pgCode } from "@/lib/pg-errors";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 import * as clubs from "../server";
@@ -114,9 +115,10 @@ describe("Clubs", () => {
 
     it("refuses a limit outside 1 to 99", async () => {
       for (const countedRoundLimit of [0, 100]) {
-        await expect(
-          clubs.createClub(admin.id, input({ countedRoundLimit })),
-        ).rejects.toThrow();
+        const refused = await clubs
+          .createClub(admin.id, input({ countedRoundLimit }))
+          .catch((e: unknown) => e);
+        expect(pgCode(refused)).toBe("23514");
       }
     });
 

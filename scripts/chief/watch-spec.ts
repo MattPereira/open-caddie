@@ -51,18 +51,18 @@ const POLL_MS = 60_000;
 const GH_TIMEOUT_MS = 30_000;
 export const GIVE_UP_AFTER_FAILURES = 15;
 
-const HANDED_OVER = [
+const HAND_OVERS = [
   {
     key: "start",
     label: "ready-for-agent",
     line: "Not Remote AFK",
-    need: "can start",
+    wording: "can start",
   },
   {
     key: "chain",
     label: "ready-for-human",
     line: "Breaking schema change",
-    need: "needs its expand-contract chain",
+    wording: "needs its expand-contract chain",
   },
 ];
 
@@ -72,12 +72,12 @@ function reasonAfter(line: string, body: string): string | undefined {
 
 function handedOverNeed(ticket: Ticket): Need | undefined {
   if (!isWaitingToStart(ticket)) return undefined;
-  for (const { key, label, line, need } of HANDED_OVER) {
+  for (const { key, label, line, wording } of HAND_OVERS) {
     const reason = reasonAfter(line, ticket.body);
     if (reason !== undefined && ticket.labels.includes(label))
       return {
         key: `${key}:${ticket.number}`,
-        text: `#${ticket.number} ${need}: ${ticket.title} (${line}: ${reason})`,
+        text: `#${ticket.number} ${wording}: ${ticket.title} (${line}: ${reason})`,
       };
   }
   return undefined;
@@ -88,6 +88,7 @@ function isWaitingToStart(ticket: Ticket): boolean {
     ticket.open &&
     !ticket.labels.includes("local-afk") &&
     !ticket.labels.includes("agent:blocked") &&
+    !ticket.labels.includes("agent:in-progress") &&
     ticket.unmetBlockers.length === 0 &&
     ticket.openPulls.length === 0
   );
@@ -204,29 +205,58 @@ async function gh<T>(...args: string[]): Promise<T> {
 
 type State = "OPEN" | "CLOSED" | "MERGED";
 
-interface SpecNode {
+interface TicketNode {
+  number: number;
+  title: string;
   state: State;
-  subIssues: {
+  body: string;
+  labels: { nodes: { name: string }[] };
+  blockedBy: {
+    nodes: { number: number; state: State; stateReason: string | null }[];
+  };
+  closedByPullRequestsReferences: {
     nodes: {
       number: number;
       title: string;
       state: State;
-      body: string;
-      labels: { nodes: { name: string }[] };
-      blockedBy: {
-        nodes: { number: number; state: State; stateReason: string | null }[];
-      };
-      closedByPullRequestsReferences: {
-        nodes: {
-          number: number;
-          title: string;
-          state: State;
-          mergeable: Pull["mergeable"];
-          headRefOid: string;
-        }[];
-      };
+      mergeable: Pull["mergeable"];
+      headRefOid: string;
     }[];
   };
+}
+
+interface SpecNode {
+  state: State;
+  subIssues: {
+    nodes: (TicketNode & { subIssues: { nodes: TicketNode[] } })[];
+  };
+}
+
+function toTicket(node: TicketNode): Ticket {
+  return {
+    number: node.number,
+    title: node.title,
+    open: node.state === "OPEN",
+    body: node.body,
+    labels: node.labels.nodes.map((label) => label.name),
+    unmetBlockers: node.blockedBy.nodes
+      .filter((blocker) => !isMet(blocker))
+      .map((blocker) => blocker.number),
+    openPulls: node.closedByPullRequestsReferences.nodes
+      .filter((pull) => pull.state === "OPEN")
+      .map((pull) => ({
+        number: pull.number,
+        title: pull.title,
+        head: pull.headRefOid.slice(0, 7),
+        mergeable: pull.mergeable,
+      })),
+  };
+}
+
+export function ticketsAndChainSteps(spec: SpecNode): Ticket[] {
+  return spec.subIssues.nodes.flatMap((ticket) =>
+    [ticket, ...ticket.subIssues.nodes].map(toTicket),
+  );
 }
 
 export function isMet(blocker: {
@@ -237,21 +267,25 @@ export function isMet(blocker: {
 }
 
 const SPEC_QUERY = `
+  fragment ticket on Issue {
+    number
+    title
+    state
+    body
+    labels(first: 50) { nodes { name } }
+    blockedBy(first: 50) { nodes { number state stateReason } }
+    closedByPullRequestsReferences(first: 20) {
+      nodes { number title state mergeable headRefOid }
+    }
+  }
   query ($owner: String!, $name: String!, $spec: Int!) {
     repository(owner: $owner, name: $name) {
       issue(number: $spec) {
         state
         subIssues(first: 50) {
           nodes {
-            number
-            title
-            state
-            body
-            labels(first: 50) { nodes { name } }
-            blockedBy(first: 50) { nodes { number state stateReason } }
-            closedByPullRequestsReferences(first: 20) {
-              nodes { number title state mergeable headRefOid }
-            }
+            ...ticket
+            subIssues(first: 20) { nodes { ...ticket } }
           }
         }
       }
@@ -291,24 +325,7 @@ const cliGitHub: SpecGitHub = {
     const { issue } = data.repository;
     return {
       open: issue.state === "OPEN",
-      tickets: issue.subIssues.nodes.map((ticket) => ({
-        number: ticket.number,
-        title: ticket.title,
-        open: ticket.state === "OPEN",
-        body: ticket.body,
-        labels: ticket.labels.nodes.map((label) => label.name),
-        unmetBlockers: ticket.blockedBy.nodes
-          .filter((blocker) => !isMet(blocker))
-          .map((blocker) => blocker.number),
-        openPulls: ticket.closedByPullRequestsReferences.nodes
-          .filter((pull) => pull.state === "OPEN")
-          .map((pull) => ({
-            number: pull.number,
-            title: pull.title,
-            head: pull.headRefOid.slice(0, 7),
-            mergeable: pull.mergeable,
-          })),
-      })),
+      tickets: ticketsAndChainSteps(issue),
     };
   },
 };

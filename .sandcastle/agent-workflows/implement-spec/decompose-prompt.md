@@ -44,7 +44,7 @@ around them.
   change as one ticket, however many deploys it takes: it becomes a chain of
   steps later, once the human confirms it. In the body, say what each
   dependent ticket needs from it, so that the dependent can wait for that step
-  alone.
+  alone. A ticket that also hits a Remote AFK limit is still this kind.
 
 Split mixed work, so that the handed-over ticket holds only what the factory
 can't do and the rest is a ticket it can build. Each part still follows the

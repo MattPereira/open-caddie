@@ -25,18 +25,20 @@ Read CODING_STANDARDS.md.
   rejects a commit, fix the work and commit again. The hook stays as it is:
   no `--no-verify`, no edits to `.husky/`, `lint-staged.config.mjs` or
   `core.hooksPath`.
-- Finish with at least one commit and a clean working tree; without one, the
-  ticket is parked for a person. The workflow pushes and opens the pull
-  request.
 - Leave `.github/` untouched.
 
-You are a Remote AFK run, and docs/agents/remote-afk-limits.md lists what one
-can't do. When a "Done when" needs something on that list, even if only
-implied, stop: write the limit and what needs it to /tmp/not-remote-afk.txt, as
-one line, e.g. "edits `.husky/pre-commit`, to run the new check on commit."
-The workflow then hands the whole ticket to an agent without that limit, and
-drops anything you built. That file is only for a limit on the list. If
-anything else stops you, finish without a commit and say why.
+End in one of three ways:
+
+- **Built:** at least one commit and a clean working tree. The workflow pushes
+  and opens the pull request.
+- **Hit a Remote AFK limit:** you are a Remote AFK run, and
+  docs/agents/remote-afk-limits.md lists what one can't do. When a "Done when"
+  needs something on that list, even if only implied, stop there. Write the
+  limit and what needs it to /tmp/not-remote-afk.txt, as one line, e.g. "edits
+  `.husky/pre-commit`, to run the new check on commit." The workflow drops
+  anything you built and hands the whole ticket to an agent without that limit.
+- **Stopped by anything else:** no commit, and say why. The ticket is parked
+  for a person.
 
 Write /tmp/pr-body.md in the voice of the `pr` skill: what the ticket asked
 for, what you built, what you deliberately left out. Start it at `## Summary`:

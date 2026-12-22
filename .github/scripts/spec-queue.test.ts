@@ -342,6 +342,14 @@ describe("nextAction", () => {
     ],
     ["has an open PR", { openPulls: [50] }],
     ["lacks agent:queued", { labels: ["spec:100", "ready-for-agent"] }],
+    [
+      "is the Chief of Staff's, though still queued",
+      { labels: ["agent:queued", "ready-for-agent"] },
+    ],
+    [
+      "is the human's, though still queued",
+      { labels: ["agent:queued", "ready-for-human"] },
+    ],
     ["is closed", { open: false, completed: true }],
   ])("passes over a ticket that %s", async (_, overrides) => {
     const skipped = ticket(1, overrides);

@@ -30,11 +30,7 @@ export const specDecompositionSchema = z
             ),
           hand_over: z
             .strictObject({
-              kind: z
-                .enum(["remote-afk-limit", "breaking-schema-change"])
-                .describe(
-                  "`breaking-schema-change` when the ticket holds one, even if it also hits a Remote AFK limit.",
-                ),
+              kind: z.enum(["remote-afk-limit", "breaking-schema-change"]),
               reason: z
                 .string()
                 .regex(/^\S.*$/, "Give the reason on one line.")

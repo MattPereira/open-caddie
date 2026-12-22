@@ -58,7 +58,7 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #   - The queue is the spec's sub-issues, in the order the spec lists them. A
 #     spec with any sub-issue counts as split, so it is never split again.
 #   - A ticket can start when it is open, has `agent:queued`, lacks
-#     `agent:blocked`, has no open PR that closes it, and every issue blocking
+#     `agent:blocked`, isn't handed over (see HAND-OVERS), has no open PR that closes it, and every issue blocking
 #     it is closed as completed. One closed any other way (not planned,
 #     duplicate) keeps its dependents waiting, and the run warns.
 #   - `survey` claims a ticket before its build starts, by swapping
@@ -682,10 +682,16 @@ jobs:
           elif [ -n "$LIMIT" ]; then
             body="$(gh issue view "$TICKET" --json body --jq .body)"
             printf '**Not Remote AFK:** %s\n\n%s\n' "$LIMIT" "$body" > /tmp/ticket-body.md
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --body-file /tmp/ticket-body.md
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --add-label "ready-for-agent"
-            # Last, so a failure above leaves the claim for `survey` to park.
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress"
+            # The claim comes off last, so if every try fails `survey` parks
+            # the ticket.
+            for wait in 5 15 0; do
+              GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --body-file /tmp/ticket-body.md &&
+                GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --add-label "ready-for-agent" &&
+                GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress" &&
+                break
+              [ "$wait" -gt 0 ] || { echo "::error::Could not hand over #${TICKET}."; exit 1; }
+              sleep "$wait"
+            done
             gh issue comment "$TICKET" \
               --body "The build stopped at something a Remote AFK run can't do, so this ticket is now the Chief of Staff's. The reason is at the top of the ticket — [logs](${RUN_URL}). Closing it as completed starts what waited on it. <!-- factory:status -->"
           else

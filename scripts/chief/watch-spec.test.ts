@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { filedTicket } from "../../.sandcastle/agent-workflows/implement-spec/filed-ticket";
 import {
   findRunningSpec,
   GIVE_UP_AFTER_FAILURES,
@@ -7,6 +8,7 @@ import {
   type Spec,
   type SpecGitHub,
   type Ticket,
+  ticketsAndChainSteps,
   watchSpec,
 } from "./watch-spec";
 
@@ -91,6 +93,10 @@ describe("a ticket the chief can start", () => {
     ],
     ["lacks ready-for-agent", { labels: ["ready-for-human"] }],
     ["is being built", { labels: ["ready-for-agent", "local-afk"] }],
+    [
+      "is still claimed by the build that hands it over",
+      { labels: ["ready-for-agent", "agent:in-progress"] },
+    ],
     ["has an unmet blocker", { unmetBlockers: [12] }],
     ["has an open PR", { openPulls: [pull()] }],
     ["is closed", { open: false }],
@@ -142,6 +148,97 @@ describe("a breaking schema change", () => {
     expect(await watch([running(schemaTicket(overrides)), closed])).toEqual(
       FINISHED,
     );
+  });
+});
+
+describe("a ticket handed over when the spec is split", () => {
+  it.each([
+    ["remote-afk-limit" as const, "start:11"],
+    ["breaking-schema-change" as const, "chain:11"],
+  ])("wakes the chief as filed: %s", async (kind, key) => {
+    const { label, body } = filedTicket({
+      position: 1,
+      title: "Any title",
+      body: "## What",
+      depends_on: [],
+      hand_over: { kind, reason: "a reason." },
+    });
+    const { needs } = await watch([
+      running(chiefTicket({ labels: ["spec:10", label], body })),
+    ]);
+    expect(needs.map((need) => need.key)).toEqual([key]);
+  });
+});
+
+describe("ticketsAndChainSteps", () => {
+  it("reads each ticket, followed by the steps of its chain", () => {
+    const parent = {
+      number: 14,
+      title: "Drop the notes column",
+      state: "OPEN" as const,
+      body: "The parent.",
+      labels: { nodes: [{ name: "ready-for-human" }] },
+      blockedBy: {
+        nodes: [
+          { number: 1, state: "CLOSED" as const, stateReason: "COMPLETED" },
+          { number: 2, state: "OPEN" as const, stateReason: null },
+        ],
+      },
+      closedByPullRequestsReferences: { nodes: [] },
+    };
+    const pullNode = {
+      title: "Stop reading notes",
+      mergeable: "CONFLICTING" as const,
+      headRefOid: "aaaaaaabbbbbbb",
+    };
+    const step = {
+      ...parent,
+      number: 31,
+      title: "Contract",
+      state: "CLOSED" as const,
+      body: "The step.",
+      labels: { nodes: [{ name: "agent:blocked" }] },
+      blockedBy: { nodes: [] },
+      closedByPullRequestsReferences: {
+        nodes: [
+          { ...pullNode, number: 21, state: "OPEN" as const },
+          { ...pullNode, number: 22, state: "MERGED" as const },
+        ],
+      },
+    };
+
+    expect(
+      ticketsAndChainSteps({
+        state: "OPEN",
+        subIssues: { nodes: [{ ...parent, subIssues: { nodes: [step] } }] },
+      }),
+    ).toEqual([
+      {
+        number: 14,
+        title: "Drop the notes column",
+        open: true,
+        body: "The parent.",
+        labels: ["ready-for-human"],
+        unmetBlockers: [2],
+        openPulls: [],
+      },
+      {
+        number: 31,
+        title: "Contract",
+        open: false,
+        body: "The step.",
+        labels: ["agent:blocked"],
+        unmetBlockers: [],
+        openPulls: [
+          {
+            number: 21,
+            title: "Stop reading notes",
+            head: "aaaaaaa",
+            mergeable: "CONFLICTING",
+          },
+        ],
+      },
+    ]);
   });
 });
 

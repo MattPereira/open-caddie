@@ -4,45 +4,66 @@ name: Agent — Implement A Spec
 # THE WHOLE FACTORY, IN ONE FILE
 #
 # Everything before this ran once, on one ticket, because a person put a label
-# on it. This one takes a *spec*, turns it into a queue of tickets, and then
-# works the queue on its own until there is nothing left in it — and if nobody
-# ever labels anything, a clock starts it anyway.
+# on it. This one takes a *spec*, splits it into tickets, and works through
+# them on its own, building each ticket from a `main` that already has the code
+# it depends on.
 #
-# There are two loops here, and they are different loops. Keep them apart in
-# your head while you read:
+# It does two different things. Each run does at most one of them:
 #
-#   LOOP ONE — DECOMPOSE.  Runs once per spec. An agent reads the spec issue
-#     and writes the queue: N child issues, ordered, each with a "Done when"
-#     a reviewer can check. Nothing is built. The output is tickets.
+#   DECOMPOSE.  Once per spec. An agent reads the spec issue and writes the
+#     queue: sub-issues of the spec, joined by native blocked-by links, each
+#     with a "Done when" a reviewer can check. Nothing is built.
 #
-#   LOOP TWO — CHAIN.  Runs once per ticket. Take the frontier ticket — the
-#     lowest open position whose dependencies are all closed — build it, open
-#     a draft PR, then start this workflow again. Finishing one ticket is what
-#     triggers the next. That is the chain, and it is four lines at the bottom
-#     of this file.
+#   IMPLEMENT.  Once per ticket. Take a ticket that can start, build it, and
+#     open a draft PR that closes it on merge. Builds run one at a time.
 #
-# THE SHAPE, AS A PICTURE
+# WHAT TRIGGERS IT
+#   The `agent:implement-spec` label on a spec; a ticket closing; the clock,
+#   every 15 minutes, as the backup; the button; and its own `chain` job.
 #
-#   label / cron / self-dispatch
+# HOW A SPEC MOVES
+#
+#   label / ticket closed / cron / button / chain
 #             │
 #             ▼
-#        ┌─────────┐   no queue yet    ┌───────────┐
-#        │ survey  ├──────────────────►│ decompose │──┐
-#        └────┬────┘                   └───────────┘  │
-#             │ queue has a frontier ticket           │
-#             ▼                                       │
-#        ┌───────────┐                                │
-#        │ implement │ ──► draft PR ──► agent-review  │
-#        └─────┬─────┘                                │
-#              │                                      │
-#              ▼                                      ▼
-#        ┌───────────────────────────────────────────────┐
-#        │ chain: gh workflow run (this file, again)     │
-#        └───────────────────────────────────────────────┘
+#        ┌─────────┐   no tickets yet   ┌───────────┐
+#        │ survey  ├───────────────────►│ decompose ├──► chain
+#        └────┬────┘                    └───────────┘
+#             │ a ticket can start
+#             ▼
+#        ┌───────────┐
+#        │ implement ├──► draft PR ──► agent-review ──► merge
+#        └─────┬─────┘                                    │
+#              ▼                                          ▼
+#            chain                    ticket closes, which starts this again
 #
-#   `survey` runs every time and decides which of the two loops this run is.
-#   The workflow has no memory between runs; the queue on GitHub is the state.
-#   That is the trick — the issues are the program counter.
+#   `chain` starts this workflow again, for a ticket that needs no merge to
+#   start. When nothing can start, the run ends, and the next ticket to close
+#   wakes the queue.
+#
+#   `survey` runs every time: .github/scripts/spec-queue.ts reads the queue and
+#   picks what this run does. The workflow has no memory between runs. The
+#   issues are the state:
+#
+#   - The queue is the spec's sub-issues, in the order the spec lists them. A
+#     spec with any sub-issue counts as split, so it is never split again.
+#   - A ticket can start when it is open, has `agent:queued`, lacks
+#     `agent:blocked`, has no open PR that closes it, and every issue blocking
+#     it is closed as completed. One closed any other way (not planned,
+#     duplicate) keeps its dependents waiting, and the run warns.
+#   - Starting a build swaps `agent:queued` for `agent:in-progress`.
+#   - The ticket closes when its PR merges, never here. If you close that PR
+#     unmerged, put `agent:queued` back on the ticket to build it again.
+#   - A failed build gets `agent:queued` and `agent:blocked`. Only the tickets
+#     that depend on it wait. Take `agent:blocked` off to retry it.
+#   - close-parent.yml closes the spec after its last ticket.
+#
+#   The merge must be by a person or a PAT. GITHUB_TOKEN's events start no
+#   workflow, so a ticket it closed would wait for the clock.
+#
+#   If filing the tickets fails partway, none gets `agent:queued`, so nothing
+#   is built from half a queue. Delete the ones it filed, and the next run
+#   splits the spec again.
 #
 # WHAT IT NEEDS
 #
@@ -51,10 +72,11 @@ name: Agent — Implement A Spec
 #                               .sandcastle/agent-workflows/implement-spec/.
 #   secrets.FACTORY_PAT       — a fine-grained PAT on this repository with
 #                               Issues, Pull requests, Contents and Workflows,
-#                               all read/write. It reads, pushes, opens the
-#                               draft PR and comments, and only those steps
-#                               get it: no agent step, and no step that runs
-#                               code an agent wrote, has it in its environment.
+#                               all read/write. It files the tickets, pushes,
+#                               opens the draft PR and comments, and only
+#                               those steps get it: no agent step, and no step
+#                               that runs code an agent wrote, has it in its
+#                               environment.
 #
 #                               That keeps it out of the agent's way, not out
 #                               of its reach: the agent shares a machine with
@@ -68,7 +90,7 @@ name: Agent — Implement A Spec
 #                               a comment it posts is from github-actions[bot],
 #                               which the next agent does not read.
 #   secrets.GITHUB_TOKEN      — supplied by Actions. It checks the code out,
-#                               moves the queue's labels (`spec:<n>`,
+#                               reads the queue, moves its labels (`spec:<n>`,
 #                               `agent:queued`, `agent:in-progress`,
 #                               `agent:blocked`), and starts the reviewer, the
 #                               next run and board-sync.yml with `gh workflow
@@ -82,20 +104,21 @@ name: Agent — Implement A Spec
 #                               shrinks it to match.
 #   The `agent:implement-spec` label. A fresh clone of this repository does
 #     not have it, and no workflow can create the label that starts it. Create
-#     it once (the cron and the button need no label):
+#     it once. A spec is running while it is open and has this label: that is
+#     what the clock and a closing ticket look for. Splitting a spec adds it,
+#     so one started with the button keeps going.
 #       gh label create "agent:implement-spec" --color 5319E7 \
 #         --description "Work this spec through the implement-spec queue"
 # ═══════════════════════════════════════════════════════════════════════════
 
 on:
-  # 1. A person opens the queue by labelling the spec issue.
+  # 1. A person starts a spec by labelling its issue, or a ticket closes and
+  #    may have unblocked another.
   issues:
-    types: [labeled]
+    types: [labeled, closed]
 
-  # 2. The clock. Every fifteen minutes it looks at the queue and moves it on
-  #    one ticket, whether or not anyone asked. This is the trigger that makes
-  #    the factory a thing that runs rather than a thing you run: the queue
-  #    drains overnight and you read pull requests in the morning.
+  # 2. The clock, the backup for a wake that went missing, and what picks up a
+  #    parked ticket once `agent:blocked` comes off it.
   #
   #    Two honest caveats, because they will bite you on the day:
   #      • GitHub schedules are best-effort. A `*/15` cron on a busy hour can
@@ -121,140 +144,71 @@ permissions:
   contents: read # the checkout
 
 # One run of this workflow at a time, repo-wide, and never cancelled. The queue
-# is shared state: two runs at once would both pick the same frontier ticket
+# is shared state: two runs at once would both pick the same ticket
 # and build it twice. `cancel-in-progress: false` matters just as much — a
 # cron tick must not kill a build that is halfway through.
 #
 # Only the runs that can do something join that group. Every label a person
-# puts on any issue starts this workflow. A group holds one running run and
-# one waiting run, and a newcomer replaces the one waiting — so those label
-# runs, left in the group, could bump the chain's next run out of the queue.
-# Every other label gets a throwaway group of its own, and is skipped for free.
+# puts on any issue, and every issue that closes, starts this workflow. A group
+# holds one running run and one waiting run, and a newcomer replaces the one
+# waiting — so those runs, left in the group, could bump the chain's next run
+# out of the queue. Only the spec's label and the closing of an issue with a
+# `spec:<n>` label join it. The rest get a throwaway group of their own, and
+# are skipped for free. `survey`'s `if:` repeats the condition: change both.
 concurrency:
-  group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec') && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
+  group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec' || (github.event.action == 'closed' && contains(join(github.event.issue.labels.*.name), 'spec:'))) && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   # ── survey ────────────────────────────────────────────────────────────────
-  # Reads the queue and decides what this run is. No agent, no checkout of
-  # consequence — just `gh` and `jq`, so it is cheap enough to run every
-  # fifteen minutes forever.
+  # Reads the queue and decides what this run is. No agent, and a checkout of
+  # the scripts alone, so it is cheap enough to run every fifteen minutes
+  # forever.
   survey:
-    # Label runs are filtered here; cron and dispatch runs carry no label and
-    # fall through.
     if: >-
       github.event_name != 'issues' ||
-      github.event.label.name == 'agent:implement-spec'
+      github.event.label.name == 'agent:implement-spec' ||
+      (github.event.action == 'closed' &&
+      contains(join(github.event.issue.labels.*.name), 'spec:'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
+    permissions:
+      contents: read # the checkout
+      issues: read # the spec and its tickets
+      pull-requests: read # the PRs that close them
+
     outputs:
-      # 'decompose' | 'implement' | 'drained' | 'no-spec'
+      # 'decompose' | 'implement' | 'idle'
       mode: ${{ steps.survey.outputs.mode }}
       spec: ${{ steps.survey.outputs.spec }}
       ticket: ${{ steps.survey.outputs.ticket }}
-      remaining: ${{ steps.survey.outputs.remaining }}
-
-    env:
-      # On the job, which is fine here: this job runs `gh` and `jq` and
-      # nothing else — no checkout, no agent.
-      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-      GH_REPO: ${{ github.repository }}
-      # Whichever of the three triggers fired, the spec number ends up here.
-      REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue }}
 
     steps:
-      - name: Find the spec and the frontier ticket
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Decide what this run does
         id: survey
-        run: |
-          set -euo pipefail
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CLOSED_ISSUE: ${{ github.event.action == 'closed' && github.event.issue.number || '' }}
+          REQUESTED_SPEC: ${{ github.event.action == 'labeled' && github.event.issue.number || inputs.spec_issue }}
+        run: node .github/scripts/spec-queue.ts
 
-          # 1. Which spec are we working? The trigger may have named one. A
-          #    cron tick did not, so find the open issue that is labelled as
-          #    the live spec.
-          spec="${REQUESTED_SPEC:-}"
-          if [ -z "$spec" ]; then
-            spec=$(gh issue list --state open --label "agent:implement-spec" \
-              --limit 1 --json number --jq '.[0].number // empty')
-          fi
-          if [ -z "$spec" ]; then
-            echo "No spec is labelled agent:implement-spec. Nothing to do."
-            echo "mode=no-spec" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "spec=$spec" >> "$GITHUB_OUTPUT"
-          echo "Working spec #$spec"
-
-          # 2. Does a queue exist for it yet? Every ticket this workflow
-          #    writes is labelled `spec:<number>`. No such issues, open or
-          #    closed, means the spec has never been decomposed.
-          gh issue list --state all --label "spec:${spec}" --limit 100 \
-            --json number,title,state,labels,body > /tmp/queue.json
-          total=$(jq 'length' /tmp/queue.json)
-          if [ "$total" -eq 0 ]; then
-            echo "No queue for spec #$spec yet. This run decomposes it."
-            echo "mode=decompose" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # 3. The frontier. The lowest open position whose `Depends on:`
-          #    positions are all closed. Ticket bodies carry both lines,
-          #    written by the decompose loop.
-          jq -r '
-            [ .[]
-              | { number,
-                  state,
-                  labels: [ .labels[].name ],
-                  position: ((.body | capture("Position:\\s*(?<p>[0-9]+)").p // "999") | tonumber),
-                  depends: ((.body | capture("Depends on:\\s*(?<d>[0-9, ]*)").d // "")
-                             | split(",") | map(gsub("\\s";"")) | map(select(length>0) | tonumber)) }
-            ] | sort_by(.position)
-          ' /tmp/queue.json > /tmp/queue-sorted.json
-
-          closed_positions=$(jq -c '[ .[] | select(.state=="CLOSED") | .position ]' /tmp/queue-sorted.json)
-
-          # `agent:blocked` is the label the implement job puts on a ticket it
-          # could not finish. Such a ticket stays OPEN on purpose — a failure
-          # must not drain silently out of the queue — so without this filter
-          # every cron tick picks the same broken ticket, forever. Parked means
-          # out of the frontier until a person takes the label off.
-          ticket=$(jq -r --argjson closed "$closed_positions" '
-            [ .[]
-              | select(.state=="OPEN")
-              | select(.labels | index("agent:blocked") | not)
-              | select(all(.depends[]; . as $d | $closed | index($d) != null))
-            ] | .[0].number // empty
-          ' /tmp/queue-sorted.json)
-
-          parked_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked")) ] | length' /tmp/queue-sorted.json)
-          open_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked") | not) ] | length' /tmp/queue-sorted.json)
-          echo "remaining=$open_count" >> "$GITHUB_OUTPUT"
-          if [ "$parked_count" -gt 0 ]; then
-            echo "::notice::Spec #$spec has $parked_count ticket(s) parked for a person. Take \`agent:blocked\` off one to put it back in the queue."
-          fi
-
-          if [ -z "$ticket" ]; then
-            if [ "$open_count" -eq 0 ]; then
-              echo "Queue for spec #$spec is drained."
-              echo "mode=drained" >> "$GITHUB_OUTPUT"
-            else
-              # Open tickets exist but every one is blocked. That is a cycle
-              # or a ticket waiting on a human, and either way looping on it
-              # would burn a run every fifteen minutes forever.
-              echo "::warning::Spec #$spec has $open_count open tickets and none are unblocked."
-              echo "mode=drained" >> "$GITHUB_OUTPUT"
-            fi
-            exit 0
-          fi
-
-          echo "Frontier ticket: #$ticket ($open_count open)"
-          echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
-          echo "mode=implement" >> "$GITHUB_OUTPUT"
-
-  # ── LOOP ONE: decompose ───────────────────────────────────────────────────
+  # ── decompose ─────────────────────────────────────────────────────────────
   # One spec in, a queue of tickets out. Runs at most once per spec: the
-  # moment it creates the first `spec:<n>` issue, `survey` will never choose
-  # this mode again.
+  # moment it files the first sub-issue, `survey` will never choose this mode
+  # again.
   decompose:
     needs: survey
     if: needs.survey.outputs.mode == 'decompose'
@@ -338,6 +292,7 @@ jobs:
             --description "A ticket in the queue for spec #${SPEC}" || true
           GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:queued" --color FEF2C0 \
             --description "Waiting for the implement-spec chain" || true
+          GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$SPEC" --add-label "agent:implement-spec"
 
           total=$(jq '.tickets | length' /tmp/queue.json)
           echo "Writing $total tickets for spec #${SPEC}."
@@ -347,19 +302,18 @@ jobs:
           # nullglob: none means no --attach.
           shopt -s nullglob
 
+          declare -A ticket_at
           for i in $(seq 0 $((total - 1))); do
             title=$(jq -r ".tickets[$i].title" /tmp/queue.json)
             position=$(jq -r ".tickets[$i].position" /tmp/queue.json)
-            depends=$(jq -r ".tickets[$i].depends_on | join(\", \")" /tmp/queue.json)
 
-            # The two machine-read lines. `survey` parses these out of the
-            # body on every single run — they are the queue's real state, and
-            # they live where a human can read them too.
+            blocked_by=()
+            for dependency in $(jq -r ".tickets[$i].depends_on[]" /tmp/queue.json); do
+              blocked_by+=(--blocked-by "${ticket_at[$dependency]:?ticket $position depends on $dependency, which is not filed before it}")
+            done
+
             {
               echo "Part of #${SPEC}"
-              echo ""
-              echo "Position: ${position}"
-              echo "Depends on: ${depends}"
               echo ""
               echo "---"
               echo ""
@@ -374,14 +328,22 @@ jobs:
             url=$(gh issue create \
               --title "$title" \
               --body-file /tmp/ticket-body.md \
+              --parent "$SPEC" \
+              "${blocked_by[@]}" \
               "${attach[@]}")
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "${url##*/}" \
-              --add-label "spec:${SPEC}" --add-label "agent:queued"
-            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=${url##*/}" || true
+            ticket_at[$position]="${url##*/}"
+            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "${url##*/}" --add-label "spec:${SPEC}"
+          done
+
+          # Queued only once every ticket is filed, so a failure above leaves
+          # nothing to build from half a queue.
+          for ticket in "${ticket_at[@]}"; do
+            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$ticket" --add-label "agent:queued"
+            GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$ticket" || true
           done
 
           gh issue comment "$SPEC" --body \
-            "Decomposed into ${total} tickets, labelled \`spec:${SPEC}\`. The chain takes it from here. <!-- factory:status -->"
+            "Decomposed into ${total} tickets, filed as sub-issues and labelled \`spec:${SPEC}\`. The queue takes it from here. <!-- factory:status -->"
 
       - name: Upload the Remote AFK run
         if: always()
@@ -403,10 +365,9 @@ jobs:
           langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
-  # ── LOOP TWO: implement one ticket ────────────────────────────────────────
-  # Identical in spirit to agent-implement.yml, with one difference that makes
-  # it a queue rather than a one-off: it closes the ticket it finished, which
-  # is what lets the next run's `survey` step move the frontier forward.
+  # ── implement one ticket ──────────────────────────────────────────────────
+  # Identical in spirit to agent-implement.yml. `survey` picked the ticket, and
+  # the merge of its PR closes it.
   #
   # Like agent-implement.yml, every run pushes to a branch of its own: the run
   # id is in the name. A parked ticket that a person puts back in the queue is
@@ -452,6 +413,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          # The branch's tip, not the default, the commit that triggered the
+          # run: a run can wait behind a long build while the dependency whose
+          # code this ticket needs merges.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -469,8 +434,7 @@ jobs:
           server-mode: dev
 
       - name: Claim the ticket
-        # Moving the label first is what stops a cron tick that lands during a
-        # long build from picking the same ticket up again.
+        # Without `agent:queued`, no later run picks this ticket up again.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           ACTIONS_TOKEN: ${{ github.token }}
@@ -602,7 +566,7 @@ jobs:
           # a chain that ended is worse than a red one.
           gh workflow run agent-review.yml -f "pr=${PR_URL##*/}"
 
-      - name: Close the ticket and move the queue on
+      - name: Report the pull request, or park the ticket
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -615,20 +579,19 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
-            # Closing it is what advances the frontier: the next run's survey
-            # sees this position as satisfied, and whatever depended on it
-            # becomes buildable.
-            gh issue close "$TICKET" \
-              --comment "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Closing so the queue moves on; the pull request is where the review happens. <!-- factory:status -->"
+            # Left open: the PR's `Closes #<ticket>` closes it on merge, once
+            # `main` has the code its dependents build on.
+            gh issue comment "$TICKET" \
+              --body "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Merging it closes this ticket and starts what waited on it. To build it again instead, close the PR and add \`agent:queued\` here. <!-- factory:status -->"
           else
-            # Left open on purpose. A failed ticket must not silently drain
-            # out of the queue, and it must not be retried forever either — so
-            # it is parked for a person.
+            # Back in the queue but parked, so it isn't retried until a person
+            # takes `agent:blocked` off.
             GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --add-label "agent:blocked"
+            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
+              --add-label "agent:blocked" --add-label "agent:queued"
             gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
+              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). The queue skips it, and the tickets that depend on it wait. Take \`agent:blocked\` off to retry it. <!-- factory:status -->"
           fi
 
       - name: Upload the Remote AFK run
@@ -652,26 +615,16 @@ jobs:
           langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
-  # ── THE CHAIN ─────────────────────────────────────────────────────────────
-  #
-  # This is the loop. Four lines of `gh` at the end of a run, starting the same
-  # workflow again — which surveys the queue afresh, finds the next frontier
-  # ticket, and builds that one. Nothing schedules the queue and nothing holds
-  # it in memory. Each run ends by asking for the next.
-  #
-  # It runs after either loop: after `decompose`, to start building what was
-  # just written; after `implement`, to take the next ticket.
-  #
-  # It stops when `survey` reports `drained` or `no-spec` — that is, when a run
-  # looks at the queue and finds nothing to do. The chain has no counter and no
-  # limit, so an empty queue is genuinely the only brake on it. That is worth
-  # sitting with before you point this at your own repository.
+  # ── chain ─────────────────────────────────────────────────────────────────
+  # Starts this workflow again, for the next ticket that can start without
+  # waiting for a merge: after `decompose`, the first ticket; after
+  # `implement`, one that didn't depend on the ticket just built. It stops when
+  # `survey` reports `idle`.
   #
   # It re-dispatches after a *failed* ticket too, and that is deliberate: the
-  # implement job parks a ticket it could not finish with `agent:blocked`, and
-  # `survey` skips a parked ticket, so the next run moves on to a different one
-  # instead of rebuilding the failure. Without that filter this `always()` would
-  # be an infinite retry of the same broken ticket, with a cron on top of it.
+  # implement job parks it with `agent:blocked`, which `survey` skips, so the
+  # next run moves on to a different one. Without that filter this `always()`
+  # would retry the same broken ticket forever.
   chain:
     needs: [survey, decompose, implement]
     if: |

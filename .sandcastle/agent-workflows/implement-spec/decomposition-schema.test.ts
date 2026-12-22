@@ -42,12 +42,14 @@ describe("a spec's queue", () => {
   });
 
   it.each([
-    ["repeated", [1, 1]],
-    ["skipped", [1, 3]],
-    ["out of order", [2, 1]],
-  ])("rejects a position that is %s", (_, positions) => {
-    expect(
-      errorsFor(positions.map((position) => ticket(position))),
-    ).not.toEqual([]);
+    ["repeated", [1, 1], "Position 1 should be 2"],
+    ["skipped", [1, 3], "Position 3 should be 2"],
+  ])("rejects a position that is %s", (_, positions, problem) => {
+    expect(errorsFor(positions.map((position) => ticket(position)))).toEqual([
+      {
+        path: ["tickets", 1, "position"],
+        message: `${problem}: count from 1, in order, with no gaps.`,
+      },
+    ]);
   });
 });

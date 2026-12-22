@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Retro Remote AFK
 
-Without run ids, run a Retro: steps 1 to 5. With run ids, give them to one reader as in step 2 and answer what happened. That isn't a Retro, so write no page.
+Without run ids, run a Retro: steps 1 to 6, start to finish without waiting for the human, who reads the result afterwards. With run ids, give them to one reader as in step 2 and answer what happened. That isn't a Retro, so write no page.
 
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass, with the human, over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
-- **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
+- **Retro**: one pass over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means the human rejected it.
 - **The bar**: a problem clears it in one of two ways.
   - **Severe**: it broke main, leaked a secret or player data, or ran up cost. Once is enough.
   - **Recurring and costly**: it was seen twice or more, and it either **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in) or wasted **5 minutes or more in total** across every run known to have hit it. A wanted rule counts by what its absence cost.
@@ -34,7 +34,7 @@ If it warns that a run has no artifact, the run's upload failed: its transcript 
 
 Then read what earlier Retros left:
 
-- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its items below the bar and declined Findings, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests)
+- every page in the wiki's `solo/open-caddie/retros/remote-afk/`: its items below the bar, in the Found column of its table (older pages list them under Seen once, or split them into quirks and rule requests, and mark Findings the human turned down `declined`)
 - every Finding: `gh issue list --label retro-finding --state all --limit 200 --json number,title,state,stateReason,body,comments`
 
 ## 2. Read the runs
@@ -102,10 +102,10 @@ Then place each problem:
 
 - **Below the bar**: goes on the Retro page. If it was seen before, add how often and its total cost (`Seen 2 times, 70s in total.`), so later Retros can add to it.
 - **Clears the bar**: a new Finding.
-- **Already a Finding, open or fixed**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so offer to reopen it.
-- **Turned down before**, as a rejected Finding or marked `declined` on a page: offer it again only if it has got worse since. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 5 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page, marked `declined`.
+- **Already a Finding, open or fixed**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so reopen it.
+- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 5 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
 
-## 4. Settle the Findings
+## 4. File the Findings
 
 First check every piece of evidence a new or reopened Finding rests on at its source, and correct or drop whatever the source doesn't show:
 
@@ -115,26 +115,11 @@ First check every piece of evidence a new or reopened Finding rests on at its so
 
 If a Finding no longer clears the bar after that, it goes on the page instead.
 
-Then start your message with the Retro's table, in the [page's](#5-write-the-retro-page) format, with nothing above it. Under it, put one line: how many runs, the total cost and how many runs wait. Name each Finding by a few words (**→ Finding: guard rules**) wherever a row feeds it, never a bare code.
+Then file what's left:
 
-Next, under a `## Subagents` header, show what each reader cost, from its subagent result. Its token count is already the reader's final context plus its last reply, not a sum over its calls: write it as Context in thousands, and bold a reader over 150k, as in step 5. The readers run at once, so the total time is the longest one's, and the Total row holds only Time. This table stays off the page:
-
-```markdown
-| Issue | Context | Time |
-| --- | --- | --- |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) | **152.1k** | 84s |
-| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | 89.3k | 66s |
-| Total |  | 84s |
-```
-
-Next, under a `## Findings` header, give the human a numbered list of the new and reopened Findings, each marked new or reopened. For one turned down before, say what got worse. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. Link each piece of evidence to its exact step or review comment, or to the GitHub Actions run when it came from an artifact, so the human can look before deciding.
-
-End by asking which of them to file. Items below the bar and new evidence on an open or rejected Finding need no answer.
-
-- **New, and the human wants it**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has enough context for an agent that has only the issue.
-- **New, and the human declines**: no issue. Mark it `declined` on the page, so later Retros offer it again only if it gets worse.
-- **Reopened, and the human agrees**: reopen the issue and comment with the evidence.
-- **New evidence**: a comment on the issue, without asking.
+- **New**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has enough context for an agent that has only the issue.
+- **Reopened**: reopen the issue, leave it only the two labels a new one gets, so it waits in Triage too, and comment with the evidence. For one rejected before, say what got worse.
+- **New evidence** on an open or rejected Finding: a comment on the issue.
 
 Write each issue body and evidence comment under two headers:
 
@@ -179,17 +164,35 @@ runs:
 | --- | --- | --- | --- | --- | --- |
 | [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | **162.0k** | $6.10 | Over 150k: its last tests were thinner than its first, so the ticket should have been split. |
 |  | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 98.4k | $6.30 | Caught a test that could never fail. |
-|  |  |  |  |  | Wanted: a rule that ... **→ Finding: [#450](https://github.com/MattPereira/open-caddie/issues/450)** |
+|  |  |  |  |  | Wanted: a rule that ... **→ Finding: [guard rules](https://github.com/MattPereira/open-caddie/issues/450)** |
 | [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | — | — | ... |
 | Total |  | 3 | — | $12.40 |  |
 ```
 
-One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds, linking its issue once it has one.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds in a few words, linked to its issue.
 
 A run over 150k, the [smart zone](../ask-matt/SKILL.md), has run long enough to lower the quality of its work. Bold its Context cell (`**162.0k**`) and give it a Found row of its own: whether its later work got worse, judged from its reader's report, which lists items in the order they happened, and whether its ticket should have been split. If nothing got worse, say so.
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace gets a Found row saying so.
 
-Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`. Then give the human the page's link and the Findings' issues. If they haven't seen the Retro's table in chat yet, start that message with it.
+Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`.
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, every Finding the human accepted is an issue, and every one they declined is marked on the page.
+## 6. Report
+
+Your last message is the only report the human gets in chat, so it always holds these, in this order:
+
+1. The page's table, with nothing above it. Under it, one line: how many runs, the total cost and how many runs wait.
+2. `## Findings`: a numbered list of the Findings you filed or reopened, each linked and marked new or reopened, or `None`. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. For one turned down before, say what got worse. Link each piece of evidence as its issue does.
+3. `## Subagents`: what each reader cost, from its subagent result. Its token count is already the reader's final context plus its last reply, not a sum over its calls: write it as Context in thousands, and bold a reader over 150k, as in step 5. The readers run at once, so the total time is the longest one's, and the Total row holds only Time. This table stays off the page:
+
+   ```markdown
+   | Issue | Context | Time |
+   | --- | --- | --- |
+   | [#440](https://github.com/MattPereira/open-caddie/issues/440) | **152.1k** | 84s |
+   | [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | 89.3k | 66s |
+   | Total |  | 84s |
+   ```
+
+4. The page's link.
+
+The Retro is done when `runs.ts` no longer prints any run of its batch, every new or reopened Finding is an open issue, and your last message starts with the table.

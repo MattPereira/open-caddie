@@ -2,14 +2,14 @@
 
 import * as clubs from "@/modules/clubs/server";
 import { authedAction } from "@/modules/players/server";
-import { ClubFormSchema, ClubMembershipSchema } from "./schema";
+import { ClubMembershipSchema, ClubWriteSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
-export const createClub = authedAction(ClubFormSchema, async (actor, values) =>
+export const createClub = authedAction(ClubWriteSchema, async (actor, values) =>
   refreshIfOk(await clubs.createClub(actor.id, values)),
 );
 
-export const updateClub = authedAction(ClubFormSchema, async (actor, values) =>
+export const updateClub = authedAction(ClubWriteSchema, async (actor, values) =>
   refreshIfOk(await clubs.updateClub(actor.id, values)),
 );
 

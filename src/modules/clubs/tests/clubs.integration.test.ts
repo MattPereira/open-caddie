@@ -144,6 +144,86 @@ describe("Clubs", () => {
       await clubs.updateClub(admin.id, { ...values, countedRoundLimit: null });
       expect(await storedLimit(values.handle)).toBeNull();
     });
+
+    it("changes no limit to a number on an edit", async () => {
+      const values = input({ countedRoundLimit: null });
+      await clubs.createClub(admin.id, values);
+      await clubs.updateClub(admin.id, { ...values, countedRoundLimit: 7 });
+      expect(await storedLimit(values.handle)).toBe(7);
+    });
+
+    it("refuses a Player who isn't a Platform Admin a Club with a limit", async () => {
+      const values = input({ countedRoundLimit: null });
+      expect(await clubs.createClub(player.id, values)).toEqual({
+        ok: false,
+        error: expect.stringMatching(/Platform Admin/),
+      });
+      expect(await clubs.getClubByHandle(values.handle)).toBeNull();
+    });
+
+    it("refuses a Player who isn't a Platform Admin a new limit", async () => {
+      const values = input({ countedRoundLimit: 3 });
+      await clubs.createClub(admin.id, values);
+      for (const countedRoundLimit of [7, null]) {
+        expect(
+          await clubs.updateClub(player.id, { ...values, countedRoundLimit }),
+        ).toEqual({
+          ok: false,
+          error: expect.stringMatching(/Platform Admin/),
+        });
+      }
+      expect(await storedLimit(values.handle)).toBe(3);
+    });
+
+    it("rescores a Past Season when the limit changes", async () => {
+      const created = await fixtures.club({
+        pointRules: POINT_RULES,
+        countedRoundLimit: 1,
+      });
+      const first = await fixtures.tournament({ club: created });
+      const second = await fixtures.tournament({
+        club: created,
+        on: { course: first.course, tee: first.tee },
+        date: "2026-02-01",
+        seasonId: first.tournament.seasonId,
+      });
+      const member = await fixtures.player();
+      await fixtures.clubMember(created.id, member.id);
+      for (const t of [first, second])
+        await fixtures.tournamentPlayer(t, member);
+      await withTransaction((tx) => startNextSeason(tx, created.id));
+
+      async function pastStanding() {
+        const read = required(
+          await getSeasonStandings({ clubId: created.id, season: 1 }),
+          "Past Season standings",
+        );
+        const standing = required(
+          read.players.find((each) => each.playerId === member.id),
+          "Player standing",
+        );
+        return {
+          countedRounds: standing.countedRounds,
+          droppedRounds: standing.droppedRounds,
+        };
+      }
+      expect(await pastStanding()).toEqual({
+        countedRounds: 1,
+        droppedRounds: 1,
+      });
+
+      await clubs.updateClub(admin.id, {
+        ...created,
+        logo: "",
+        pointRules: POINT_RULES,
+        countedRoundLimit: null,
+      });
+
+      expect(await pastStanding()).toEqual({
+        countedRounds: 2,
+        droppedRounds: 0,
+      });
+    });
   });
 
   describe("updateClub", () => {
@@ -279,6 +359,7 @@ describe("Clubs", () => {
         name: created.name,
         logo: null,
         pointRules: POINT_RULES,
+        countedRoundLimit: 10,
       });
     });
 

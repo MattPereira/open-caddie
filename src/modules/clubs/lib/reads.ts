@@ -84,6 +84,7 @@ export const getClubByHandle = cache(async (handle: string) => {
       name: clubs.name,
       logo: clubs.logo,
       pointRules: clubs.pointRules,
+      countedRoundLimit: clubs.countedRoundLimit,
     })
     .from(clubs)
     .where(eq(clubs.handle, handle))

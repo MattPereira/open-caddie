@@ -34,7 +34,7 @@ export function CountedRoundsFields({ control, showRescoringNote }: Props) {
           control={control}
           name="countedRoundLimit.everyRoundCounts"
           render={({ field }) => (
-            <FormItem className="flex items-center gap-2">
+            <FormItem className="flex items-center gap-2 space-y-0">
               <FormControl>
                 <Switch
                   checked={field.value}

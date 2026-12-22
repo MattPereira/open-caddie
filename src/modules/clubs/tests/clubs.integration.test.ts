@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { getSeasonStandings, startNextSeason } from "@/modules/seasons/server";
+import { required } from "@/lib/required";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 import * as clubs from "../server";
@@ -103,12 +104,12 @@ describe("Clubs", () => {
 
   describe("Counted Round limit", () => {
     async function storedLimit(handle: string) {
-      const club = await clubs.getClubByHandle(handle);
-      const read = await getSeasonStandings({
-        clubId: club?.id ?? -1,
-        season: 1,
-      });
-      return read?.countedRoundLimit;
+      const club = required(await clubs.getClubByHandle(handle), "Club");
+      const read = required(
+        await getSeasonStandings({ clubId: club.id, season: 1 }),
+        "Season standings",
+      );
+      return read.countedRoundLimit;
     }
 
     it("refuses a limit outside 1 to 99", async () => {

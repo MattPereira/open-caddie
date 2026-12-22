@@ -94,13 +94,23 @@ export const verificationTokens = pgTable(
   (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })],
 );
 
-export const clubs = pgTable("clubs", {
-  id: serial("id").primaryKey(),
-  handle: text("handle").notNull().unique(),
-  name: text("name").notNull(),
-  logo: text("logo"),
-  pointRules: jsonb("point_rules").notNull(),
-});
+export const clubs = pgTable(
+  "clubs",
+  {
+    id: serial("id").primaryKey(),
+    handle: text("handle").notNull().unique(),
+    name: text("name").notNull(),
+    logo: text("logo"),
+    pointRules: jsonb("point_rules").notNull(),
+    countedRoundLimit: integer("counted_round_limit").default(10),
+  },
+  (c) => [
+    check(
+      "clubs_counted_round_limit_check",
+      sql`${c.countedRoundLimit} between 1 and 99`,
+    ),
+  ],
+);
 
 export const clubMembers = pgTable(
   "club_members",

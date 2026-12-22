@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { startNextSeason } from "@/modules/seasons/server";
+import { getSeasonStandings, startNextSeason } from "@/modules/seasons/server";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
 import * as clubs from "../server";
@@ -98,6 +98,48 @@ describe("Clubs", () => {
       await expect(
         clubs.createClub(admin.id, input({ name: "Bad\u0000Name" })),
       ).rejects.toThrow();
+    });
+  });
+
+  describe("Counted Round limit", () => {
+    async function storedLimit(handle: string) {
+      const club = await clubs.getClubByHandle(handle);
+      const read = await getSeasonStandings({
+        clubId: club?.id ?? -1,
+        season: 1,
+      });
+      return read?.countedRoundLimit;
+    }
+
+    it("refuses a limit outside 1 to 99", async () => {
+      for (const countedRoundLimit of [0, 100]) {
+        await expect(
+          clubs.createClub(admin.id, input({ countedRoundLimit })),
+        ).rejects.toThrow();
+      }
+    });
+
+    it("stores a limit from 1 to 99, or none", async () => {
+      for (const countedRoundLimit of [1, 99, null]) {
+        const values = input({ countedRoundLimit });
+        await clubs.createClub(admin.id, values);
+        expect(await storedLimit(values.handle)).toBe(countedRoundLimit);
+      }
+    });
+
+    it("keeps the stored limit when an edit leaves it out", async () => {
+      const values = input({ countedRoundLimit: 3 });
+      await clubs.createClub(admin.id, values);
+      const { countedRoundLimit: _, ...rest } = values;
+      await clubs.updateClub(admin.id, { ...rest, name: "Renamed" });
+      expect(await storedLimit(values.handle)).toBe(3);
+    });
+
+    it("changes the limit on an edit", async () => {
+      const values = input({ countedRoundLimit: 3 });
+      await clubs.createClub(admin.id, values);
+      await clubs.updateClub(admin.id, { ...values, countedRoundLimit: null });
+      expect(await storedLimit(values.handle)).toBeNull();
     });
   });
 

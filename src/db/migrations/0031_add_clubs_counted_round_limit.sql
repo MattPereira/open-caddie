@@ -1,0 +1,2 @@
+ALTER TABLE "clubs" ADD COLUMN "counted_round_limit" integer DEFAULT 10;--> statement-breakpoint
+ALTER TABLE "clubs" ADD CONSTRAINT "clubs_counted_round_limit_check" CHECK ("clubs"."counted_round_limit" between 1 and 99);

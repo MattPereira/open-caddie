@@ -270,7 +270,8 @@ export function createFixtures() {
 
   async function club({
     pointRules = ZERO_POINT_RULES,
-  }: { pointRules?: ClubWriteInput["pointRules"] } = {}) {
+    countedRoundLimit,
+  }: Partial<Pick<ClubWriteInput, "pointRules" | "countedRoundLimit">> = {}) {
     const suffix = crypto.randomUUID();
     const handle = `club-${suffix}`;
     const name = `Club ${suffix}`;
@@ -280,6 +281,7 @@ export function createFixtures() {
         name,
         logo: "",
         pointRules,
+        countedRoundLimit,
       }),
       "club",
     );

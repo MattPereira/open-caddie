@@ -11,8 +11,6 @@ import {
 import { getClubMemberIds } from "@/modules/clubs/server";
 import { getSeasonRounds } from "@/modules/rounds/server";
 
-const COUNTED_ROUND_LIMIT = 10;
-
 export type SeasonStandings = ComputedSeasonStandings & {
   club: {
     id: number;
@@ -20,7 +18,7 @@ export type SeasonStandings = ComputedSeasonStandings & {
     name: string;
   };
   season: number;
-  countedRoundLimit: number;
+  countedRoundLimit: number | null;
   pointRules: PointRules;
 };
 
@@ -49,6 +47,7 @@ export const getSeasonStandings = cache(
             handle: clubs.handle,
             name: clubs.name,
             pointRules: clubs.pointRules,
+            countedRoundLimit: clubs.countedRoundLimit,
           })
           .from(clubs)
           .where(eq(clubs.id, clubId))
@@ -83,11 +82,11 @@ export const getSeasonStandings = cache(
         name: club.name,
       },
       season,
-      countedRoundLimit: COUNTED_ROUND_LIMIT,
+      countedRoundLimit: club.countedRoundLimit,
       pointRules,
       ...computeSeasonStandings({
         pointRules,
-        countedRoundLimit: COUNTED_ROUND_LIMIT,
+        countedRoundLimit: club.countedRoundLimit,
         tournaments: tournamentRows,
         rounds: seasonRounds.filter((round) => memberIds.has(round.playerId)),
       }),

@@ -18,13 +18,13 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-**Offer a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 15 seconds:
+**Start a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 15 seconds:
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote-afk/runs.ts --count
 ```
 
-At 6 or more, recommend a [Retro](#retro), unless one is still running: its runs count as waiting until it commits its page, so point the human to it instead.
+At 6 or more, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page.
 
 ## Keep the queue filled
 
@@ -81,9 +81,9 @@ $ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject 
 
 A ping is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
 
-#### Retro
+### Retro
 
-A Retro has no issue to label or link, and no PR, so start it with its own prompt. `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
+A Retro runs unattended, but it has no issue to label or link and no PR, so start it with its own prompt. `<handle>` is your own `$ORCA_TERMINAL_HANDLE`, and `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
 
 ```bash
 orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent --agent claude --prompt "<prompt>" --json
@@ -92,11 +92,15 @@ orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent 
 ```text
 /retro-remote-afk
 
-Once the page is pushed, ping the Chief of Staff:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> done" --body "<page link, and the Findings filed>" </dev/null
+Once the page is pushed, or if you can't finish, ping the Chief of Staff:
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> <done or stopped>" --body "<page link and the Findings filed or reopened, or what stopped you>" </dev/null
 ```
 
-On that ping, count again and offer the next Retro.
+If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
+
+1. Show the human the page's run table, then each new or reopened Finding with its issue link. The Findings wait in Triage; to turn one down, the human closes its issue as not planned.
+2. Once its session is idle, since it writes its last message after the ping, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
+3. [Count again](#recommend-one-next-step), and start the next Retro at 6 or more.
 
 ### Remote AFK
 

@@ -1,49 +1,57 @@
 name: Agent — Implement A Spec
 
+# Only a build is named here; any other run keeps GitHub's default name.
+# spec-queue.ts finds the running builds by this name: change both.
+run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket, inputs.spec_issue) || '' }}"
+
 # ═══════════════════════════════════════════════════════════════════════════
 # THE WHOLE FACTORY, IN ONE FILE
 #
 # Everything before this ran once, on one ticket, because a person put a label
 # on it. This one takes a *spec*, splits it into tickets, and works through
-# them on its own, building each ticket from a `main` that already has the code
-# it depends on.
+# them on its own, up to 3 at once, building each ticket from a `main` that
+# already has the code it depends on.
 #
-# It does two different things. Each run does at most one of them:
+# There are two kinds of run:
 #
-#   DECOMPOSE.  Once per spec. An agent reads the spec issue and writes the
-#     queue: sub-issues of the spec, joined by native blocked-by links, each
-#     with a "Done when" a reviewer can check. Nothing is built.
+#   A QUEUE RUN.  One at a time. `survey` reads the queue, claims every ticket
+#     that can start while there is a place, and starts a build run for each.
+#     If the spec has no tickets yet, `decompose` splits it instead: an agent
+#     reads the spec issue and files sub-issues of it, joined by native
+#     blocked-by links, each with a "Done when" a reviewer can check.
 #
-#   IMPLEMENT.  Once per ticket. Take a ticket that can start, build it, and
-#     open a draft PR that closes it on merge. Builds run one at a time.
+#   A BUILD RUN.  One per ticket, several at once. `implement` builds the
+#     ticket it was given and opens a draft PR that closes it on merge.
 #
 # WHAT TRIGGERS IT
-#   The `agent:implement-spec` label on a spec; a ticket closing; the clock,
-#   every 15 minutes, as the backup; the button; and its own `chain` job.
+#   A queue run: the `agent:implement-spec` label on a spec; a ticket closing;
+#   the clock, every 15 minutes, as the backup; the button; and the `wake` job
+#   of a run that split a spec or built a ticket.
+#   A build run: only `survey`, by filling in the `ticket` input.
 #
 # HOW A SPEC MOVES
 #
-#   label / ticket closed / cron / button / chain
+#   label / ticket closed / cron / button / wake
 #             │
 #             ▼
 #        ┌─────────┐   no tickets yet   ┌───────────┐
-#        │ survey  ├───────────────────►│ decompose ├──► chain
+#        │ survey  ├───────────────────►│ decompose ├──► wake
 #        └────┬────┘                    └───────────┘
-#             │ a ticket can start
-#             ▼
-#        ┌───────────┐
-#        │ implement ├──► draft PR ──► agent-review ──► merge
-#        └─────┬─────┘                                    │
-#              ▼                                          ▼
-#            chain                    ticket closes, which starts this again
+#             │ claims, then starts, up to 3 at once
+#      ┌──────┼──────┐
+#      ▼      ▼      ▼
+#   ┌───────────┐
+#   │ implement ├──► draft PR ──► agent-review ──► merge
+#   └─────┬─────┘                                    │
+#         ▼                                          ▼
+#       wake                     ticket closes, which starts a queue run
 #
-#   `chain` starts this workflow again, for a ticket that needs no merge to
-#   start. When nothing can start, the run ends, and the next ticket to close
-#   wakes the queue.
+#   A finished build, whether it opened a PR or failed, frees its place, and
+#   `wake` starts a queue run to fill it. When nothing can start, nothing runs
+#   until the next ticket closes.
 #
-#   `survey` runs every time: .github/scripts/spec-queue.ts reads the queue and
-#   picks what this run does. The workflow has no memory between runs. The
-#   issues are the state:
+#   .github/scripts/spec-queue.ts makes `survey`'s decisions. The workflow has
+#   no memory between runs. The issues are the state:
 #
 #   - The queue is the spec's sub-issues, in the order the spec lists them. A
 #     spec with any sub-issue counts as split, so it is never split again.
@@ -51,7 +59,15 @@ name: Agent — Implement A Spec
 #     `agent:blocked`, has no open PR that closes it, and every issue blocking
 #     it is closed as completed. One closed any other way (not planned,
 #     duplicate) keeps its dependents waiting, and the run warns.
-#   - Starting a build swaps `agent:queued` for `agent:in-progress`.
+#   - `survey` claims a ticket before its build starts, by swapping
+#     `agent:queued` for `agent:in-progress`. If the build can't be started,
+#     the ticket goes back to `agent:queued`, the queue run fails, and the
+#     clock tries again.
+#   - The spec's tickets with `agent:in-progress` are the running builds, and
+#     hold the 3 places.
+#   - A ticket claimed over 10 minutes ago with no build run still going has a
+#     dead build: its runner was lost before it could report. The next queue
+#     run parks it like a failed build and gives its place away.
 #   - The ticket closes when its PR merges, never here. If you close that PR
 #     unmerged, put `agent:queued` back on the ticket to build it again.
 #   - A failed build gets `agent:queued` and `agent:blocked`. Only the tickets
@@ -63,7 +79,9 @@ name: Agent — Implement A Spec
 #
 #   If filing the tickets fails partway, none gets `agent:queued`, so nothing
 #   is built from half a queue. Delete the ones it filed, and the next run
-#   splits the spec again.
+#   splits the spec again. If adding `agent:queued` fails for some, a comment on
+#   the spec names them. Every queue run also warns about a ticket no label
+#   puts in anyone's hands.
 #
 # WHAT IT NEEDS
 #
@@ -92,13 +110,14 @@ name: Agent — Implement A Spec
 #   secrets.GITHUB_TOKEN      — supplied by Actions. It checks the code out,
 #                               reads the queue, moves its labels (`spec:<n>`,
 #                               `agent:queued`, `agent:in-progress`,
-#                               `agent:blocked`), and starts the reviewer, the
-#                               next run and board-sync.yml with `gh workflow
-#                               run`. GitHub starts no workflow from a label
-#                               this token applies, so each label move is
-#                               followed by a board-sync.yml dispatch for that
-#                               ticket (`|| true`: a missed sync never fails
-#                               the run). `workflow_dispatch` is the one
+#                               `agent:blocked`), and starts the reviewer,
+#                               build runs, queue runs and board-sync.yml with
+#                               `gh workflow run`. It also comments on a ticket
+#                               whose build died. GitHub starts no workflow
+#                               from a label this token applies, so each label
+#                               move is followed by a board-sync.yml dispatch
+#                               for that ticket (`|| true`: a missed sync never
+#                               fails the run). `workflow_dispatch` is the one
 #                               event it is allowed to start, so no hand-off
 #                               needs the PAT. Each job's `permissions:`
 #                               shrinks it to match.
@@ -129,60 +148,67 @@ on:
   schedule:
     - cron: "*/15 * * * *"
 
-  # 3. The button, and the chain. `workflow_dispatch` is how a human starts it
-  #    without labelling anything — and it is how the `chain` job at the bottom
-  #    starts the next ticket. One trigger, two callers.
+  # 3. The button, and how this workflow starts itself: `survey` starts build
+  #    runs, and `wake` starts queue runs.
   workflow_dispatch:
     inputs:
       spec_issue:
         description: "The spec issue number to work. Leave blank to pick up whichever spec is labelled agent:implement-spec."
         required: false
         type: string
+      ticket:
+        description: "Leave blank. The queue fills this in to build a ticket it has claimed."
+        required: false
+        type: number
 
 # A ceiling on the GITHUB_TOKEN. Jobs that label or dispatch widen it.
 permissions:
   contents: read # the checkout
 
-# One run of this workflow at a time, repo-wide, and never cancelled. The queue
-# is shared state: two runs at once would both pick the same ticket
-# and build it twice. `cancel-in-progress: false` matters just as much — a
-# cron tick must not kill a build that is halfway through.
+# One queue run at a time, repo-wide, and never cancelled. The queue is shared
+# state: two at once could both claim the same ticket, or both split the spec.
 #
-# Only the runs that can do something join that group. Every label a person
-# puts on any issue, and every issue that closes, starts this workflow. A group
-# holds one running run and one waiting run, and a newcomer replaces the one
-# waiting — so those runs, left in the group, could bump the chain's next run
-# out of the queue. Only the spec's label and the closing of an issue with a
-# `spec:<n>` label join it. The rest get a throwaway group of their own, and
-# are skipped for free. `survey`'s `if:` repeats the condition: change both.
+# A build run stays out of that group, so builds don't wait for each other or
+# hold up the queue. Its own group, one per ticket, makes a second run for the
+# same ticket wait, and `implement` then finds no claim and stops.
+#
+# Only the queue runs that can do something join the queue's group. Every label
+# a person puts on any issue, and every issue that closes, starts this
+# workflow. A group holds one running run and one waiting run, and a newcomer
+# replaces the one waiting — so those runs, left in the group, could bump a
+# real wake out of the queue. Only the spec's label and the closing of an issue
+# with a `spec:<n>` label join it. The rest get a throwaway group of their own,
+# and are skipped for free. `survey`'s `if:` repeats the condition: change both.
 concurrency:
-  group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec' || (github.event.action == 'closed' && contains(join(github.event.issue.labels.*.name), 'spec:'))) && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
+  group: ${{ inputs.ticket && format('agent-implement-spec-ticket-{0}', inputs.ticket) || (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec' || (github.event.action == 'closed' && contains(join(github.event.issue.labels.*.name), 'spec:'))) && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   # ── survey ────────────────────────────────────────────────────────────────
-  # Reads the queue and decides what this run is. No agent, and a checkout of
-  # the scripts alone, so it is cheap enough to run every fifteen minutes
-  # forever.
+  # Reads the queue, then claims and starts what can start. No agent, and a
+  # checkout of the scripts alone, so it is cheap enough to run every fifteen
+  # minutes forever.
   survey:
     if: >-
-      github.event_name != 'issues' ||
+      !inputs.ticket &&
+      (github.event_name != 'issues' ||
       github.event.label.name == 'agent:implement-spec' ||
       (github.event.action == 'closed' &&
-      contains(join(github.event.issue.labels.*.name), 'spec:'))
+      contains(join(github.event.issue.labels.*.name), 'spec:')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     permissions:
       contents: read # the checkout
-      issues: read # the spec and its tickets
+      issues: write # the tickets' labels and comments
       pull-requests: read # the PRs that close them
+      actions: write # listing and starting build runs, and board-sync.yml
 
     outputs:
-      # 'decompose' | 'implement' | 'idle'
+      # 'decompose' | 'build' | 'idle'
       mode: ${{ steps.survey.outputs.mode }}
+      # Set only for 'decompose'.
       spec: ${{ steps.survey.outputs.spec }}
-      ticket: ${{ steps.survey.outputs.ticket }}
 
     steps:
       - name: Checkout
@@ -196,11 +222,12 @@ jobs:
         with:
           node-version: 24
 
-      - name: Decide what this run does
+      - name: Work the queue
         id: survey
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BUILD_REF: ${{ github.ref_name }}
           CLOSED_ISSUE: ${{ github.event.action == 'closed' && github.event.issue.number || '' }}
           REQUESTED_SPEC: ${{ github.event.action == 'labeled' && github.event.issue.number || inputs.spec_issue }}
         run: node .github/scripts/spec-queue.ts
@@ -291,7 +318,11 @@ jobs:
           GH_TOKEN="$ACTIONS_TOKEN" gh label create "spec:${SPEC}" --color BFD4F2 \
             --description "A ticket in the queue for spec #${SPEC}" || true
           GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:queued" --color FEF2C0 \
-            --description "Waiting for the implement-spec chain" || true
+            --description "Waiting for the implement-spec queue" || true
+          GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:in-progress" --color FBCA04 \
+            --description "An agent is working on this right now" || true
+          GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$SPEC" --add-label "agent:implement-spec"
           GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$SPEC" || true
 
@@ -338,10 +369,23 @@ jobs:
 
           # Queued only once every ticket is filed, so a failure above leaves
           # nothing to build from half a queue.
+          unqueued=()
           for ticket in "${ticket_at[@]}"; do
-            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$ticket" --add-label "agent:queued"
+            for wait in 5 15 0; do
+              GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$ticket" --add-label "agent:queued" && break
+              [ "$wait" -gt 0 ] || unqueued+=("$ticket")
+              sleep "$wait"
+            done
             GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$ticket" || true
           done
+
+          if [ "${#unqueued[@]}" -gt 0 ]; then
+            list="$(printf '#%s ' "${unqueued[@]}")"
+            gh issue comment "$SPEC" --body \
+              "Decomposed into ${total} tickets, but adding \`agent:queued\` failed for ${list}— [logs](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}). Nothing starts those until you add it to them. The queue works the rest. <!-- factory:status -->"
+            echo "::error::Not queued: ${list}"
+            exit 1
+          fi
 
           gh issue comment "$SPEC" --body \
             "Decomposed into ${total} tickets, filed as sub-issues and labelled \`spec:${SPEC}\`. The queue takes it from here. <!-- factory:status -->"
@@ -367,15 +411,14 @@ jobs:
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
   # ── implement one ticket ──────────────────────────────────────────────────
-  # Identical in spirit to agent-implement.yml. `survey` picked the ticket, and
-  # the merge of its PR closes it.
+  # Identical in spirit to agent-implement.yml. `survey` picked and claimed the
+  # ticket, and the merge of its PR closes it.
   #
   # Like agent-implement.yml, every run pushes to a branch of its own: the run
   # id is in the name. A parked ticket that a person puts back in the queue is
   # built on a new branch, not pushed onto the one the failed run left.
   implement:
-    needs: survey
-    if: needs.survey.outputs.mode == 'implement'
+    if: inputs.ticket
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -401,9 +444,9 @@ jobs:
 
     env:
       GH_REPO: ${{ github.repository }}
-      SPEC: ${{ needs.survey.outputs.spec }}
-      TICKET: ${{ needs.survey.outputs.ticket }}
-      BRANCH: agent/spec-${{ needs.survey.outputs.spec }}-ticket-${{ needs.survey.outputs.ticket }}-${{ github.run_id }}
+      SPEC: ${{ inputs.spec_issue }}
+      TICKET: ${{ inputs.ticket }}
+      BRANCH: agent/spec-${{ inputs.spec_issue }}-ticket-${{ inputs.ticket }}-${{ github.run_id }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie
@@ -411,12 +454,27 @@ jobs:
       DATABASE_DRIVER: node-postgres
 
     steps:
+      - name: Confirm the claim
+        id: claim
+        # Re-running an old build, or starting one by hand, stops here: the
+        # ticket may be parked, already have a PR, or be another run's.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          claimed=$(gh issue view "$TICKET" --json state,labels \
+            --jq '.state == "OPEN" and any(.labels[]; .name == "agent:in-progress")')
+          if [ "$claimed" != "true" ]; then
+            echo "::error::#${TICKET} is not claimed, so this run builds nothing. To build it, give it \`agent:queued\`, take \`agent:blocked\` off, and let the queue start it."
+            exit 1
+          fi
+          gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->" || true
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           # The branch's tip, not the default, the commit that triggered the
-          # run: a run can wait behind a long build while the dependency whose
-          # code this ticket needs merges.
+          # run: a run can wait for a runner while other PRs merge.
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
           persist-credentials: false
@@ -425,7 +483,7 @@ jobs:
         # From main, never the checkout: see the action.
         uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
         with:
-          issues: "[${{ needs.survey.outputs.ticket }}]"
+          issues: "[${{ inputs.ticket }}]"
           ticket-file: /tmp/ticket.md
           github-token: ${{ secrets.FACTORY_PAT }}
 
@@ -433,21 +491,6 @@ jobs:
         uses: ./.github/actions/setup-agent
         with:
           server-mode: dev
-
-      - name: Claim the ticket
-        # Without `agent:queued`, no later run picks this ticket up again.
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          ACTIONS_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:in-progress" --color FBCA04 \
-            --description "An agent is working on this right now" || true
-          GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
-            --remove-label "agent:queued" \
-            --add-label "agent:in-progress"
-          GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$TICKET" || true
-          gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
       - name: Read the spec
         env:
@@ -532,7 +575,7 @@ jobs:
         run: |
           set -euo pipefail
           title=$(gh issue view "$TICKET" --json title --jq .title)
-          [ -s /tmp/pr-body.md ] || echo "Built by the implement-spec chain." > /tmp/pr-body.md
+          [ -s /tmp/pr-body.md ] || echo "Built by the implement-spec workflow." > /tmp/pr-body.md
           printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"Closes #${TICKET}. [Run](${RUN_URL})"}" "$(cat /tmp/pr-body.md)" > /tmp/pr-body.md.new
           mv /tmp/pr-body.md.new /tmp/pr-body.md
 
@@ -568,7 +611,9 @@ jobs:
           gh workflow run agent-review.yml -f "pr=${PR_URL##*/}"
 
       - name: Report the pull request, or park the ticket
-        if: always()
+        # Without a confirmed claim, the ticket's labels aren't this run's to
+        # move.
+        if: always() && steps.claim.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           ACTIONS_TOKEN: ${{ github.token }}
@@ -577,11 +622,10 @@ jobs:
           set -euo pipefail
           # On EXIT, so a failed write below still syncs what did change.
           trap 'GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$TICKET" || true' EXIT
-          GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
-
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
             # Left open: the PR's `Closes #<ticket>` closes it on merge, once
             # `main` has the code its dependents build on.
+            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress"
             gh issue comment "$TICKET" \
               --body "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Merging it closes this ticket and starts what waited on it. To build it again instead, close the PR and add \`agent:queued\` here. <!-- factory:status -->"
           else
@@ -591,8 +635,10 @@ jobs:
               --description "An agent run failed here. Its comment says how to retry" || true
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" \
               --add-label "agent:blocked" --add-label "agent:queued"
+            # Last, so a failure above leaves the claim for `survey` to park.
+            GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress"
             gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). The queue skips it, and the tickets that depend on it wait. Take \`agent:blocked\` off to retry it, within about 15 minutes. <!-- factory:status -->"
+              --body "The build could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). The queue skips it, and the tickets that depend on it wait. Take \`agent:blocked\` off to retry it, within about 15 minutes. <!-- factory:status -->"
           fi
 
       - name: Upload the Remote AFK run
@@ -616,23 +662,18 @@ jobs:
           langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
-  # ── chain ─────────────────────────────────────────────────────────────────
-  # Starts this workflow again, for the next ticket that can start without
-  # waiting for a merge: after `decompose`, the first ticket; after
-  # `implement`, one that didn't depend on the ticket just built. It stops when
-  # `survey` reports `idle`.
+  # ── wake ──────────────────────────────────────────────────────────────────
+  # Starts a queue run: after `decompose`, for the first tickets; after a
+  # build, to fill the place it freed. The queue run ends the loop when `survey`
+  # finds nothing to start.
   #
-  # It re-dispatches after a *failed* ticket too, and that is deliberate: the
-  # implement job parks it with `agent:blocked`, which `survey` skips, so the
-  # next run moves on to a different one. Without that filter this `always()`
-  # would retry the same broken ticket forever. A failed `decompose` parks
-  # nothing, so it is left to the clock instead of retried at once.
-  chain:
+  # It runs after a *failed* build too, and that is deliberate: `implement`
+  # parked the ticket with `agent:blocked`, which `survey` skips, so the next
+  # queue run moves on to a different one. A failed `decompose` parks nothing,
+  # so it is left to the clock instead of retried at once.
+  wake:
     needs: [survey, decompose, implement]
-    if: |
-      always() &&
-      needs.survey.result == 'success' &&
-      (needs.survey.outputs.mode == 'implement' || needs.decompose.result == 'success')
+    if: always() && (inputs.ticket || needs.decompose.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -640,15 +681,15 @@ jobs:
       actions: write # gh workflow run
 
     steps:
-      - name: Start the next ticket
+      - name: Start a queue run
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SPEC: ${{ needs.survey.outputs.spec }}
+          SPEC: ${{ inputs.spec_issue || needs.survey.outputs.spec }}
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          echo "Spec #${SPEC}: asking for the next ticket on ${REF}."
+          echo "Spec #${SPEC}: starting a queue run on ${REF}."
           gh workflow run agent-implement-spec.yml \
             --ref "$REF" \
             --field "spec_issue=${SPEC}"

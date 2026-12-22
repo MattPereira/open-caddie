@@ -4,11 +4,16 @@ import {
   type QueueGitHub,
   type Spec,
   type Ticket,
+  ticketBuiltBy,
   type Wake,
   wakeFrom,
+  workQueue,
 } from "./spec-queue";
 
 const SPEC = 100;
+const NOW = new Date("2026-12-01T12:00:00Z");
+const minutesAgo = (minutes: number) =>
+  new Date(NOW.getTime() - minutes * 60_000);
 
 function ticket(number: number, overrides: Partial<Ticket> = {}): Ticket {
   return {
@@ -18,8 +23,17 @@ function ticket(number: number, overrides: Partial<Ticket> = {}): Ticket {
     labels: ["spec:100", "agent:queued"],
     openPulls: [],
     dependencies: [],
+    claimedAt: null,
     ...overrides,
   };
+}
+
+function claimed(number: number, overrides: Partial<Ticket> = {}): Ticket {
+  return ticket(number, {
+    labels: ["spec:100", "agent:in-progress"],
+    claimedAt: minutesAgo(30),
+    ...overrides,
+  });
 }
 
 const waitingOn = { number: 1, open: true, completed: false };
@@ -36,8 +50,25 @@ function spec(tickets: Ticket[], overrides: Partial<Spec> = {}): Spec {
   };
 }
 
-function fakeGitHub(...specs: Spec[]): QueueGitHub {
-  return {
+interface Fake extends QueueGitHub {
+  building: number[];
+  comments: { issue: number; body: string }[];
+}
+
+function fakeGitHub(
+  specs: Spec[],
+  { building = [] as number[], failing = [] as number[] } = {},
+): Fake {
+  const ticketNumbered = (number: number) => {
+    const found = specs
+      .flatMap((s) => s.tickets)
+      .find((t) => t.number === number);
+    if (!found) throw new Error(`No issue #${number}.`);
+    return found;
+  };
+  const fake: Fake = {
+    building: [...building],
+    comments: [],
     labelledSpec: async () =>
       specs.find((s) => s.open && s.labels.includes("agent:implement-spec"))
         ?.number ?? null,
@@ -47,15 +78,41 @@ function fakeGitHub(...specs: Spec[]): QueueGitHub {
     readSpec: async (number) => {
       const found = specs.find((s) => s.number === number);
       if (!found) throw new Error(`No issue #${number}.`);
-      return found;
+      return structuredClone(found);
+    },
+    ticketsBuilding: async () => [...fake.building],
+    relabel: async (number, { add, remove }) => {
+      const found = ticketNumbered(number);
+      found.labels = [
+        ...found.labels.filter((label) => !remove.includes(label)),
+        ...add.filter((label) => !found.labels.includes(label)),
+      ];
+      if (add.includes("agent:in-progress")) found.claimedAt = NOW;
+    },
+    startBuild: async (_, number) => {
+      if (failing.includes(number)) throw new Error("GitHub said no.");
+      if (!ticketNumbered(number).labels.includes("agent:in-progress"))
+        throw new Error(`#${number} was started before it was claimed.`);
+      fake.building.push(number);
+    },
+    comment: async (issue, body) => {
+      fake.comments.push({ issue, body });
     },
   };
+  return fake;
 }
 
-async function decide(queue: Spec, wake: Wake = { spec: SPEC }) {
+async function decide(
+  queue: Spec,
+  wake: Wake = { spec: SPEC },
+  building: number[] = [],
+) {
   const lines: string[] = [];
-  const action = await nextAction(wake, fakeGitHub(queue), (line) =>
-    lines.push(line),
+  const action = await nextAction(
+    wake,
+    fakeGitHub([queue], { building }),
+    NOW,
+    (line) => lines.push(line),
   );
   return {
     action,
@@ -64,11 +121,13 @@ async function decide(queue: Spec, wake: Wake = { spec: SPEC }) {
   };
 }
 
-const build = (number: number) => ({
-  mode: "implement",
+const build = (...start: number[]) => ({
+  mode: "build",
   spec: SPEC,
-  ticket: number,
+  start,
+  park: [],
 });
+const park = (...tickets: number[]) => ({ ...build(), park: tickets });
 const idle = { mode: "idle" };
 
 describe("nextAction", () => {
@@ -91,17 +150,139 @@ describe("nextAction", () => {
     },
   );
 
-  it("builds the first ticket that can start, in the spec's own order", async () => {
+  it("starts independent tickets together, in the spec's own order", async () => {
     const { action } = await decide(spec([ticket(3), ticket(2)]));
+    expect(action).toEqual(build(3, 2));
+  });
+
+  it("starts at most 3 tickets at once", async () => {
+    const { action } = await decide(
+      spec([ticket(1), ticket(2), ticket(3), ticket(4)]),
+    );
+    expect(action).toEqual(build(1, 2, 3));
+  });
+
+  it("counts the builds already running towards the 3", async () => {
+    const { action } = await decide(
+      spec([claimed(1), claimed(2), ticket(3), ticket(4)]),
+      { spec: SPEC },
+      [1, 2],
+    );
     expect(action).toEqual(build(3));
+  });
+
+  it("starts nothing while 3 builds run", async () => {
+    const { action } = await decide(
+      spec([claimed(1), claimed(2), claimed(3), ticket(4)]),
+      { spec: SPEC },
+      [1, 2, 3],
+    );
+    expect(action).toEqual(idle);
+  });
+
+  it("counts a running build whose ticket was closed by hand", async () => {
+    const { action } = await decide(
+      spec([claimed(1, { open: false }), ticket(2), ticket(3), ticket(4)]),
+      { spec: SPEC },
+      [1],
+    );
+    expect(action).toEqual(build(2, 3));
+  });
+
+  it("frees a finished build's place, even while its run is still ending", async () => {
+    const finished = { labels: ["spec:100"], openPulls: [50] };
+    const { action } = await decide(
+      spec([ticket(1, finished), claimed(2), claimed(3), ticket(4)]),
+      { spec: SPEC },
+      [1, 2, 3],
+    );
+    expect(action).toEqual(build(4));
+  });
+
+  it("doesn't start a dependent beside its dependency", async () => {
+    const { action } = await decide(
+      spec([ticket(1), ticket(2, { dependencies: [waitingOn] }), ticket(3)]),
+    );
+    expect(action).toEqual(build(1, 3));
+  });
+
+  it("parks a ticket whose build died, and gives its place away", async () => {
+    const { action } = await decide(
+      spec([claimed(1), claimed(2), claimed(3), ticket(4), ticket(5)]),
+      { spec: SPEC },
+      [1, 2],
+    );
+    expect(action).toEqual({ ...build(4), park: [3] });
+  });
+
+  it("parks a dead build's ticket when nothing else can start", async () => {
+    const { action } = await decide(spec([claimed(1)]));
+    expect(action).toEqual(park(1));
+  });
+
+  it("parks a claimed ticket whose claim has no date", async () => {
+    const { action } = await decide(spec([claimed(1, { claimedAt: null })]));
+    expect(action).toEqual(park(1));
+  });
+
+  it.each([
+    [9, idle],
+    [10, park(1)],
+  ])(
+    "gives a new claim 10 minutes for its run to show up (%i)",
+    async (age, expected) => {
+      const { action } = await decide(
+        spec([claimed(1, { claimedAt: minutesAgo(age) })]),
+      );
+      expect(action).toEqual(expected);
+    },
+  );
+
+  it.each<[string, Partial<Ticket>]>([
+    ["is closed", { open: false, completed: true }],
+    ["has an open PR", { openPulls: [50] }],
+  ])(
+    "neither parks nor counts a dead build whose ticket %s",
+    async (_, overrides) => {
+      const { action } = await decide(
+        spec([claimed(1, overrides), ticket(2), ticket(3), ticket(4)]),
+      );
+      expect(action).toEqual(build(2, 3, 4));
+    },
+  );
+
+  it("doesn't park a ticket whose build finishes while the queue is read", async () => {
+    const gh = fakeGitHub([spec([claimed(1)])], { building: [1] });
+    const { readSpec } = gh;
+    gh.readSpec = async (number) => {
+      const read = await readSpec(number);
+      gh.building = [];
+      return read;
+    };
+    const action = await nextAction({ spec: SPEC }, gh, NOW, () => {});
+    expect(action).toEqual(idle);
+  });
+
+  it("warns about a ticket no label puts in anyone's hands", async () => {
+    const { warnings } = await decide(
+      spec([
+        ticket(1),
+        ticket(2, { labels: ["spec:100"] }),
+        ticket(3, { labels: [] }),
+        ticket(4, { labels: ["spec:100"], openPulls: [50] }),
+        ticket(5, { labels: ["spec:100"], open: false }),
+        ticket(6, { labels: ["spec:100", "ready-for-agent"] }),
+      ]),
+    );
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("#2, #3 ");
   });
 
   it("holds a dependent back while its dependency is open", async () => {
     const { action, warnings } = await decide(
-      spec([
-        ticket(1, { labels: ["spec:100", "agent:in-progress"] }),
-        ticket(2, { dependencies: [waitingOn] }),
-      ]),
+      spec([claimed(1), ticket(2, { dependencies: [waitingOn] })]),
+      { spec: SPEC },
+      [1],
     );
     expect(action).toEqual(idle);
     expect(warnings).toEqual([]);
@@ -178,7 +359,13 @@ describe("nextAction", () => {
 
   it.each<[string, Partial<Ticket>]>([
     ["is blocked", { labels: ["agent:queued", "agent:blocked"] }],
-    ["is claimed", { labels: ["agent:in-progress"] }],
+    [
+      "is claimed",
+      {
+        labels: ["agent:queued", "agent:in-progress"],
+        claimedAt: minutesAgo(1),
+      },
+    ],
     ["has an open PR", { openPulls: [50] }],
     ["lacks agent:queued", { labels: ["spec:100", "ready-for-agent"] }],
     ["is closed", { open: false, completed: true }],
@@ -220,6 +407,85 @@ describe("nextAction", () => {
     });
     const { action } = await decide(parent, { closed: 1 });
     expect(action).toEqual(idle);
+  });
+});
+
+describe("workQueue", () => {
+  const work = (gh: QueueGitHub) =>
+    workQueue({ spec: SPEC }, gh, NOW, () => {});
+
+  it("claims each ticket it starts", async () => {
+    const queue = spec([ticket(1), ticket(2)]);
+    const gh = fakeGitHub([queue]);
+    expect(await work(gh)).toEqual(build(1, 2));
+    expect(gh.building).toEqual([1, 2]);
+    expect(queue.tickets.map((t) => t.labels)).toEqual([
+      ["spec:100", "agent:in-progress"],
+      ["spec:100", "agent:in-progress"],
+    ]);
+  });
+
+  it("never builds a ticket twice when woken again", async () => {
+    const queue = spec([ticket(1), ticket(2), ticket(3), ticket(4)]);
+    const gh = fakeGitHub([queue]);
+    await work(gh);
+    expect(await work(gh)).toEqual(idle);
+    expect(gh.building).toEqual([1, 2, 3]);
+  });
+
+  it("puts a ticket whose build didn't start back in the queue, starts the rest, and fails", async () => {
+    const queue = spec([ticket(1), ticket(2)]);
+    const gh = fakeGitHub([queue], { failing: [1] });
+    await expect(work(gh)).rejects.toThrow("#1");
+    expect(gh.building).toEqual([2]);
+    expect(queue.tickets[0].labels).toEqual(["spec:100", "agent:queued"]);
+    expect(await nextAction({ spec: SPEC }, gh, NOW, () => {})).toEqual(
+      build(1),
+    );
+  });
+
+  it("parks a dead build's ticket, says how to retry, and starts it once agent:blocked comes off", async () => {
+    const queue = spec([claimed(1)]);
+    const gh = fakeGitHub([queue]);
+    await work(gh);
+    expect(gh.building).toEqual([]);
+    expect(queue.tickets[0].labels).toEqual([
+      "spec:100",
+      "agent:blocked",
+      "agent:queued",
+    ]);
+    expect(gh.comments).toHaveLength(1);
+    expect(gh.comments[0].issue).toBe(1);
+    expect(gh.comments[0].body).toContain("Take `agent:blocked` off");
+    expect(gh.comments[0].body).toContain("<!-- factory:status -->");
+
+    queue.tickets[0].labels = ["spec:100", "agent:queued"];
+    expect(await work(gh)).toEqual(build(1));
+  });
+
+  it("still starts tickets when parking one fails", async () => {
+    const gh = fakeGitHub([spec([claimed(1), ticket(2)])]);
+    gh.comment = async () => {
+      throw new Error("GitHub said no.");
+    };
+    await expect(work(gh)).rejects.toThrow("#1");
+    expect(gh.building).toEqual([2]);
+  });
+
+  it("touches nothing when the spec still has to be split", async () => {
+    const gh = fakeGitHub([spec([])]);
+    expect(await work(gh)).toEqual({ mode: "decompose", spec: SPEC });
+    expect(gh.building).toEqual([]);
+  });
+});
+
+describe("ticketBuiltBy", () => {
+  it.each([
+    ["Build #12 of spec #100", 12],
+    ["Agent — Implement A Spec", null],
+    ["Fix: Build #12 of spec #100", null],
+  ])("%s", (title, expected) => {
+    expect(ticketBuiltBy(title)).toBe(expected);
   });
 });
 

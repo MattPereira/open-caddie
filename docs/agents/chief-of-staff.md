@@ -14,9 +14,9 @@ When it's unclear whose call something is, ask the human one question with a rec
 
 When something finishes, or the human asks what's next, recommend one step, why, and its Lane, then start it on their go. One go can cover several issues, and [a running spec](#a-running-spec) already has it for its Orca tickets.
 
-**Look for a running spec** when your session starts: start [its check](#a-running-spec), since the last session's ended with it.
+**Look for a running spec** when your session starts, since the last session's check ended with it, and whenever you recommend what's next, since nothing wakes you when the human labels one. Start [its check](#a-running-spec) unless it's already running.
 
-**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build. A running spec's queued tickets are exempt: they keep starting.
+**Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build. A running spec's tickets are exempt: they keep starting.
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
@@ -150,14 +150,14 @@ Start the check when a spec gets the label, from the main checkout, as a backgro
 node scripts/chief/watch-spec.ts
 ```
 
-It finds the spec by its label, and exits at once if none is running. Otherwise it exits when one of your tickets can start, a PR for the spec conflicts, a ticket is blocked, the spec closes, or GitHub keeps failing. Each time it wakes you:
+It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a PR for the spec conflicts, a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
 
 1. Run the restart command it printed, in the background again, before you act. Its `--known` list keeps the check from waking you again for what it just told you. A new session has no list, so its first check reports everything outstanding.
-2. Give any of the spec's tickets that you start and that has no Priority one, with a Size, using `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Put one that holds up others first.
+2. Rank the spec's new `**Not Remote AFK:**` tickets, including those still waiting on a blocker: `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Give one that holds up others a higher Priority than the rest.
 3. Act on what it named:
-   - **Can start**: start it as an [Orca worker](#orca-worker), in queue order.
-   - **Conflicts**: rebase the PR onto `origin/main` in an Orca worktree on its branch and `git push --force-with-lease`. Then add `agent:review` to it if you will merge it, since the rebase rewrote the commits its review covered. If its worker is still running, ask the worker to rebase instead.
-   - **Blocked**: find out why from the ticket's last comment and its logs. Once that's fixed, take `agent:blocked` off to retry it. Tell the human if the fix needs their decision.
+   - **Can start**: start it, in queue order.
+   - **Conflicts**: rebase the PR onto `origin/main` in an Orca worktree on its branch and `git push --force-with-lease`. Then add `agent:review` to it if you will merge it, since the rebase rewrote the commits its review covered. If its worker is still running, ask the worker to rebase instead. A HITL ticket's PR follows step 5 of [Merge and clean up](#merge-and-clean-up).
+   - **`agent:blocked`**: find out why from the ticket's last comment and its logs. Once that's fixed, take the label off to retry it. Tell the human if the fix needs their decision.
 
 ## Decide who merges
 

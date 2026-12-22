@@ -17,7 +17,7 @@ export interface Ticket {
   open: boolean;
   body: string;
   labels: string[];
-  openBlockers: number[];
+  unmetBlockers: number[];
   openPulls: Pull[];
 }
 
@@ -42,7 +42,7 @@ interface Wake {
   known: string[];
 }
 
-interface Clock {
+interface Host {
   sleep(): Promise<void>;
   log(line: string): void;
 }
@@ -51,14 +51,20 @@ const POLL_MS = 60_000;
 const GH_TIMEOUT_MS = 30_000;
 export const GIVE_UP_AFTER_FAILURES = 15;
 
-const NOT_REMOTE_AFK = /^\*\*(Not Remote AFK:)\*\*(.*)$/m;
+const NOT_REMOTE_AFK = /^\*\*Not Remote AFK:\*\*(.*)$/m;
+
+function notRemoteAfkReason(ticket: Ticket): string | undefined {
+  return ticket.body.match(NOT_REMOTE_AFK)?.[1]?.trim();
+}
 
 function canStart(ticket: Ticket): boolean {
   return (
-    NOT_REMOTE_AFK.test(ticket.body) &&
+    ticket.open &&
+    notRemoteAfkReason(ticket) !== undefined &&
     ticket.labels.includes("ready-for-agent") &&
     !ticket.labels.includes("local-afk") &&
-    ticket.openBlockers.length === 0 &&
+    !ticket.labels.includes("agent:blocked") &&
+    ticket.unmetBlockers.length === 0 &&
     ticket.openPulls.length === 0
   );
 }
@@ -71,13 +77,11 @@ function needsOf(spec: Spec): Need[] {
   const needs = new Map<string, string>();
   for (const ticket of spec.tickets) {
     const { number, title } = ticket;
-    if (ticket.open && canStart(ticket)) {
-      const [, label, reason] = ticket.body.match(NOT_REMOTE_AFK) ?? [];
+    if (canStart(ticket))
       needs.set(
         `start:${number}`,
-        `#${number} can start: ${title} (${label}${reason?.trimEnd()})`,
+        `#${number} can start: ${title} (Not Remote AFK: ${notRemoteAfkReason(ticket)})`,
       );
-    }
     if (ticket.open && ticket.labels.includes("agent:blocked"))
       needs.set(`blocked:${number}`, `#${number} is agent:blocked: ${title}`);
     for (const pull of ticket.openPulls)
@@ -99,7 +103,7 @@ function stillKnown(known: string[], spec: Spec, needs: Need[]): string[] {
   return known.filter((key) => holding.has(key));
 }
 
-function command(spec?: number, known: string[] = []): string {
+function checkCommand(spec?: number, known: string[] = []): string {
   return [
     "node scripts/chief/watch-spec.ts",
     ...(spec === undefined ? [] : [spec]),
@@ -109,7 +113,7 @@ function command(spec?: number, known: string[] = []): string {
 
 async function retrying<T>(
   call: () => Promise<T>,
-  clock: Clock,
+  host: Host,
   restart: () => string,
 ): Promise<T> {
   for (let failures = 1; ; failures++) {
@@ -122,17 +126,17 @@ async function retrying<T>(
           `The spec check stopped: GitHub failed ${failures} times in a row.\n${message}\nOnce GitHub answers again, restart it in the background with:\n${restart()}`,
           { cause: error },
         );
-      clock.log(`GitHub call failed (${failures}), retrying: ${message}`);
-      await clock.sleep();
+      host.log(`GitHub call failed (${failures}), retrying: ${message}`);
+      await host.sleep();
     }
   }
 }
 
 export async function findRunningSpec(
-  gh: SpecGitHub,
-  clock: Clock,
+  gh: Pick<SpecGitHub, "runningSpecs">,
+  host: Host,
 ): Promise<number | null> {
-  const specs = await retrying(() => gh.runningSpecs(), clock, command);
+  const specs = await retrying(() => gh.runningSpecs(), host, checkCommand);
   if (specs.length > 1)
     throw new Error(
       `More than one spec is running: ${specs.map((n) => `#${n}`).join(", ")}. Pass the number of the one to watch.`,
@@ -144,14 +148,14 @@ export async function watchSpec(
   number: number,
   alreadyKnown: string[],
   gh: SpecGitHub,
-  clock: Clock,
+  host: Host,
 ): Promise<Wake> {
   let known = alreadyKnown;
   for (;;) {
     const spec = await retrying(
       () => gh.readSpec(number),
-      clock,
-      () => command(number, known),
+      host,
+      () => checkCommand(number, known),
     );
     if (!spec.open) return { finished: true, needs: [], known: [] };
     const needs = needsOf(spec);
@@ -163,7 +167,7 @@ export async function watchSpec(
         needs: fresh,
         known: [...known, ...fresh.map((need) => need.key)],
       };
-    await clock.sleep();
+    await host.sleep();
   }
 }
 
@@ -188,7 +192,9 @@ interface SpecNode {
       state: State;
       body: string;
       labels: { nodes: { name: string }[] };
-      blockedBy: { nodes: { number: number; state: State }[] };
+      blockedBy: {
+        nodes: { number: number; state: State; stateReason: string | null }[];
+      };
       closedByPullRequestsReferences: {
         nodes: {
           number: number;
@@ -200,6 +206,13 @@ interface SpecNode {
       };
     }[];
   };
+}
+
+export function isMet(blocker: {
+  state: string;
+  stateReason: string | null;
+}): boolean {
+  return blocker.state === "CLOSED" && blocker.stateReason === "COMPLETED";
 }
 
 const SPEC_QUERY = `
@@ -214,7 +227,7 @@ const SPEC_QUERY = `
             state
             body
             labels(first: 50) { nodes { name } }
-            blockedBy(first: 50) { nodes { number state } }
+            blockedBy(first: 50) { nodes { number state stateReason } }
             closedByPullRequestsReferences(first: 20) {
               nodes { number title state mergeable headRefOid }
             }
@@ -263,8 +276,8 @@ const cliGitHub: SpecGitHub = {
         open: ticket.state === "OPEN",
         body: ticket.body,
         labels: ticket.labels.nodes.map((label) => label.name),
-        openBlockers: ticket.blockedBy.nodes
-          .filter((blocker) => blocker.state === "OPEN")
+        unmetBlockers: ticket.blockedBy.nodes
+          .filter((blocker) => !isMet(blocker))
           .map((blocker) => blocker.number),
         openPulls: ticket.closedByPullRequestsReferences.nodes
           .filter((pull) => pull.state === "OPEN")
@@ -286,7 +299,9 @@ function readArgs() {
   });
   const [spec, ...extra] = positionals;
   if (extra.length > 0 || (spec !== undefined && !/^\d+$/.test(spec)))
-    throw new Error(`Usage: ${command()} [<spec number>] [--known <keys>]`);
+    throw new Error(
+      `Usage: ${checkCommand()} [<spec number>] [--known <keys>]`,
+    );
   return {
     spec: spec === undefined ? undefined : Number(spec),
     known: values.known.split(",").filter(Boolean),
@@ -295,16 +310,16 @@ function readArgs() {
 
 async function main() {
   const args = readArgs();
-  const clock: Clock = {
+  const host: Host = {
     sleep: () => delay(POLL_MS),
     log: (line) => console.error(line),
   };
-  const spec = args.spec ?? (await findRunningSpec(cliGitHub, clock));
+  const spec = args.spec ?? (await findRunningSpec(cliGitHub, host));
   if (spec === null) {
     console.log("No spec is running: no open issue has agent:implement-spec.");
     return;
   }
-  const wake = await watchSpec(spec, args.known, cliGitHub, clock);
+  const wake = await watchSpec(spec, args.known, cliGitHub, host);
   if (wake.finished) {
     console.log(`Spec #${spec} is closed. Nothing left to watch.`);
     return;
@@ -315,7 +330,7 @@ async function main() {
       ...wake.needs.map((need) => `- ${need.text}`),
       "",
       "Restart the check in the background now, before acting on these:",
-      command(spec, wake.known),
+      checkCommand(spec, wake.known),
     ].join("\n"),
   );
 }

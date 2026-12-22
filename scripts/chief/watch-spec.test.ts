@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findRunningSpec,
   GIVE_UP_AFTER_FAILURES,
+  isMet,
   type Pull,
   type Spec,
   type SpecGitHub,
@@ -18,7 +19,7 @@ function chiefTicket(overrides: Partial<Ticket> = {}): Ticket {
     open: true,
     body: NOT_REMOTE,
     labels: ["ready-for-agent"],
-    openBlockers: [],
+    unmetBlockers: [],
     openPulls: [],
     ...overrides,
   };
@@ -90,7 +91,7 @@ describe("a ticket the chief can start", () => {
     ],
     ["lacks ready-for-agent", { labels: ["ready-for-human"] }],
     ["is being built", { labels: ["ready-for-agent", "local-afk"] }],
-    ["has an open blocker", { openBlockers: [12] }],
+    ["has an unmet blocker", { unmetBlockers: [12] }],
     ["has an open PR", { openPulls: [pull()] }],
     ["is closed", { open: false }],
   ])("stays quiet when the ticket %s", async (_, overrides) => {
@@ -101,7 +102,7 @@ describe("a ticket the chief can start", () => {
 
   it("wakes the chief once the last blocker closes", async () => {
     const { needs, pollsLeft } = await watch([
-      running(chiefTicket({ openBlockers: [12] })),
+      running(chiefTicket({ unmetBlockers: [12] })),
       running(chiefTicket()),
     ]);
     expect(needs.map((need) => need.key)).toEqual(["start:11"]);
@@ -109,7 +110,33 @@ describe("a ticket the chief can start", () => {
   });
 });
 
-describe("a blocked ticket", () => {
+describe("isMet", () => {
+  it.each([
+    ["open", { state: "OPEN", stateReason: null }, false],
+    ["reopened", { state: "OPEN", stateReason: "REOPENED" }, false],
+    [
+      "closed as completed",
+      { state: "CLOSED", stateReason: "COMPLETED" },
+      true,
+    ],
+    [
+      "closed as not planned",
+      { state: "CLOSED", stateReason: "NOT_PLANNED" },
+      false,
+    ],
+  ])("a blocker that is %s", (_, blocker, met) => {
+    expect(isMet(blocker)).toBe(met);
+  });
+});
+
+describe("an agent:blocked ticket", () => {
+  it("is reported as blocked, not as one the chief can start", async () => {
+    const { needs } = await watch([
+      running(chiefTicket({ labels: ["ready-for-agent", "agent:blocked"] })),
+    ]);
+    expect(needs.map((need) => need.key)).toEqual(["blocked:11"]);
+  });
+
   it("wakes the chief", async () => {
     const { needs } = await watch([
       running(factoryTicket({ labels: ["agent:queued", "agent:blocked"] })),
@@ -257,7 +284,6 @@ describe("findRunningSpec", () => {
           if (next instanceof Error) throw next;
           return next;
         },
-        readSpec: async () => closed,
       },
       { sleep: async () => {}, log: () => {} },
     );

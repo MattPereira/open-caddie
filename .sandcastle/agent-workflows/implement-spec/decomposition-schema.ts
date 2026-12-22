@@ -10,7 +10,7 @@ export const specDecompositionSchema = z
             .int()
             .min(1)
             .describe(
-              "Build order, starting at 1. The chain always takes the lowest open position whose dependencies are closed.",
+              "The ticket's place in the queue: 1 for the first, then 2, with no gaps.",
             ),
           title: z
             .string()
@@ -23,28 +23,37 @@ export const specDecompositionSchema = z
             .describe(
               "The ticket. Markdown, with a `## What` and a `## Done when` — the second is what the review workflow checks the pull request against, so it has to be checkable from a diff.",
             ),
-          shape: z
-            .enum([
-              "service-module",
-              "route-only",
-              "ui-only",
-              "schema-change",
-              "cross-cutting",
-            ])
-            .describe(
-              "Where the ticket's change mostly lands. `service-module`: a rule, calculation or query behind a module's entry point, with its tests. `route-only`: a page, layout, route handler or server action, and nothing it calls changes. `ui-only`: components and what they render, no data change. `schema-change`: the schema plus its migration. `cross-cutting`: more than one of these at once — usually a ticket worth splitting.",
-            ),
           depends_on: z
             .array(z.number().int().min(1))
             .describe(
-              "Positions that must be finished first. Empty means it can be built the moment the queue opens — those are the ones that could run in parallel.",
+              "Positions that must be finished first, all earlier in the queue than this one. Empty means it can be built the moment the queue opens, at the same time as the others that are empty.",
             ),
         }),
       )
       .min(1)
-      .max(12)
+      .max(8)
       .describe(
-        "The queue, in build order. Keep it short. A queue longer than about eight is a spec that wanted decomposing into two specs.",
-      ),
+        "The queue, in build order. At most 8 tickets: a spec that needs more is really two specs.",
+      )
+      .superRefine((tickets, ctx) => {
+        tickets.forEach(({ position, depends_on }, index) => {
+          if (position !== index + 1) {
+            ctx.addIssue({
+              code: "custom",
+              path: [index, "position"],
+              message: `Position ${position} should be ${index + 1}: count from 1, in order, with no gaps.`,
+            });
+          }
+          depends_on.forEach((dependency, dependencyIndex) => {
+            if (dependency >= position) {
+              ctx.addIssue({
+                code: "custom",
+                path: [index, "depends_on", dependencyIndex],
+                message: `Ticket ${position} can't depend on ${dependency}: only on a ticket earlier in the queue.`,
+              });
+            }
+          });
+        });
+      }),
   })
   .describe("The spec, cut into an ordered queue of tickets.");

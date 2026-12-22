@@ -14,8 +14,10 @@ Read CODING_STANDARDS.md.
 - Behaviour goes in a deep module under src/modules/, behind an entry point a
   test can call, never inline in a page, layout, route handler or server
   action.
-- Tests ship in this ticket. End with more passing tests than you started
-  with, and none failing.
+- When the ticket adds behaviour, wire its module up too, from a thin page,
+  route handler or server action, so the behaviour is reachable.
+- Tests ship in this ticket. A ticket that adds behaviour ends with more
+  passing tests than it started with, and every ticket ends with none failing.
 - The review workflow checks you against the ticket's "Done when". Reread it
   before you stop.
 - `pnpm check` must pass too. CI runs the build.

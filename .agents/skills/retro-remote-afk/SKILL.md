@@ -190,6 +190,6 @@ A run over 150k, the [smart zone](../ask-matt/SKILL.md), has run long enough to 
 
 `runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace gets a Found row saying so.
 
-Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`. Then give the human the page's link and the Findings' issues.
+Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`. Then give the human the page's link and the Findings' issues. If they haven't seen the Retro's table in chat yet, start that message with it.
 
 The Retro is done when `runs.ts` no longer prints any run of its batch, every Finding the human accepted is an issue, and every one they declined is marked on the page.

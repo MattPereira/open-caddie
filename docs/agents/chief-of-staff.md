@@ -6,7 +6,7 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Who decides
 
-The human keeps taste, direction and tradeoffs; PR review and the word to merge; when to stop; secrets and accounts. Everything else is yours, including cleanup after merges.
+The human keeps taste, direction and tradeoffs; the merges [listed as theirs](#merges-that-are-the-humans); when to stop; secrets and accounts. Everything else is yours, including the other merges and all cleanup after them.
 
 When it's unclear whose call something is, ask the human one question with a recommended answer.
 
@@ -130,13 +130,51 @@ gh issue edit <n> --add-label local-afk
 orca orchestration worker-start --spec-file <brief_file> --worktree new-child --name <n>-<slug> --base-branch origin/main --agent claude --json
 ```
 
-Leave `agent:review` off the PR: the worker runs `code-review` itself.
+The worker runs `code-review` itself, so leave `agent:review` off a PR the human will merge. One you will merge needs it: see [The bar](#the-bar).
 
 Then end your turn: Orca wakes you when the worker has mail, and the guide covers messages, stops and recovery. What this project adds:
 
 - **question**: answer it from the ticket, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the ticket's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
-- **worker_done**: `gh issue edit <n> --remove-label local-afk`. Tell the human the outcome, the PR link and any open blockers.
+- **worker_done**: `gh issue edit <n> --remove-label local-afk`. Then [decide who merges the PR](#decide-who-merges), and tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
+
+## Decide who merges
+
+You merge a PR that an agent built unattended (Remote or Local AFK) once it meets [the bar](#the-bar), unless it's on the list below. The human merges the rest, including every HITL PR and every PR you wrote: tell them it's ready for review, and why it's theirs. A clean expand/contract step merges itself: see the `agent-review.yml` header.
+
+### Merges that are the human's
+
+Judge by the diff, not by the PR's own description:
+
+- **Can't be undone by a revert**: it changes or deletes existing data, has a [breaking statement](../../.agents/skills/database-migrations/SKILL.md#breaking-statements), or its Door is one-way. A migration that only adds (a table, an index, a nullable or defaulted column) can be yours.
+- **Access**: sign-in, who can see or do what, secrets, or anything newly public.
+- **Taste**: UI whose design the human hasn't settled in the spec, the ticket, or a prototype or `/wayfinder` map it links to.
+- **Product decisions**: it departs from its ticket, or settles something the ticket left open.
+- **How agents work**: `.github/`, agents' docs, rules, skills and prompts, `CODING_STANDARDS.md`, or a weakened test or check.
+- **New commitments**: a dependency, an outside service or a cost.
+- **Doubt**: you're unsure whether it's on this list.
+
+### The bar
+
+1. **Reviewed by an agent that didn't build it.** The latest `agent-review.yml` verdict passes both axes, leaves no finding open, and covers every commit except merges from main. An Orca worker's PR has no such review yet: add `agent:review` to it.
+2. **Matches its ticket.** You read the diff yourself and found each "Done when" met.
+3. **Looks right.** For a visible UI change, you compared its before and after screenshots with the settled design. Without screenshots, the merge is the human's.
+4. **Green on current main.** The branch contains the latest `origin/main` (`gh pr update-branch <n>` if not) and `Merge gate` passed on that commit.
+
+A PR that misses the bar goes back to an agent to fix, or to the human when the fix needs their decision.
+
+### After your own merge
+
+A merge to main deploys to production, so merge one PR at a time and wait for its `Production` deployment to succeed before the next:
+
+```bash
+gh api "repos/{owner}/{repo}/deployments?environment=Production&sha=<merge_commit>" --jq '.[0].id'
+gh api "repos/{owner}/{repo}/deployments/<id>/statuses" --jq '.[0].state'
+```
+
+Then tell the human in one line what shipped, with the PR link, and its after screenshot for a UI change.
+
+If the deploy fails or production breaks because of the PR, tell the human right away, open a revert PR and merge it once `Merge gate` passes. That revert is yours to merge whatever the list says. Keep any migration file the PR added, because production may have already run it.
 
 ## Merge and clean up
 

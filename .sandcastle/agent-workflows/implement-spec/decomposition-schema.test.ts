@@ -6,6 +6,7 @@ const ticket = (position: number, depends_on: number[] = []) => ({
   title: `Ticket ${position}`,
   body: "## What\n\nA slice.\n\n## Done when\n\n- It works.",
   depends_on,
+  hand_over: null,
 });
 
 const errorsFor = (tickets: unknown[]) =>
@@ -38,6 +39,25 @@ describe("a spec's queue", () => {
         path: ["tickets", 1, "depends_on", 1],
         message: `Ticket 2 can't depend on ${dependency}: only on a ticket earlier in the queue.`,
       },
+    ]);
+  });
+
+  it.each(["remote-afk-limit", "breaking-schema-change"])(
+    "can hand a ticket over as a %s",
+    (kind) => {
+      const hand_over = { kind, reason: "edits `.github/`." };
+      expect(errorsFor([{ ...ticket(1), hand_over }])).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["no reason", ""],
+    ["a blank reason", " "],
+    ["a reason over several lines", "edits `.github/`.\nAnd more."],
+  ])("rejects a ticket handed over with %s", (_, reason) => {
+    const hand_over = { kind: "remote-afk-limit", reason };
+    expect(errorsFor([{ ...ticket(1), hand_over }])).toMatchObject([
+      { path: ["tickets", 0, "hand_over", "reason"] },
     ]);
   });
 

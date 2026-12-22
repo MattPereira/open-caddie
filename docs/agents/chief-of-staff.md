@@ -150,14 +150,15 @@ Start the check when a spec gets the label, from the main checkout, as a backgro
 node scripts/chief/watch-spec.ts
 ```
 
-It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a PR for the spec conflicts, a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
+It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a breaking schema change needs its chain, a PR for the spec conflicts, a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
 
 1. Run the restart command it printed, in the background again, before you act. Its `--known` list keeps the check from waking you again for what it just told you. A new session has no list, so its first check reports everything outstanding.
-2. Rank the spec's new `**Not Remote AFK:**` tickets, including those still waiting on a blocker: `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Give one that holds up others a higher Priority than the rest.
+2. Rank the spec's new `**Not Remote AFK:**` and `**Breaking schema change:**` tickets, including those still waiting on a blocker: `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Give one that holds up others a higher Priority than the rest.
 3. Act on what it named:
    - **Can start**: start it, in queue order.
+   - **Needs its expand-contract chain**: if the ticket has sub-issues, the chain is already drafted, so only check whether the human still has to confirm it. Otherwise draft it as in [Planning a schema change](../../.agents/skills/database-migrations/SKILL.md#planning-a-schema-change), with this ticket as the parent. Point each ticket it blocks at the step that ticket needs instead: `gh issue edit <n> --add-blocked-by <step> --remove-blocked-by <this ticket>`.
    - **Conflicts**: rebase the PR onto `origin/main` in an Orca worktree on its branch and `git push --force-with-lease`. Then add `agent:review` to it if you will merge it, since the rebase rewrote the commits its review covered. If its worker is still running, ask the worker to rebase instead. A HITL ticket's PR follows step 5 of [Merge and clean up](#merge-and-clean-up).
-   - **`agent:blocked`**: find out why from the ticket's last comment and its logs. Once that's fixed, take the label off to retry it. Tell the human if the fix needs their decision.
+   - **`agent:blocked`**: find out why from the ticket's last comment and its logs. Once that's fixed, take the label off to retry it, or for a step of a chain, retry it as its last comment says. Tell the human if the fix needs their decision.
 
 ## Decide who merges
 

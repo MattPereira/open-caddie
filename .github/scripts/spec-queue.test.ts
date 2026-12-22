@@ -342,11 +342,50 @@ describe("nextAction", () => {
     ],
     ["has an open PR", { openPulls: [50] }],
     ["lacks agent:queued", { labels: ["spec:100", "ready-for-agent"] }],
+    [
+      "is the Chief of Staff's, though still queued",
+      { labels: ["agent:queued", "ready-for-agent"] },
+    ],
+    [
+      "is the human's, though still queued",
+      { labels: ["agent:queued", "ready-for-human"] },
+    ],
     ["is closed", { open: false, completed: true }],
   ])("passes over a ticket that %s", async (_, overrides) => {
     const skipped = ticket(1, overrides);
     expect((await decide(spec([skipped]))).action).toEqual(idle);
     expect((await decide(spec([skipped, ticket(2)]))).action).toEqual(build(2));
+  });
+
+  describe.each([
+    ["the Chief of Staff's", "ready-for-agent"],
+    ["the human's", "ready-for-human"],
+  ])("a ticket that is %s", (_, label) => {
+    const labels = ["spec:100", label];
+
+    it("is never started or parked, while unrelated tickets keep going", async () => {
+      const { action, warnings } = await decide(
+        spec([
+          ticket(1, { labels }),
+          ticket(2, { labels, claimedAt: minutesAgo(30) }),
+          ticket(3, { dependencies: [waitingOn] }),
+          ticket(4),
+        ]),
+      );
+      expect(action).toEqual(build(4));
+      expect(warnings).toEqual([]);
+    });
+
+    it("starts its dependents once it closes as completed", async () => {
+      const { action } = await decide(
+        spec([
+          ticket(1, { labels, open: false, completed: true }),
+          ticket(2, { dependencies: [completed] }),
+        ]),
+        { wake: { closed: 1 } },
+      );
+      expect(action).toEqual(build(2));
+    });
   });
 
   it("does nothing on the clock when no spec is labelled", async () => {

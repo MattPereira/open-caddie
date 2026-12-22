@@ -5,6 +5,7 @@ import { claudeAgent, environmentRules, writeJson } from "../shared/common";
 import { extractionPrompt } from "../shared/extraction-prompt";
 import { runWithExtraction } from "../shared/run-with-extraction";
 import { specDecompositionSchema } from "./decomposition-schema";
+import { filedTicket } from "./filed-ticket";
 
 const result = await runWithExtraction({
   name: "decompose",
@@ -20,4 +21,4 @@ const result = await runWithExtraction({
   extractionPrompt: extractionPrompt("queue", specDecompositionSchema),
 });
 
-writeJson("queue.json", result.output);
+writeJson("queue.json", { tickets: result.output.tickets.map(filedTicket) });

@@ -28,6 +28,20 @@ export const specDecompositionSchema = z
             .describe(
               "Positions that must be finished first, all earlier in the queue than this one. Empty means it can be built the moment the queue opens, at the same time as the others that are empty.",
             ),
+          hand_over: z
+            .strictObject({
+              kind: z.enum(["remote-afk-limit", "breaking-schema-change"]),
+              reason: z
+                .string()
+                .regex(/^\S.*$/, "Give the reason on one line.")
+                .describe(
+                  'One line, put at the top of the ticket: the limit it hits and why, e.g. "edits `.github/`, to run the new check in CI.", or the breaking change, e.g. "drops `matches.notes`."',
+                ),
+            })
+            .nullable()
+            .describe(
+              "Why the factory can't build this ticket. Null when it can.",
+            ),
         }),
       )
       .min(1)
@@ -57,3 +71,7 @@ export const specDecompositionSchema = z
       }),
   })
   .describe("The spec, cut into an ordered queue of tickets.");
+
+export type QueuedTicket = z.infer<
+  typeof specDecompositionSchema
+>["tickets"][number];

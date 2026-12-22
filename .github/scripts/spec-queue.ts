@@ -54,6 +54,7 @@ const SPEC_LABEL = "agent:implement-spec";
 const QUEUED = "agent:queued";
 const BLOCKED = "agent:blocked";
 const IN_PROGRESS = "agent:in-progress";
+const HANDED_OVER = ["ready-for-agent", "ready-for-human"];
 const WORKFLOW = "agent-implement-spec.yml";
 const RUN_SHOWS_UP_WITHIN_MS = 10 * 60_000;
 const IDLE: Action = { mode: "idle" };
@@ -189,6 +190,7 @@ function canStart(ticket: Ticket): boolean {
   return (
     ticket.labels.includes(QUEUED) &&
     !ticket.labels.includes(BLOCKED) &&
+    !ticket.labels.some((label) => HANDED_OVER.includes(label)) &&
     !isClaimed(ticket) &&
     ticket.openPulls.length === 0 &&
     ticket.dependencies.every((dependency) => dependency.completed)
@@ -221,7 +223,7 @@ function warnOfUnlabelled(open: Ticket[], log: (line: string) => void) {
   );
   if (unlabelled.length === 0) return;
   log(
-    `::warning::${issueRefs(unlabelled.map(toNumber))} can never start: no label says who builds them. Add \`${QUEUED}\` to have the factory build one.`,
+    `::warning::${issueRefs(unlabelled.map(toNumber))} can never start: no label says who builds them. Add \`ready-for-agent\` to one with a \`Not Remote AFK\` line, \`ready-for-human\` to one with a \`Breaking schema change\` line, and \`${QUEUED}\` to any other.`,
   );
 }
 

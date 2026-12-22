@@ -19,7 +19,8 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #     builds running at once; `decompose` files at most 8 tickets per spec.
 #     If the spec has no tickets yet, `decompose` splits it instead: an agent
 #     reads the spec issue and files sub-issues of it, joined by native
-#     blocked-by links, each with a "Done when" a reviewer can check.
+#     blocked-by links, each with a "Done when" a reviewer can check. It hands
+#     over the tickets the factory can't build: see HAND-OVERS.
 #
 #   A BUILD RUN.  One per ticket, several at once. `implement` builds the
 #     ticket it was given and opens a draft PR that closes it on merge.
@@ -57,7 +58,7 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #   - The queue is the spec's sub-issues, in the order the spec lists them. A
 #     spec with any sub-issue counts as split, so it is never split again.
 #   - A ticket can start when it is open, has `agent:queued`, lacks
-#     `agent:blocked`, has no open PR that closes it, and every issue blocking
+#     `agent:blocked`, isn't handed over (see HAND-OVERS), has no open PR that closes it, and every issue blocking
 #     it is closed as completed. One closed any other way (not planned,
 #     duplicate) keeps its dependents waiting, and the run warns.
 #   - `survey` claims a ticket before its build starts, by swapping
@@ -79,11 +80,32 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #   The merge must be by a person or a PAT. GITHUB_TOKEN's events start no
 #   workflow, so a ticket it closed would wait for the clock.
 #
-#   If filing the tickets fails partway, none gets `agent:queued`, so nothing
-#   is built from half a queue. Delete the ones it filed, and the next run
-#   splits the spec again. If adding `agent:queued` fails for some, a comment on
-#   the spec names them. Every queue run also warns about a ticket no label
-#   puts in anyone's hands.
+#   If filing the tickets fails partway, none gets the label that says who
+#   builds it, so nothing is built from half a queue. Delete the ones it filed,
+#   and the next run splits the spec again. If adding that label fails for
+#   some, a comment on the spec names them. Every queue run also warns about a
+#   ticket no label puts in anyone's hands.
+#
+# HAND-OVERS
+#
+#   Work the factory can't build stays in the spec's queue, with the same
+#   blocked-by links, but without `agent:queued`, so `survey` never starts it.
+#   Closing it as completed starts what waited on it, like any other ticket.
+#
+#   - It hits a limit in docs/agents/remote-afk-limits.md: `ready-for-agent`,
+#     with a `**Not Remote AFK:**` line giving the reason. The Chief of Staff
+#     starts it as an Orca worker. `decompose` files it that way, or
+#     `implement` turns a ticket into one when its agent reports a limit
+#     midway: that is a green run, with no PR and no `agent:blocked`.
+#   - It is a breaking schema change: `ready-for-human`, with a
+#     `**Breaking schema change:**` line naming it. The Chief of Staff drafts
+#     its expand/contract chain, and the human confirms it. A chain's steps
+#     are sub-issues of the ticket, not of the spec, so what waits on a step
+#     starts on the clock.
+#
+#   scripts/chief/watch-spec.ts finds them by label and line, to wake the Chief
+#   of Staff. The lines are written in implement-spec/filed-ticket.ts and in
+#   `implement` below: change all three together.
 #
 # WHAT IT NEEDS
 #
@@ -112,7 +134,8 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #   secrets.GITHUB_TOKEN      — supplied by Actions. It checks the code out,
 #                               reads the queue, moves its labels (`spec:<n>`,
 #                               `agent:queued`, `agent:in-progress`,
-#                               `agent:blocked`), and starts the reviewer,
+#                               `agent:blocked`, `ready-for-agent`,
+#                               `ready-for-human`), and starts the reviewer,
 #                               build runs, queue runs and board-sync.yml with
 #                               `gh workflow run`. It also comments on a ticket
 #                               whose build died. GitHub starts no workflow
@@ -303,7 +326,8 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
         # Reads only. The queue comes back as queue.json, shaped and validated
-        # by .sandcastle/agent-workflows/implement-spec/decomposition-schema.ts.
+        # by .sandcastle/agent-workflows/implement-spec/decomposition-schema.ts,
+        # with each ticket's label and hand-over line from filed-ticket.ts.
         run: pnpm exec tsx .sandcastle/agent-workflows/implement-spec/decompose.ts
 
       - name: Write the queue as issues
@@ -336,7 +360,7 @@ jobs:
           # nullglob: none means no --attach.
           shopt -s nullglob
 
-          declare -A ticket_at
+          declare -A ticket_at label_of
           for i in $(seq 0 $((total - 1))); do
             title=$(jq -r ".tickets[$i].title" /tmp/queue.json)
             position=$(jq -r ".tickets[$i].position" /tmp/queue.json)
@@ -366,31 +390,34 @@ jobs:
               "${blocked_by[@]}" \
               "${attach[@]}")
             ticket_at[$position]="${url##*/}"
+            label_of[${url##*/}]=$(jq -r ".tickets[$i].label" /tmp/queue.json)
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "${url##*/}" --add-label "spec:${SPEC}"
           done
 
-          # Queued only once every ticket is filed, so a failure above leaves
-          # nothing to build from half a queue.
-          unqueued=()
+          # Labelled only once every ticket is filed, so a failure above leaves
+          # nothing to build from half a queue, by the factory or by the Chief
+          # of Staff.
+          unlabelled=()
           for ticket in "${ticket_at[@]}"; do
+            label="${label_of[$ticket]}"
             for wait in 5 15 0; do
-              GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$ticket" --add-label "agent:queued" && break
-              [ "$wait" -gt 0 ] || unqueued+=("$ticket")
+              GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$ticket" --add-label "$label" && break
+              [ "$wait" -gt 0 ] || unlabelled+=("#$ticket (\`$label\`)")
               sleep "$wait"
             done
             GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$ticket" || true
           done
 
-          if [ "${#unqueued[@]}" -gt 0 ]; then
-            list="$(printf '#%s ' "${unqueued[@]}")"
-            echo "::error::Not queued: ${list}"
+          if [ "${#unlabelled[@]}" -gt 0 ]; then
+            list="$(printf '%s ' "${unlabelled[@]}")"
+            echo "::error::Not labelled: ${list}"
             gh issue comment "$SPEC" --body \
-              "Decomposed into ${total} tickets, but adding \`agent:queued\` failed for ${list}— [logs](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}). Nothing starts those until you add it to them. The queue works the rest. <!-- factory:status -->"
+              "Decomposed into ${total} tickets, but adding a label failed for ${list}— [logs](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}). Nothing starts those until you add it. The queue works the rest. <!-- factory:status -->"
             exit 1
           fi
 
           gh issue comment "$SPEC" --body \
-            "Decomposed into ${total} tickets, filed as sub-issues and labelled \`spec:${SPEC}\`. The queue takes it from here. <!-- factory:status -->"
+            "Decomposed into ${total} tickets, filed as sub-issues and labelled \`spec:${SPEC}\`. The queue takes it from here, and leaves any labelled \`ready-for-agent\` or \`ready-for-human\` to the Chief of Staff. <!-- factory:status -->"
 
       - name: Upload the Remote AFK run
         if: always()
@@ -529,7 +556,19 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: pnpm exec tsx .sandcastle/agent-workflows/implement-spec/build.ts
 
+      - name: Read the limit the agent hit, if any
+        id: limit
+        # One line, since it becomes one line of the ticket. A build that
+        # failed never gets here, so it is parked whatever it wrote.
+        run: |
+          set -euo pipefail
+          [ -f /tmp/not-remote-afk.txt ] || exit 0
+          read -r -d '' -a words < /tmp/not-remote-afk.txt || true
+          reason="${words[*]}"
+          echo "reason=${reason:0:500}" >> "$GITHUB_OUTPUT"
+
       - name: Check the agent committed
+        if: steps.limit.outputs.reason == ''
         # A run with no commit fails here, so the ticket is parked with
         # `agent:blocked` below instead of shipping an empty PR.
         env:
@@ -550,6 +589,7 @@ jobs:
           git log --oneline "$BASE..HEAD"
 
       - name: Push
+        if: steps.limit.outputs.reason == ''
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -563,6 +603,7 @@ jobs:
 
       - name: Write the provenance block
         id: provenance
+        if: steps.limit.outputs.reason == ''
         continue-on-error: true
         uses: MattPereira/open-caddie/.github/actions/provenance-block@main
         with:
@@ -573,6 +614,7 @@ jobs:
 
       - name: Open the draft PR
         id: ship
+        if: steps.limit.outputs.reason == ''
         env:
           # Why this step takes FACTORY_PAT: by default
           # the built-in GITHUB_TOKEN is not allowed to open a pull request,
@@ -618,7 +660,7 @@ jobs:
           # a chain that ended is worse than a red one.
           gh workflow run agent-review.yml -f "pr=${PR_URL##*/}"
 
-      - name: Report the pull request, or park the ticket
+      - name: Report the pull request, or hand over or park the ticket
         # Without a confirmed claim, the ticket's labels aren't this run's to
         # move.
         if: always() && steps.claim.outcome == 'success'
@@ -626,6 +668,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           ACTIONS_TOKEN: ${{ github.token }}
           PR_URL: ${{ steps.ship.outputs.url }}
+          LIMIT: ${{ steps.limit.outputs.reason }}
         run: |
           set -euo pipefail
           # On EXIT, so a failed write below still syncs what did change.
@@ -636,6 +679,21 @@ jobs:
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress"
             gh issue comment "$TICKET" \
               --body "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Merging it closes this ticket and starts what waited on it. To build it again instead, close the PR and add \`agent:queued\` here. <!-- factory:status -->"
+          elif [ -n "$LIMIT" ]; then
+            body="$(gh issue view "$TICKET" --json body --jq .body)"
+            printf '**Not Remote AFK:** %s\n\n%s\n' "$LIMIT" "$body" > /tmp/ticket-body.md
+            # The claim comes off last, so if every try fails `survey` parks
+            # the ticket.
+            for wait in 5 15 0; do
+              GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --body-file /tmp/ticket-body.md &&
+                GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --add-label "ready-for-agent" &&
+                GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$TICKET" --remove-label "agent:in-progress" &&
+                break
+              [ "$wait" -gt 0 ] || { echo "::error::Could not hand over #${TICKET}."; exit 1; }
+              sleep "$wait"
+            done
+            gh issue comment "$TICKET" \
+              --body "The build stopped at something a Remote AFK run can't do, so this ticket is now the Chief of Staff's. The reason is at the top of the ticket — [logs](${RUN_URL}). Closing it as completed starts what waited on it. <!-- factory:status -->"
           else
             # Back in the queue but parked, so it isn't retried until a person
             # takes `agent:blocked` off.

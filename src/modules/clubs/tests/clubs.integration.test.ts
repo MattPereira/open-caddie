@@ -152,13 +152,15 @@ describe("Clubs", () => {
       expect(await storedLimit(values.handle)).toBe(7);
     });
 
-    it("refuses a Player who isn't a Platform Admin a Club with a limit", async () => {
-      const values = input({ countedRoundLimit: null });
-      expect(await clubs.createClub(player.id, values)).toEqual({
-        ok: false,
-        error: expect.stringMatching(/Platform Admin/),
-      });
-      expect(await clubs.getClubByHandle(values.handle)).toBeNull();
+    it("refuses a Player who isn't a Platform Admin a Club with a limit or none", async () => {
+      for (const countedRoundLimit of [7, null]) {
+        const values = input({ countedRoundLimit });
+        expect(await clubs.createClub(player.id, values)).toEqual({
+          ok: false,
+          error: expect.stringMatching(/Platform Admin/),
+        });
+        expect(await clubs.getClubByHandle(values.handle)).toBeNull();
+      }
     });
 
     it("refuses a Player who isn't a Platform Admin a new limit", async () => {

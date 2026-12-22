@@ -4,6 +4,7 @@ import {
   ResponsiveTable,
   TableFrame,
 } from "@/components/shared/responsive-table";
+import { countedRoundsLine } from "@/components/features/standings/counted-rounds-line";
 import {
   StandingsDesktopRowGroup,
   type DesktopStanding,
@@ -54,10 +55,15 @@ export function StandingsTable({ standings }: { standings: SeasonStandings }) {
   }
 
   return (
-    <ResponsiveTable
-      desktop={<DesktopStandingsTable players={standings.players} />}
-      mobile={<MobileStandingsList players={standings.players} />}
-    />
+    <div className="flex max-w-full min-w-0 flex-col gap-1.5 lg:w-fit">
+      <p className="text-right text-xs text-muted-foreground">
+        {countedRoundsLine(standings.countedRoundLimit)}
+      </p>
+      <ResponsiveTable
+        desktop={<DesktopStandingsTable players={standings.players} />}
+        mobile={<MobileStandingsList players={standings.players} />}
+      />
+    </div>
   );
 }
 

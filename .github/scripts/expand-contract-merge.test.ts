@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type CheckContext,
   checksVerdict,
+  merge,
+  type MergeDeps,
   type MergeInputs,
   type MergeOps,
   mergeDecision,
@@ -260,5 +262,30 @@ describe("mergeWhenGreen", () => {
       merged: false,
       reason: "The required checks did not finish within 30 minutes.",
     });
+  });
+});
+
+describe("merge", () => {
+  it("leaves a PR that closes no step untouched before reading anything else", async () => {
+    const { ops } = fakeOps(reviewed());
+    const mergeStep = vi.spyOn(ops, "merge");
+    const stepsClosedBy = vi.fn(async () => []);
+    const deps = {
+      gh: { stepsClosedBy },
+      comment: vi.fn(),
+      git: vi.fn(() => ""),
+      readFile: vi.fn(() => ""),
+      mergeOps: () => ops,
+    } satisfies MergeDeps;
+
+    await expect(
+      merge("owner/repo", { PULL: "1" } as unknown as NodeJS.ProcessEnv, deps),
+    ).resolves.toBeUndefined();
+
+    expect(stepsClosedBy).toHaveBeenCalledWith(1);
+    expect(deps.readFile).not.toHaveBeenCalled();
+    expect(deps.git).not.toHaveBeenCalled();
+    expect(mergeStep).not.toHaveBeenCalled();
+    expect(deps.comment).not.toHaveBeenCalled();
   });
 });

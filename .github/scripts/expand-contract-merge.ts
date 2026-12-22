@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
   cliGitHub,
+  type GitHub,
   graphql,
   POLL_MS,
   required,
@@ -112,27 +113,50 @@ export async function mergeWhenGreen(
   };
 }
 
-export async function merge(repo: string, env: NodeJS.ProcessEnv) {
+export interface MergeDeps {
+  gh: Pick<GitHub, "stepsClosedBy">;
+  comment(pull: number, body: string): void;
+  git(...args: string[]): string;
+  readFile(path: string): string;
+  mergeOps(pull: number): MergeOps;
+}
+
+function cliMergeDeps(repo: string): MergeDeps {
+  return {
+    gh: cliGitHub(repo),
+    comment: (pull, body) => {
+      runGh("pr", "comment", String(pull), "--body", body);
+    },
+    git: (...args) =>
+      execFileSync("git", args, {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      }).trim(),
+    readFile: (path) => readFileSync(path, "utf8"),
+    mergeOps: (pull) => cliMergeOps(repo, pull),
+  };
+}
+
+export async function merge(
+  repo: string,
+  env: NodeJS.ProcessEnv,
+  deps: MergeDeps = cliMergeDeps(repo),
+) {
   const pull = Number(required(env.PULL, "PULL"));
-  const closesStep = (await cliGitHub(repo).stepsClosedBy(pull)).length > 0;
+  const closesStep = (await deps.gh.stepsClosedBy(pull)).length > 0;
   if (!closesStep) {
     console.log(`#${pull} closes no expand/contract step.`);
     return;
   }
   const review = JSON.parse(
-    readFileSync(required(env.MERGE_FILE, "MERGE_FILE"), "utf8"),
+    deps.readFile(required(env.MERGE_FILE, "MERGE_FILE")),
   ) as { merge: MergeCall; findingsLeft: number };
-  const git = (...args: string[]) =>
-    execFileSync("git", args, {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    }).trim();
   const decision = mergeDecision({
     closesStep,
     call: review.merge,
     findingsLeft: review.findingsLeft,
     migrationsAddingDrop: migrationDrops(
-      git("diff", `origin/${required(env.BASE_REF, "BASE_REF")}...HEAD`),
+      deps.git("diff", `origin/${required(env.BASE_REF, "BASE_REF")}...HEAD`),
     ),
   });
   console.log(`#${pull}: ${JSON.stringify(decision)}`);
@@ -141,18 +165,15 @@ export async function merge(repo: string, env: NodeJS.ProcessEnv) {
     decision.action === "needs-a-human"
       ? decision.reasons
       : await mergeWhenGreen(
-          git("rev-parse", "HEAD"),
-          cliMergeOps(repo, pull),
+          deps.git("rev-parse", "HEAD"),
+          deps.mergeOps(pull),
         ).then((result) => (result.merged ? [] : [result.reason]));
   if (reasons.length === 0) {
     console.log(`#${pull} merged.`);
     return;
   }
-  runGh(
-    "pr",
-    "comment",
-    String(pull),
-    "--body",
+  deps.comment(
+    pull,
     [
       "This expand/contract step needs a human to merge it:",
       "",

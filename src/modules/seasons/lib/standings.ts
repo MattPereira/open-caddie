@@ -67,7 +67,7 @@ export function computeSeasonStandings({
   rounds,
 }: {
   pointRules: PointRules;
-  countedRoundLimit: number;
+  countedRoundLimit: number | null;
   tournaments: SeasonStandingsTournamentInput[];
   rounds: SeasonStandingsRoundInput[];
 }): ComputedSeasonStandings {
@@ -184,14 +184,14 @@ function greeniePoints(
 
 function playerStandings(
   rounds: StandingsRound[],
-  countedRoundLimit: number,
+  countedRoundLimit: number | null,
 ): PlayerStanding[] {
   return Array.from(Map.groupBy(rounds, (round) => round.playerId).values())
     .map((playerRounds) => {
       const rankedRounds = [...playerRounds].sort(
         (a, b) => comparePointTotals(a, b) || a.id - b.id,
       );
-      const counted = rankedRounds.slice(0, countedRoundLimit);
+      const counted = rankedRounds.slice(0, countedRoundLimit ?? undefined);
       const countedRoundIds = new Set(counted.map((round) => round.id));
       const { playerId, firstName, lastName, username, image } =
         playerRounds[0];

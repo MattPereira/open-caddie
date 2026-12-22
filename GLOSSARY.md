@@ -84,7 +84,7 @@ _Avoid_: scoring rules, points config
 A Season's points table, built from its Tournaments' results. Only current Club Members appear, and positions are counted among them alone.
 
 **Counted Round**:
-One of a Player's highest-scoring Tournament Rounds in a Season, up to a fixed number. Only Counted Rounds add to the Player's Standings total.
+One of a Player's highest-scoring Tournament Rounds in a Season, up to the limit their Club sets, or all of them if it sets none. Only Counted Rounds add to the Player's Standings total.
 _Avoid_: best rounds, scoring rounds
 
 ### Tournaments

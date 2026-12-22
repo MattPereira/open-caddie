@@ -83,7 +83,7 @@ function completeRound(
 
 type Options = {
   tournaments?: SeasonStandingsTournamentInput[];
-  countedRoundLimit?: number;
+  countedRoundLimit?: number | null;
 };
 
 function compute(
@@ -327,6 +327,56 @@ describe("computeSeasonStandings", () => {
       droppedRounds: 0,
       points: { total: 30 },
     });
+  });
+
+  it("counts every Round and drops none with no limit", () => {
+    const tournaments = [tournament(1), tournament(2), tournament(3)];
+    const low = round("a", 1);
+    const high = round("a", 2, { greenies: [greenie(1)] });
+    const mid = round("a", 3, { greenies: [greenie(20)] });
+
+    const [standing] = compute([low, high, mid], {
+      tournaments,
+      countedRoundLimit: null,
+    }).players;
+
+    expect(standing).toMatchObject({
+      roundsPlayed: 3,
+      countedRounds: 3,
+      droppedRounds: 0,
+      points: { total: 16 + 11 + 10, greenies: 7 },
+    });
+    expect(standing.roundBreakdown.map((r) => [r.id, r.counted])).toEqual([
+      [high.id, true],
+      [mid.id, true],
+      [low.id, true],
+    ]);
+  });
+
+  it("still breaks a points tie by number of Counted Rounds with no limit", () => {
+    const tournaments = [tournament(1), tournament(2)];
+    const fewer = round("b", 1, {
+      greenies: [
+        greenie(1),
+        greenie(20),
+        greenie(20),
+        greenie(20),
+        greenie(20),
+      ],
+    });
+    const more = [round("a", 1), round("a", 2)];
+
+    const players = compute([fewer, ...more], {
+      tournaments,
+      countedRoundLimit: null,
+    }).players;
+
+    expect(
+      players.map((p) => [p.playerId, p.position, p.tied, p.points.total]),
+    ).toEqual([
+      ["a", 1, false, 20],
+      ["b", 2, false, 20],
+    ]);
   });
 
   it("counts a Player's equal-point Rounds in Round order", () => {

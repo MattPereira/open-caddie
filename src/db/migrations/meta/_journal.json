@@ -218,6 +218,13 @@
       "when": 1796864403883,
       "tag": "0030_backfill_club_members_from_tournament_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797980271804,
+      "tag": "0031_add_clubs_counted_round_limit",
+      "breakpoints": true
     }
   ]
 }

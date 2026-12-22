@@ -19,6 +19,7 @@ export type ClubWriteInput = {
   name: string;
   logo: string;
   pointRules: PointRules;
+  countedRoundLimit?: number | null;
 };
 
 export async function createClub(
@@ -57,10 +58,11 @@ export async function updateClub(
   );
   if (!admin.ok) return admin;
 
-  const { handle, name, logo, pointRules } = normalize(values);
+  const { handle, name, logo, pointRules, countedRoundLimit } =
+    normalize(values);
   const updated = await db
     .update(clubs)
-    .set({ name, logo, pointRules })
+    .set({ name, logo, pointRules, countedRoundLimit })
     .where(eq(clubs.handle, handle))
     .returning({ id: clubs.id });
   if (updated.length === 0) return { ok: false, error: "Club not found." };

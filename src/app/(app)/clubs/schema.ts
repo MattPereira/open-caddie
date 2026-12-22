@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { PointRulesSchema, type PointRules } from "@/modules/clubs";
+import {
+  CountedRoundLimitFieldsSchema,
+  CountedRoundLimitSchema,
+  PointRulesSchema,
+  type PointRules,
+} from "@/modules/clubs";
 
 export const ClubFormSchema = z.object({
   handle: z
@@ -11,9 +16,14 @@ export const ClubFormSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
   logo: z.union([z.url("Must be a valid URL").max(2048), z.literal("")]),
   pointRules: PointRulesSchema,
+  countedRoundLimit: CountedRoundLimitFieldsSchema,
 });
 
 export type ClubFormValues = z.infer<typeof ClubFormSchema>;
+
+export const ClubWriteSchema = ClubFormSchema.extend({
+  countedRoundLimit: CountedRoundLimitSchema,
+});
 export type { PointRules };
 
 export const ClubMembershipSchema = z.object({

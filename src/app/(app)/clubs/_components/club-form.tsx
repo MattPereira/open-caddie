@@ -15,12 +15,17 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  countedRoundLimitFields,
+  DEFAULT_COUNTED_ROUND_LIMIT,
+} from "@/modules/clubs";
 import { createClub, updateClub } from "../actions";
 import {
   ClubFormSchema,
   type ClubFormValues,
   type PointRules,
 } from "../schema";
+import { CountedRoundsFields } from "./counted-rounds-fields";
 import { PointRulesFields } from "./point-rules-fields";
 
 type AdminClub = {
@@ -28,6 +33,7 @@ type AdminClub = {
   name: string;
   logo: string | null;
   pointRules: PointRules;
+  countedRoundLimit: number | null;
 };
 
 type ClubFormProps = { mode: "create" } | { mode: "edit"; club: AdminClub };
@@ -45,13 +51,20 @@ const defaultPointRules: PointRules = {
 
 function toFormValues(club?: AdminClub): ClubFormValues {
   if (!club) {
-    return { handle: "", name: "", logo: "", pointRules: defaultPointRules };
+    return {
+      handle: "",
+      name: "",
+      logo: "",
+      pointRules: defaultPointRules,
+      countedRoundLimit: countedRoundLimitFields(DEFAULT_COUNTED_ROUND_LIMIT),
+    };
   }
   return {
     handle: club.handle,
     name: club.name,
     logo: club.logo ?? "",
     pointRules: club.pointRules,
+    countedRoundLimit: countedRoundLimitFields(club.countedRoundLimit),
   };
 }
 
@@ -144,6 +157,11 @@ export function ClubForm(props: ClubFormProps) {
             )}
           />
         </div>
+
+        <CountedRoundsFields
+          control={form.control}
+          showRescoringNote={props.mode === "edit"}
+        />
 
         <PointRulesFields control={form.control} />
 

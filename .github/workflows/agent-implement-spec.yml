@@ -67,7 +67,10 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 #     hold the 3 places.
 #   - A ticket claimed over 10 minutes ago with no build run still going has a
 #     dead build: its runner was lost before it could report. The next queue
-#     run parks it like a failed build and gives its place away.
+#     run parks it like a failed build and gives its place away. If it had
+#     already opened its PR, the ticket only loses the label.
+#   - Don't put `agent:implement` on a spec's ticket: the queue can't see that
+#     workflow's runs, and would take the claim for a dead build's.
 #   - The ticket closes when its PR merges, never here. If you close that PR
 #     unmerged, put `agent:queued` back on the ticket to build it again.
 #   - A failed build gets `agent:queued` and `agent:blocked`. Only the tickets
@@ -381,9 +384,9 @@ jobs:
 
           if [ "${#unqueued[@]}" -gt 0 ]; then
             list="$(printf '#%s ' "${unqueued[@]}")"
+            echo "::error::Not queued: ${list}"
             gh issue comment "$SPEC" --body \
               "Decomposed into ${total} tickets, but adding \`agent:queued\` failed for ${list}— [logs](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}). Nothing starts those until you add it to them. The queue works the rest. <!-- factory:status -->"
-            echo "::error::Not queued: ${list}"
             exit 1
           fi
 
@@ -462,8 +465,14 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          claimed=$(gh issue view "$TICKET" --json state,labels \
-            --jq '.state == "OPEN" and any(.labels[]; .name == "agent:in-progress")')
+          # Retried, because failing here holds the ticket's place until the
+          # queue takes this build for dead.
+          for wait in 5 15 30 0; do
+            claimed=$(gh issue view "$TICKET" --json state,labels \
+              --jq '.state == "OPEN" and any(.labels[]; .name == "agent:in-progress")') && break
+            [ "$wait" -gt 0 ] || { echo "::error::Could not read #${TICKET}."; exit 1; }
+            sleep "$wait"
+          done
           if [ "$claimed" != "true" ]; then
             echo "::error::#${TICKET} is not claimed, so this run builds nothing. To build it, give it \`agent:queued\`, take \`agent:blocked\` off, and let the queue start it."
             exit 1

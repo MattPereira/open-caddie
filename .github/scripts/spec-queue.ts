@@ -41,7 +41,13 @@ export type Wake = { spec: number } | { closed: number } | "clock";
 
 export type Action =
   | { mode: "decompose"; spec: number }
-  | { mode: "build"; spec: number; start: number[]; park: number[] }
+  | {
+      mode: "build";
+      spec: number;
+      start: number[];
+      park: number[];
+      release: number[];
+    }
   | { mode: "idle" };
 
 const SPEC_LABEL = "agent:implement-spec";
@@ -83,15 +89,19 @@ export async function nextAction(
   const dead = claimed.filter((ticket) => buildDied(ticket, building, now));
   const places = Math.max(0, MAX_BUILDS - (claimed.length - dead.length));
   const start = open.filter(canStart).slice(0, places).map(toNumber);
-  const park = dead
-    .filter((ticket) => ticket.open && ticket.openPulls.length === 0)
+  const deadAndOpen = dead.filter((ticket) => ticket.open);
+  const park = deadAndOpen
+    .filter((ticket) => ticket.openPulls.length === 0)
+    .map(toNumber);
+  const release = deadAndOpen
+    .filter((ticket) => ticket.openPulls.length > 0)
     .map(toNumber);
 
   log(
-    `Spec #${spec.number}: ${open.length} open ticket(s), ${MAX_BUILDS - places} of ${MAX_BUILDS} builds running. Starting: ${names(start) || "none"}.`,
+    `Spec #${spec.number}: ${open.length} open ticket(s), ${MAX_BUILDS - places} of ${MAX_BUILDS} builds running. Starting: ${issueRefs(start) || "none"}.`,
   );
-  if (start.length === 0 && park.length === 0) return IDLE;
-  return { mode: "build", spec: spec.number, start, park };
+  if (start.length + park.length + release.length === 0) return IDLE;
+  return { mode: "build", spec: spec.number, start, park, release };
 }
 
 export async function workQueue(
@@ -114,10 +124,12 @@ export async function workQueue(
   };
   for (const ticket of action.park)
     await attempt(ticket, () => parkTicket(ticket, gh));
+  for (const ticket of action.release)
+    await attempt(ticket, () => releaseShipped(ticket, gh));
   for (const ticket of action.start)
     await attempt(ticket, () => claimAndBuild(action.spec, ticket, gh));
   if (failed.length > 0)
-    throw new Error(`Not started or not parked: ${names(failed)}.`);
+    throw new Error(`Not started, parked or released: ${issueRefs(failed)}.`);
   return action;
 }
 
@@ -139,6 +151,14 @@ async function parkTicket(ticket: number, gh: QueueGitHub) {
   );
 }
 
+async function releaseShipped(ticket: number, gh: QueueGitHub) {
+  await gh.relabel(ticket, { add: [], remove: [IN_PROGRESS] });
+  await gh.comment(
+    ticket,
+    "The build opened a PR, then died before it could report back. If no review of the PR has started, add `agent:review` to it. <!-- factory:status -->",
+  );
+}
+
 async function specToWork(wake: Wake, gh: QueueGitHub): Promise<Spec | null> {
   if (wake === "clock") {
     const labelled = await gh.labelledSpec();
@@ -155,7 +175,7 @@ function toNumber(ticket: Dependency): number {
   return ticket.number;
 }
 
-function names(tickets: number[]): string {
+function issueRefs(tickets: number[]): string {
   return tickets.map((ticket) => `#${ticket}`).join(", ");
 }
 
@@ -184,7 +204,7 @@ function warnOfStuckDependents(open: Ticket[], log: (line: string) => void) {
     const dropped = ticket.dependencies.filter((d) => !d.open && !d.completed);
     if (dropped.length === 0) continue;
     log(
-      `::warning::#${ticket.number} waits on ${names(dropped.map(toNumber))}, closed without being completed. Remove that blocked-by link to let it start, or close it too.`,
+      `::warning::#${ticket.number} waits on ${issueRefs(dropped.map(toNumber))}, closed without being completed. Remove that blocked-by link to let it start, or close it too.`,
     );
   }
 }
@@ -193,7 +213,7 @@ function noteParked(spec: number, open: Ticket[], log: (line: string) => void) {
   const parked = open.filter((ticket) => ticket.labels.includes(BLOCKED));
   if (parked.length === 0) return;
   log(
-    `::notice::Spec #${spec} has parked tickets: ${names(parked.map(toNumber))}. Take \`${BLOCKED}\` off one to retry it.`,
+    `::notice::Spec #${spec} has parked tickets: ${issueRefs(parked.map(toNumber))}. Take \`${BLOCKED}\` off one to retry it.`,
   );
 }
 
@@ -205,7 +225,7 @@ function warnOfUnlabelled(open: Ticket[], log: (line: string) => void) {
   );
   if (unlabelled.length === 0) return;
   log(
-    `::warning::${names(unlabelled.map(toNumber))} can never start: no label says who builds them. Add \`${QUEUED}\` to have the factory build one.`,
+    `::warning::${issueRefs(unlabelled.map(toNumber))} can never start: no label says who builds them. Add \`${QUEUED}\` to have the factory build one.`,
   );
 }
 
@@ -395,7 +415,7 @@ export function cliQueueGitHub(repo: string, ref: string): QueueGitHub {
           `${flag}=${labels.join(",")}`,
         );
       try {
-        edit("--add-label", add);
+        if (add.length > 0) edit("--add-label", add);
         edit("--remove-label", remove);
       } finally {
         syncBoard(repo, ticket);

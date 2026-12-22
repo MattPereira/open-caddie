@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   nextAction,
@@ -104,8 +106,10 @@ function fakeGitHub(
 
 async function decide(
   queue: Spec,
-  wake: Wake = { spec: SPEC },
-  building: number[] = [],
+  {
+    wake = { spec: SPEC },
+    building = [],
+  }: { wake?: Wake; building?: number[] } = {},
 ) {
   const lines: string[] = [];
   const action = await nextAction(
@@ -126,6 +130,7 @@ const build = (...start: number[]) => ({
   spec: SPEC,
   start,
   park: [],
+  release: [],
 });
 const park = (...tickets: number[]) => ({ ...build(), park: tickets });
 const idle = { mode: "idle" };
@@ -165,8 +170,7 @@ describe("nextAction", () => {
   it("counts the builds already running towards the 3", async () => {
     const { action } = await decide(
       spec([claimed(1), claimed(2), ticket(3), ticket(4)]),
-      { spec: SPEC },
-      [1, 2],
+      { building: [1, 2] },
     );
     expect(action).toEqual(build(3));
   });
@@ -174,8 +178,7 @@ describe("nextAction", () => {
   it("starts nothing while 3 builds run", async () => {
     const { action } = await decide(
       spec([claimed(1), claimed(2), claimed(3), ticket(4)]),
-      { spec: SPEC },
-      [1, 2, 3],
+      { building: [1, 2, 3] },
     );
     expect(action).toEqual(idle);
   });
@@ -183,8 +186,7 @@ describe("nextAction", () => {
   it("counts a running build whose ticket was closed by hand", async () => {
     const { action } = await decide(
       spec([claimed(1, { open: false }), ticket(2), ticket(3), ticket(4)]),
-      { spec: SPEC },
-      [1],
+      { building: [1] },
     );
     expect(action).toEqual(build(2, 3));
   });
@@ -193,8 +195,7 @@ describe("nextAction", () => {
     const finished = { labels: ["spec:100"], openPulls: [50] };
     const { action } = await decide(
       spec([ticket(1, finished), claimed(2), claimed(3), ticket(4)]),
-      { spec: SPEC },
-      [1, 2, 3],
+      { building: [1, 2, 3] },
     );
     expect(action).toEqual(build(4));
   });
@@ -209,8 +210,7 @@ describe("nextAction", () => {
   it("parks a ticket whose build died, and gives its place away", async () => {
     const { action } = await decide(
       spec([claimed(1), claimed(2), claimed(3), ticket(4), ticket(5)]),
-      { spec: SPEC },
-      [1, 2],
+      { building: [1, 2] },
     );
     expect(action).toEqual({ ...build(4), park: [3] });
   });
@@ -238,18 +238,20 @@ describe("nextAction", () => {
     },
   );
 
-  it.each<[string, Partial<Ticket>]>([
-    ["is closed", { open: false, completed: true }],
-    ["has an open PR", { openPulls: [50] }],
-  ])(
-    "neither parks nor counts a dead build whose ticket %s",
-    async (_, overrides) => {
-      const { action } = await decide(
-        spec([claimed(1, overrides), ticket(2), ticket(3), ticket(4)]),
-      );
-      expect(action).toEqual(build(2, 3, 4));
-    },
-  );
+  it("neither parks nor counts a dead build whose ticket is closed", async () => {
+    const dead = claimed(1, { open: false, completed: true });
+    const { action } = await decide(
+      spec([dead, ticket(2), ticket(3), ticket(4)]),
+    );
+    expect(action).toEqual(build(2, 3, 4));
+  });
+
+  it("releases, and doesn't park, a ticket whose build died after opening its PR", async () => {
+    const { action } = await decide(
+      spec([claimed(1, { openPulls: [50] }), ticket(2), ticket(3), ticket(4)]),
+    );
+    expect(action).toEqual({ ...build(2, 3, 4), release: [1] });
+  });
 
   it("doesn't park a ticket whose build finishes while the queue is read", async () => {
     const gh = fakeGitHub([spec([claimed(1)])], { building: [1] });
@@ -281,8 +283,7 @@ describe("nextAction", () => {
   it("holds a dependent back while its dependency is open", async () => {
     const { action, warnings } = await decide(
       spec([claimed(1), ticket(2, { dependencies: [waitingOn] })]),
-      { spec: SPEC },
-      [1],
+      { building: [1] },
     );
     expect(action).toEqual(idle);
     expect(warnings).toEqual([]);
@@ -376,12 +377,14 @@ describe("nextAction", () => {
   });
 
   it("does nothing on the clock when no spec is labelled", async () => {
-    const { action } = await decide(spec([ticket(1)], { labels: [] }), "clock");
+    const { action } = await decide(spec([ticket(1)], { labels: [] }), {
+      wake: "clock",
+    });
     expect(action).toEqual(idle);
   });
 
   it("works the labelled spec on the clock", async () => {
-    const { action } = await decide(spec([ticket(1)]), "clock");
+    const { action } = await decide(spec([ticket(1)]), { wake: "clock" });
     expect(action).toEqual(build(1));
   });
 
@@ -391,13 +394,13 @@ describe("nextAction", () => {
         ticket(1, { open: false, completed: true }),
         ticket(2, { dependencies: [completed] }),
       ]),
-      { closed: 1 },
+      { wake: { closed: 1 } },
     );
     expect(action).toEqual(build(2));
   });
 
   it("starts nothing when the closed issue has no parent", async () => {
-    const { action } = await decide(spec([ticket(1)]), { closed: 7 });
+    const { action } = await decide(spec([ticket(1)]), { wake: { closed: 7 } });
     expect(action).toEqual(idle);
   });
 
@@ -405,7 +408,7 @@ describe("nextAction", () => {
     const parent = spec([ticket(1, { open: false }), ticket(2)], {
       labels: ["ready-for-agent"],
     });
-    const { action } = await decide(parent, { closed: 1 });
+    const { action } = await decide(parent, { wake: { closed: 1 } });
     expect(action).toEqual(idle);
   });
 });
@@ -463,6 +466,14 @@ describe("workQueue", () => {
     expect(await work(gh)).toEqual(build(1));
   });
 
+  it("takes the claim off a dead build's ticket that has a PR, and says how to get it reviewed", async () => {
+    const queue = spec([claimed(1, { openPulls: [50] })]);
+    const gh = fakeGitHub([queue]);
+    await work(gh);
+    expect(queue.tickets[0].labels).toEqual(["spec:100"]);
+    expect(gh.comments[0].body).toContain("add `agent:review` to it");
+  });
+
   it("still starts tickets when parking one fails", async () => {
     const gh = fakeGitHub([spec([claimed(1), ticket(2)])]);
     gh.comment = async () => {
@@ -480,13 +491,24 @@ describe("workQueue", () => {
 });
 
 describe("ticketBuiltBy", () => {
-  it.each([
-    ["Build #12 of spec #100", 12],
-    ["Agent — Implement A Spec", null],
-    ["Fix: Build #12 of spec #100", null],
-  ])("%s", (title, expected) => {
-    expect(ticketBuiltBy(title)).toBe(expected);
+  it("reads the ticket from the name the workflow gives a build run", () => {
+    const workflow = readFileSync(
+      fileURLToPath(
+        new URL("../workflows/agent-implement-spec.yml", import.meta.url),
+      ),
+      "utf8",
+    );
+    const format = /^run-name: .*format\('([^']+)'/m.exec(workflow)?.[1] ?? "";
+    const title = format.replace("{0}", "12").replace("{1}", "100");
+    expect(ticketBuiltBy(title)).toBe(12);
   });
+
+  it.each(["Agent — Implement A Spec", "Fix: Build #12 of spec #100"])(
+    "finds no ticket in another run's name: %s",
+    (title) => {
+      expect(ticketBuiltBy(title)).toBeNull();
+    },
+  );
 });
 
 describe("wakeFrom", () => {

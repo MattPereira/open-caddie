@@ -1,3 +1,3 @@
 line A
-line B, edited by PR 1
+line B, edited by PR 2
 line C

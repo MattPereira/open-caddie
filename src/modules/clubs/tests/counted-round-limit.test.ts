@@ -12,7 +12,7 @@ function errors(input: unknown) {
   return result.error.issues.map((i) => [i.path.join("."), i.message]);
 }
 
-describe("Counted Round limit on the Club form", () => {
+describe("Counted Round limit", () => {
   it.each([1, 99])("accepts a limit of %i", (best) => {
     expect(
       CountedRoundLimitSchema.parse({ everyRoundCounts: false, best }),

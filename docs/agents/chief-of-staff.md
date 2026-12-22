@@ -38,7 +38,7 @@ When Triage builds up, offer to clear it by following the `prioritize` skill's `
 
 Pick the Lane when you recommend the card. The board can't tell you: it shows every `ready-for-agent` card as Remote AFK until work starts.
 
-Split an XL issue first, with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
+Split an XL issue first: [a spec with the human](#split-a-spec), anything else with [to-tickets](../../.agents/skills/to-tickets/SKILL.md) or a `/wayfinder` session. Then the first match wins:
 
 1. Only the human can fill a gap, or it's a new UI feature or a major redesign whose design isn't settled → **HITL**. Once a HITL session settles an issue, route it again by this list.
 2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to an **Orca worker**.
@@ -139,6 +139,29 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 - **question**: answer it from the ticket, the docs or the code. When you can't, put it to the human word for word with your recommended answer, then reply with theirs. When it shows the ticket's premise or approach is wrong, stop the worker, take the issue out of the build queue with `gh issue edit <n> --remove-label local-afk,ready-for-agent --add-label ready-for-human`, and recommend a HITL `/grill-with-docs` for the issue.
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`. Then [decide who merges the PR](#decide-who-merges), and tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
+
+### Split a spec
+
+You and the human split each spec in your session, because the cut decides how much runs in parallel and you are who later sees how it went. A HITL session that writes a spec stops at the spec: say so in its prompt.
+
+Follow [to-tickets](../../.agents/skills/to-tickets/SKILL.md), with these additions:
+
+- **Start from the fewest tickets.** Each is one PR worth merging on its own. Fold two that only make sense together or rewrite the same code. The queue takes at most 8.
+- **Guess each ticket's peak context** from past builds of a similar diff, and aim for about 100k tokens. Split one likely to pass 150k, the [smart zone](../../.agents/skills/ask-matt/SKILL.md).
+- **Show the human** each ticket with what it waits for, who builds it and its guess, and wait for their yes.
+- **File each ticket** as a sub-issue of the spec with its blocked-by links, checked against [what a Remote AFK run can't do](remote-afk-limits.md). Once all are filed, give each the `spec:<spec>` label, which lets its close wake the queue, and one of these:
+
+  | The ticket                     | Label             | First line of its body                 |
+  | ------------------------------ | ----------------- | -------------------------------------- |
+  | The factory can build it       | `agent:queued`    |                                        |
+  | It hits a Remote AFK limit     | `ready-for-agent` | `**Not Remote AFK:** <reason>`         |
+  | It is a breaking schema change | `ready-for-human` | `**Breaking schema change:** <change>` |
+
+- **Comment on the spec** with the guesses and why you cut it there.
+
+Then ask the human for their go to add `agent:implement-spec` to the spec, which starts every ticket that can start. A spec labelled with no sub-issues is split by the workflow instead, with nobody checking the cut first.
+
+When the spec closes, comment each ticket's actual peak context beside its guess, and tell the human what to cut differently next time.
 
 ### A running spec
 

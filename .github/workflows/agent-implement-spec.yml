@@ -350,7 +350,6 @@ jobs:
           for i in $(seq 0 $((total - 1))); do
             title=$(jq -r ".tickets[$i].title" /tmp/queue.json)
             position=$(jq -r ".tickets[$i].position" /tmp/queue.json)
-            shape=$(jq -r ".tickets[$i].shape" /tmp/queue.json)
             depends=$(jq -r ".tickets[$i].depends_on | join(\", \")" /tmp/queue.json)
 
             # The two machine-read lines. `survey` parses these out of the
@@ -361,7 +360,6 @@ jobs:
               echo ""
               echo "Position: ${position}"
               echo "Depends on: ${depends}"
-              echo "Shape: ${shape}"
               echo ""
               echo "---"
               echo ""

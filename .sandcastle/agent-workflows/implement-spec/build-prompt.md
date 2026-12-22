@@ -14,6 +14,8 @@ Read CODING_STANDARDS.md.
 - Behaviour goes in a deep module under src/modules/, behind an entry point a
   test can call, never inline in a page, layout, route handler or server
   action.
+- Wire the module up in this ticket, with a thin page, route handler or server
+  action that calls it, so the behaviour is reachable.
 - Tests ship in this ticket. End with more passing tests than you started
   with, and none failing.
 - The review workflow checks you against the ticket's "Done when". Reread it

@@ -53,8 +53,9 @@ name: Agent — Review A Pull Request
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the
 #   review marks the PR ready for review — on a fail as well as a pass. Ready
-#   is not approved. A failing verdict is for a human to read, and the merge
-#   is a human's, with one exception.
+#   is not approved. A failing verdict still needs someone to act on it, and
+#   this workflow leaves the merge to others (docs/agents/chief-of-staff.md
+#   says who), with one exception.
 #
 # THE EXCEPTION: A CLEAN EXPAND/CONTRACT STEP MERGES ITSELF
 #   So a breaking change's chain of steps runs end to end. Modelled on

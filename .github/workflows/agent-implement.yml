@@ -12,12 +12,12 @@ name: Agent — Implement A Ticket
 # WHAT IT DOES
 #   Checks the repo out, gives an agent the ticket and the repo's own
 #   automated checks, and opens a DRAFT pull request with whatever the
-#   agent committed. Draft, always: the human checkpoint we removed from the
-#   *build* has not been removed from the *merge*.
+#   agent committed. Draft, always: the checkpoint we removed from the *build*
+#   has not been removed from the *merge*.
 #
 #   Then it hands that pull request to the reviewer: it starts
 #   agent-review.yml with `gh workflow run`. The reviewer marks the PR ready once its
-#   verdict is posted. The merge stays a human's.
+#   verdict is posted. docs/agents/chief-of-staff.md says who merges it.
 #
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing

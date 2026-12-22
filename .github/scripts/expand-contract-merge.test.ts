@@ -267,8 +267,7 @@ describe("mergeWhenGreen", () => {
 
 describe("merge", () => {
   it("leaves a PR that closes no step untouched before reading anything else", async () => {
-    const { ops } = fakeOps(reviewed());
-    const mergeStep = vi.spyOn(ops, "merge");
+    const { ops, merged } = fakeOps(reviewed());
     const stepsClosedBy = vi.fn(async () => []);
     const deps = {
       gh: { stepsClosedBy },
@@ -285,7 +284,7 @@ describe("merge", () => {
     expect(stepsClosedBy).toHaveBeenCalledWith(1);
     expect(deps.readFile).not.toHaveBeenCalled();
     expect(deps.git).not.toHaveBeenCalled();
-    expect(mergeStep).not.toHaveBeenCalled();
+    expect(merged).toEqual([]);
     expect(deps.comment).not.toHaveBeenCalled();
   });
 });

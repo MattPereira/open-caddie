@@ -75,8 +75,8 @@ The human drives this session, so `--no-parent` keeps it top-level instead of ne
 Orca doesn't wake you for a top-level session, so end every prompt with this, `<handle>` being your own `$ORCA_TERMINAL_HANDLE`:
 
 ```text
-When the human says the work is done, and again after each later round of changes they ask for, ping the Chief of Staff:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "PR ready: #<pr>" --body "<PR link, and what the human decided that differs from the issue or the last ping, and why>" </dev/null
+When the human says the work is done, and again after each later round of changes they ask for, ping the Chief of Staff. Mailing the chief this way is the sanctioned channel. It isn't a way around a blocked SendMessage tool:
+$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "Done: <ticket or PR>" --body "<link, what changed, what the human decided that differs from the issue, and anything left to do>" </dev/null
 ```
 
 A ping is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.

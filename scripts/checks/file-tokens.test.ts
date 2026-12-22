@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { oversizedFiles } from "./file-tokens.mjs";
+import lintStagedConfig from "../../lint-staged.config.mjs";
+import { oversizedFiles, SOURCE_PATHSPECS } from "./file-tokens.mjs";
 
 const sizes: Record<string, number> = {
   "src/app/small.tsx": 20_000,
@@ -33,5 +34,20 @@ describe("oversizedFiles", () => {
 
   it("checks other skills", () => {
     expect(oversized([".claude/skills/pr/big.mjs"])).toHaveLength(1);
+  });
+});
+
+describe("SOURCE_PATHSPECS", () => {
+  it("lists the extensions the pre-commit hook passes to the file-token check", () => {
+    const glob = Object.entries(lintStagedConfig).find(
+      ([, tasks]) =>
+        Array.isArray(tasks) &&
+        tasks.includes("node scripts/checks/check-file-tokens.mjs"),
+    )?.[0];
+    const extensions = glob?.match(/^\*\.\{([^{}]+)\}$/)?.[1].split(",");
+
+    expect(extensions?.map((extension) => `*.${extension}`).sort()).toEqual(
+      [...SOURCE_PATHSPECS].sort(),
+    );
   });
 });

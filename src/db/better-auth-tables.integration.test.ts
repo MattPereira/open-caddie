@@ -12,19 +12,20 @@ const statements = readFile(
   "utf8",
 ).then((sql) => sql.split("--> statement-breakpoint"));
 
-async function dataStatement(starts: string) {
+async function statementWithLineStarting(prefix: string) {
   const statement = (await statements).find((s) =>
-    s.split("\n").some((line) => line.startsWith(starts)),
+    s.split("\n").some((line) => line.startsWith(prefix)),
   );
-  if (!statement) throw new Error(`No statement starts with ${starts}`);
+  if (!statement)
+    throw new Error(`No statement has a line starting with ${prefix}`);
   return statement;
 }
 
 async function runTwice<T>(
-  starts: string,
+  prefix: string,
   read: (tx: Transaction) => Promise<T>,
 ) {
-  const statement = await dataStatement(starts);
+  const statement = await statementWithLineStarting(prefix);
   return rolledBack(async (tx) => {
     await tx.execute(statement);
     const first = await read(tx);
@@ -85,16 +86,18 @@ describe("Better Auth tables migration", () => {
       .set({ emailVerified: new Date("2025-01-01T00:00:00Z") })
       .where(eq(users.id, verified.id));
 
-    const [, flags] = await runTwice('UPDATE "user"', (tx) =>
+    const runs = await runTwice('UPDATE "user"', (tx) =>
       tx
         .select({ id: users.id, isEmailVerified: users.isEmailVerified })
         .from(users),
     );
 
-    const flagOf = (id: string) =>
-      flags.find((row) => row.id === id)?.isEmailVerified;
-    expect(flagOf(verified.id)).toBe(true);
-    expect(flagOf(unverified.id)).toBe(false);
+    for (const flags of runs) {
+      const flagOf = (id: string) =>
+        flags.find((row) => row.id === id)?.isEmailVerified;
+      expect(flagOf(verified.id)).toBe(true);
+      expect(flagOf(unverified.id)).toBe(false);
+    }
   });
 });
 /* oxlint-enable local/player-domain-term */

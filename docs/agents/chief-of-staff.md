@@ -100,7 +100,7 @@ $ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject 
 
 If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
 
-1. Show the human the page's run table, then each new or reopened Finding with its issue link. The Findings wait in Triage; to turn one down, the human closes its issue as not planned.
+1. Show the human the page's run table, then each new or reopened Finding with its issue link. Each Finding goes to explore, then waits in Needs Human with explore's comment. Check the comment's claims against the code, then give the human your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
 2. Once its session is idle, since it writes its last message after the ping, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
 3. [Count again](#recommend-one-next-step), and start the next Retro at 6 or more.
 

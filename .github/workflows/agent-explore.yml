@@ -45,7 +45,9 @@ name: Agent — Explore The Tickets
 #
 #     easy-call       →  start agent-implement.yml on it with
 #                        `gh workflow run`. The factory keeps going without
-#                        being asked.
+#                        being asked. Never for a `retro-finding` issue: the
+#                        human decides whether to fix a Finding, so apply
+#                        stops it at `needs-a-human`, whatever the agent said.
 #     blocked         →  swap it for `needs-info` and stop. It waits on the
 #                        reporter or on something outside the repository.
 #     needs-a-human   →  swap it for `needs-a-human` and stop. Somebody has
@@ -390,9 +392,14 @@ jobs:
             entry="$(jq -c --argjson n "$n" '.issues[] | select(.number == $n)' /tmp/plan.json)"
             dup="$(jq -r '.duplicate_of // empty' <<< "$entry")"
             tag="$(jq -r '.tag' <<< "$entry")"
+            finding="$(gh issue view "$n" --json labels \
+              --jq '[.labels[].name] | index("retro-finding") != null')"
 
             if [ -n "$dup" ]; then
               next="Closed as duplicate of #$dup."
+            elif [ "$tag" = "easy-call" ] && [ "$finding" = "true" ]; then
+              next="Easy call, but a Finding waits for your decision. To fix it, label \`agent:implement\` yourself. To turn it down, close it as not planned."
+              tag="needs-a-human"
             elif [ "$tag" = "easy-call" ]; then
               next="Easy call. Handed to the implementer. Nobody is being asked first."
             elif [ "$tag" = "blocked" ]; then

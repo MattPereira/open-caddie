@@ -27,7 +27,7 @@ describe("Tournament Players", () => {
         roundId,
         playsTournamentSkins: false,
       }),
-    ).toEqual({ ok: true, id: roundId });
+    ).toEqual({ ok: true });
   }
 
   beforeEach(async () => {
@@ -106,7 +106,7 @@ describe("Tournament Players", () => {
           roundId: round.id,
           playsTournamentSkins: true,
         }),
-      ).toEqual({ ok: true, id: round.id });
+      ).toEqual({ ok: true });
       expect(await playsSkins(t.tournament.id)).toEqual({ [round.id]: true });
     });
 

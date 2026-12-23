@@ -180,12 +180,7 @@ export async function choosePlaysTournamentSkins(
   );
   if (!admin.ok) return admin;
 
-  const chosen = await setPlaysTournamentSkins(
-    values.roundId,
-    values.playsTournamentSkins,
-  );
-  if (!chosen.ok) return chosen;
-  return { ok: true, id: values.roundId };
+  return setPlaysTournamentSkins(values.roundId, values.playsTournamentSkins);
 }
 
 function writeFailure(e: unknown, fallback: string) {

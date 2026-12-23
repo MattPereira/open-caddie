@@ -4,12 +4,15 @@ import {
   findRunningSpec,
   GIVE_UP_AFTER_FAILURES,
   isMet,
+  latestVerdict,
   type Pull,
   type Spec,
   type SpecGitHub,
   type Ticket,
   ticketsAndChainSteps,
+  toCommentPage,
   watchSpec,
+  withVerdicts,
 } from "./watch-spec";
 
 const NOT_REMOTE = "**Not Remote AFK:** edits `.github/`.\n\n## What to build";
@@ -43,6 +46,7 @@ function pull(overrides: Partial<Pull> = {}): Pull {
     title: "Show the score",
     head: "aaaaaaa",
     mergeable: "MERGEABLE",
+    verdict: null,
     ...overrides,
   };
 }
@@ -235,6 +239,7 @@ describe("ticketsAndChainSteps", () => {
             title: "Stop reading notes",
             head: "aaaaaaa",
             mergeable: "CONFLICTING",
+            verdict: null,
           },
         ],
       },
@@ -347,6 +352,188 @@ describe("a conflicting PR", () => {
       ["conflict:21@aaaaaaa"],
     );
     expect(needs.map((need) => need.key)).toEqual(["conflict:21@bbbbbbb"]);
+  });
+});
+
+describe("a review verdict", () => {
+  const reviewed = (verdict: string | null, head = "aaaaaaa") =>
+    running(factoryTicket({ openPulls: [pull({ verdict, head })] }));
+
+  it("wakes the chief, naming the PR and its ticket", async () => {
+    const { needs } = await watch([reviewed("7971650145")]);
+    expect(needs).toEqual([
+      {
+        key: "review:21@7971650145",
+        text: "PR #21 for #12 has a review verdict: Show the score",
+      },
+    ]);
+  });
+
+  it("stays quiet when the chief already knows it", async () => {
+    expect(
+      await watch([reviewed("7971650145"), closed], ["review:21@7971650145"]),
+    ).toEqual(FINISHED);
+  });
+
+  it("wakes the chief again for a second verdict on the same PR", async () => {
+    const { needs, known, pollsLeft } = await watch(
+      [reviewed("7971650145"), reviewed("8000000000")],
+      ["review:21@7971650145"],
+    );
+    expect(needs.map((need) => need.key)).toEqual(["review:21@8000000000"]);
+    expect(known).toEqual(["review:21@8000000000"]);
+    expect(pollsLeft).toBe(0);
+  });
+
+  it("stays quiet after a push without a new verdict", async () => {
+    expect(
+      await watch(
+        [reviewed("7971650145"), reviewed("7971650145", "bbbbbbb"), closed],
+        ["review:21@7971650145"],
+      ),
+    ).toEqual(FINISHED);
+  });
+
+  it("stays quiet before the PR's first verdict", async () => {
+    expect(await watch([reviewed(null), closed])).toEqual(FINISHED);
+  });
+
+  it("is reported once when the PR closes two tickets", async () => {
+    const verdicted = pull({ verdict: "7971650145" });
+    const { needs } = await watch([
+      running(
+        factoryTicket({ openPulls: [verdicted] }),
+        factoryTicket({ number: 13, openPulls: [verdicted] }),
+      ),
+    ]);
+    expect(needs).toHaveLength(1);
+  });
+
+  it("is reported alongside a conflict on the same PR", async () => {
+    const { needs } = await watch([
+      running(
+        factoryTicket({
+          openPulls: [
+            pull({ mergeable: "CONFLICTING", verdict: "7971650145" }),
+          ],
+        }),
+      ),
+    ]);
+    expect(needs.map((need) => need.key)).toEqual([
+      "conflict:21@aaaaaaa",
+      "review:21@7971650145",
+    ]);
+  });
+});
+
+describe("latestVerdict", () => {
+  const PASS = "## Standards: pass\n\n## Spec: pass";
+  const FAIL = "Provenance\n\n---\n\n## Standards: fail\n\n## Spec: pass";
+  const NO_VERDICT =
+    "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.";
+
+  const pages = (...bodies: string[][]) => {
+    let id = 0;
+    const all = bodies.map((page) =>
+      page.map((body) => ({ id: String(++id), body })),
+    );
+    const read: number[] = [];
+    const readPage = async (before: string | null) => {
+      const index = before === null ? all.length - 1 : Number(before) - 1;
+      read.push(index);
+      return {
+        comments: all[index] ?? [],
+        earlier: index === 0 ? null : String(index),
+      };
+    };
+    return { readPage, read };
+  };
+
+  it("finds the newest verdict, passing or failing", async () => {
+    expect(
+      await latestVerdict(pages([PASS, "Thanks", FAIL, "ok"]).readPage),
+    ).toBe("3");
+  });
+
+  it.each([
+    ["the fallback note", NO_VERDICT],
+    ["a comment that only mentions the heading", "Look for `## Standards:`."],
+    ["an ordinary comment", "Looks good"],
+  ])("ignores %s", async (_, body) => {
+    expect(await latestVerdict(pages([PASS, body]).readPage)).toBe("1");
+  });
+
+  it("finds none on a PR that has no verdict", async () => {
+    expect(
+      await latestVerdict(pages(["Hi"], [NO_VERDICT]).readPage),
+    ).toBeNull();
+  });
+
+  it("reads back through the pages of a PR with many comments", async () => {
+    const chatter = Array.from({ length: 100 }, () => "chatter");
+    const { readPage, read } = pages(["Hi", PASS], chatter, chatter);
+    expect(await latestVerdict(readPage)).toBe("2");
+    expect(read).toEqual([2, 1, 0]);
+  });
+
+  it("stops reading once it finds a verdict", async () => {
+    const { readPage, read } = pages(["Hi", PASS], [FAIL, "chatter"]);
+    expect(await latestVerdict(readPage)).toBe("3");
+    expect(read).toEqual([1]);
+  });
+});
+
+describe("toCommentPage", () => {
+  const nodes = [
+    {
+      url: "https://github.com/o/r/pull/763#issuecomment-7971650145",
+      body: "## Standards: pass",
+    },
+  ];
+
+  it("keys each comment on the id in its URL, and points to the page before", () => {
+    expect(
+      toCommentPage({
+        nodes,
+        pageInfo: { hasPreviousPage: true, startCursor: "Y3Vyc29y" },
+      }),
+    ).toEqual({
+      comments: [{ id: "7971650145", body: "## Standards: pass" }],
+      earlier: "Y3Vyc29y",
+    });
+  });
+
+  it("has no page before the first", () => {
+    expect(
+      toCommentPage({
+        nodes: [],
+        pageInfo: { hasPreviousPage: false, startCursor: "Y3Vyc29y" },
+      }).earlier,
+    ).toBeNull();
+  });
+});
+
+describe("withVerdicts", () => {
+  it("reads each open PR's verdict once, even when it closes two tickets", async () => {
+    const asked: number[] = [];
+    const tickets = await withVerdicts(
+      [
+        factoryTicket({ openPulls: [pull()] }),
+        factoryTicket({
+          number: 13,
+          openPulls: [pull(), pull({ number: 22 })],
+        }),
+        factoryTicket({ number: 14 }),
+      ],
+      async (number) => {
+        asked.push(number);
+        return number === 21 ? "7971650145" : null;
+      },
+    );
+    expect(asked).toEqual([21, 22]);
+    expect(
+      tickets.map((ticket) => ticket.openPulls.map((pull) => pull.verdict)),
+    ).toEqual([["7971650145"], ["7971650145", null], []]);
   });
 });
 

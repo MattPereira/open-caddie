@@ -111,21 +111,22 @@ function needsOf(spec: Spec): Need[] {
     if (handedOver) needs.set(handedOver.key, handedOver.text);
     if (ticket.open && ticket.labels.includes("agent:blocked"))
       needs.set(`blocked:${number}`, `#${number} is agent:blocked: ${title}`);
-    for (const pull of ticket.openPulls)
+    for (const pull of ticket.openPulls) {
       if (pull.mergeable === "CONFLICTING" && !needs.has(conflictKey(pull)))
         needs.set(
           conflictKey(pull),
           `PR #${pull.number} for #${number} conflicts with main: ${pull.title}`,
         );
-    for (const pull of ticket.openPulls)
+      const { verdictComment } = pull;
       if (
-        pull.verdictComment !== null &&
-        !needs.has(reviewKey(pull, pull.verdictComment))
+        verdictComment !== null &&
+        !needs.has(reviewKey(pull, verdictComment))
       )
         needs.set(
-          reviewKey(pull, pull.verdictComment),
+          reviewKey(pull, verdictComment),
           `PR #${pull.number} for #${number} has a review verdict: ${pull.title}`,
         );
+    }
   }
   return [...needs].map(([key, text]) => ({ key, text }));
 }

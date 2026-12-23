@@ -10,8 +10,14 @@ import {
   users,
 } from "@/db/schema";
 import { createFirstPlatformAdmin } from "@/modules/players/server";
-import { TEST_ORIGIN, createBrowser, locationOf } from "@/test/browser";
+import {
+  TEST_ORIGIN,
+  createBrowser,
+  locationOf,
+  type Browser,
+} from "@/test/browser";
 import { auth } from "./better-auth";
+import { readSession } from "./session";
 import { createSignInLink, createSignInLinkForEmail } from "./sign-in-link";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,7 +38,15 @@ function linkOf(result: Awaited<ReturnType<typeof createSignInLink>>) {
   return new URL(result.url);
 }
 
-async function signedInPlayerId(browser: ReturnType<typeof createBrowser>) {
+async function signedInAs(playerId: string) {
+  const browser = createBrowser(auth.handler);
+  await browser.request(
+    linkOf(await createSignInLink({ playerId, origin: TEST_ORIGIN })),
+  );
+  return browser;
+}
+
+async function signedInPlayerId(browser: Browser) {
   const session = await auth.api.getSession({ headers: browser.headers() });
   return session?.user.id ?? null;
 }
@@ -267,19 +281,12 @@ describe("A Better Auth session", () => {
         isPlatformAdmin: true,
       })
       .returning({ id: users.id });
-    const browser = createBrowser(auth.handler);
-    await browser.request(
-      linkOf(
-        await createSignInLink({ playerId: player.id, origin: TEST_ORIGIN }),
-      ),
-    );
-    return { browser, playerId: player.id };
+    return { browser: await signedInAs(player.id), playerId: player.id };
   }
 
   it("carries the Player's profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
-    const { readSession } = await import("./session");
     const session = await readSession(browser.headers());
 
     expect(session?.user).toMatchObject({
@@ -378,10 +385,7 @@ describe("Signing out", () => {
 
   it("ends the session in Postgres, clears its cookies and sets the signed-out guard", async () => {
     const playerId = await insertPlayer("pat@example.com");
-    const browser = createBrowser(auth.handler);
-    await browser.request(
-      linkOf(await createSignInLink({ playerId, origin: TEST_ORIGIN })),
-    );
+    const browser = await signedInAs(playerId);
     const sessionCookies = new Map(browser.cookies);
 
     await browser.request("/api/auth/sign-out", { method: "POST" });
@@ -393,7 +397,6 @@ describe("Signing out", () => {
     for (const [name, value] of sessionCookies)
       restored.cookies.set(name, value);
     restored.cookies.set("signed-out", "1");
-    const { readSession } = await import("./session");
     expect(await readSession(restored.headers())).toBeNull();
   });
 });
@@ -413,7 +416,7 @@ function unsignedIdToken(claims: Record<string, unknown>) {
 }
 
 async function signInWithGoogle(
-  browser: ReturnType<typeof createBrowser>,
+  browser: Browser,
   google: { sub: string; email: string },
 ) {
   const started = await browser.request("/api/auth/sign-in/social", {
@@ -517,12 +520,7 @@ describe("Signing in with Google", () => {
   it("signs in the Google account's Player, not whoever was signed in on the device", async () => {
     const earlierId = await insertPlayer("earlier@example.com");
     const googleId = await insertPlayer("google@example.com");
-    const browser = createBrowser(auth.handler);
-    await browser.request(
-      linkOf(
-        await createSignInLink({ playerId: earlierId, origin: TEST_ORIGIN }),
-      ),
-    );
+    const browser = await signedInAs(earlierId);
 
     await signInWithGoogle(browser, {
       sub: "google-other",

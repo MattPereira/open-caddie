@@ -5,7 +5,12 @@ import { db } from "@/db";
 import { authSessions, users } from "@/db/schema";
 import { auth } from "@/lib/auth/better-auth";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
-import { TEST_ORIGIN, createBrowser, locationOf } from "@/test/browser";
+import {
+  TEST_ORIGIN,
+  createBrowser,
+  locationOf,
+  type Browser,
+} from "@/test/browser";
 import { proxy } from "./proxy";
 
 const MINUTE_MS = 60 * 1000;
@@ -32,7 +37,7 @@ async function signedInBrowser() {
   return browser;
 }
 
-async function open(browser: ReturnType<typeof createBrowser>, path: string) {
+async function open(browser: Browser, path: string) {
   const response = await proxy(
     new NextRequest(new URL(path, TEST_ORIGIN), { headers: browser.headers() }),
   );

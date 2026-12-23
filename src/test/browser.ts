@@ -50,6 +50,8 @@ export function createBrowser(handler: Handler) {
   };
 }
 
+export type Browser = ReturnType<typeof createBrowser>;
+
 export function locationOf(response: Response) {
   return response.headers.get("location");
 }

@@ -25,9 +25,9 @@ Each rule below comes from a click that missed:
   case-insensitive substring, so `--name In` clicks the first name that
   contains it, such as "Winners", and still prints `✓ Done`. With it, the
   name is case-sensitive: `--name in --exact` matches nothing.
-- **Never use `find text`, and never pass a label to `click`.** `click` takes
-  a CSS selector or an `@ref`, not a label. `find text` misses a label that is
-  a bare text node beside an icon, and can land on Next's inline `<script>`.
+- **Pass `click` a CSS selector or an `@ref`, never a label, and skip
+  `find text`.** `find text` misses a label that is a bare text node beside an
+  icon, and can land on Next's inline `<script>`.
 - **Take a fresh `snapshot -i` before using a ref**, e.g. `click @e11`, after
   any navigation or re-render. A ref from an earlier snapshot can point at
   nothing.

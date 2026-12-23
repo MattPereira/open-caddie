@@ -77,11 +77,19 @@ only for an expand/contract step, and checks the rest itself.
 
 ## Evidence
 
-When the PR changes the UI, check its after state in the browser as part of
-the review. The PR body already shows that state, so your shots cover only
-your own fixes: shoot each fix that changes what a user sees, in its own
-dropdown, `After <sha>: <what it fixed>`, under an `## Evidence` heading at
-the end of the verdict. When none of your fixes changes the UI, the verdict
-ends at the rules list.
+When the PR changes the UI, take your own After shots of each changed screen
+at phone and desktop sizes, open each one with the Read tool, and check its
+alignment, spacing and clipping. Reading the page's text can't show you a
+label that sits 4px off its switch. In the Spec axis's reasoning, name the
+shots you looked at. When you could not look at one, say so there, and why.
+
+Where the PR claims an alignment, or an interaction that shows its new value
+before its save finishes, measure it as `docs/agents/agent-browser.md` shows
+rather than judge it by eye: 2px is hard to see in a shot.
+
+Only shots of your own fixes go in the verdict: shoot each fix that changes
+what a user sees, in its own dropdown, `After <sha>: <what it fixed>`, under
+an `## Evidence` heading at the end of the verdict. When none of your fixes
+changes the UI, the verdict ends at the rules list.
 
 {{SCREENSHOTS}}

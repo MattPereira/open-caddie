@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { googleSignInUrl, sendSignInLink, signOut } from "@/auth";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
-import { failedSignInPath } from "./return-path";
+import { loginPath } from "./return-path";
 
 export async function signInWithEmail(
   email: string,
@@ -21,16 +21,14 @@ export async function signInWithEmail(
 
   await sendSignInLink(normalized, {
     returnTo,
-    onFailure: failedSignInPath(returnTo),
+    onFailure: loginPath(returnTo),
   });
 
   return { ok: true };
 }
 
 export async function signInWithGoogle(returnTo: string) {
-  redirect(
-    await googleSignInUrl({ returnTo, onFailure: failedSignInPath(returnTo) }),
-  );
+  redirect(await googleSignInUrl({ returnTo, onFailure: loginPath(returnTo) }));
 }
 
 export async function signOutAction() {

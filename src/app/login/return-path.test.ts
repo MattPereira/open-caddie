@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { failedSignInPath, returnPath } from "./return-path";
+import { loginPath, returnPath } from "./return-path";
 
 it.each(["/", "/matches/5", "/clubs/ccgc?season=2&tab=a"])(
   "returns to %s",
@@ -24,12 +24,12 @@ it.each([
   expect(returnPath(callbackUrl)).toBe("/");
 });
 
-it("sends a failed sign-in for home to a bare /login", () => {
-  expect(failedSignInPath("/")).toBe("/login");
+it("sends a sign-in for home to a bare /login", () => {
+  expect(loginPath("/")).toBe("/login");
 });
 
-it("sends a failed sign-in back to /login, remembering the page it was for", () => {
-  expect(failedSignInPath("/clubs/ccgc?season=2&tab=a")).toBe(
+it("sends a sign-in to /login, remembering the page it was for", () => {
+  expect(loginPath("/clubs/ccgc?season=2&tab=a")).toBe(
     `/login?callbackUrl=${encodeURIComponent("/clubs/ccgc?season=2&tab=a")}`,
   );
 });

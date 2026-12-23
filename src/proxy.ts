@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { loginPath } from "@/app/login/return-path";
 import { renewSession } from "@/lib/auth/session";
 
 const OPEN_PATHS = new Set([
@@ -39,10 +40,7 @@ export async function proxy(request: NextRequest) {
 
 function loginFor(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const login = new URL("/login", request.nextUrl);
-  const requested = pathname + search;
-  if (requested !== "/") login.searchParams.set("callbackUrl", requested);
-  return login;
+  return new URL(loginPath(pathname + search), request.nextUrl);
 }
 
 function isOpen(pathname: string) {

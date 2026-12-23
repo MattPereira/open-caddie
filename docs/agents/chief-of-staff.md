@@ -173,7 +173,7 @@ Start the check when a spec gets the label, from the main checkout, as a backgro
 node scripts/chief/watch-spec.ts
 ```
 
-It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a breaking schema change needs its chain, a PR for the spec conflicts, a PR for the spec gets a review verdict, passing or failing, a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
+It finds the spec by its label, and exits at once if none is running. Otherwise it exits when an [Orca worker](#orca-worker) ticket can start, a breaking schema change needs its chain, a PR for the spec conflicts, a PR for the spec gets a review verdict (passing or failing), a ticket is labelled `agent:blocked`, the spec closes, or GitHub keeps failing. Each time it wakes you:
 
 1. Run the restart command it printed, in the background again, before you act. Its `--known` list keeps the check from waking you again for what it just told you. A new session has no list, so its first check reports everything outstanding.
 2. Rank the spec's new `**Not Remote AFK:**` and `**Breaking schema change:**` tickets, including those still waiting on a blocker: `node .agents/skills/prioritize/board.ts set <n>=<priority>,<size>`. Give one that holds up others a higher Priority than the rest.

@@ -1,7 +1,6 @@
 ---
 name: retro-remote-afk
-description: Run a Retro over the oldest batch of Remote AFK runs not yet retroed, with one subagent reading each issue's runs in full, or read specific runs by id.
-disable-model-invocation: true
+description: Run a Retro over the oldest batch of Remote AFK runs not yet retroed, or read specific runs by id. Use when a prompt asks for `/retro-remote-afk` or an AFK Retro, or asks what happened in a Remote AFK run.
 ---
 
 # Retro Remote AFK

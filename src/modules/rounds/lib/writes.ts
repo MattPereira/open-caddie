@@ -196,6 +196,27 @@ export async function insertEventRounds(
     .returning({ id: rounds.id, playerId: rounds.playerId });
 }
 
+export type TournamentSkinsChoiceResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function setPlaysTournamentSkins(
+  roundId: number,
+  playsTournamentSkins: boolean,
+): Promise<TournamentSkinsChoiceResult> {
+  const [updated] = await db
+    .update(rounds)
+    .set({ playsTournamentSkins })
+    .where(and(eq(rounds.id, roundId), isNotNull(rounds.tournamentId)))
+    .returning({ id: rounds.id });
+  if (updated) return { ok: true };
+
+  const roundExists = (await db.$count(rounds, eq(rounds.id, roundId))) > 0;
+  return roundExists
+    ? { ok: false, error: "That Round isn't in a Tournament." }
+    : { ok: false, error: "Player's round not found." };
+}
+
 export type EditEventResult = { ok: true } | { ok: false; error: string };
 
 export async function editEvent(

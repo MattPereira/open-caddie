@@ -225,6 +225,13 @@
       "when": 1797980271804,
       "tag": "0031_add_clubs_counted_round_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798003389907,
+      "tag": "0032_rounds_plays_tournament_skins",
+      "breakpoints": true
     }
   ]
 }

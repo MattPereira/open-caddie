@@ -23,6 +23,7 @@ export type GreenieResult = ResultsPlayer & {
 
 export type TournamentSkinsRound = ResultsPlayer & {
   isComplete: boolean;
+  playsTournamentSkins: boolean;
   playingHandicap: number;
   scores: readonly {
     hole: number;
@@ -83,8 +84,11 @@ export type TournamentSkinsCell = {
   wonSkin: boolean;
 };
 
+export type TournamentSkinsGroup = "counted" | "incomplete" | "notPlaying";
+
 export type TournamentSkinsRow<T extends TournamentSkinsRound> = {
   round: T;
+  group: TournamentSkinsGroup;
   skinsWon: number;
   cells: TournamentSkinsCell[];
 };
@@ -97,10 +101,12 @@ export type TournamentSkinsTable<T extends TournamentSkinsRound> = {
 export function tournamentSkinsTable<T extends TournamentSkinsRound>(
   rounds: readonly T[],
 ): TournamentSkinsTable<T> {
-  const completeRounds = rounds.filter((round) => round.isComplete);
+  const countedRounds = rounds.filter(
+    (round) => skinsGroup(round) === "counted",
+  );
   const scoredHoles = HOLE_NUMBERS.map((hole) => ({
     hole,
-    ...scoreSkinsHole(completeRounds, hole),
+    ...scoreSkinsHole(countedRounds, hole),
   }));
 
   const rows = rounds.map((round) => {
@@ -116,6 +122,7 @@ export function tournamentSkinsTable<T extends TournamentSkinsRound>(
 
     return {
       round,
+      group: skinsGroup(round),
       skinsWon: cells.filter((cell) => cell.wonSkin).length,
       cells,
     };
@@ -125,23 +132,38 @@ export function tournamentSkinsTable<T extends TournamentSkinsRound>(
     holes: scoredHoles.map(({ hole, result }) => ({ hole, result })),
     rows: rows.sort(
       (a, b) =>
-        Number(b.round.isComplete) - Number(a.round.isComplete) ||
+        SKINS_GROUP_RANK[a.group] - SKINS_GROUP_RANK[b.group] ||
         b.skinsWon - a.skinsWon ||
         comparePlayers(a.round, b.round),
     ),
   };
 }
 
+export function hasCountedSkinsRound(rounds: readonly TournamentSkinsRound[]) {
+  return rounds.some((round) => skinsGroup(round) === "counted");
+}
+
+const SKINS_GROUP_RANK: Record<TournamentSkinsGroup, number> = {
+  counted: 0,
+  incomplete: 1,
+  notPlaying: 2,
+};
+
+function skinsGroup(round: TournamentSkinsRound): TournamentSkinsGroup {
+  if (!round.playsTournamentSkins) return "notPlaying";
+  return round.isComplete ? "counted" : "incomplete";
+}
+
 function scoreSkinsHole<T extends TournamentSkinsRound>(
-  completeRounds: readonly T[],
+  countedRounds: readonly T[],
   hole: number,
 ): { result: TournamentSkinsHoleResult; winner?: TournamentSkin<T> } {
-  const holeScores = completeRounds.flatMap((round) => {
+  const holeScores = countedRounds.flatMap((round) => {
     const score = netHoleScore(round, hole);
     return score ? [{ hole, round, ...score }] : [];
   });
 
-  if (holeScores.length === 0 || holeScores.length !== completeRounds.length) {
+  if (holeScores.length === 0 || holeScores.length !== countedRounds.length) {
     return { result: "skipped" };
   }
 

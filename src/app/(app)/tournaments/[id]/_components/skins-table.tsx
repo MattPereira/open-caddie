@@ -1,5 +1,6 @@
 import { displayName, getInitials } from "@/modules/players";
 import {
+  hasCountedSkinsRound,
   tournamentSkinsTable,
   type TournamentSkinsCell,
   type TournamentSkinsHoleResult,
@@ -25,6 +26,11 @@ import { cn } from "@/lib/utils";
 type SkinsTableRound = TournamentSkinsRound & { id: number | string };
 type Hole = { hole: number; result: TournamentSkinsHoleResult };
 type Row = TournamentSkinsRow<SkinsTableRound>;
+type RowGroups = {
+  countedRows: Row[];
+  incompleteRows: Row[];
+  notPlayingRows: Row[];
+};
 
 const NINES = [
   { value: "out", label: "Out", start: 0 },
@@ -32,11 +38,14 @@ const NINES = [
 ] as const;
 
 export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
-  if (!rounds.some((round) => round.isComplete)) return null;
+  if (!hasCountedSkinsRound(rounds)) return null;
 
   const { holes, rows } = tournamentSkinsTable(rounds);
-  const completeRows = rows.filter((row) => row.round.isComplete);
-  const incompleteRows = rows.filter((row) => !row.round.isComplete);
+  const groups: RowGroups = {
+    countedRows: rows.filter((row) => row.group === "counted"),
+    incompleteRows: rows.filter((row) => row.group === "incomplete"),
+    notPlayingRows: rows.filter((row) => row.group === "notPlaying"),
+  };
 
   return (
     <section
@@ -53,15 +62,7 @@ export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
       </div>
 
       <ResponsiveTable
-        desktop={
-          <SkinsGrid
-            holes={holes}
-            completeRows={completeRows}
-            incompleteRows={incompleteRows}
-            nines={[0, 9]}
-            totals
-          />
-        }
+        desktop={<SkinsGrid holes={holes} {...groups} nines={[0, 9]} totals />}
         mobile={
           <Tabs defaultValue="totals" className="gap-3">
             <TabsList className="w-full sm:w-fit">
@@ -79,20 +80,13 @@ export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
               ))}
             </TabsList>
             <TabsContent value="totals">
-              <SkinsGrid
-                holes={holes}
-                completeRows={completeRows}
-                incompleteRows={incompleteRows}
-                nines={[]}
-                totals
-              />
+              <SkinsGrid holes={holes} {...groups} nines={[]} totals />
             </TabsContent>
             {NINES.map((nine) => (
               <TabsContent key={nine.value} value={nine.value}>
                 <SkinsGrid
                   holes={holes}
-                  completeRows={completeRows}
-                  incompleteRows={incompleteRows}
+                  {...groups}
                   nines={[nine.start]}
                   totals={false}
                 />
@@ -107,14 +101,13 @@ export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
 
 function SkinsGrid({
   holes,
-  completeRows,
+  countedRows,
   incompleteRows,
+  notPlayingRows,
   nines,
   totals,
-}: {
+}: RowGroups & {
   holes: Hole[];
-  completeRows: Row[];
-  incompleteRows: Row[];
   nines: readonly number[];
   totals: boolean;
 }) {
@@ -165,7 +158,7 @@ function SkinsGrid({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {completeRows.map((row) => (
+          {countedRows.map((row) => (
             <PlayerRow
               key={row.round.id}
               row={row}
@@ -175,30 +168,35 @@ function SkinsGrid({
             />
           ))}
         </TableBody>
-        {incompleteRows.length > 0 ? (
-          <TableBody className="border-t">
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columnCount}
-                className="bg-muted/30 px-2 py-1.5 text-xs text-muted-foreground"
-              >
-                Incomplete rounds · doesn’t count
-              </TableCell>
-            </TableRow>
-            {incompleteRows.map((row) => (
-              <PlayerRow
-                key={row.round.id}
-                row={row}
-                nines={nines}
-                totals={totals}
-                tiedHoles={tiedHoles}
-              />
-            ))}
-          </TableBody>
-        ) : null}
+        {[
+          { label: "Incomplete rounds · doesn’t count", rows: incompleteRows },
+          { label: "Not playing skins", rows: notPlayingRows },
+        ].map((group) =>
+          group.rows.length > 0 ? (
+            <TableBody key={group.label} className="border-t">
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={columnCount}
+                  className="bg-muted/30 px-2 py-1.5 text-xs text-muted-foreground"
+                >
+                  {group.label}
+                </TableCell>
+              </TableRow>
+              {group.rows.map((row) => (
+                <PlayerRow
+                  key={row.round.id}
+                  row={row}
+                  nines={nines}
+                  totals={totals}
+                  tiedHoles={tiedHoles}
+                />
+              ))}
+            </TableBody>
+          ) : null,
+        )}
         <SkinFooter
           holes={holes}
-          rows={completeRows}
+          rows={countedRows}
           nines={nines}
           totals={totals}
         />
@@ -318,7 +316,7 @@ function PlayerRow({
   totals: boolean;
   tiedHoles: ReadonlySet<number>;
 }) {
-  const counts = row.round.isComplete;
+  const counts = row.group === "counted";
   const firstName =
     row.round.firstName ?? row.round.username ?? row.round.lastName ?? "";
   const skinsIn = (start: number) =>

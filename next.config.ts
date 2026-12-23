@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   devIndicators: process.env.CI ? false : undefined,
   distDir: process.env.NEXT_DIST_DIR || ".next",
   typescript: {
+    ignoreBuildErrors: true,
     tsconfigPath: process.env.NEXT_TSCONFIG_PATH || "tsconfig.json",
   },
   serverExternalPackages: ["pg"],

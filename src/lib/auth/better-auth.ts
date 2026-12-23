@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
@@ -51,7 +51,22 @@ async function isPlayerEmail(email: string) {
   return player !== undefined;
 }
 
-async function refuseUnlessPlayer(profile: { email?: string }) {
+async function isLinkedGoogleAccount(googleId: string) {
+  const [account] = await db
+    .select({ id: authAccounts.id })
+    .from(authAccounts)
+    .where(
+      and(
+        eq(authAccounts.providerId, "google"),
+        eq(authAccounts.accountId, googleId),
+      ),
+    )
+    .limit(1);
+  return account !== undefined;
+}
+
+async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
+  if (await isLinkedGoogleAccount(profile.sub)) return {};
   const email = normalizeEmail(profile.email ?? "");
   if (!email || !(await isPlayerEmail(email))) {
     throw refusedGoogleSignIn(email);

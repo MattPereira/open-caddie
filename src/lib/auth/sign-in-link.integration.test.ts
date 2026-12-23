@@ -469,7 +469,7 @@ describe("Signing in with Google", () => {
 
     const response = await signInWithGoogle(browser, {
       sub: "google-pat",
-      email: "pat@example.com",
+      email: "pat.since@example.com",
     });
 
     expect(locationOf(response)).toBe("/matches/5");

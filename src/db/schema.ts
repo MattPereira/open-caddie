@@ -39,6 +39,14 @@ export const courseScorecardImportStatuses = [
 export type CourseScorecardImportStatus =
   (typeof courseScorecardImportStatuses)[number];
 
+const betterAuthTimestamps = {
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
 export const users = pgTable("user", {
   id: text("id")
     .primaryKey()
@@ -52,11 +60,7 @@ export const users = pgTable("user", {
   firstName: text("firstName"),
   lastName: text("lastName"),
   isPlatformAdmin: boolean("isPlatformAdmin").notNull().default(false),
-  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
-  updatedAt: timestamp("updatedAt", { mode: "date" })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
+  ...betterAuthTimestamps,
 });
 
 /* oxlint-disable local/player-domain-term */
@@ -108,11 +112,7 @@ export const authAccounts = pgTable(
     }),
     scope: text("scope"),
     password: text("password"),
-    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date" })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
+    ...betterAuthTimestamps,
   },
   (a) => [
     index("auth_account_userId_idx").on(a.userId),
@@ -126,11 +126,7 @@ export const authSessions = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
     token: text("token").notNull().unique(),
-    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date" })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
+    ...betterAuthTimestamps,
     ipAddress: text("ipAddress"),
     userAgent: text("userAgent"),
     userId: text("userId")
@@ -149,11 +145,7 @@ export const authVerifications = pgTable(
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
     expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
-    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date" })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
+    ...betterAuthTimestamps,
   },
   (v) => [index("auth_verification_identifier_idx").on(v.identifier)],
 );

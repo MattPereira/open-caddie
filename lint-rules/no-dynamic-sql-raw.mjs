@@ -1,13 +1,8 @@
+import { isSqlRaw } from "./sql-ast.mjs";
+
 const isStaticString = (node) =>
   (node.type === "Literal" && typeof node.value === "string") ||
   (node.type === "TemplateLiteral" && node.expressions.length === 0);
-
-const isSqlRaw = (callee) =>
-  callee.type === "MemberExpression" &&
-  !callee.computed &&
-  callee.object.type === "Identifier" &&
-  callee.object.name === "sql" &&
-  callee.property.name === "raw";
 
 const rule = {
   meta: {

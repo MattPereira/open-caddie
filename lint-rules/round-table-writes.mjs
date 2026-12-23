@@ -1,3 +1,5 @@
+import { isSqlRaw } from "./sql-ast.mjs";
+
 const ROUND_WRITES = "src/modules/rounds/lib/writes.ts";
 const SCORECARD_WRITES = "src/modules/rounds/lib/scorecard-writes.ts";
 
@@ -36,14 +38,6 @@ const sqlWrites = (text) =>
   }));
 
 const isSqlTag = (tag) => tag.type === "Identifier" && tag.name === "sql";
-
-const isSqlRaw = (callee) =>
-  callee.type === "MemberExpression" &&
-  !callee.computed &&
-  callee.object.type === "Identifier" &&
-  callee.object.name === "sql" &&
-  callee.property.type === "Identifier" &&
-  callee.property.name === "raw";
 
 const staticText = (node) => {
   if (node?.type === "Literal" && typeof node.value === "string")

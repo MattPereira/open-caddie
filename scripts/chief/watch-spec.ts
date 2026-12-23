@@ -9,6 +9,7 @@ export interface Pull {
   title: string;
   head: string;
   mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
+  verdictComment: string | null;
 }
 
 export interface Ticket {
@@ -98,6 +99,10 @@ function conflictKey(pull: Pull): string {
   return `conflict:${pull.number}@${pull.head}`;
 }
 
+function reviewKey(pull: Pull, verdictComment: string): string {
+  return `review:${pull.number}@${verdictComment}`;
+}
+
 function needsOf(spec: Spec): Need[] {
   const needs = new Map<string, string>();
   for (const ticket of spec.tickets) {
@@ -106,12 +111,22 @@ function needsOf(spec: Spec): Need[] {
     if (handedOver) needs.set(handedOver.key, handedOver.text);
     if (ticket.open && ticket.labels.includes("agent:blocked"))
       needs.set(`blocked:${number}`, `#${number} is agent:blocked: ${title}`);
-    for (const pull of ticket.openPulls)
+    for (const pull of ticket.openPulls) {
       if (pull.mergeable === "CONFLICTING" && !needs.has(conflictKey(pull)))
         needs.set(
           conflictKey(pull),
           `PR #${pull.number} for #${number} conflicts with main: ${pull.title}`,
         );
+      const { verdictComment } = pull;
+      if (
+        verdictComment !== null &&
+        !needs.has(reviewKey(pull, verdictComment))
+      )
+        needs.set(
+          reviewKey(pull, verdictComment),
+          `PR #${pull.number} for #${number} has a review verdict: ${pull.title}`,
+        );
+    }
   }
   return [...needs].map(([key, text]) => ({ key, text }));
 }
@@ -249,6 +264,7 @@ function toTicket(node: TicketNode): Ticket {
         title: pull.title,
         head: pull.headRefOid.slice(0, 7),
         mergeable: pull.mergeable,
+        verdictComment: null,
       })),
   };
 }
@@ -264,6 +280,103 @@ export function isMet(blocker: {
   stateReason: string | null;
 }): boolean {
   return blocker.state === "CLOSED" && blocker.stateReason === "COMPLETED";
+}
+
+const AGENT_REVIEW_VERDICT_LINE = /^## Standards:/m;
+
+export interface Comment {
+  id: string;
+  body: string;
+}
+
+export interface CommentPage {
+  comments: Comment[];
+  earlier: string | null;
+}
+
+export async function latestVerdict(
+  readPage: (before: string | null) => Promise<CommentPage>,
+): Promise<string | null> {
+  for (let before: string | null = null; ;) {
+    const { comments, earlier } = await readPage(before);
+    const verdict = comments.findLast(({ body }) =>
+      AGENT_REVIEW_VERDICT_LINE.test(body),
+    );
+    if (verdict) return verdict.id;
+    if (earlier === null) return null;
+    before = earlier;
+  }
+}
+
+export async function withVerdicts(
+  tickets: Ticket[],
+  readVerdict: (pull: number) => Promise<string | null>,
+): Promise<Ticket[]> {
+  const pulls = new Set(
+    tickets.flatMap((ticket) => ticket.openPulls.map((pull) => pull.number)),
+  );
+  const verdicts = new Map(
+    await Promise.all(
+      [...pulls].map(async (pull) => [pull, await readVerdict(pull)] as const),
+    ),
+  );
+  return tickets.map((ticket) => ({
+    ...ticket,
+    openPulls: ticket.openPulls.map((pull) => ({
+      ...pull,
+      verdictComment: verdicts.get(pull.number) ?? null,
+    })),
+  }));
+}
+
+const COMMENTS_QUERY = `
+  query ($owner: String!, $name: String!, $pull: Int!, $before: String) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $pull) {
+        comments(last: 100, before: $before) {
+          nodes { url body }
+          pageInfo { hasPreviousPage startCursor }
+        }
+      }
+    }
+  }
+`;
+
+interface CommentsNode {
+  nodes: { url: string; body: string }[];
+  pageInfo: { hasPreviousPage: boolean; startCursor: string | null };
+}
+
+export function toCommentPage({ nodes, pageInfo }: CommentsNode): CommentPage {
+  return {
+    comments: nodes.map(({ url, body }) => ({
+      id: url.slice(url.lastIndexOf("-") + 1),
+      body,
+    })),
+    earlier: pageInfo.hasPreviousPage ? pageInfo.startCursor : null,
+  };
+}
+
+async function readCommentPage(
+  pull: number,
+  before: string | null,
+): Promise<CommentPage> {
+  const { data } = await gh<{
+    data: { repository: { pullRequest: { comments: CommentsNode } } };
+  }>(
+    "api",
+    "graphql",
+    "-F",
+    "owner={owner}",
+    "-F",
+    "name={repo}",
+    "-F",
+    `pull=${pull}`,
+    ...(before === null ? [] : ["-f", `before=${before}`]),
+    "-f",
+    `query=${COMMENTS_QUERY}`,
+  );
+  return toCommentPage(data.repository.pullRequest.comments);
 }
 
 const SPEC_QUERY = `
@@ -325,7 +438,9 @@ const cliGitHub: SpecGitHub = {
     const { issue } = data.repository;
     return {
       open: issue.state === "OPEN",
-      tickets: ticketsAndChainSteps(issue),
+      tickets: await withVerdicts(ticketsAndChainSteps(issue), (pull) =>
+        latestVerdict((before) => readCommentPage(pull, before)),
+      ),
     };
   },
 };

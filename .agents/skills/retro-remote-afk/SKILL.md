@@ -116,8 +116,8 @@ If a Finding no longer clears the bar after that, it goes on the page instead.
 
 Then file what's left:
 
-- **New**: an issue titled by the problem, labelled `retro-finding` and `needs-triage`. Its body has enough context for an agent that has only the issue.
-- **Reopened**: reopen the issue, leave it only the two labels a new one gets, so it waits in Triage too, and comment with the evidence. For one rejected before, say what got worse.
+- **New**: an issue titled by the problem, labelled `retro-finding` and `agent:explore`, which starts a read-only run that comments with the cause, whether it's worth fixing, and a fix. Then it waits for the human's decision. Its body has enough context for an agent that has only the issue.
+- **Reopened**: reopen the issue, comment with the evidence, then leave it only the two labels a new one gets, so explore reads that evidence too. For one rejected before, say what got worse.
 - **New evidence** on any other Finding: a comment on its issue.
 
 Write each issue body and evidence comment under two headers:

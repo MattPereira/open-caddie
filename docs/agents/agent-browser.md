@@ -21,9 +21,10 @@ agent-browser wait '[data-hydrated]'
 Use `click @e11` (refs come from `snapshot -i`) or `find role button click --name Scoreboard`.
 Then confirm something changed, e.g. `wait '[role=dialog]'`.
 
-## Check by reading the DOM
+## Check behaviour in the DOM, layout in the image
 
-A screenshot can't tell you whether a fix worked. Read the DOM instead:
+The DOM tells you whether behaviour worked. Layout needs the image itself: take
+a screenshot and open it with the Read tool. For behaviour, read the DOM:
 
 ```bash
 agent-browser get count 'a[href^="/players/"]'
@@ -34,6 +35,26 @@ agent-browser errors
 The console buffer is shared across sessions, so `console` and `errors` can
 show another project's lines. Run `console --clear` and `errors --clear`
 before the action you are checking.
+
+### Measure what the eye can miss
+
+When a change claims two things line up, compare their boxes rather than a
+screenshot. `get box` prints each one's `x`, `y`, `width` and `height`;
+their centres, `y + height / 2` across a row, should match:
+
+```bash
+agent-browser get box '[role=switch]'
+agent-browser get box 'label'
+```
+
+When an interaction shows its new value before its save finishes, record every
+change of that value through the save, so a flash of the old one shows up:
+
+```bash
+agent-browser eval "window.seen=[];new MutationObserver(()=>seen.push(document.querySelector('[role=switch]').getAttribute('aria-checked'))).observe(document.body,{subtree:true,attributes:true})"
+agent-browser click @e11
+agent-browser eval "JSON.stringify(window.seen)"
+```
 
 ## Sign in
 

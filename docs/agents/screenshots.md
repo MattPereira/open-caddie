@@ -1,6 +1,9 @@
 Screenshots are evidence for a change that shows in the UI. Drive the app with
 agent-browser (docs/agents/agent-browser.md).
 
+Open each shot with the Read tool before you link it: a layout flaw shows only
+in the image.
+
 ### What to shoot
 
 | Shot                                                | When                                |

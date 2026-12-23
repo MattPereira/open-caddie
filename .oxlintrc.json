@@ -118,7 +118,7 @@
     "vitest/no-focused-tests": "error",
     "vitest/no-disabled-tests": "error",
     "vitest/require-mock-type-parameters": "off",
-    "vitest/require-to-throw-message": "off",
+    "vitest/require-to-throw-message": "error",
 
     "local/player-domain-term": "error",
     "local/no-dynamic-sql-raw": "error",

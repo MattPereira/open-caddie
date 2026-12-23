@@ -73,3 +73,11 @@ uses `useAppSearchParams`. A new param starts as a name in `AppSearchParams`.
 Lint bans `useSearchParams` elsewhere, but it can't catch a hand-written
 `"?tab=rounds"`. Auth.js's params (`callbackUrl`, `error`, `email`, `token`)
 stay hand-written, since Auth.js sets some of them.
+
+## Error tests name their error
+
+A test of a refusal or an error asserts the specific error it is named for:
+its message, class or Postgres code (`pgCode`), so any other error fails it.
+`vitest/require-to-throw-message` bans a bare `toThrow()`. A test of a
+script's exit code also asserts the output it expects, since a crash exits
+non-zero too.

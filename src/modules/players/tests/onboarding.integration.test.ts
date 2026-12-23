@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { readSignInFields } from "@/test/db/seed";
+import { pgCode } from "@/lib/pg-errors";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -80,12 +81,13 @@ describe("Onboarding", () => {
 
     it("throws a database error that isn't a taken username, such as a NUL byte Postgres refuses", async () => {
       const player = await fixtures.player();
-      await expect(
-        players.completeOnboarding(player.id, {
+      const thrown = await players
+        .completeOnboarding(player.id, {
           firstName: "Ann\u0000",
           lastName: "Lee",
-        }),
-      ).rejects.toThrow();
+        })
+        .catch((e: unknown) => e);
+      expect(pgCode(thrown)).toBe("22021");
     });
   });
 });

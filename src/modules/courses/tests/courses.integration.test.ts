@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { del } from "@/test/mocks/blob";
+import { pgCode } from "@/lib/pg-errors";
 import { createFixtures, fixturePar } from "@/test/fixtures";
 import { HOLE_COUNT } from "@/modules/courses";
 import * as courses from "../server";
@@ -155,7 +156,10 @@ describe("Courses", () => {
     it("throws a database error that isn't a name clash", async () => {
       const input = createInput();
       input.tees[0].slope = 999;
-      await expect(courses.createCourse(admin.id, input)).rejects.toThrow();
+      const thrown = await courses
+        .createCourse(admin.id, input)
+        .catch((e: unknown) => e);
+      expect(pgCode(thrown)).toBe("23514");
       expect(await stored(input.handle)).toBeUndefined();
     });
 

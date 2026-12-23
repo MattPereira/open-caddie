@@ -215,8 +215,8 @@ describe("Course Scorecard Import", () => {
     if (paused.outcome !== "paused") return;
 
     removeFault = await failCourseHoleInserts(name);
-    await expect(
-      importWithMissingMetadata.continue({
+    const thrown = await importWithMissingMetadata
+      .continue({
         actorId: run.actorId,
         importId: paused.import.id,
         expectedRevision: paused.import.revision,
@@ -224,8 +224,11 @@ describe("Course Scorecard Import", () => {
           kind: "resolve",
           teeMetadata: { "tee:0:metadata": { rating: 71, slope: 125 } },
         },
-      }),
-    ).rejects.toThrow();
+      })
+      .catch((e: unknown) => e);
+    expect(thrown).toMatchObject({
+      cause: { message: "forced course_holes insert failure" },
+    });
 
     expect(await getCourseForEdit(paused.import.target.handle)).toBeUndefined();
     const inspected = await importWithMissingMetadata.inspect({

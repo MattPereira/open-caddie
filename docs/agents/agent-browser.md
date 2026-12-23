@@ -39,20 +39,28 @@ before the action you are checking.
 ### Measure what the eye can miss
 
 When a change claims two things line up, compare their boxes rather than a
-screenshot. `get box` prints each one's `x`, `y`, `width` and `height`;
-their centres, `y + height / 2` across a row, should match:
+screenshot. `get box` prints an element's `x`, `y`, `width` and `height`;
+their centres, `y + height / 2` across a row, should match. It measures only
+the first element its selector matches, so pass a ref from `snapshot -i`:
 
 ```bash
-agent-browser get box '[role=switch]'
-agent-browser get box 'label'
+agent-browser get box @e19
+```
+
+For a control and its label, one `eval` prints both centres for every pair on
+the page:
+
+```bash
+agent-browser eval "JSON.stringify([...document.querySelectorAll('[role=switch]')].map(s=>[s,s.labels[0]].map(e=>{const r=e.getBoundingClientRect();return r.y+r.height/2})))"
 ```
 
 When an interaction shows its new value before its save finishes, record every
-change of that value through the save, so a flash of the old one shows up:
+change of that value on the element you click, through the save, so a flash of
+the old one shows up:
 
 ```bash
-agent-browser eval "window.seen=[];new MutationObserver(()=>seen.push(document.querySelector('[role=switch]').getAttribute('aria-checked'))).observe(document.body,{subtree:true,attributes:true})"
-agent-browser click @e11
+agent-browser eval "window.seen=[];const s=document.querySelector('[role=switch]');new MutationObserver(()=>seen.push(s.getAttribute('aria-checked'))).observe(s,{attributeFilter:['aria-checked']})"
+agent-browser click '[role=switch]'
 agent-browser eval "JSON.stringify(window.seen)"
 ```
 

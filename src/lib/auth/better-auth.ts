@@ -40,8 +40,9 @@ const ANY_ORIGIN = "http://localhost";
 
 async function loginParamsOfSignIn() {
   const errorURL = (await getOAuthState())?.errorURL;
-  const url = errorURL ? URL.parse(errorURL, ANY_ORIGIN) : null;
-  return url?.pathname === "/login" ? url.searchParams : new URLSearchParams();
+  return new URLSearchParams(
+    errorURL && URL.parse(errorURL, ANY_ORIGIN)?.search,
+  );
 }
 
 async function refusedGoogleSignIn(email: string) {

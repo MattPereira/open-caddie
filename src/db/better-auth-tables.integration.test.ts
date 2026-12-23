@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { db } from "@/db";
+import { db, type Transaction } from "@/db";
 import { accounts, authAccounts, users } from "@/db/schema";
+import { rolledBack } from "@/test/db/rollback";
 import { createFixtures } from "@/test/fixtures";
 
 const statements = readFile(
@@ -19,28 +20,17 @@ async function dataStatement(starts: string) {
   return statement;
 }
 
-class Rollback extends Error {}
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 async function runTwice<T>(
   starts: string,
   read: (tx: Transaction) => Promise<T>,
 ) {
   const statement = await dataStatement(starts);
-  const seen: T[] = [];
-  await db
-    .transaction(async (tx) => {
-      await tx.execute(statement);
-      seen.push(await read(tx));
-      await tx.execute(statement);
-      seen.push(await read(tx));
-      throw new Rollback();
-    })
-    .catch((e: unknown) => {
-      if (!(e instanceof Rollback)) throw e;
-    });
-  return seen;
+  return rolledBack(async (tx) => {
+    await tx.execute(statement);
+    const first = await read(tx);
+    await tx.execute(statement);
+    return [first, await read(tx)];
+  });
 }
 
 /* oxlint-disable local/player-domain-term */

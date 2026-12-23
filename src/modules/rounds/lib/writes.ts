@@ -204,21 +204,17 @@ export async function setPlaysTournamentSkins(
   roundId: number,
   playsTournamentSkins: boolean,
 ): Promise<TournamentSkinsChoiceResult> {
-  const [round] = await db
-    .select({ tournamentId: rounds.tournamentId })
-    .from(rounds)
-    .where(eq(rounds.id, roundId))
-    .limit(1);
-  if (!round) return { ok: false, error: "Player's round not found." };
-  if (round.tournamentId == null) {
-    return { ok: false, error: "That Round isn't in a Tournament." };
-  }
-
-  await db
+  const [updated] = await db
     .update(rounds)
     .set({ playsTournamentSkins })
-    .where(eq(rounds.id, roundId));
-  return { ok: true };
+    .where(and(eq(rounds.id, roundId), isNotNull(rounds.tournamentId)))
+    .returning({ id: rounds.id });
+  if (updated) return { ok: true };
+
+  const roundExists = (await db.$count(rounds, eq(rounds.id, roundId))) > 0;
+  return roundExists
+    ? { ok: false, error: "That Round isn't in a Tournament." }
+    : { ok: false, error: "Player's round not found." };
 }
 
 export type EditEventResult = { ok: true } | { ok: false; error: string };

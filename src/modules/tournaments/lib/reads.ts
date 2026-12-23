@@ -228,3 +228,23 @@ export type TournamentPairing = Awaited<
 >[number];
 
 export type TournamentPairingMember = TournamentPairing["members"][number];
+
+export const getTournamentSkinsPlayers = cache(async (tournamentId: number) => {
+  const tournament = await getTournamentById(tournamentId);
+  if (!tournament) return [];
+  return tournament.rounds
+    .map((round) => ({
+      roundId: round.id,
+      firstName: round.firstName,
+      lastName: round.lastName,
+      username: round.username,
+      image: round.image,
+      isGuest: round.isGuest,
+      playsTournamentSkins: round.playsTournamentSkins,
+    }))
+    .sort(comparePairingMembers);
+});
+
+export type TournamentSkinsPlayer = Awaited<
+  ReturnType<typeof getTournamentSkinsPlayers>
+>[number];

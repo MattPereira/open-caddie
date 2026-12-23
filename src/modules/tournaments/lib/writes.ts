@@ -5,7 +5,11 @@ import { clubs, rounds, tournaments, users } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";
-import { editEvent, insertEventRounds } from "@/modules/rounds/server";
+import {
+  editEvent,
+  insertEventRounds,
+  setPlaysTournamentSkins,
+} from "@/modules/rounds/server";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import {
   getOrCreateCurrentSeason,
@@ -164,6 +168,24 @@ export async function addPlayersToTournament(
   );
 
   return { ok: true, added: inserted.length };
+}
+
+export async function choosePlaysTournamentSkins(
+  playerId: string,
+  values: { roundId: number; playsTournamentSkins: boolean },
+): Promise<TournamentWriteResult> {
+  const admin = await requirePlatformAdmin(
+    playerId,
+    "Only admins can choose who plays Tournament Skins.",
+  );
+  if (!admin.ok) return admin;
+
+  const chosen = await setPlaysTournamentSkins(
+    values.roundId,
+    values.playsTournamentSkins,
+  );
+  if (!chosen.ok) return chosen;
+  return { ok: true, id: values.roundId };
 }
 
 function writeFailure(e: unknown, fallback: string) {

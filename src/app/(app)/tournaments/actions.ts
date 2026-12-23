@@ -100,5 +100,16 @@ export const removeRoundFromPairing = authedAction(
     refreshIfOk(await tournaments.removeRoundFromPairing(actor.id, values)),
 );
 
+const PlaysTournamentSkinsSchema = z.object({
+  roundId: z.number().int().positive(),
+  playsTournamentSkins: z.boolean(),
+});
+
+export const choosePlaysTournamentSkins = authedAction(
+  PlaysTournamentSkinsSchema,
+  async (actor, values) =>
+    refreshIfOk(await tournaments.choosePlaysTournamentSkins(actor.id, values)),
+);
+
 export const uploadTournamentRoundScorecard =
   roundScorecardUploadFor("tournament");

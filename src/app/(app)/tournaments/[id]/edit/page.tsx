@@ -15,10 +15,12 @@ import {
   getAddablePlayersForTournament,
   getPairingsForTournament,
   getTournamentById,
+  getTournamentSkinsPlayers,
   getUnassignedRoundsForTournament,
 } from "@/modules/tournaments/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { PairingBoard } from "./_components/pairing-board";
+import { SkinsPlayers } from "./_components/skins-players";
 
 type EditTournamentPageProps = {
   params: Promise<{ id: string }>;
@@ -26,7 +28,7 @@ type EditTournamentPageProps = {
 
 export const dynamic = "force-dynamic";
 
-const editTabValues = ["players", "details"] as const;
+const editTabValues = ["players", "details", "skins"] as const;
 
 export default async function EditTournamentPage({
   params,
@@ -43,13 +45,14 @@ export default async function EditTournamentPage({
   if (!tournament) notFound();
   if (!currentPlayer?.isPlatformAdmin) redirect(`/tournaments/${tournamentId}`);
 
-  const [addablePlayers, clubs, courses, pairings, unassigned] =
+  const [addablePlayers, clubs, courses, pairings, unassigned, skinsPlayers] =
     await Promise.all([
       getAddablePlayersForTournament(tournamentId),
       getAllClubsWithSeasons(),
       getCoursesWithTees(),
       getPairingsForTournament(tournamentId),
       getUnassignedRoundsForTournament(tournamentId),
+      getTournamentSkinsPlayers(tournamentId),
     ]);
 
   return (
@@ -87,6 +90,9 @@ export default async function EditTournamentPage({
           <TabsTrigger value="details" className="flex-1 sm:flex-none">
             Details
           </TabsTrigger>
+          <TabsTrigger value="skins" className="flex-1 sm:flex-none">
+            Skins
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="players">
@@ -121,6 +127,9 @@ export default async function EditTournamentPage({
             clubs={clubs}
             courses={courses}
           />
+        </TabsContent>
+        <TabsContent value="skins">
+          <SkinsPlayers players={skinsPlayers} />
         </TabsContent>
       </UrlTabs>
     </PageContent>

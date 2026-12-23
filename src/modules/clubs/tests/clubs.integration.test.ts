@@ -97,9 +97,10 @@ describe("Clubs", () => {
     });
 
     it("throws, rather than blaming the handle, on another database error", async () => {
-      await expect(
-        clubs.createClub(admin.id, input({ name: "Bad\u0000Name" })),
-      ).rejects.toThrow();
+      const thrown = await clubs
+        .createClub(admin.id, input({ name: "Bad\u0000Name" }))
+        .catch((e: unknown) => e);
+      expect(pgCode(thrown)).toBe("22021");
     });
   });
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { startNextSeason } from "@/modules/seasons/server";
 import { withTransaction } from "@/test/db/connections";
+import { pgCode } from "@/lib/pg-errors";
 import { createFixtures, PAR_THREE_HOLES } from "@/test/fixtures";
 import * as clubs from "../server";
 import type { PointRules } from "../index";
@@ -107,9 +108,10 @@ describe("Club Members", () => {
     });
 
     it("throws, rather than blaming the Club or Player, on another database error", async () => {
-      await expect(
-        clubs.addClubMember(admin.id, { clubId: 2 ** 31, playerId: player.id }),
-      ).rejects.toThrow();
+      const thrown = await clubs
+        .addClubMember(admin.id, { clubId: 2 ** 31, playerId: player.id })
+        .catch((e: unknown) => e);
+      expect(pgCode(thrown)).toBe("22003");
     });
   });
 

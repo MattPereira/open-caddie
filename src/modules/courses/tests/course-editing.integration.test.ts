@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { del } from "@/test/mocks/blob";
+import { pgCode } from "@/lib/pg-errors";
 import { createFixtures } from "@/test/fixtures";
 import * as courses from "../server";
 
@@ -206,7 +207,10 @@ describe("Course editing", () => {
       const { course, tee } = await fixtures.course();
       const input = editOf(course, [tee]);
       input.tees[0].slope = 999;
-      await expect(courses.updateCourse(admin.id, input)).rejects.toThrow();
+      const thrown = await courses
+        .updateCourse(admin.id, input)
+        .catch((e: unknown) => e);
+      expect(pgCode(thrown)).toBe("23514");
     });
 
     it("refuses a handle another course already has", async () => {

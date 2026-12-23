@@ -418,6 +418,7 @@ function unsignedIdToken(claims: Record<string, unknown>) {
 async function signInWithGoogle(
   browser: Browser,
   google: { sub: string; email: string },
+  errorCallbackURL = "/login",
 ) {
   const started = await browser.request("/api/auth/sign-in/social", {
     method: "POST",
@@ -425,7 +426,7 @@ async function signInWithGoogle(
     body: JSON.stringify({
       provider: "google",
       callbackURL: "/matches/5",
-      errorCallbackURL: "/login",
+      errorCallbackURL,
     }),
   });
   const { url } = (await started.json()) as { url: string };
@@ -515,6 +516,18 @@ describe("Signing in with Google", () => {
     expect(await signedInPlayerId(browser)).toBeNull();
     expect(await db.select().from(users)).toEqual([]);
     expect(await db.select().from(authAccounts)).toEqual([]);
+  });
+
+  it("refuses someone who isn't a Player, still remembering the page they asked for", async () => {
+    const response = await signInWithGoogle(
+      createBrowser(auth.handler),
+      { sub: "google-stranger", email: "stranger@example.com" },
+      "/login?callbackUrl=%2Fmatches%2F5",
+    );
+
+    expect(locationOf(response)).toBe(
+      "/login?callbackUrl=%2Fmatches%2F5&error=AccessDenied&email=stranger%40example.com",
+    );
   });
 
   it("signs in the Google account's Player, not whoever was signed in on the device", async () => {

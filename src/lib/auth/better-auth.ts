@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
@@ -36,8 +36,18 @@ function trustedHosts() {
   ].filter((host): host is string => Boolean(host));
 }
 
-function refusedGoogleSignIn(email: string) {
-  const login = new URLSearchParams({ error: "AccessDenied", email });
+const ANY_ORIGIN = "http://localhost";
+
+async function loginParamsOfSignIn() {
+  const errorURL = (await getOAuthState())?.errorURL;
+  const url = errorURL ? URL.parse(errorURL, ANY_ORIGIN) : null;
+  return url?.pathname === "/login" ? url.searchParams : new URLSearchParams();
+}
+
+async function refusedGoogleSignIn(email: string) {
+  const login = await loginParamsOfSignIn();
+  login.set("error", "AccessDenied");
+  login.set("email", email);
   return new APIError(
     "FOUND",
     undefined,
@@ -72,7 +82,7 @@ async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
   if (await isLinkedGoogleAccount(profile.sub)) return {};
   const email = normalizeEmail(profile.email ?? "");
   if (!email || !(await isPlayerEmail(email))) {
-    throw refusedGoogleSignIn(email);
+    throw await refusedGoogleSignIn(email);
   }
   return {};
 }

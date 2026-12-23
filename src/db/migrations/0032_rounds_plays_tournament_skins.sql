@@ -1,0 +1,1 @@
+ALTER TABLE "rounds" ADD COLUMN "plays_tournament_skins" boolean DEFAULT true NOT NULL;

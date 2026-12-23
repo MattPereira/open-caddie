@@ -336,6 +336,9 @@ export const rounds = pgTable(
       precision: 4,
       scale: 1,
     }),
+    playsTournamentSkins: boolean("plays_tournament_skins")
+      .notNull()
+      .default(true),
   },
   (r) => [
     uniqueIndex("rounds_tournament_player_unique")

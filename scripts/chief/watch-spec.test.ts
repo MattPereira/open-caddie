@@ -46,7 +46,7 @@ function pull(overrides: Partial<Pull> = {}): Pull {
     title: "Show the score",
     head: "aaaaaaa",
     mergeable: "MERGEABLE",
-    verdict: null,
+    verdictComment: null,
     ...overrides,
   };
 }
@@ -239,7 +239,7 @@ describe("ticketsAndChainSteps", () => {
             title: "Stop reading notes",
             head: "aaaaaaa",
             mergeable: "CONFLICTING",
-            verdict: null,
+            verdictComment: null,
           },
         ],
       },
@@ -357,7 +357,9 @@ describe("a conflicting PR", () => {
 
 describe("a review verdict", () => {
   const reviewed = (verdict: string | null, head = "aaaaaaa") =>
-    running(factoryTicket({ openPulls: [pull({ verdict, head })] }));
+    running(
+      factoryTicket({ openPulls: [pull({ verdictComment: verdict, head })] }),
+    );
 
   it("wakes the chief, naming the PR and its ticket", async () => {
     const { needs } = await watch([reviewed("7971650145")]);
@@ -399,7 +401,7 @@ describe("a review verdict", () => {
   });
 
   it("is reported once when the PR closes two tickets", async () => {
-    const verdicted = pull({ verdict: "7971650145" });
+    const verdicted = pull({ verdictComment: "7971650145" });
     const { needs } = await watch([
       running(
         factoryTicket({ openPulls: [verdicted] }),
@@ -414,7 +416,7 @@ describe("a review verdict", () => {
       running(
         factoryTicket({
           openPulls: [
-            pull({ mergeable: "CONFLICTING", verdict: "7971650145" }),
+            pull({ mergeable: "CONFLICTING", verdictComment: "7971650145" }),
           ],
         }),
       ),
@@ -532,7 +534,9 @@ describe("withVerdicts", () => {
     );
     expect(asked).toEqual([21, 22]);
     expect(
-      tickets.map((ticket) => ticket.openPulls.map((pull) => pull.verdict)),
+      tickets.map((ticket) =>
+        ticket.openPulls.map((pull) => pull.verdictComment),
+      ),
     ).toEqual([["7971650145"], ["7971650145", null], []]);
   });
 });

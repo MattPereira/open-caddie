@@ -9,7 +9,7 @@ export interface Pull {
   title: string;
   head: string;
   mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
-  verdict: string | null;
+  verdictComment: string | null;
 }
 
 export interface Ticket {
@@ -99,8 +99,8 @@ function conflictKey(pull: Pull): string {
   return `conflict:${pull.number}@${pull.head}`;
 }
 
-function reviewKey(pull: Pull, verdict: string): string {
-  return `review:${pull.number}@${verdict}`;
+function reviewKey(pull: Pull, verdictComment: string): string {
+  return `review:${pull.number}@${verdictComment}`;
 }
 
 function needsOf(spec: Spec): Need[] {
@@ -118,9 +118,12 @@ function needsOf(spec: Spec): Need[] {
           `PR #${pull.number} for #${number} conflicts with main: ${pull.title}`,
         );
     for (const pull of ticket.openPulls)
-      if (pull.verdict !== null && !needs.has(reviewKey(pull, pull.verdict)))
+      if (
+        pull.verdictComment !== null &&
+        !needs.has(reviewKey(pull, pull.verdictComment))
+      )
         needs.set(
-          reviewKey(pull, pull.verdict),
+          reviewKey(pull, pull.verdictComment),
           `PR #${pull.number} for #${number} has a review verdict: ${pull.title}`,
         );
   }
@@ -260,7 +263,7 @@ function toTicket(node: TicketNode): Ticket {
         title: pull.title,
         head: pull.headRefOid.slice(0, 7),
         mergeable: pull.mergeable,
-        verdict: null,
+        verdictComment: null,
       })),
   };
 }
@@ -320,7 +323,7 @@ export async function withVerdicts(
     ...ticket,
     openPulls: ticket.openPulls.map((pull) => ({
       ...pull,
-      verdict: verdicts.get(pull.number) ?? null,
+      verdictComment: verdicts.get(pull.number) ?? null,
     })),
   }));
 }

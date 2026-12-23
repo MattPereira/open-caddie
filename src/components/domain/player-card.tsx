@@ -32,7 +32,14 @@ export function PlayerCard({
   size?: "default" | "sm";
 }) {
   if (size === "sm") {
-    return <CompactPlayerCard player={player} href={href} onClick={onClick} />;
+    return (
+      <CompactPlayerCard
+        player={player}
+        href={href}
+        onClick={onClick}
+        endSlot={endSlot}
+      />
+    );
   }
 
   const name = displayName(player);
@@ -86,10 +93,12 @@ function CompactPlayerCard({
   player,
   href,
   onClick,
+  endSlot,
 }: {
   player: PlayerCardPlayer;
   href?: string;
   onClick?: () => void;
+  endSlot?: ReactNode;
 }) {
   const name = displayName(player);
   const body = (
@@ -103,6 +112,7 @@ function CompactPlayerCard({
         {player.isPlatformAdmin ? <Badge variant="outline">Admin</Badge> : null}
         {player.isGuest ? <GuestBadge /> : null}
       </div>
+      {endSlot ? <div className="flex shrink-0 pr-2">{endSlot}</div> : null}
     </div>
   );
 

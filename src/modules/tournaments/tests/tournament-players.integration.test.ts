@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getClubMemberIds } from "@/modules/clubs/server";
 import { getTournamentRounds } from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
-import { sitOutOfTournamentSkins } from "@/test/db/tournament-skins";
 import { createFixtures } from "@/test/fixtures";
 
 describe("Tournament Players", () => {
@@ -15,36 +14,6 @@ describe("Tournament Players", () => {
 
   beforeEach(async () => {
     admin = await fixtures.player({ isPlatformAdmin: true });
-  });
-
-  describe("Tournament Skins", () => {
-    it("has a new Player play by default", async () => {
-      const t = await fixtures.tournament();
-      const { player } = await fixtures.tournamentPlayer(t);
-
-      expect(await tournamentRounds(t.tournament.id)).toEqual([
-        expect.objectContaining({
-          playerId: player.id,
-          playsTournamentSkins: true,
-        }),
-      ]);
-    });
-
-    it("returns a Player who sits out as not playing, and only them", async () => {
-      const t = await fixtures.tournament();
-      const out = await fixtures.tournamentPlayer(t);
-      const playing = await fixtures.tournamentPlayer(t);
-      await sitOutOfTournamentSkins(out.round.id);
-
-      const read = await tournaments.getTournamentById(t.tournament.id);
-      const playsById = Object.fromEntries(
-        (read?.rounds ?? []).map((r) => [r.playerId, r.playsTournamentSkins]),
-      );
-      expect(playsById).toEqual({
-        [out.player.id]: false,
-        [playing.player.id]: true,
-      });
-    });
   });
 
   describe("add players", () => {

@@ -5,13 +5,16 @@ export {
   getAllTournaments,
   getPairingsForTournament,
   getTournamentById,
+  getTournamentSkinsPlayers,
   getUnassignedRoundsForTournament,
   getUpcomingTournamentsForPlayer,
   type TournamentPairing,
   type TournamentPairingMember,
+  type TournamentSkinsPlayer,
 } from "./lib/reads";
 export {
   addPlayersToTournament,
+  choosePlaysTournamentSkins,
   createTournament,
   deleteTournament,
   updateTournament,

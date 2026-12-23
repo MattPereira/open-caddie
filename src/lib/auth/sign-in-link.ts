@@ -3,8 +3,7 @@ import { db } from "@/db";
 import { authVerifications, users } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
-
-const LINK_TTL_MS = 24 * 60 * 60 * 1000;
+import { SIGN_IN_LINK_SECONDS } from "./lifetimes";
 
 const TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -80,7 +79,7 @@ async function mintLink(
   await db.insert(authVerifications).values({
     identifier: `magic-link:${await hashTokenAsMagicLink(token)}`,
     value: JSON.stringify({ type: "magic-link", email }),
-    expiresAt: new Date(Date.now() + LINK_TTL_MS),
+    expiresAt: new Date(Date.now() + SIGN_IN_LINK_SECONDS * 1000),
   });
 
   const url = new URL("/api/auth/magic-link/verify", origin);

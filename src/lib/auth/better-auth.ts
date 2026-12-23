@@ -12,14 +12,17 @@ import {
   users,
 } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
+import {
+  DAY_SECONDS,
+  SESSION_SECONDS,
+  SIGN_IN_LINK_SECONDS,
+} from "./lifetimes";
 import { sendSignInEmail } from "./sign-in-email";
 import {
   SIGNED_OUT_COOKIE,
   SIGNED_OUT_COOKIE_ATTRIBUTES,
 } from "./signed-out-cookie";
 
-const DAY_SECONDS = 24 * 60 * 60;
-const SESSION_SECONDS = 400 * DAY_SECONDS;
 const COOKIE_CACHE_SECONDS = 5 * 60;
 
 function trustedHosts() {
@@ -151,7 +154,7 @@ export const auth = betterAuth({
   plugins: [
     magicLink({
       disableSignUp: true,
-      expiresIn: DAY_SECONDS,
+      expiresIn: SIGN_IN_LINK_SECONDS,
       storeToken: "hashed",
       sendMagicLink: sendSignInEmailToPlayer,
     }),

@@ -1,7 +1,9 @@
+import { SESSION_SECONDS } from "./lifetimes";
+
 export const SIGNED_OUT_COOKIE = "signed-out";
 
 export const SIGNED_OUT_COOKIE_ATTRIBUTES = {
-  maxAge: 400 * 24 * 60 * 60,
+  maxAge: SESSION_SECONDS,
   httpOnly: true,
   sameSite: "lax",
   path: "/",

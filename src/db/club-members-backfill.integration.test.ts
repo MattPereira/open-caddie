@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { clubMembers } from "@/db/schema";
+import { rolledBack } from "@/test/db/rollback";
 import { createFixtures } from "@/test/fixtures";
 
 const backfill = readFile(
@@ -14,24 +15,13 @@ const backfill = readFile(
   "utf8",
 );
 
-class Rollback extends Error {}
-
 async function backfillTwice() {
   const statement = await backfill;
-  let result = {
-    inserted: [] as number[],
-    members: [] as (typeof clubMembers.$inferSelect)[],
-  };
-  await db
-    .transaction(async (tx) => {
-      const run = async () => (await tx.execute(statement)).rowCount ?? 0;
-      const inserted = [await run(), await run()];
-      result = { inserted, members: await tx.select().from(clubMembers) };
-      throw new Rollback();
-    })
-    .catch((e: unknown) => {
-      if (!(e instanceof Rollback)) throw e;
-    });
+  const result = await rolledBack(async (tx) => {
+    const run = async () => (await tx.execute(statement)).rowCount ?? 0;
+    const inserted = [await run(), await run()];
+    return { inserted, members: await tx.select().from(clubMembers) };
+  });
   const findMember = (clubId: number, playerId: string) =>
     result.members.find(
       (row) => row.clubId === clubId && row.playerId === playerId,

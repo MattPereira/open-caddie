@@ -5,6 +5,7 @@ import {
   date,
   decimal,
   foreignKey,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -14,6 +15,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -37,6 +39,14 @@ export const courseScorecardImportStatuses = [
 export type CourseScorecardImportStatus =
   (typeof courseScorecardImportStatuses)[number];
 
+const betterAuthTimestamps = {
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
 export const users = pgTable("user", {
   id: text("id")
     .primaryKey()
@@ -44,11 +54,13 @@ export const users = pgTable("user", {
   name: text("name"),
   email: text("email").unique(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
+  isEmailVerified: boolean("isEmailVerified").notNull().default(false),
   image: text("image"),
   username: text("username").unique(),
   firstName: text("firstName"),
   lastName: text("lastName"),
   isPlatformAdmin: boolean("isPlatformAdmin").notNull().default(false),
+  ...betterAuthTimestamps,
 });
 
 /* oxlint-disable local/player-domain-term */
@@ -82,7 +94,61 @@ export const sessions = pgTable("session", {
   expires: timestamp("expires", { mode: "date" }).notNull(),
 });
 
+export const authAccounts = pgTable(
+  "auth_account",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: text("accountId").notNull(),
+    providerId: text("providerId").notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("accessToken"),
+    refreshToken: text("refreshToken"),
+    idToken: text("idToken"),
+    accessTokenExpiresAt: timestamp("accessTokenExpiresAt", { mode: "date" }),
+    refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt", {
+      mode: "date",
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    ...betterAuthTimestamps,
+  },
+  (a) => [
+    index("auth_account_userId_idx").on(a.userId),
+    uniqueIndex("auth_account_provider_unique").on(a.providerId, a.accountId),
+  ],
+);
+
+export const authSessions = pgTable(
+  "auth_session",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+    token: text("token").notNull().unique(),
+    ...betterAuthTimestamps,
+    ipAddress: text("ipAddress"),
+    userAgent: text("userAgent"),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (s) => [index("auth_session_userId_idx").on(s.userId)],
+);
+
 /* oxlint-enable local/player-domain-term */
+
+export const authVerifications = pgTable(
+  "auth_verification",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+    ...betterAuthTimestamps,
+  },
+  (v) => [index("auth_verification_identifier_idx").on(v.identifier)],
+);
 
 export const verificationTokens = pgTable(
   "verificationToken",

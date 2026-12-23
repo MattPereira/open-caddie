@@ -28,8 +28,9 @@ Each rule below comes from a click that missed:
 - **Never use `find text`, and never pass a label to `click`.** `click` takes
   a CSS selector or an `@ref`, not a label. `find text` misses a label that is
   a bare text node beside an icon, and can land on Next's inline `<script>`.
-- **Take a fresh `snapshot -i` before using a ref** after any navigation or
-  re-render. A ref from an earlier snapshot can point at nothing.
+- **Take a fresh `snapshot -i` before using a ref**, e.g. `click @e11`, after
+  any navigation or re-render. A ref from an earlier snapshot can point at
+  nothing.
 - **After every click, confirm it worked before the next action.** `wait`
   for what it should render, e.g. `wait '[role=dialog]'`, or check the
   control's state in a fresh `snapshot -i`. `find` doesn't wait for an

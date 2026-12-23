@@ -19,6 +19,8 @@ it("emails the link through Resend from the sign-in sender", async () => {
 
   const [url, init] = fetch.mock.calls[0];
   expect(url).toBe("https://api.resend.com/emails");
+  expect(init.method).toBe("POST");
+  expect(init.headers["Content-Type"]).toBe("application/json");
   expect(init.headers.Authorization).toBe("Bearer re_test_key");
   const body = JSON.parse(init.body);
   expect(body).toMatchObject({
@@ -33,10 +35,10 @@ it("emails the link through Resend from the sign-in sender", async () => {
 it("escapes the link in the email's HTML", async () => {
   fetch.mockResolvedValue(new Response("{}", { status: 200 }));
 
-  await sendSignInEmail({ to: "pat@example.com", url: `${LINK}&b="c"` });
+  await sendSignInEmail({ to: "pat@example.com", url: `${LINK}&b="<c>"` });
 
   const body = JSON.parse(fetch.mock.calls[0][1].body);
-  expect(body.html).toContain("token=abc&amp;b=&quot;c&quot;");
+  expect(body.html).toContain("token=abc&amp;b=&quot;&lt;c&gt;&quot;");
 });
 
 it("fails when Resend refuses, so the form can say it couldn't send", async () => {

@@ -250,6 +250,103 @@ describe("A minted sign-in link", () => {
   });
 });
 
+describe("A Better Auth session", () => {
+  beforeEach(() => {
+    vi.stubEnv("AUTH_SECRET", "test-secret");
+  });
+
+  async function signedIn() {
+    const [player] = await db
+      .insert(users)
+      .values({
+        email: "pat@example.com",
+        name: "Pat Player",
+        username: "pat",
+        firstName: "Pat",
+        lastName: "Player",
+        isPlatformAdmin: true,
+      })
+      .returning({ id: users.id });
+    const browser = createBrowser(auth.handler);
+    await browser.request(
+      linkOf(
+        await createSignInLink({ playerId: player.id, origin: TEST_ORIGIN }),
+      ),
+    );
+    return { browser, playerId: player.id };
+  }
+
+  it("carries the Player's profile fields", async () => {
+    const { browser, playerId } = await signedIn();
+
+    const { readSession } = await import("./session");
+    const session = await readSession(browser.headers());
+
+    expect(session?.user).toMatchObject({
+      id: playerId,
+      username: "pat",
+      firstName: "Pat",
+      lastName: "Player",
+      isPlatformAdmin: true,
+    });
+  });
+
+  it("won't let a Player change their own Platform Admin or profile fields", async () => {
+    const { browser, playerId } = await signedIn();
+
+    await browser.request("/api/auth/update-user", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ isPlatformAdmin: false, username: "hacked" }),
+    });
+
+    const [player] = await db
+      .select({
+        username: users.username,
+        isPlatformAdmin: users.isPlatformAdmin,
+      })
+      .from(users)
+      .where(eq(users.id, playerId));
+    expect(player).toEqual({ username: "pat", isPlatformAdmin: true });
+  });
+});
+
+describe("An emailed sign-in link", () => {
+  beforeEach(() => {
+    vi.stubEnv("AUTH_SECRET", "test-secret");
+    vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
+  });
+
+  it("goes out through Resend, returns to the requested page and lasts a day", async () => {
+    const playerId = await insertPlayer("pat@example.com");
+    const sent: { to: string; text: string }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response("{}");
+    });
+
+    await auth.api.signInMagicLink({
+      body: {
+        email: "pat@example.com",
+        callbackURL: "/matches/5",
+        errorCallbackURL: "/login",
+      },
+      headers: createBrowser(auth.handler).headers(),
+    });
+
+    expect(sent.map(({ to }) => to)).toEqual(["pat@example.com"]);
+    const [stored] = await db.select().from(authVerifications);
+    expect(stored.expiresAt.getTime()).toBeGreaterThan(
+      Date.now() + DAY_MS - 60_000,
+    );
+    const link = /https?:\/\/\S+/.exec(sent[0].text)?.[0] ?? "";
+    const browser = createBrowser(auth.handler);
+    const response = await browser.request(link);
+    expect(locationOf(response)).toBe(`${TEST_ORIGIN}/matches/5`);
+    expect(await signedInPlayerId(browser)).toBe(playerId);
+  });
+});
+
 describe("Signing out", () => {
   beforeEach(() => {
     vi.stubEnv("AUTH_SECRET", "test-secret");

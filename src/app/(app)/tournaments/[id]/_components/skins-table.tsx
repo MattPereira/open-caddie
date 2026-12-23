@@ -27,8 +27,8 @@ type SkinsTableRound = TournamentSkinsRound & { id: number | string };
 type Hole = { hole: number; result: TournamentSkinsHoleResult };
 type Row = TournamentSkinsRow<SkinsTableRound>;
 type RowGroups = {
-  completeRows: Row[];
-  incompleteRows: Row[];
+  countedRows: Row[];
+  incountedRows: Row[];
   notPlayingRows: Row[];
 };
 
@@ -42,8 +42,8 @@ export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
 
   const { holes, rows } = tournamentSkinsTable(rounds);
   const groups: RowGroups = {
-    completeRows: rows.filter((row) => row.group === "counted"),
-    incompleteRows: rows.filter((row) => row.group === "incomplete"),
+    countedRows: rows.filter((row) => row.group === "counted"),
+    incountedRows: rows.filter((row) => row.group === "incomplete"),
     notPlayingRows: rows.filter((row) => row.group === "notPlaying"),
   };
 
@@ -101,8 +101,8 @@ export function SkinsTable({ rounds }: { rounds: SkinsTableRound[] }) {
 
 function SkinsGrid({
   holes,
-  completeRows,
-  incompleteRows,
+  countedRows,
+  incountedRows,
   notPlayingRows,
   nines,
   totals,
@@ -158,7 +158,7 @@ function SkinsGrid({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {completeRows.map((row) => (
+          {countedRows.map((row) => (
             <PlayerRow
               key={row.round.id}
               row={row}
@@ -169,7 +169,7 @@ function SkinsGrid({
           ))}
         </TableBody>
         {[
-          { label: "Incomplete rounds · doesn’t count", rows: incompleteRows },
+          { label: "Incomplete rounds · doesn’t count", rows: incountedRows },
           { label: "Not playing skins", rows: notPlayingRows },
         ].map((group) =>
           group.rows.length > 0 ? (
@@ -196,7 +196,7 @@ function SkinsGrid({
         )}
         <SkinFooter
           holes={holes}
-          rows={completeRows}
+          rows={countedRows}
           nines={nines}
           totals={totals}
         />

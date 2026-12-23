@@ -23,8 +23,11 @@ leaves open, or a trade-off between two documented rules. Everything else you
 fix on `{{BRANCH}}`, however large: deepening a module, taking `db` as a
 parameter, writing the tests a module lacks, extracting a shared component,
 splitting a function off a lint exemption list. A fix is done when
-`pnpm check` passes and the hook accepts its commit. Commit each fix on
-its own. The workflow pushes your commits. Leave `.github/` untouched.
+`pnpm check` passes on your final tree, after your last commit, and the hook
+accepts each commit. Before each commit, read `git diff --staged` and check
+that every changed line is one you meant. Rename with a whole-word match,
+never a blind `sed`. Commit each fix on its own. The workflow pushes your
+commits. Leave `.github/` untouched.
 
 Every finding you leave becomes an inline comment on the first line it
 concerns, one comment per finding. Its body says what decision it needs.

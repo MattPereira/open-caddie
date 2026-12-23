@@ -112,7 +112,7 @@ function CompactPlayerCard({
         {player.isPlatformAdmin ? <Badge variant="outline">Admin</Badge> : null}
         {player.isGuest ? <GuestBadge /> : null}
       </div>
-      {endSlot ? <div className="shrink-0 pr-2">{endSlot}</div> : null}
+      {endSlot ? <div className="flex shrink-0 pr-2">{endSlot}</div> : null}
     </div>
   );
 

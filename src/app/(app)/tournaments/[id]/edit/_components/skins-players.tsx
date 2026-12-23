@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { Switch } from "@/components/ui/switch";
 import { PlayerCard } from "@/components/domain/player-card";
@@ -14,9 +14,11 @@ export function SkinsPlayers({
   players: TournamentSkinsPlayer[];
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<Record<number, boolean>>({});
+  const [chosen, showChoice] = useOptimistic<
+    Record<number, boolean>,
+    Record<number, boolean>
+  >({}, (current, choice) => ({ ...current, ...choice }));
   const [, startTransition] = useTransition();
-  const latestFlip = useRef<Record<number, number>>({});
 
   if (players.length === 0) {
     return (
@@ -28,18 +30,13 @@ export function SkinsPlayers({
 
   const choose = (roundId: number, playsTournamentSkins: boolean) => {
     setError(null);
-    setChosen((current) => ({ ...current, [roundId]: playsTournamentSkins }));
-    const flip = (latestFlip.current[roundId] ?? 0) + 1;
-    latestFlip.current[roundId] = flip;
     startTransition(async () => {
+      showChoice({ [roundId]: playsTournamentSkins });
       const result = await choosePlaysTournamentSkins({
         roundId,
         playsTournamentSkins,
       });
       if (!result.ok) setError(result.error);
-      const flippedAgain = latestFlip.current[roundId] !== flip;
-      if (flippedAgain) return;
-      setChosen(({ [roundId]: _settled, ...rest }) => rest);
     });
   };
 

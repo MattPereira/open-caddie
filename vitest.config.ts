@@ -30,7 +30,6 @@ export default defineConfig({
   test: {
     exclude: EXCLUDE,
     teardownTimeout: 60_000,
-    server: { deps: { inline: ["next-auth"] } },
     coverage: {
       include: [
         "src/**/*.{ts,tsx}",
@@ -61,6 +60,8 @@ export default defineConfig({
               DATABASE_URL: env.TEST_DATABASE_URL,
             }),
             DATABASE_DRIVER: "node-postgres",
+            AUTH_GOOGLE_ID: "integration-test-google-client",
+            AUTH_GOOGLE_SECRET: "integration-test-google-secret",
           },
           globalSetup: ["./src/test/db/global-setup.ts"],
           setupFiles: [

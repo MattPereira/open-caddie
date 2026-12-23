@@ -11,7 +11,7 @@ if an earlier file already loaded the real module. So:
 
 - **Module mocks live in `src/test/mocks/setup.ts`**, in place for every
   integration file. Tests import the shared handle (`del` from
-  `@/test/mocks/blob`, `auth` from `@/test/mocks/auth`) to configure and
+  `@/test/mocks/blob`, `getSession` from `@/test/mocks/auth`) to configure and
   assert on it. The `local/no-integration-module-mock` lint rule rejects
   `vi.mock`, `vi.doMock`, `vi.unmock` and `vi.doUnmock` in a
   `*.integration.test.ts` file.

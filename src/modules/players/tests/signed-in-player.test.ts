@@ -1,27 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const auth = vi.fn();
-vi.mock("@/auth", () => ({ auth: () => auth() }));
+const getSession = vi.fn();
+vi.mock("@/auth", () => ({ getSession: () => getSession() }));
 
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
 const { getSignedInPlayer } = await import("../server");
 
 function signedIn(identity: Record<string, unknown>) {
-  // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-  auth.mockResolvedValue({ user: identity });
+  // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+  getSession.mockResolvedValue({ user: identity });
 }
 
 describe("The signed-in Player", () => {
-  beforeEach(() => auth.mockReset());
+  beforeEach(() => getSession.mockReset());
 
   it("is null when nobody is signed in", async () => {
-    auth.mockResolvedValue(null);
+    getSession.mockResolvedValue(null);
     expect(await getSignedInPlayer()).toBeNull();
   });
 
   it("is null when the session carries no Player", async () => {
-    auth.mockResolvedValue({});
+    getSession.mockResolvedValue({});
     expect(await getSignedInPlayer()).toBeNull();
   });
 

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { signIn } from "@/auth";
+import { sendSignInLink } from "@/auth";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as players from "@/modules/players/server";
 import { PlayerFormSchema, PlayerUpdateSchema } from "./schema";
@@ -15,10 +15,9 @@ export const createPlayer = players.authedAction(
     const result = await players.createPlayer(actor.id, values);
     if (!result.ok) return result;
 
-    await signIn("resend", {
-      email: result.email,
-      redirect: false,
-      redirectTo: "/",
+    await sendSignInLink(result.email, {
+      returnTo: "/",
+      onFailure: "/login",
     });
     refresh();
     return { ok: true as const };

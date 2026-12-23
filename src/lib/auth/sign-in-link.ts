@@ -1,17 +1,26 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { users, verificationTokens } from "@/db/schema";
+import { authVerifications, users } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 
 const LINK_TTL_MS = 24 * 60 * 60 * 1000;
 
-async function hashTokenAsAuthJs(token: string, secret: string) {
-  const data = new TextEncoder().encode(`${token}${secret}`);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+const TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function randomToken() {
+  return Array.from(
+    crypto.getRandomValues(new Uint32Array(32)),
+    (n) => TOKEN_ALPHABET[n % TOKEN_ALPHABET.length],
+  ).join("");
+}
+
+async function hashTokenAsMagicLink(token: string) {
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  return Buffer.from(hash).toString("base64url");
 }
 
 type SignInLinkResult =
@@ -63,21 +72,21 @@ async function mintLink(
   email: string,
   origin: string,
 ): Promise<SignInLinkResult> {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) {
+  if (!process.env.AUTH_SECRET) {
     return { ok: false, error: "AUTH_SECRET is not set." };
   }
 
-  const token = crypto.randomUUID().replace(/-/g, "");
-  await db.insert(verificationTokens).values({
-    identifier: email,
-    token: await hashTokenAsAuthJs(token, secret),
-    expires: new Date(Date.now() + LINK_TTL_MS),
+  const token = randomToken();
+  await db.insert(authVerifications).values({
+    identifier: `magic-link:${await hashTokenAsMagicLink(token)}`,
+    value: JSON.stringify({ type: "magic-link", email }),
+    expiresAt: new Date(Date.now() + LINK_TTL_MS),
   });
 
-  const url = new URL("/api/auth/callback/resend", origin);
+  const url = new URL("/api/auth/magic-link/verify", origin);
   url.searchParams.set("token", token);
-  url.searchParams.set("email", email);
+  url.searchParams.set("callbackURL", "/");
+  url.searchParams.set("errorCallbackURL", "/login");
 
   return { ok: true, url: url.toString() };
 }

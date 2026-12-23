@@ -1,85 +1,47 @@
-import NextAuth from "next-auth";
-import { decode } from "next-auth/jwt";
-import Google from "next-auth/providers/google";
-import Resend from "next-auth/providers/resend";
-import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
-import { db } from "@/db";
-import { accounts, sessions, users, verificationTokens } from "@/db/schema";
-import { normalizeEmail, sessionTokenClaims } from "@/modules/players";
+import { toNextJsHandler } from "better-auth/next-js";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth/better-auth";
+import { readSession, refreshSessionCache } from "@/lib/auth/session";
 
-const LONGEST_COOKIE_SECONDS = 400 * 24 * 60 * 60;
-const SIGNED_OUT_COOKIE = "signed-out";
+export const handlers = toNextJsHandler(auth);
 
-export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
-  adapter: DrizzleAdapter(db, {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-  }),
-  session: { strategy: "jwt", maxAge: LONGEST_COOKIE_SECONDS },
-  jwt: {
-    async decode(params) {
-      const restoredAfterSignOut = (await cookies()).has(SIGNED_OUT_COOKIE);
-      return restoredAfterSignOut ? null : decode(params);
+export async function getSession() {
+  return readSession(await headers());
+}
+
+type SignInReturn = { returnTo: string; onFailure: string };
+
+export async function sendSignInLink(
+  email: string,
+  { returnTo, onFailure }: SignInReturn,
+) {
+  await auth.api.signInMagicLink({
+    body: {
+      email,
+      callbackURL: returnTo,
+      errorCallbackURL: onFailure,
     },
-  },
-  providers: [
-    Google({
-      allowDangerousEmailAccountLinking: true,
-    }),
-    Resend({
-      from: "auth@login.opencaddie.app",
-    }),
-  ],
-  pages: {
-    signIn: "/login",
-    error: "/login",
-  },
-  events: {
-    async signIn() {
-      (await cookies()).delete(SIGNED_OUT_COOKIE);
+    headers: await headers(),
+  });
+}
+
+export async function googleSignInUrl({ returnTo, onFailure }: SignInReturn) {
+  const { url } = await auth.api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: returnTo,
+      errorCallbackURL: onFailure,
     },
-    async signOut() {
-      (await cookies()).set(SIGNED_OUT_COOKIE, "1", {
-        maxAge: LONGEST_COOKIE_SECONDS,
-        httpOnly: true,
-        sameSite: "lax",
-      });
-    },
-  },
-  callbacks: {
-    async signIn({ user }) {
-      const email = user.email && normalizeEmail(user.email);
-      if (!email) return "/login?error=AccessDenied";
-      const [existing] = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-      if (existing) return true;
-      return `/login?error=AccessDenied&email=${encodeURIComponent(email)}`;
-    },
-    jwt({ token, user, trigger, session }) {
-      return sessionTokenClaims({
-        token,
-        player: user,
-        update: trigger === "update" ? session?.user : undefined,
-      });
-    },
-    session({ session, token }) {
-      return {
-        expires: session.expires,
-        user: {
-          id: token.id as string,
-          username: token.username as string | null,
-          firstName: token.firstName as string | null,
-          lastName: token.lastName as string | null,
-          isPlatformAdmin: token.isPlatformAdmin === true,
-        },
-      };
-    },
-  },
-});
+    headers: await headers(),
+  });
+  if (!url) throw new Error("Better Auth returned no Google sign-in URL");
+  return url;
+}
+
+export async function signOut() {
+  await auth.api.signOut({ headers: await headers() });
+}
+
+export async function refreshSession() {
+  await refreshSessionCache(await headers());
+}

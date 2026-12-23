@@ -69,6 +69,7 @@ export type TournamentRound = RoundBase & {
   kind: "tournament";
   tournamentId: number;
   playingHandicap: number;
+  playsTournamentSkins: boolean;
 };
 
 export type MatchRound = RoundBase & {
@@ -191,6 +192,7 @@ function readRoundRows(where: SQL) {
       ...roundRowFields,
       matchId: roundSummaries.matchId,
       playerIndexOverride: roundSummaries.playerIndexOverride,
+      playsTournamentSkins: rounds.playsTournamentSkins,
     })
     .from(roundSummaries)
     .innerJoin(rounds, eq(rounds.id, roundSummaries.roundId))
@@ -401,7 +403,13 @@ async function readRounds({ by, id }: Scope) {
 
   const handicapDetails = new Map<number, HandicapDetails>();
   const assessed = rows.map((row): DisplayRound => {
-    const { tournamentId, matchId, playerIndexOverride, ...fields } = row;
+    const {
+      tournamentId,
+      matchId,
+      playerIndexOverride,
+      playsTournamentSkins,
+      ...fields
+    } = row;
     const scorecard = scorecardOf(row.id);
     const yards = (yardsByTeeId.get(row.teeId) ?? []).map(
       ({ hole, yards }) => ({ hole, yards }),
@@ -415,7 +423,12 @@ async function readRounds({ by, id }: Scope) {
         priorByRoundId,
       );
       handicapDetails.set(row.id, tournamentRound.handicapDetails);
-      return { ...tournamentRound.round, kind: "tournament", yards };
+      return {
+        ...tournamentRound.round,
+        kind: "tournament",
+        playsTournamentSkins,
+        yards,
+      };
     }
 
     if (matchId != null) {
@@ -467,7 +480,10 @@ export const getMatchRounds = cache(
   },
 );
 
-export type SeasonRound = Omit<TournamentRound, "kind" | "yards"> & {
+export type SeasonRound = Omit<
+  TournamentRound,
+  "kind" | "yards" | "playsTournamentSkins"
+> & {
   courseHandle: string;
   courseName: string;
   playerIndex: number | null;

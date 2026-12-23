@@ -69,7 +69,7 @@ A Player a Platform Admin has made a member of a Club. Playing the Club's Tourna
 _Avoid_: Club Player, Club Membership, member (alone)
 
 **Guest**:
-A Player in a Club's Tournament who isn't one of its Club Members. A Guest plays Tournament Skins and appears in the Tournament Ranking, but earns no Standings points.
+A Player in a Club's Tournament who isn't one of its Club Members. A Guest can play Tournament Skins and appears in the Tournament Ranking, but earns no Standings points.
 _Avoid_: visitor, non-member
 
 **Season**:
@@ -104,7 +104,7 @@ The live order of a Tournament's Rounds during play, including Rounds not yet co
 _Avoid_: Tournament Ranking (for the live view)
 
 **Tournament Skins**:
-A Tournament's per-hole game across its Complete Rounds, in which tied holes are dead, with no carry-over.
+A Tournament's per-hole game across the Complete Rounds of its Players who play skins, in which tied holes are dead, with no carry-over. Every Player plays unless a Platform Admin takes them out for that Tournament.
 _Avoid_: Skins (alone), Field Skins
 
 **Skins Strokes**:

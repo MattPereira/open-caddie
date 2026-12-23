@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  hasCountedSkinsRound,
   tournamentSkinsTable,
   greenieWinners,
   tournamentRankingByPutts,
@@ -146,6 +147,7 @@ function skinsRound(
   return {
     ...player(playerId),
     isComplete,
+    playsTournamentSkins: true,
     playingHandicap,
     scores: Array.from({ length: 18 }, (_, index) => ({
       hole: index + 1,
@@ -274,6 +276,104 @@ describe("Tournament Skins", () => {
     expect(skins.at(-1)).toEqual(
       expect.objectContaining({ hole: 18, netStrokes: 2 }),
     );
+  });
+});
+
+function sittingOut(round: ReturnType<typeof skinsRound>) {
+  return { ...round, playsTournamentSkins: false };
+}
+
+describe("Tournament Skins with a Player who sits out", () => {
+  it("never awards a hole to a Player who sits out", () => {
+    const skins = skinsWon([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+      sittingOut(skinsRound("out", 0, { 1: 2, 2: 2 })),
+    ]);
+
+    expect(skins.map((skin) => [skin.hole, skin.round.playerId])).toEqual([
+      [1, "a"],
+    ]);
+  });
+
+  it("does not tie a hole dead with a Player who sits out", () => {
+    const skins = skinsWon([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+      sittingOut(skinsRound("out", 0, { 1: 3 })),
+    ]);
+
+    expect(skins.map((skin) => [skin.hole, skin.round.playerId])).toEqual([
+      [1, "a"],
+    ]);
+  });
+
+  it("does not skip a hole a Player who sits out has no score on", () => {
+    const table = tournamentSkinsTable([
+      skinsRound("a", 0, { 1: 3 }),
+      skinsRound("b", 0, {}),
+      sittingOut(skinsRound("out", 0, { 1: null })),
+    ]);
+
+    expect(table.holes[0]).toEqual({ hole: 1, result: "won" });
+  });
+
+  it("scores as before when everyone plays", () => {
+    const rounds = [
+      skinsRound("a", 5, { 1: 3, 2: 5, 4: null }),
+      skinsRound("b", 0, { 2: 3, 3: 3 }),
+      skinsRound("c", 0, { 3: 3 }),
+      skinsRound("d", 0, { 1: 1 }, false),
+    ];
+    const table = tournamentSkinsTable(rounds);
+
+    expect(table.holes.slice(0, 4)).toEqual([
+      { hole: 1, result: "won" },
+      { hole: 2, result: "won" },
+      { hole: 3, result: "tied" },
+      { hole: 4, result: "skipped" },
+    ]);
+    expect(
+      table.rows.map((row) => [row.round.playerId, row.group, row.skinsWon]),
+    ).toEqual([
+      ["a", "counted", 1],
+      ["b", "counted", 1],
+      ["c", "counted", 0],
+      ["d", "incomplete", 0],
+    ]);
+  });
+
+  it("groups Players who sit out last, even with an incomplete Round", () => {
+    const table = tournamentSkinsTable([
+      sittingOut(skinsRound("a-out", 0, {})),
+      sittingOut(skinsRound("b-out-incomplete", 0, {}, false)),
+      skinsRound("c-incomplete", 0, {}, false),
+      skinsRound("d", 0, {}),
+    ]);
+
+    expect(
+      table.rows.map((row) => [row.round.playerId, row.group, row.skinsWon]),
+    ).toEqual([
+      ["d", "counted", 18],
+      ["c-incomplete", "incomplete", 0],
+      ["a-out", "notPlaying", 0],
+      ["b-out-incomplete", "notPlaying", 0],
+    ]);
+  });
+
+  it("has a counted Round only when a Player who plays has a Complete Round", () => {
+    expect(
+      hasCountedSkinsRound([
+        sittingOut(skinsRound("out", 0, {})),
+        skinsRound("incomplete", 0, {}, false),
+      ]),
+    ).toBe(false);
+    expect(
+      hasCountedSkinsRound([
+        sittingOut(skinsRound("out", 0, {})),
+        skinsRound("in", 0, {}),
+      ]),
+    ).toBe(true);
   });
 });
 
@@ -408,6 +508,7 @@ describe("Skins Strokes scenarios", () => {
     return {
       ...player(playerId),
       isComplete: true,
+      playsTournamentSkins: true,
       playingHandicap,
       scores: strokeIndexByHole.map((strokeIndex, index) => ({
         hole: index + 1,

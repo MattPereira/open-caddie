@@ -59,6 +59,18 @@ async function refuseUnlessPlayer(profile: { email?: string }) {
   return {};
 }
 
+async function sendSignInEmailToPlayer({
+  email,
+  url,
+}: {
+  email: string;
+  url: string;
+}) {
+  if (await isPlayerEmail(normalizeEmail(email))) {
+    await sendSignInEmail({ to: email, url });
+  }
+}
+
 const trackSignedOut = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-out") {
     ctx.setCookie(SIGNED_OUT_COOKIE, "1", SIGNED_OUT_COOKIE_ATTRIBUTES);
@@ -126,7 +138,7 @@ export const auth = betterAuth({
       disableSignUp: true,
       expiresIn: DAY_SECONDS,
       storeToken: "hashed",
-      sendMagicLink: ({ email, url }) => sendSignInEmail({ to: email, url }),
+      sendMagicLink: sendSignInEmailToPlayer,
     }),
     nextCookies(),
   ],

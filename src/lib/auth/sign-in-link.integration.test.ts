@@ -345,6 +345,30 @@ describe("An emailed sign-in link", () => {
     expect(locationOf(response)).toBe(`${TEST_ORIGIN}/matches/5`);
     expect(await signedInPlayerId(browser)).toBe(playerId);
   });
+
+  it("sends nothing to an email no Player has, even asked for at the endpoint", async () => {
+    await insertPlayer("pat@example.com");
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response("{}");
+    });
+
+    const response = await createBrowser(auth.handler).request(
+      "/api/auth/sign-in/magic-link",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "stranger@example.com",
+          callbackURL: "/",
+        }),
+      },
+    );
+
+    expect(response.status).toBe(200);
+    expect(sent).toEqual([]);
+  });
 });
 
 describe("Signing out", () => {

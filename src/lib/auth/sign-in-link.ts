@@ -1,18 +1,10 @@
+import { generateRandomString } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { authVerifications, users } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 import { SIGN_IN_LINK_SECONDS } from "./lifetimes";
-
-const TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-function randomToken() {
-  return Array.from(
-    crypto.getRandomValues(new Uint32Array(32)),
-    (n) => TOKEN_ALPHABET[n % TOKEN_ALPHABET.length],
-  ).join("");
-}
 
 async function hashTokenAsMagicLink(token: string) {
   const hash = await crypto.subtle.digest(
@@ -75,7 +67,7 @@ async function mintLink(
     return { ok: false, error: "AUTH_SECRET is not set." };
   }
 
-  const token = randomToken();
+  const token = generateRandomString(32, "a-z", "A-Z");
   await db.insert(authVerifications).values({
     identifier: `magic-link:${await hashTokenAsMagicLink(token)}`,
     value: JSON.stringify({ type: "magic-link", email }),

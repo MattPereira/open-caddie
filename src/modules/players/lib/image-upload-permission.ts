@@ -37,7 +37,7 @@ export async function getImageUploadPermission(
   if (!folder) return "invalid-path";
 
   const storedActor = await getPlayerById(actorId);
-  if (storedActor?.isPlatformAdmin) return "allowed";
+  if (storedActor?.platformAdmin) return "allowed";
 
   return folder.isOwnedBy({
     id: actorId,

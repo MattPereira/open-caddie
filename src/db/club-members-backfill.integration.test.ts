@@ -42,7 +42,7 @@ describe("Club Members backfill from Tournament Rounds", () => {
     const elsewhere = await fixtures.tournament({ date: "2025-01-01" });
     const [player, admin] = await Promise.all([
       fixtures.player(),
-      fixtures.player({ isPlatformAdmin: true }),
+      fixtures.player({ platformAdmin: true }),
     ]);
     await fixtures.tournamentPlayer(later, player);
     await fixtures.tournamentPlayer(first, player);

@@ -40,7 +40,7 @@ export default async function Home() {
     currentPlayer ? getActiveRoundForPlayer(currentPlayer.id) : null,
     currentPlayer ? getCoursesWithTees() : [],
     currentPlayer ? getAllPlayers() : [],
-    currentPlayer?.isPlatformAdmin ? getAllClubsWithSeasons() : [],
+    currentPlayer?.platformAdmin ? getAllClubsWithSeasons() : [],
   ]);
 
   const today = toIsoDate(await getPlayerToday());
@@ -98,7 +98,7 @@ export default async function Home() {
           tournaments={recentTournaments}
           matches={recentMatches}
           tournamentAction={
-            currentPlayer?.isPlatformAdmin ? (
+            currentPlayer?.platformAdmin ? (
               <AddTournamentButton
                 clubs={clubs}
                 courses={courses}

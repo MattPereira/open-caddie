@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { courseScorecardImports } from "@/db/schema";
-import { isPlatformAdmin } from "@/modules/players/server";
+import { hasPlatformAdminRole } from "@/modules/players/server";
 import {
   IMPORT_LIFETIME_MS,
   defaultTeeResolutions,
@@ -38,7 +38,7 @@ export function createContinueImport(
   return async function continueImport(
     input: ContinueCourseScorecardImportInput,
   ): Promise<ImportOutcome> {
-    if (!(await isPlatformAdmin(input.actorId)))
+    if (!(await hasPlatformAdminRole(input.actorId)))
       return { outcome: "rejected", reason: "forbidden" };
     await cleanupExpiredAndStagedImages();
     const [row] = await db

@@ -26,7 +26,7 @@ import {
 type ClubMember = NamedPlayer & {
   id: string;
   image: string | null;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
   roundsCount: number;
   greeniesCount: number;
 };

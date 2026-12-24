@@ -22,7 +22,7 @@ describe("Tournaments", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
   });
 
   it("reports a Tournament that doesn't exist on update", async () => {

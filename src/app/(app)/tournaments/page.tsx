@@ -22,7 +22,7 @@ export default async function TournamentsPage() {
     getCurrentPlayer(),
   ]);
 
-  const [clubs, courses] = currentPlayer?.isPlatformAdmin
+  const [clubs, courses] = currentPlayer?.platformAdmin
     ? await Promise.all([getAllClubsWithSeasons(), getCoursesWithTees()])
     : [[], []];
 
@@ -35,7 +35,7 @@ export default async function TournamentsPage() {
         >
           Tournaments
         </PageHeading>
-        {currentPlayer?.isPlatformAdmin ? (
+        {currentPlayer?.platformAdmin ? (
           <AddTournamentButton clubs={clubs} courses={courses} />
         ) : null}
       </div>

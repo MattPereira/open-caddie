@@ -26,12 +26,12 @@ describe("Edit access", () => {
       lastName: player.lastName,
       username: "ann-lee",
       image: null,
-      isPlatformAdmin: false,
+      platformAdmin: false,
     });
   });
 
   it("gives a Platform Admin another Player's fields", async () => {
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     signInAs(admin.id);
     expect(await players.getEditablePlayer(player.id)).toMatchObject({
       id: player.id,
@@ -43,7 +43,7 @@ describe("Edit access", () => {
     const other = await fixtures.player();
     getSession.mockResolvedValue({
       // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
-      user: { id: other.id, isPlatformAdmin: true },
+      user: { id: other.id, platformAdmin: true },
     });
     expect(await players.getEditablePlayer(player.id)).toBeNull();
   });
@@ -54,7 +54,7 @@ describe("Edit access", () => {
   });
 
   it("gives a Platform Admin nothing for a Player who doesn't exist", async () => {
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     signInAs(admin.id);
     expect(await players.getEditablePlayer(crypto.randomUUID())).toBeNull();
   });

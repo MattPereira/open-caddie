@@ -1,29 +1,32 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { players } from "@/db/schema";
+import { PLATFORM_ADMIN_ROLE } from "./platform-admin-role";
 
-export async function isPlatformAdmin(playerId: string): Promise<boolean> {
+export const platformAdminColumn = sql<boolean>`${players.role} = ${PLATFORM_ADMIN_ROLE}`;
+
+export async function hasPlatformAdminRole(playerId: string): Promise<boolean> {
   const [player] = await db
-    .select({ isPlatformAdmin: players.isPlatformAdmin })
+    .select({ role: players.role })
     .from(players)
     .where(eq(players.id, playerId))
     .limit(1);
-  return player?.isPlatformAdmin === true;
+  return player?.role === PLATFORM_ADMIN_ROLE;
 }
 
 export function canEditPlayer(
-  actor: { id: string; isPlatformAdmin: boolean },
+  actor: { id: string; platformAdmin: boolean },
   playerId: string,
 ): boolean {
-  return actor.isPlatformAdmin || actor.id === playerId;
+  return actor.platformAdmin || actor.id === playerId;
 }
 
 export async function requirePlatformAdmin(
   playerId: string,
   error: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  return (await isPlatformAdmin(playerId))
+  return (await hasPlatformAdminRole(playerId))
     ? { ok: true }
     : { ok: false, error };
 }

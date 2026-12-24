@@ -2,7 +2,7 @@ import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { getSession } from "@/auth";
 import { normalizeEmail } from "./email";
-import { canEditPlayer } from "./platform-admin";
+import { canEditPlayer, platformAdminColumn } from "./platform-admin";
 import { db } from "@/db";
 import {
   clubs,
@@ -21,7 +21,7 @@ const profileFields = {
   lastName: players.lastName,
   username: players.username,
   image: players.image,
-  isPlatformAdmin: players.isPlatformAdmin,
+  platformAdmin: platformAdminColumn,
 };
 
 export const getPlayerById = cache(async (id: string) => {

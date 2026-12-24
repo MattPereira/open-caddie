@@ -13,7 +13,7 @@ export async function getBugReporter(
 ): Promise<Reporter | null> {
   if (!isBugReportingConfigured() || !playerId) return null;
   const player = await getPlayerById(playerId);
-  if (!player?.isPlatformAdmin) return null;
+  if (!player?.platformAdmin) return null;
   return { id: player.id, name: displayName(player) };
 }
 

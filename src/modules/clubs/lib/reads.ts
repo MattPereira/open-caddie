@@ -10,6 +10,7 @@ import {
   seasons,
   tournaments,
 } from "@/db/schema";
+import { platformAdminColumn } from "@/modules/players/server";
 import type { PointRules } from "./point-rules";
 
 const getAllClubs = cache(async () => {
@@ -125,7 +126,7 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
       lastName: players.lastName,
       username: players.username,
       image: players.image,
-      isPlatformAdmin: players.isPlatformAdmin,
+      platformAdmin: platformAdminColumn,
       roundsCount: sql<number>`coalesce("rc"."value", 0)`.mapWith(Number),
       greeniesCount: sql<number>`coalesce("gc"."value", 0)`.mapWith(Number),
     })

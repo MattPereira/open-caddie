@@ -9,15 +9,17 @@ describe("Platform Admin", () => {
 
   describe("who is a Platform Admin", () => {
     it("is true for a Platform Admin and false for anyone else", async () => {
-      const admin = await fixtures.player({ isPlatformAdmin: true });
+      const admin = await fixtures.player({ platformAdmin: true });
       const player = await fixtures.player();
-      expect(await players.isPlatformAdmin(admin.id)).toBe(true);
-      expect(await players.isPlatformAdmin(player.id)).toBe(false);
-      expect(await players.isPlatformAdmin(crypto.randomUUID())).toBe(false);
+      expect(await players.hasPlatformAdminRole(admin.id)).toBe(true);
+      expect(await players.hasPlatformAdminRole(player.id)).toBe(false);
+      expect(await players.hasPlatformAdminRole(crypto.randomUUID())).toBe(
+        false,
+      );
     });
 
     it("refuses with the caller's error unless a Platform Admin", async () => {
-      const admin = await fixtures.player({ isPlatformAdmin: true });
+      const admin = await fixtures.player({ platformAdmin: true });
       const player = await fixtures.player();
       expect(await players.requirePlatformAdmin(admin.id, "Nope.")).toEqual({
         ok: true,
@@ -39,7 +41,7 @@ describe("Platform Admin", () => {
       const result = await players.createFirstPlatformAdmin(first);
       if (!result.ok) throw new Error(result.error);
 
-      expect(await players.isPlatformAdmin(result.id)).toBe(true);
+      expect(await players.hasPlatformAdminRole(result.id)).toBe(true);
       expect(await readRole(result.id)).toBe("admin");
       expect(await players.getPlayerById(result.id)).toMatchObject({
         firstName: "First",
@@ -61,7 +63,7 @@ describe("Platform Admin", () => {
           id: former.id,
           username: "",
           image: "",
-          isPlatformAdmin: false,
+          platformAdmin: false,
         }),
       ).toEqual({ ok: true });
 

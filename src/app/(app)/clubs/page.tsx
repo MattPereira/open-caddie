@@ -29,7 +29,7 @@ export default async function ClubsPage() {
         >
           Clubs
         </PageHeading>
-        {currentPlayer?.isPlatformAdmin ? (
+        {currentPlayer?.platformAdmin ? (
           <div className="ml-auto">
             <AddClubButton />
           </div>

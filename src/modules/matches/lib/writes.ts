@@ -17,7 +17,7 @@ import {
   editEvent,
   insertEventRounds,
 } from "@/modules/rounds/server";
-import { isPlatformAdmin } from "@/modules/players/server";
+import { hasPlatformAdminRole } from "@/modules/players/server";
 import {
   fourBallSplitError,
   matchFormatPolicy,
@@ -220,7 +220,7 @@ async function canManageMatch(
   if (!match) return { ok: false, error: "Match not found." };
   if (
     match.createdByPlayerId !== playerId &&
-    !(await isPlatformAdmin(playerId))
+    !(await hasPlatformAdminRole(playerId))
   ) {
     return { ok: false, error: "Only the match creator can edit this match." };
   }

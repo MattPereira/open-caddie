@@ -46,7 +46,7 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
     getPlayerRoundsById(player.id),
   ]);
   const name = displayName(player);
-  const canManagePlayers = currentPlayer?.isPlatformAdmin ?? false;
+  const canManagePlayers = currentPlayer?.platformAdmin ?? false;
 
   return (
     <PageContent>

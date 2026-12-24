@@ -267,6 +267,20 @@
       "when": 1798078472706,
       "tag": "0037_admin_plugin_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798079665805,
+      "tag": "0038_recopy_platform_admin_to_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798079674940,
+      "tag": "0039_stop_using_is_platform_admin",
+      "breakpoints": true
     }
   ]
 }

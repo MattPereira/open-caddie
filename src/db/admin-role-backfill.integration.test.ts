@@ -1,25 +1,43 @@
 import { readFile } from "node:fs/promises";
-import { asc } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { asc, sql } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { players } from "@/db/schema";
+import { auth } from "@/lib/auth/better-auth";
+import { hasPlatformAdminRole } from "@/modules/players/server";
+import { signedInAs } from "@/test/fixtures/sign-in";
 
-const migration = readFile(
-  new URL("./migrations/0037_admin_plugin_columns.sql", import.meta.url),
-  "utf8",
-);
+const COPIES = [
+  "0037_admin_plugin_columns.sql",
+  "0038_recopy_platform_admin_to_role.sql",
+];
 
-async function copyPlatformAdminToRole() {
-  const statements = (await migration).split("--> statement-breakpoint");
-  const updates = statements.filter((statement) =>
-    statement.trim().startsWith("UPDATE"),
+async function copyPlatformAdminToRole(file: string) {
+  const migration = await readFile(
+    new URL(`./migrations/${file}`, import.meta.url),
+    "utf8",
   );
+  const updates = migration
+    .split("--> statement-breakpoint")
+    .filter((statement) => statement.trim().startsWith("UPDATE"));
   let changed = 0;
   for (const update of updates) {
     changed += (await db.execute(update)).rowCount ?? 0;
   }
   return changed;
+}
+
+async function insertStoredBeforeTheSwitch(
+  email: string,
+  { platformAdmin, role }: { platformAdmin: boolean; role: string },
+) {
+  const id = crypto.randomUUID();
+  await db.execute(sql`
+    INSERT INTO "user" ("id", "email", "isPlatformAdmin", "role")
+    VALUES (${id}, ${email}, ${platformAdmin}, ${role})
+  `);
+  return id;
 }
 
 async function storedRoles() {
@@ -29,17 +47,24 @@ async function storedRoles() {
     .orderBy(asc(players.email));
 }
 
-describe("The admin role, copied from isPlatformAdmin", () => {
+describe.each(COPIES)("The admin role, copied by %s", (file) => {
   it("gives every Platform Admin the admin role and nobody else, changing nothing on a second run", async () => {
-    await db.insert(players).values([
-      { email: "admin@example.com", isPlatformAdmin: true },
-      { email: "former@example.com", isPlatformAdmin: false, role: "admin" },
-      { email: "player@example.com", isPlatformAdmin: false },
-    ]);
+    await insertStoredBeforeTheSwitch("admin@example.com", {
+      platformAdmin: true,
+      role: "user",
+    });
+    await insertStoredBeforeTheSwitch("former@example.com", {
+      platformAdmin: false,
+      role: "admin",
+    });
+    await insertStoredBeforeTheSwitch("player@example.com", {
+      platformAdmin: false,
+      role: "user",
+    });
 
     expect([
-      await copyPlatformAdminToRole(),
-      await copyPlatformAdminToRole(),
+      await copyPlatformAdminToRole(file),
+      await copyPlatformAdminToRole(file),
     ]).toEqual([2, 0]);
 
     expect(await storedRoles()).toEqual([
@@ -47,5 +72,28 @@ describe("The admin role, copied from isPlatformAdmin", () => {
       { email: "former@example.com", role: "user" },
       { email: "player@example.com", role: "user" },
     ]);
+  });
+});
+
+describe("A session signed in before the switch", () => {
+  beforeEach(() => {
+    vi.stubEnv("AUTH_SECRET", "test-secret");
+  });
+
+  it("still signs its Player in, and carries the admin role once the switch's copy ran", async () => {
+    const playerId = await insertStoredBeforeTheSwitch("pat@example.com", {
+      platformAdmin: true,
+      role: "user",
+    });
+    const browser = await signedInAs(playerId);
+
+    await copyPlatformAdminToRole(COPIES[1]);
+
+    const session = await auth.api.getSession({
+      headers: browser.headers(),
+      query: { disableCookieCache: true },
+    });
+    expect(session?.user).toMatchObject({ id: playerId, role: "admin" });
+    expect(await hasPlatformAdminRole(playerId)).toBe(true);
   });
 });

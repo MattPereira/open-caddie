@@ -110,7 +110,7 @@ describe("Better Auth's admin endpoints", () => {
     {
       caller: "a Platform Admin",
       open: async () =>
-        signedInAs((await fixtures.player({ isPlatformAdmin: true })).id),
+        signedInAs((await fixtures.player({ platformAdmin: true })).id),
     },
     {
       caller: "a Player who isn't a Platform Admin",

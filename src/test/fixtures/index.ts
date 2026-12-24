@@ -74,7 +74,7 @@ export type FixturePlayer = {
   email: string;
   firstName: string;
   lastName: string;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 type FixtureRound = {
   id: number;
@@ -138,7 +138,7 @@ export function createFixtures() {
   }
 
   async function player({
-    isPlatformAdmin = false,
+    platformAdmin = false,
     firstName = "Player",
     lastName = crypto.randomUUID(),
     username = "",
@@ -149,7 +149,7 @@ export function createFixtures() {
       lastName,
       username,
       image: "",
-      isPlatformAdmin,
+      platformAdmin,
     };
     const created = ok(await createPlayer(await admin(), values), "player");
     return {
@@ -157,7 +157,7 @@ export function createFixtures() {
       email: created.email,
       firstName: values.firstName,
       lastName: values.lastName,
-      isPlatformAdmin,
+      platformAdmin,
     };
   }
 

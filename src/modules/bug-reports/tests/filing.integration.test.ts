@@ -42,7 +42,7 @@ describe("filing a Bug Report", () => {
     );
     adminId = (
       await fixtures.player({
-        isPlatformAdmin: true,
+        platformAdmin: true,
         firstName: "Ada",
         lastName: "Lovelace",
       })

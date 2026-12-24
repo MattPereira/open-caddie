@@ -103,10 +103,12 @@ async function sendSignInEmailToPlayer({
   }
 }
 
-const refuseAdminCreateUser = createAuthMiddleware(async (ctx) => {
-  if (ctx.path === "/admin/create-user") {
+const OPEN_ADMIN_PATHS = new Set<string>();
+
+const refuseUnopenedAdminPaths = createAuthMiddleware(async (ctx) => {
+  if (ctx.path.startsWith("/admin/") && !OPEN_ADMIN_PATHS.has(ctx.path)) {
     throw new APIError("FORBIDDEN", {
-      message: "Players are added through the players module.",
+      message: "Open Caddie doesn't use this admin endpoint.",
     });
   }
 });
@@ -172,7 +174,7 @@ export const auth = betterAuth({
       mapProfileToUser: refuseUnlessPlayer,
     },
   },
-  hooks: { before: refuseAdminCreateUser, after: trackSignedOut },
+  hooks: { before: refuseUnopenedAdminPaths, after: trackSignedOut },
   plugins: [
     magicLink({
       disableSignUp: true,

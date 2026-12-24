@@ -3,14 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { authSessions, players } from "@/db/schema";
-import { auth } from "@/lib/auth/better-auth";
-import { createSignInLink } from "@/lib/auth/sign-in-link";
-import {
-  TEST_ORIGIN,
-  createBrowser,
-  locationOf,
-  type Browser,
-} from "@/test/browser";
+import { TEST_ORIGIN, locationOf, type Browser } from "@/test/browser";
+import { signedInAs } from "@/test/fixtures/sign-in";
 import { proxy } from "./proxy";
 
 const MINUTE_MS = 60 * 1000;
@@ -27,14 +21,7 @@ async function signedInBrowser() {
       lastName: "Player",
     })
     .returning({ id: players.id });
-  const link = await createSignInLink({
-    playerId: player.id,
-    origin: TEST_ORIGIN,
-  });
-  if (!link.ok) throw new Error(link.error);
-  const browser = createBrowser(auth.handler);
-  await browser.request(link.url);
-  return browser;
+  return signedInAs(player.id);
 }
 
 async function open(browser: Browser, path: string) {

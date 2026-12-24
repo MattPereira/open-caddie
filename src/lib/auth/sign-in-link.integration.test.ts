@@ -252,6 +252,7 @@ describe("A Better Auth session", () => {
         firstName: "Pat",
         lastName: "Player",
         isPlatformAdmin: true,
+        role: "admin",
       })
       .returning({ id: players.id });
     return { browser: await signedInAs(player.id), playerId: player.id };
@@ -268,26 +269,53 @@ describe("A Better Auth session", () => {
       firstName: "Pat",
       lastName: "Player",
       isPlatformAdmin: true,
+      role: "admin",
     });
   });
 
-  it("won't let a Player change their own Platform Admin or profile fields", async () => {
+  it("won't let a Player change their own Platform Admin, role or profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
     await browser.request("/api/auth/update-user", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isPlatformAdmin: false, username: "hacked" }),
+      body: JSON.stringify({
+        isPlatformAdmin: false,
+        role: "user",
+        username: "hacked",
+      }),
     });
 
     const [player] = await db
       .select({
         username: players.username,
         isPlatformAdmin: players.isPlatformAdmin,
+        role: players.role,
       })
       .from(players)
       .where(eq(players.id, playerId));
-    expect(player).toEqual({ username: "pat", isPlatformAdmin: true });
+    expect(player).toEqual({
+      username: "pat",
+      isPlatformAdmin: true,
+      role: "admin",
+    });
+  });
+
+  it("won't let a Player give themselves the admin role", async () => {
+    const playerId = await insertPlayer("pat@example.com");
+    const browser = await signedInAs(playerId);
+
+    await browser.request("/api/auth/update-user", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ role: "admin", name: "Pat" }),
+    });
+
+    const [player] = await db
+      .select({ role: players.role })
+      .from(players)
+      .where(eq(players.id, playerId));
+    expect(player).toEqual({ role: "user" });
   });
 });
 

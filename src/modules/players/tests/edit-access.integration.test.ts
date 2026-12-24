@@ -43,7 +43,7 @@ describe("Edit access", () => {
     const other = await fixtures.player();
     getSession.mockResolvedValue({
       // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
-      user: { id: other.id, platformAdmin: true },
+      user: { id: other.id, role: "admin" },
     });
     expect(await players.getEditablePlayer(player.id)).toBeNull();
   });

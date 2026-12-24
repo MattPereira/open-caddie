@@ -7,10 +7,7 @@ function limitedLoginPath(link: URL) {
   const returnTo = returnPath(
     link.searchParams.get("callbackURL") ?? undefined,
   );
-  const [path, search] = loginPath(returnTo).split("?");
-  const params = new URLSearchParams(search);
-  params.set("error", LIMITED_CODE);
-  return `${path}?${params}`;
+  return loginPath(returnTo, LIMITED_CODE);
 }
 
 export async function handleAuthRequest(request: Request) {

@@ -107,11 +107,12 @@ it("hands a right code's redirect on to Next rather than showing it as an error"
 it("shows the code's refusal on the code screen", async () => {
   actions.signInWithEmailCode.mockResolvedValue({
     ok: false,
-    error: "That code isn't right. Check the email and try again.",
+    error:
+      "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
   });
 
   expect(await signInWith("123456")).toBe(
-    "That code isn't right. Check the email and try again.",
+    "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
   );
 });
 

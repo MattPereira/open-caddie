@@ -5,7 +5,10 @@ import { normalizeSignInCode } from "./sign-in-code-format";
 export type SignInResult = { ok: true } | { ok: false; error: string };
 
 const REFUSALS = new Map<string | undefined, string>([
-  ["INVALID_OTP", "That code isn't right. Check the email and try again."],
+  [
+    "INVALID_OTP",
+    "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+  ],
   ["OTP_EXPIRED", "That code has expired. Send a new email for a new code."],
   [
     "TOO_MANY_ATTEMPTS",

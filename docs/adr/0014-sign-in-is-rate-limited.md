@@ -33,3 +33,4 @@ The address is `x-forwarded-for`, Better Auth's default, which [Vercel overwrite
 - People behind one address, such as a clubhouse's Wi-Fi or a mobile carrier, share an allowance. Sessions last 400 days, so few sign in at once; raise the numbers if a club event runs into them.
 - If Vercel ever sits behind another proxy, `x-forwarded-for` becomes that proxy's address and everyone shares one allowance. Change `advanced.ipAddress` in the same change.
 - Every counted HTTP request to `/api/auth/` writes to Postgres.
+- `limitServerCall` tells an HTTP request from an `auth.api` call by better-call's private `_flag`, so an upgrade of Better Auth could break it. The integration tests that count the form and the endpoint together fail if it does.

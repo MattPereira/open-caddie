@@ -25,12 +25,10 @@ export async function signInWithEmail(
   const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) return NO_PLAYER;
 
-  await sendSignInLink(normalized, {
+  return sendSignInLink(normalized, {
     returnTo,
     onFailure: loginPath(returnTo),
   });
-
-  return { ok: true };
 }
 
 export async function signInWithEmailCode(

@@ -29,6 +29,8 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { typeInto } from "@/test/type-into";
 import { LoginPageForm } from "./login-page-form";
 
+const LIMITED = "Too many tries. Wait a few minutes and try again.";
+
 let root: Root | undefined;
 let caught: unknown;
 
@@ -124,6 +126,28 @@ it("shows the code's refusal on the code screen", async () => {
   expect(await signInWith("123456")).toBe(
     "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
   );
+});
+
+it("says to wait on the login form when emails run out", async () => {
+  actions.signInWithEmail.mockResolvedValue({ ok: false, error: LIMITED });
+
+  const container = await openCodeScreen();
+
+  expect(container.querySelector("#email-error")?.textContent).toBe(LIMITED);
+  expect(container.querySelector("#code")).toBeNull();
+});
+
+it("says to wait on the code screen when another email is refused", async () => {
+  const container = await openCodeScreen();
+  actions.signInWithEmail.mockResolvedValue({ ok: false, error: LIMITED });
+
+  await act(async () => {
+    [...container.querySelectorAll("button")]
+      .find((button) => button.textContent === "Send the email again")
+      ?.click();
+  });
+
+  expect(container.querySelector("output")?.textContent).toBe(LIMITED);
 });
 
 it("says the sign-in failed when the action throws", async () => {

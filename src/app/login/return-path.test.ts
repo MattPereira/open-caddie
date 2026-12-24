@@ -33,3 +33,10 @@ it("sends a sign-in to /login, remembering the page it was for", () => {
     `/login?callbackUrl=${encodeURIComponent("/clubs/ccgc?season=2&tab=a")}`,
   );
 });
+
+it.each([
+  ["/", "/login?error=TOO_MANY_TRIES"],
+  ["/matches/5", "/login?callbackUrl=%2Fmatches%2F5&error=TOO_MANY_TRIES"],
+])("sends a sign-in for %s to /login with its error", (returnTo, path) => {
+  expect(loginPath(returnTo, "TOO_MANY_TRIES")).toBe(path);
+});

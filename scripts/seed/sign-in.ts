@@ -37,6 +37,7 @@ const origin =
 
 const { createSignInLink, createSignInLinkForEmail } =
   await import("@/lib/auth/sign-in-link");
+const { clearRateLimits } = await import("@/lib/auth/rate-limit");
 const { getAllPlayers } = await import("@/modules/players/server");
 
 async function createPlatformAdminSignInLink() {
@@ -55,5 +56,6 @@ const result =
     ? await createPlatformAdminSignInLink()
     : await createSignInLinkForEmail({ email: who, origin });
 if (!result.ok) throw new Error(result.error);
+await clearRateLimits();
 console.log(result.url);
 process.exit(0);

@@ -1,12 +1,14 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth/better-auth";
+import { handleAuthRequest } from "@/lib/auth/handler";
 import { lastSignInMethod } from "@/lib/auth/last-sign-in-method";
 import { readSession, refreshSessionCache } from "@/lib/auth/session";
 import { signInBrowserWithCode } from "@/lib/auth/sign-in-code";
+import { requestSignInEmail } from "@/lib/auth/sign-in-request";
 import { startViewingAs, stopViewingAs } from "@/lib/auth/view-as-player";
 
-export const handlers = toNextJsHandler(auth);
+export const handlers = toNextJsHandler(handleAuthRequest);
 
 export async function getSession() {
   return readSession(await headers());
@@ -22,12 +24,10 @@ export async function sendSignInLink(
   email: string,
   { returnTo, onFailure }: SignInReturn,
 ) {
-  await auth.api.signInMagicLink({
-    body: {
-      email,
-      callbackURL: returnTo,
-      errorCallbackURL: onFailure,
-    },
+  return requestSignInEmail({
+    email,
+    returnTo,
+    onFailure,
     headers: await headers(),
   });
 }

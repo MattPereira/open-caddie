@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -141,6 +142,13 @@ export const authVerifications = pgTable(
   },
   (v) => [index("auth_verification_identifier_idx").on(v.identifier)],
 );
+
+export const authRateLimits = pgTable("auth_rate_limit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("lastRequest", { mode: "number" }).notNull(),
+});
 
 export const clubs = pgTable(
   "clubs",

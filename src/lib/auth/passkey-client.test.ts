@@ -101,6 +101,11 @@ const REFUSED_SIGN_INS = [
     error: "That took too long. Please try again.",
   },
   {
+    refusal: "one try too many",
+    answer: { status: 429, body: { code: "TOO_MANY_TRIES" } },
+    error: "Too many tries. Wait a few minutes and try again.",
+  },
+  {
     refusal: "any other refusal",
     answer: { status: 400, body: { code: "AUTHENTICATION_FAILED" } },
     error: "We couldn't sign you in. Please try again.",

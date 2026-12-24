@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { auth } from "./better-auth";
-import { typedSignInCode } from "./sign-in-code-format";
+import { normalizeSignInCode } from "./sign-in-code-format";
 
 export type SignInResult = { ok: true } | { ok: false; error: string };
 
@@ -28,7 +28,7 @@ export async function signInBrowserWithCode({
 }): Promise<SignInResult> {
   try {
     await auth.api.signInEmailOTP({
-      body: { email, otp: typedSignInCode(code) },
+      body: { email, otp: normalizeSignInCode(code) },
       headers,
     });
     return { ok: true };

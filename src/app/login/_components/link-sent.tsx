@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "@/lib/auth/lifetimes";
-import { isSignInCode, typedSignInCode } from "@/lib/auth/sign-in-code-format";
+import {
+  isSignInCode,
+  normalizeSignInCode,
+} from "@/lib/auth/sign-in-code-format";
 import type { SignInResult } from "@/lib/auth/sign-in-code";
 
 export function LinkSent({
@@ -41,7 +44,7 @@ export function LinkSent({
 
   function signInWithCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const typed = typedSignInCode(code);
+    const typed = normalizeSignInCode(code);
     if (!isSignInCode(typed)) {
       setCodeError("Enter the 6-digit code from the email.");
       return;

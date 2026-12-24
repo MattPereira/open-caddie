@@ -33,6 +33,12 @@ async function addDeviceWithScreenLock(page: Page) {
   };
 }
 
+async function turnOffPasskeySuggestions(page: Page) {
+  await page.addInitScript(() => {
+    PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+  });
+}
+
 function passkeyPrompt(page: Page) {
   return page.getByRole("dialog", {
     name: "Next time, sign in with your face or fingerprint",
@@ -89,6 +95,7 @@ test("a Player adds a passkey, signs in with it, and can't once it's removed", a
   page,
   baseURL,
 }) => {
+  await turnOffPasskeySuggestions(page);
   const device = await addDeviceWithScreenLock(page);
   await signInByLink(page, "player", baseURL);
   await answerNotNow(page);
@@ -111,8 +118,8 @@ test("a Player adds a passkey, signs in with it, and can't once it's removed", a
 
   await page.goto("/login?callbackUrl=%2Fplayers");
   await expectHydrated(page);
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await device.unlock(true);
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page).toHaveURL("/players");
   await expectSignedInAs(page, "player");
   await device.unlock(false);
@@ -129,8 +136,8 @@ test("a Player adds a passkey, signs in with it, and can't once it's removed", a
       .getByRole("button", { name: "Sign in with a passkey" })
       .getByText("Last used"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await device.unlock(true);
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(
     page.getByText("That passkey no longer works here."),
   ).toBeVisible();
@@ -165,6 +172,7 @@ test("the login page leads with the passkey only while the device has one", asyn
   page,
   baseURL,
 }) => {
+  await turnOffPasskeySuggestions(page);
   const device = await addDeviceWithScreenLock(page);
   await page.goto("/login");
   await expect(signInButtons(page)).toHaveText([
@@ -194,8 +202,8 @@ test("the login page leads with the passkey only while the device has one", asyn
   await expect(removeButtons(page)).toHaveCount(before - 1);
   await logOut(page, "liveMatchPlayer");
   await expectHydrated(page);
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await device.unlock(true);
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(
     page.getByText("That passkey no longer works here."),
   ).toBeVisible();
@@ -257,6 +265,7 @@ test("signing in with a passkey made from the prompt brings no prompt", async ({
   page,
   baseURL,
 }) => {
+  await turnOffPasskeySuggestions(page);
   const device = await addDeviceWithScreenLock(page);
   await signInByLink(page, "liveMatchPlayer", baseURL);
   await device.unlock(true);
@@ -271,8 +280,8 @@ test("signing in with a passkey made from the prompt brings no prompt", async ({
 
   await expectHydrated(page);
   await page.evaluate(() => localStorage.clear());
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await device.unlock(true);
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page).toHaveURL("/");
 
   await expectNoPrompt(page);

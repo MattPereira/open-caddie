@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 
-import { getIsPasskeyDevice, getLastSignInMethod, getSession } from "@/auth";
+import {
+  getIsPasskeyDevice,
+  getLastSignInMethod,
+  getOneTapClientId,
+  getSession,
+} from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import {
   SignInScene,
@@ -43,6 +48,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           returnTo={returnTo}
           isPasskeyFirst={await getIsPasskeyDevice()}
           lastSignInMethod={await getLastSignInMethod()}
+          oneTapClientId={await getOneTapClientId()}
           authError={
             error === undefined ? undefined : describeSignInError(error, email)
           }

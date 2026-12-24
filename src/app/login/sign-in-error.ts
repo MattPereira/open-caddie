@@ -3,11 +3,12 @@ import {
   LIMITED_CODE,
   LIMITED_TITLE,
 } from "@/lib/auth/limited";
+import { NOT_A_PLAYER_CODE } from "@/lib/auth/not-a-player";
 
 export type SignInError = { title: string; description: string };
 
 const NO_PLAYER_ERRORS = new Set([
-  "AccessDenied",
+  NOT_A_PLAYER_CODE,
   "signup_disabled",
   "new_user_signup_disabled",
 ]);

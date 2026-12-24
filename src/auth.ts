@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth/better-auth";
 import { handleAuthRequest } from "@/lib/auth/handler";
 import { lastSignInMethod } from "@/lib/auth/last-sign-in-method";
+import { oneTapClientId } from "@/lib/auth/one-tap";
 import { isPasskeyDevice } from "@/lib/auth/passkey-device";
 import { readSession, refreshSessionCache } from "@/lib/auth/session";
 import { signInBrowserWithCode } from "@/lib/auth/sign-in-code";
@@ -21,6 +22,10 @@ export async function getLastSignInMethod() {
 
 export async function getIsPasskeyDevice() {
   return isPasskeyDevice(await headers());
+}
+
+export async function getOneTapClientId() {
+  return oneTapClientId(await headers());
 }
 
 type SignInReturn = { returnTo: string; onFailure: string };

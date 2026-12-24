@@ -272,14 +272,11 @@ describe("Signing in with a passkey", () => {
         await authenticationOptions(browser),
       ),
     };
-    const cookie = browser.headers().get("cookie") ?? "";
+    const cookies = new Map(browser.cookies);
     const verify = "/api/auth/passkey/verify-authentication";
     expect((await browser.postJson(verify, answer)).status).toBe(200);
     const thief = createBrowser(auth.handler);
-    for (const pair of cookie.split("; ")) {
-      const separator = pair.indexOf("=");
-      thief.cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
-    }
+    for (const [name, value] of cookies) thief.cookies.set(name, value);
 
     const response = await thief.postJson(verify, answer);
 

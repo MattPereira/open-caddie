@@ -2,7 +2,7 @@ import { toNextJsHandler } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth/better-auth";
 import { readSession, refreshSessionCache } from "@/lib/auth/session";
-import { signInWithCode as signInWithCodeFor } from "@/lib/auth/sign-in-code";
+import { signInBrowserWithCode } from "@/lib/auth/sign-in-code";
 
 export const handlers = toNextJsHandler(auth);
 
@@ -27,7 +27,7 @@ export async function sendSignInLink(
 }
 
 export async function signInWithCode(email: string, code: string) {
-  return signInWithCodeFor({ email, code, headers: await headers() });
+  return signInBrowserWithCode({ email, code, headers: await headers() });
 }
 
 export async function googleSignInUrl({ returnTo, onFailure }: SignInReturn) {

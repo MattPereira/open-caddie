@@ -17,7 +17,7 @@ function refusalOf(error: unknown) {
   return error instanceof APIError ? REFUSALS.get(error.body?.code) : undefined;
 }
 
-export async function signInWithCode({
+export async function signInBrowserWithCode({
   email,
   code,
   headers,

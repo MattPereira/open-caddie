@@ -12,7 +12,7 @@ import {
 } from "@/test/browser";
 import { insertPlayer, signedInPlayerId } from "@/test/players";
 import { auth } from "./better-auth";
-import { signInWithCode } from "./sign-in-code";
+import { signInBrowserWithCode } from "./sign-in-code";
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -141,7 +141,7 @@ describe("A sign-in email", () => {
     const browser = createBrowser(auth.handler);
 
     expect(
-      await signInWithCode({
+      await signInBrowserWithCode({
         email: "pat@example.com",
         code: first,
         headers: browser.headers(),
@@ -151,7 +151,7 @@ describe("A sign-in email", () => {
       error: "That code isn't right. Check the email and try again.",
     });
     expect(
-      await signInWithCode({
+      await signInBrowserWithCode({
         email: "pat@example.com",
         code: second,
         headers: browser.headers(),
@@ -160,13 +160,13 @@ describe("A sign-in email", () => {
   });
 });
 
-describe("signInWithCode", () => {
+describe("signInBrowserWithCode", () => {
   it("signs in with the emailed code, spaces and all", async () => {
     await insertPlayer("pat@example.com");
     await askForSignInEmail("pat@example.com");
     const code = codeIn(sent[0]);
 
-    const result = await signInWithCode({
+    const result = await signInBrowserWithCode({
       email: "pat@example.com",
       code: ` ${code.slice(0, 3)} ${code.slice(3)} `,
       headers: createBrowser(auth.handler).headers(),
@@ -180,7 +180,7 @@ describe("signInWithCode", () => {
     await insertPlayer("pat@example.com");
     await askForSignInEmail("pat@example.com");
 
-    const result = await signInWithCode({
+    const result = await signInBrowserWithCode({
       email: "pat@example.com",
       code: wrongCodeFor(codeIn(sent[0])),
       headers: createBrowser(auth.handler).headers(),
@@ -201,7 +201,7 @@ describe("signInWithCode", () => {
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(authVerifications.identifier, "sign-in-otp-pat@example.com"));
 
-    const result = await signInWithCode({
+    const result = await signInBrowserWithCode({
       email: "pat@example.com",
       code: codeIn(sent[0]),
       headers: createBrowser(auth.handler).headers(),
@@ -220,14 +220,14 @@ describe("signInWithCode", () => {
     const code = codeIn(sent[0]);
     const headers = createBrowser(auth.handler).headers();
     for (let tries = 0; tries < 3; tries++) {
-      await signInWithCode({
+      await signInBrowserWithCode({
         email: "pat@example.com",
         code: wrongCodeFor(code),
         headers,
       });
     }
 
-    const result = await signInWithCode({
+    const result = await signInBrowserWithCode({
       email: "pat@example.com",
       code,
       headers,
@@ -242,7 +242,7 @@ describe("signInWithCode", () => {
   });
 
   it("refuses an email no Player has, creating no Player", async () => {
-    const result = await signInWithCode({
+    const result = await signInBrowserWithCode({
       email: "stranger@example.com",
       code: "123456",
       headers: createBrowser(auth.handler).headers(),
@@ -256,7 +256,7 @@ describe("signInWithCode", () => {
   });
 });
 
-describe("signInWithCode, when sign-in fails for another reason", () => {
+describe("signInBrowserWithCode, when sign-in fails for another reason", () => {
   it.each([
     new Error("Postgres is down"),
     Object.assign(new Error("Not Better Auth's"), {
@@ -268,7 +268,7 @@ describe("signInWithCode, when sign-in fails for another reason", () => {
     vi.spyOn(auth.api, "signInEmailOTP").mockRejectedValueOnce(failure);
 
     await expect(
-      signInWithCode({
+      signInBrowserWithCode({
         email: "pat@example.com",
         code: "123456",
         headers: createBrowser(auth.handler).headers(),

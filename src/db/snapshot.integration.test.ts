@@ -6,15 +6,26 @@ import { db } from "@/db";
 
 import { newestSnapshotPath, snapshotCatalog } from "./snapshot";
 
-describe("the migrated database", () => {
-  it("has every table, constraint, index and sequence name the newest snapshot has", async () => {
-    const snapshot = JSON.parse(
-      readFileSync(newestSnapshotPath("src/db/migrations"), "utf8"),
-    );
+const TABLES_AWAITING_THEIR_DROP = ["account", "session", "verificationToken"];
 
-    expect(await readCatalog()).toEqual(snapshotCatalog(snapshot));
+describe("the migrated database", () => {
+  it("has every table, constraint, index and sequence name the newest snapshot has, apart from tables awaiting their drop", async () => {
+    expect(await readCatalog()).toEqual(readNewestSnapshotCatalog());
+  });
+
+  it("leaves out of that comparison only tables the newest snapshot no longer has", () => {
+    const tables = Object.keys(readNewestSnapshotCatalog());
+    expect(
+      TABLES_AWAITING_THEIR_DROP.filter((t) => tables.includes(t)),
+    ).toEqual([]);
   });
 });
+
+function readNewestSnapshotCatalog() {
+  return snapshotCatalog(
+    JSON.parse(readFileSync(newestSnapshotPath("src/db/migrations"), "utf8")),
+  );
+}
 
 async function readCatalog() {
   const { rows } = await db.execute<{ table: string; entry: string }>(sql`
@@ -39,7 +50,10 @@ async function readCatalog() {
     WHERE t.relkind = 'r'
   `);
   const catalog: Record<string, string[]> = {};
-  for (const { table, entry } of rows) (catalog[table] ??= []).push(entry);
+  for (const { table, entry } of rows) {
+    if (TABLES_AWAITING_THEIR_DROP.includes(table)) continue;
+    (catalog[table] ??= []).push(entry);
+  }
   for (const entries of Object.values(catalog)) entries.sort();
   return catalog;
 }

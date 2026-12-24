@@ -246,6 +246,13 @@
       "when": 1798071265947,
       "tag": "0034_lowercase_user_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798071936014,
+      "tag": "0035_stop_using_authjs_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -134,7 +134,7 @@ export async function updatePlayer(
         ...(canManagePlayers
           ? { isPlatformAdmin: values.isPlatformAdmin }
           : {}),
-        ...(emailChanged ? { emailVerified: null } : {}),
+        ...(emailChanged ? { isEmailVerified: false } : {}),
       })
       .where(eq(users.id, id));
   } catch (e) {

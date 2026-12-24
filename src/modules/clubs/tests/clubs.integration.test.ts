@@ -45,7 +45,7 @@ describe("Clubs", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
     player = await fixtures.player();
   });
 

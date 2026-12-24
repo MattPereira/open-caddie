@@ -65,7 +65,7 @@ export async function seedPlayers(adminId: string): Promise<PlayerIds> {
         lastName: player.lastName,
         username: "",
         image: PLAYER_IMAGES[key],
-        isPlatformAdmin: false,
+        platformAdmin: false,
       }),
       `player ${key}`,
     );

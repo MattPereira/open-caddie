@@ -23,6 +23,7 @@ import {
 } from "@/db/schema";
 import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
+import { platformAdminSql } from "@/modules/players/server";
 import { getTournamentRounds } from "@/modules/rounds/server";
 import { comparePairingMembers } from "./pairings";
 
@@ -154,7 +155,7 @@ export const getAddablePlayersForTournament = cache(
         lastName: players.lastName,
         username: players.username,
         image: players.image,
-        isPlatformAdmin: players.isPlatformAdmin,
+        platformAdmin: platformAdminSql,
       })
       .from(players)
       .innerJoin(tournaments, eq(tournaments.id, tournamentId))

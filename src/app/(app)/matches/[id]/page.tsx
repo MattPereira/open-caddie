@@ -58,7 +58,7 @@ export default async function MatchPage({
 
   const canManage =
     currentPlayer != null &&
-    (currentPlayer.isPlatformAdmin ||
+    (currentPlayer.platformAdmin ||
       currentPlayer.id === match.createdByPlayerId);
   const currentPlayerRound = currentPlayer
     ? match.rounds.find((round) => round.playerId === currentPlayer.id)

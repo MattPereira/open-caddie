@@ -42,7 +42,7 @@ describe("Round access", () => {
     const target = await fixtures.tournamentPlayer(t);
     const mate = await fixtures.tournamentPlayer(t);
     await fixtures.pairing(t.tournament.id, [target.round.id, mate.round.id]);
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
 
     expect(await accessOf(admin.id, target.round.id)).toEqual({
       canScore: true,
@@ -252,7 +252,7 @@ describe("Event Round access", () => {
     const t = await fixtures.tournament();
     const first = await fixtures.tournamentPlayer(t);
     const second = await fixtures.tournamentPlayer(t);
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const all = sorted([first.round.id, second.round.id]);
 
     expect(
@@ -354,7 +354,7 @@ describe("Event Round access agrees with Round access", () => {
       pairedC.round.id,
     ]);
     await fixtures.pairing(t.tournament.id, [alone.round.id]);
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const stranger = await fixtures.player();
     const entrants = [pairedA, pairedB, pairedC, alone, ungrouped];
 
@@ -371,7 +371,7 @@ describe("Event Round access agrees with Round access", () => {
     const t = await fixtures.tournament();
     const first = await fixtures.tournamentPlayer(t);
     const second = await fixtures.tournamentPlayer(t);
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const stranger = await fixtures.player();
 
     const { fromEvent, fromRounds } = await accessByBothPaths(
@@ -385,7 +385,7 @@ describe("Event Round access agrees with Round access", () => {
 
   it("in a Match its creator plays", async () => {
     const { match, players } = await fixtures.match(3);
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const stranger = await fixtures.player();
 
     const { fromEvent, fromRounds } = await accessByBothPaths(
@@ -401,7 +401,7 @@ describe("Event Round access agrees with Round access", () => {
     const { match, creator, players } = await fixtures.match(2, {
       creatorPlays: false,
     });
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const stranger = await fixtures.player();
 
     const { fromEvent, fromRounds } = await accessByBothPaths(

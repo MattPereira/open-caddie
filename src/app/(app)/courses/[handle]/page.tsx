@@ -45,7 +45,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
           <h1 className="text-xl font-semibold tracking-normal">
             {course.name}
           </h1>
-          {currentPlayer?.isPlatformAdmin ? (
+          {currentPlayer?.platformAdmin ? (
             <EditCourseButton course={course} />
           ) : null}
         </div>

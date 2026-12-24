@@ -57,7 +57,6 @@ export const players = pgTable("user", {
   username: text("username").unique(),
   firstName: text("firstName"),
   lastName: text("lastName"),
-  isPlatformAdmin: boolean("isPlatformAdmin").notNull().default(false),
   role: text("role").notNull().default("user"),
   banned: boolean("banned").notNull().default(false),
   banReason: text("banReason"),

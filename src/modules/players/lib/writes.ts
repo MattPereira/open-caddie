@@ -7,9 +7,10 @@ import { pgCode } from "@/lib/pg-errors";
 import { normalizeEmail } from "./email";
 import {
   canEditPlayer,
-  isPlatformAdmin,
+  hasPlatformAdminRole,
   requirePlatformAdmin,
 } from "./platform-admin";
+import { PLATFORM_ADMIN_ROLE, roleOf } from "./platform-admin-role";
 import { slugify, usernameCandidate } from "./username";
 
 export type PlayerWriteResult = { ok: true } | { ok: false; error: string };
@@ -24,7 +25,7 @@ export type PlayerCreateInput = {
   lastName: string;
   username: string;
   image: string;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 
 export type PlayerUpdateInput = PlayerCreateInput & { id: string };
@@ -49,7 +50,7 @@ export async function createPlayer(
   try {
     [{ id }] = await db
       .insert(players)
-      .values({ ...fields, ...platformAdminColumns(values.isPlatformAdmin) })
+      .values({ ...fields, role: roleOf(values.platformAdmin) })
       .returning({ id: players.id });
   } catch (e) {
     if (pgCode(e) === "23505") return { ok: false, error: IN_USE };
@@ -73,7 +74,6 @@ export async function createFirstPlatformAdmin(
     ...values,
     username: "",
     image: "",
-    isPlatformAdmin: true,
   });
   const refused = await refuseIfTaken(fields);
   if (refused) return refused;
@@ -84,12 +84,12 @@ export async function createFirstPlatformAdmin(
     const [existing] = await tx
       .select({ id: players.id })
       .from(players)
-      .where(eq(players.isPlatformAdmin, true))
+      .where(eq(players.role, PLATFORM_ADMIN_ROLE))
       .limit(1);
     if (existing) return null;
     const [{ id }] = await tx
       .insert(players)
-      .values({ ...fields, ...platformAdminColumns(true) })
+      .values({ ...fields, role: PLATFORM_ADMIN_ROLE })
       .returning({ id: players.id });
     return id;
   });
@@ -105,8 +105,8 @@ export async function updatePlayer(
   values: PlayerUpdateInput,
 ): Promise<PlayerWriteResult> {
   const { id } = values;
-  const canManagePlayers = await isPlatformAdmin(actingPlayerId);
-  const actor = { id: actingPlayerId, isPlatformAdmin: canManagePlayers };
+  const canManagePlayers = await hasPlatformAdminRole(actingPlayerId);
+  const actor = { id: actingPlayerId, platformAdmin: canManagePlayers };
   if (!canEditPlayer(actor, id)) {
     return { ok: false, error: "You can only edit your own profile." };
   }
@@ -131,9 +131,7 @@ export async function updatePlayer(
       .update(players)
       .set({
         ...fields,
-        ...(canManagePlayers
-          ? platformAdminColumns(values.isPlatformAdmin)
-          : {}),
+        ...(canManagePlayers ? { role: roleOf(values.platformAdmin) } : {}),
         ...(emailChanged ? { isEmailVerified: false } : {}),
       })
       .where(eq(players.id, id));
@@ -212,7 +210,7 @@ export async function completeOnboarding(
   };
 }
 
-function normalize(values: PlayerCreateInput) {
+function normalize(values: Omit<PlayerCreateInput, "platformAdmin">) {
   const firstName = emptyToNull(values.firstName);
   const lastName = emptyToNull(values.lastName);
   const full = [firstName, lastName].filter(Boolean).join(" ");
@@ -224,10 +222,6 @@ function normalize(values: PlayerCreateInput) {
     image: emptyToNull(values.image),
     name: full || null,
   };
-}
-
-function platformAdminColumns(isPlatformAdmin: boolean) {
-  return { isPlatformAdmin, role: isPlatformAdmin ? "admin" : "user" };
 }
 
 function emptyToNull(s: string) {

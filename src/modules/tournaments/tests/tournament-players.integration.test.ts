@@ -13,7 +13,7 @@ describe("Tournament Players", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
   });
 
   describe("add players", () => {

@@ -14,7 +14,7 @@ import {
   authVerifications,
   players,
 } from "@/db/schema";
-import { normalizeEmail } from "@/modules/players";
+import { PLATFORM_ADMIN_ROLE, normalizeEmail } from "@/modules/players";
 import {
   DAY_SECONDS,
   SESSION_SECONDS,
@@ -156,12 +156,6 @@ export const auth = betterAuth({
       username: { type: "string", required: false, input: false },
       firstName: { type: "string", required: false, input: false },
       lastName: { type: "string", required: false, input: false },
-      isPlatformAdmin: {
-        type: "boolean",
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
     },
   },
   session: {
@@ -209,7 +203,7 @@ export const auth = betterAuth({
       cookieName: LAST_SIGN_IN_METHOD_COOKIE,
       maxAge: SESSION_SECONDS,
     }),
-    admin({ adminRoles: ["admin"] }),
+    admin({ adminRoles: [PLATFORM_ADMIN_ROLE] }),
     nextCookies(),
   ],
 });

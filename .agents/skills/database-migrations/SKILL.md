@@ -9,7 +9,7 @@ description: Schema changes and Drizzle migrations. Use when planning a schema c
 
 1. **Compatible with the deployed code.** The Vercel build migrates before `next build`, so the previous deployment runs on the new schema, and keeps running on it if the build fails. A [breaking statement](#breaking-statements) ships split across deploys.
 2. **Applied migrations are frozen.** Drizzle records applied migrations by timestamp and skips an edited one, so the database drifts from the repo. `db:check-migrations` fails the build on an edited, missing or out-of-order migration and names the fix. Merged: write a new migration. Pushed but unmerged: you may edit it, then ask the human to reset `preview/<git-branch>` from `production` in Neon, and re-run the Preview workflow (`gh workflow run preview.yml --ref <branch>`).
-3. **Existing rows survive.** A new NOT NULL column gets a default or a backfill in the same migration. Backfills and data fixes go in an idempotent custom migration.
+3. **Existing rows survive.** A new NOT NULL column gets a default or a backfill. Data that fills a column or table a migration creates goes in that migration, after its DDL. A fix to data that already exists, with no schema change, goes in a custom migration. Either way, the data statements are idempotent.
 4. **A custom migration is `pnpm db:generate --custom --name <what>`, then `pnpm db:snapshot`.** `--custom` writes an empty SQL file and a copy of the previous snapshot (keys out of order, old names kept). `db:snapshot` rewrites the copy from `schema.ts`; skip it and `src/db/snapshot.test.ts` fails, and the next `db:generate` proposes the rename again.
 
 ## Planning a schema change

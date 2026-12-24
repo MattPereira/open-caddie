@@ -1,6 +1,6 @@
 import { getLastSignInMethod, getSession } from "@/auth";
 import { passkeyOffer } from "@/lib/auth/passkey-offer";
-import { PasskeyPromptDialog } from "./passkey-prompt-dialog";
+import { PasskeyPromptScreen } from "./passkey-prompt-screen";
 
 export async function PasskeyPrompt() {
   const offer = passkeyOffer(
@@ -8,5 +8,5 @@ export async function PasskeyPrompt() {
     await getLastSignInMethod(),
     new Date(),
   );
-  return offer ? <PasskeyPromptDialog {...offer} /> : null;
+  return offer ? <PasskeyPromptScreen {...offer} /> : null;
 }

@@ -34,7 +34,9 @@ async function addDeviceWithScreenLock(page: Page) {
 }
 
 function passkeyPrompt(page: Page) {
-  return page.getByRole("dialog", { name: "Sign in faster next time" });
+  return page.getByRole("dialog", {
+    name: "Next time, sign in with your face or fingerprint",
+  });
 }
 
 async function signInByLink(
@@ -164,33 +166,50 @@ test("nobody sees another Player's passkeys", async ({ page, baseURL }) => {
   await expect(page.getByText("Passkeys", { exact: true })).toBeHidden();
 });
 
-test("a Player who answers Not now isn't asked again on that device", async ({
+function setupRow(page: Page) {
+  return page.getByRole("region", { name: "Faster sign-in" });
+}
+
+test("a Player who answers Not now can still set up from the home page", async ({
   page,
   baseURL,
 }) => {
-  await addDeviceWithScreenLock(page);
+  const device = await addDeviceWithScreenLock(page);
   await signInByLink(page, "liveMatchPlayer", baseURL);
   await answerNotNow(page);
-  await logOut(page, "liveMatchPlayer");
-
-  await signInByLink(page, "liveMatchPlayer", baseURL);
-
+  await page.reload();
+  await expect(setupRow(page)).toBeVisible();
   await expectNoPrompt(page);
+
+  await device.unlock(true);
+  await setupRow(page).getByRole("button", { name: "Set it up" }).click();
+  await passkeyPrompt(page).getByRole("button", { name: "Set it up" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(setupRow(page)).toBeHidden();
+  await device.unlock(false);
+
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+  await page.getByRole("button", { name: roles.liveMatchPlayer.name }).click();
+  await page.getByRole("menuitem", { name: "Passkeys" }).click();
+  await expect(page).toHaveURL(/#passkeys$/);
+  await removeButtons(page).click();
+  await expect(removeButtons(page)).toHaveCount(0);
 });
 
-test("a Player adds a passkey from the prompt, and signing in with it brings no prompt", async ({
+test("signing in with a passkey made from the prompt brings no prompt", async ({
   page,
   baseURL,
 }) => {
   const device = await addDeviceWithScreenLock(page);
   await signInByLink(page, "liveMatchPlayer", baseURL);
   await device.unlock(true);
-  await passkeyPrompt(page)
-    .getByRole("button", { name: "Add a passkey" })
-    .click();
+  await passkeyPrompt(page).getByRole("button", { name: "Set it up" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Passkey added" }),
+    page.getByRole("dialog", { name: "You're all set" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await device.unlock(false);
   await logOut(page, "liveMatchPlayer");
@@ -204,31 +223,17 @@ test("a Player adds a passkey from the prompt, and signing in with it brings no 
   await expectNoPrompt(page);
 });
 
-test("the prompt tells a Player whose device already has a passkey, once", async ({
+test("a passkey added from the profile page silences the prompt", async ({
   page,
   baseURL,
 }) => {
   const device = await addDeviceWithScreenLock(page);
   await signInByLink(page, "liveMatchPlayer", baseURL);
-  await expect(passkeyPrompt(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(passkeyPrompt(page)).toBeHidden();
+  await answerNotNow(page);
   await openProfile(page, "liveMatchPlayer");
   await device.unlock(true);
   await addPasskey(page);
   await device.unlock(false);
-  await logOut(page, "liveMatchPlayer");
-
-  await signInByLink(page, "liveMatchPlayer", baseURL);
-  await device.unlock(true);
-  await passkeyPrompt(page)
-    .getByRole("button", { name: "Add a passkey" })
-    .click();
-  await expect(
-    page.getByText("This device already has a passkey for you."),
-  ).toBeVisible();
-  await device.unlock(false);
-  await page.getByRole("button", { name: "Done" }).click();
   await logOut(page, "liveMatchPlayer");
 
   await signInByLink(page, "liveMatchPlayer", baseURL);

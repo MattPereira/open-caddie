@@ -218,16 +218,39 @@ describe("signInWithSuggestedPasskey", () => {
 
 describe("addPasskey", () => {
   it("has the browser make a passkey and sends it", async () => {
-    expect(await addPasskey()).toEqual({ ok: true });
+    expect(await addPasskey()).toMatchObject({ ok: true });
 
     expect(requestedPaths()).toEqual([ADD_OPTIONS, ADD]);
   });
 
   it.each([
-    {
-      name: "InvalidStateError",
-      error: "This device already has a passkey for you.",
+    { authenticatorAttachment: "platform", isOnThisDevice: true },
+    { authenticatorAttachment: "cross-platform", isOnThisDevice: false },
+    { authenticatorAttachment: undefined, isOnThisDevice: false },
+  ])(
+    "tells whether this device holds it: $authenticatorAttachment",
+    async ({ authenticatorAttachment, isOnThisDevice }) => {
+      const made = await credentials.create();
+      credentials.create.mockResolvedValue({
+        ...made,
+        authenticatorAttachment,
+      });
+
+      expect(await addPasskey()).toEqual({ ok: true, isOnThisDevice });
     },
+  );
+
+  it("tells when this device already has one", async () => {
+    credentials.create.mockRejectedValue(named("InvalidStateError"));
+
+    expect(await addPasskey()).toEqual({
+      ok: false,
+      isAlreadyAdded: true,
+      error: "This device already has a passkey for you.",
+    });
+  });
+
+  it.each([
     { name: "NotAllowedError", error: "No passkey was added." },
     { name: "AbortError", error: "No passkey was added." },
     {

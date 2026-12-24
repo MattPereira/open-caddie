@@ -4,20 +4,26 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { addPasskey, hasBuiltInAuthenticator, page } = vi.hoisted(() => ({
-  addPasskey: vi.fn(),
-  hasBuiltInAuthenticator: vi.fn(),
-  page: { pathname: "/" },
-}));
+const { addPasskey, hasBuiltInAuthenticator, page, refresh } = vi.hoisted(
+  () => ({
+    addPasskey: vi.fn(),
+    hasBuiltInAuthenticator: vi.fn(),
+    page: { pathname: "/" },
+    refresh: vi.fn(),
+  }),
+);
 
 vi.mock("@/lib/auth/passkey-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/passkey-client")>()),
   addPasskey,
   hasBuiltInAuthenticator,
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => page.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => page.pathname,
+  useRouter: () => ({ refresh }),
+}));
 
-import { PasskeyPromptDialog } from "./passkey-prompt-dialog";
+import { PasskeyPromptScreen } from "./passkey-prompt-screen";
 
 let root: Root | undefined;
 
@@ -53,7 +59,7 @@ type Visit = { playerId?: string; signInId?: string };
 
 async function render({ playerId = "pat", signInId = "first" }: Visit = {}) {
   await act(async () =>
-    root?.render(createElement(PasskeyPromptDialog, { playerId, signInId })),
+    root?.render(createElement(PasskeyPromptScreen, { playerId, signInId })),
   );
 }
 
@@ -90,9 +96,8 @@ async function pressEscape() {
 it("offers a passkey on the first page after signing in", async () => {
   await openApp();
 
-  expect(prompt()?.textContent).toContain("Sign in faster next time");
   expect(prompt()?.textContent).toContain(
-    "Use your face, fingerprint or screen lock instead of waiting for an email.",
+    "Next time, sign in with your face or fingerprint",
   );
 });
 
@@ -106,10 +111,12 @@ it("stays open, with no error, until the Player acts", async () => {
   expect(prompt()?.querySelector("[role=alert]")).toBeNull();
 });
 
-it("starts on Add a passkey, so a stray Enter can't turn the prompt off", async () => {
+it("starts on the title, so a stray Enter answers nothing", async () => {
   await openApp();
 
-  expect(document.activeElement).toBe(button("Add a passkey"));
+  expect(document.activeElement?.textContent).toBe(
+    "Next time, sign in with your face or fingerprint",
+  );
 });
 
 it("offers nothing on a device with no built-in authenticator", async () => {
@@ -145,14 +152,8 @@ it("stays away from onboarding when the device answers late", async () => {
   expect(prompt()).toBeNull();
 });
 
-it("shows once per sign-in when closed with no answer", async () => {
+it("shows once per sign-in", async () => {
   await openApp();
-  await pressEscape();
-  expect(prompt()).toBeNull();
-
-  page.pathname = "/players";
-  await render();
-  expect(prompt()).toBeNull();
   await openApp();
   expect(prompt()).toBeNull();
 
@@ -160,53 +161,83 @@ it("shows once per sign-in when closed with no answer", async () => {
   expect(prompt()).not.toBeNull();
 });
 
-it("remembers Not now on this device", async () => {
-  await openApp();
+async function pressNotNow() {
   await press("Not now");
-  expect(prompt()).toBeNull();
-  expect(addPasskey).not.toHaveBeenCalled();
+}
 
-  await openApp({ signInId: "second" });
+it.each([
+  { way: "Not now", decline: pressNotNow },
+  { way: "Escape", decline: pressEscape },
+])(
+  "stops asking after three sign-ins closed with $way",
+  async ({ decline }) => {
+    for (const signInId of ["first", "second", "third"]) {
+      await openApp({ signInId });
+      expect(prompt()).not.toBeNull();
+      await decline();
+      expect(prompt()).toBeNull();
+    }
 
-  expect(prompt()).toBeNull();
-});
+    await openApp({ signInId: "fourth" });
 
-it("still asks another Player who signs in on the same device", async () => {
-  await openApp();
-  await press("Not now");
+    expect(prompt()).toBeNull();
+    expect(addPasskey).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  },
+);
 
-  await openApp({ playerId: "sam", signInId: "second" });
+it("counts each Player's answers apart on a shared device", async () => {
+  for (const signInId of ["first", "second", "third"]) {
+    await openApp({ signInId });
+    await press("Not now");
+  }
+
+  await openApp({ playerId: "sam", signInId: "fourth" });
 
   expect(prompt()).not.toBeNull();
 });
 
-it("confirms an added passkey, closes, and remembers it", async () => {
+it("confirms until the Player continues, then never asks again", async () => {
   vi.useFakeTimers();
-  addPasskey.mockResolvedValue({ ok: true });
+  addPasskey.mockResolvedValue({ ok: true, isOnThisDevice: true });
   await openApp();
 
-  await press("Add a passkey");
-  expect(prompt()?.textContent).toContain("Passkey added");
+  await press("Set it up");
+  await act(async () => vi.advanceTimersByTime(60_000));
+  expect(prompt()?.textContent).toContain("You're all set");
+  expect(document.activeElement?.textContent).toBe("You're all set");
 
-  await act(async () => vi.advanceTimersByTime(2500));
+  await press("Continue");
   expect(prompt()).toBeNull();
+  expect(refresh).toHaveBeenCalledOnce();
   await openApp({ signInId: "second" });
   expect(prompt()).toBeNull();
 });
 
-it("says the device already has a passkey, and remembers it", async () => {
+it("asks again when the passkey was made on another device", async () => {
+  addPasskey.mockResolvedValue({ ok: true, isOnThisDevice: false });
+  for (const signInId of ["first", "second", "third"]) {
+    await openApp({ signInId });
+    await press("Set it up");
+    await press("Continue");
+  }
+
+  await openApp({ signInId: "fourth" });
+
+  expect(prompt()).not.toBeNull();
+});
+
+it("says the device is already set up, and never asks again", async () => {
   addPasskey.mockResolvedValue({
     ok: false,
+    isAlreadyAdded: true,
     error: "This device already has a passkey for you.",
   });
   await openApp();
 
-  await press("Add a passkey");
-  expect(prompt()?.querySelector("[role=alert]")?.textContent).toBe(
-    "This device already has a passkey for you.",
-  );
-  await press("Done");
-  expect(prompt()).toBeNull();
+  await press("Set it up");
+  expect(prompt()?.textContent).toContain("This device is already set up");
+  await press("Continue");
 
   await openApp({ signInId: "second" });
   expect(prompt()).toBeNull();
@@ -218,25 +249,14 @@ it("shows why a passkey wasn't added, and lets the Player try again", async () =
     error: "No passkey was added.",
   });
   await openApp();
-  await press("Add a passkey");
+  await press("Set it up");
   expect(prompt()?.querySelector("[role=alert]")?.textContent).toBe(
     "No passkey was added.",
   );
 
   addPasskey.mockReturnValueOnce(new Promise(() => {}));
-  await press("Add a passkey");
+  await press("Set it up");
 
   expect(prompt()?.querySelector("[role=alert]")).toBeNull();
-  expect(button("Adding...").disabled).toBe(true);
-});
-
-it("asks again at the next sign-in when adding failed", async () => {
-  addPasskey.mockResolvedValue({ ok: false, error: "No passkey was added." });
-  await openApp();
-  await press("Add a passkey");
-  await pressEscape();
-
-  await openApp({ signInId: "second" });
-
-  expect(prompt()).not.toBeNull();
+  expect(button("Setting up...").disabled).toBe(true);
 });

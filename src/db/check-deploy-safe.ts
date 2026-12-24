@@ -69,7 +69,7 @@ try {
   rmSync(liveMigrations, { recursive: true, force: true });
   cpSync(path.join(root, MIGRATIONS), liveMigrations, { recursive: true });
   rmSync(path.join(worktree, TEST_OF_THE_COPIED_MIGRATIONS_NOT_OF_LIVE_CODE));
-  for (const test of testsOfRanMigrationsThisBranchDeletes())
+  for (const test of deletedTestsOfOldMigrations())
     rmSync(path.join(worktree, test));
 
   const envTest = path.join(root, ".env.test");
@@ -124,17 +124,21 @@ async function runTestsCollectingRunIds() {
   );
 }
 
-function testsOfRanMigrationsThisBranchDeletes() {
+function deletedTestsOfOldMigrations() {
   return git(
     "diff",
     "--name-only",
     "--diff-filter=D",
     mergeBase,
     "--",
-    "src/**/*.integration.test.ts",
-  ).filter((test) =>
-    readFileSync(path.join(worktree, test), "utf8").includes("./migrations/"),
-  );
+    ":(glob)src/**/*.integration.test.ts",
+  ).filter((test) => {
+    const onMain = path.join(worktree, test);
+    return (
+      existsSync(onMain) &&
+      readFileSync(onMain, "utf8").includes("./migrations/")
+    );
+  });
 }
 
 function run(command: string, args: string[]) {

@@ -5,13 +5,13 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 
-const fix = readFile(
+const lowercaseEmailsSql = readFile(
   new URL("./migrations/0034_lowercase_user_emails.sql", import.meta.url),
   "utf8",
 );
 
-async function runFix() {
-  return (await db.execute(await fix)).rowCount ?? 0;
+async function lowercaseEmails() {
+  return (await db.execute(await lowercaseEmailsSql)).rowCount ?? 0;
 }
 
 async function storedEmails() {
@@ -26,7 +26,7 @@ describe("Player emails stored before writes normalised them", () => {
       .values({ email: "  Mixed.Case@Example.com ", firstName: "Old" });
     expect(await hasPlayerWithEmail("mixed.case@example.com")).toBe(false);
 
-    expect([await runFix(), await runFix()]).toEqual([1, 0]);
+    expect([await lowercaseEmails(), await lowercaseEmails()]).toEqual([1, 0]);
 
     expect(await hasPlayerWithEmail("mixed.case@example.com")).toBe(true);
     expect(await storedEmails()).toEqual(["mixed.case@example.com"]);
@@ -37,7 +37,7 @@ describe("Player emails stored before writes normalised them", () => {
       .insert(users)
       .values([{ email: "already@example.com" }, { email: null }]);
 
-    expect(await runFix()).toBe(0);
+    expect(await lowercaseEmails()).toBe(0);
 
     expect(await storedEmails()).toEqual(["already@example.com", null]);
   });

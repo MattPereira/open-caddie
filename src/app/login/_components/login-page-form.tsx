@@ -14,6 +14,7 @@ import type { SignInError } from "../sign-in-error";
 import { LinkSent } from "./link-sent";
 import type { SignInResult } from "@/lib/auth/sign-in-code";
 import { LoginForm } from "./login-form";
+import { usePasskeySignIn } from "./use-passkey-sign-in";
 
 export function LoginPageForm({
   returnTo,
@@ -27,6 +28,13 @@ export function LoginPageForm({
   const [email, setEmail] = useState("");
   const [isSent, setIsSent] = useState(false);
   const [shownError, setShownError] = useState(authError);
+
+  const passkey = usePasskeySignIn({
+    returnTo,
+    isOffered: !isSent,
+    onRefused: (description) =>
+      setShownError({ title: "We couldn't use a passkey", description }),
+  });
 
   async function sendLink(to: string): Promise<SignInResult> {
     setShownError(undefined);
@@ -80,6 +88,11 @@ export function LoginPageForm({
           lastSignInMethod={lastSignInMethod}
           onSendLink={sendLink}
           onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
+          onPasskeySignIn={() => {
+            setShownError(undefined);
+            void passkey.signIn();
+          }}
+          isPasskeyPending={passkey.isPending}
         />
       )}
     </div>

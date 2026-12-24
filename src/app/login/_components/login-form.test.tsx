@@ -12,12 +12,19 @@ function render(lastSignInMethod: SignInMethod | null) {
       lastSignInMethod,
       onSendLink: async () => ({ ok: true as const }),
       onGoogleSignIn: async () => {},
+      onPasskeySignIn: () => {},
+      isPasskeyPending: false,
     }),
   );
+  const passkeyButtonAt = html.lastIndexOf("<button");
   return {
     marks: html.split("Last used").length - 1,
     emailForm: html.slice(0, html.indexOf("Sign in with Google")),
-    googleButton: html.slice(html.lastIndexOf("<button")),
+    googleButton: html.slice(
+      html.lastIndexOf("<button", passkeyButtonAt - 1),
+      passkeyButtonAt,
+    ),
+    passkeyButton: html.slice(passkeyButtonAt),
   };
 }
 
@@ -34,6 +41,18 @@ describe("LoginForm", () => {
 
     expect(marks).toBe(1);
     expect(googleButton).toContain("Last used");
+  });
+
+  it("marks the passkey button when the Player last signed in with a passkey", () => {
+    const { marks, passkeyButton } = render("passkey");
+
+    expect(marks).toBe(1);
+    expect(passkeyButton).toContain("Sign in with a passkey");
+    expect(passkeyButton).toContain("Last used");
+  });
+
+  it("lets the browser suggest a passkey in the email field", () => {
+    expect(render(null).emailForm).toContain('autoComplete="email webauthn"');
   });
 
   it("shows no mark to a browser that has never signed in", () => {

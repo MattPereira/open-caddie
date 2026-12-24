@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Mail01Icon } from "@hugeicons/core-free-icons";
+import { FingerPrintIcon, Mail01Icon } from "@hugeicons/core-free-icons";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,10 @@ const loginSchema = z.object({
   email: z.email("Enter your full email address, like you@example.com"),
 });
 
+const ALTERNATIVE_BUTTON =
+  "relative w-full border-foreground/45 dark:border-foreground/45";
+const ON_BUTTON_EDGE = "absolute -top-2.5 right-3";
+
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm({
@@ -33,11 +37,15 @@ export function LoginForm({
   lastSignInMethod,
   onSendLink,
   onGoogleSignIn,
+  onPasskeySignIn,
+  isPasskeyPending,
 }: {
   defaultEmail: string;
   lastSignInMethod: SignInMethod | null;
   onSendLink: (email: string) => Promise<SignInResult>;
   onGoogleSignIn: () => Promise<void>;
+  onPasskeySignIn: () => void;
+  isPasskeyPending: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<LoginFormValues>({
@@ -75,7 +83,7 @@ export function LoginForm({
               id="email"
               size="2xl"
               className="border-foreground/45 px-4 dark:border-foreground/45"
-              autoComplete="email"
+              autoComplete="email webauthn"
               aria-invalid={!!emailError}
               aria-describedby="email-help email-error"
               type="email"
@@ -95,12 +103,28 @@ export function LoginForm({
         </FieldGroup>
       </form>
       <FieldSeparator className="my-0 h-6 text-base">or</FieldSeparator>
-      <form action={onGoogleSignIn}>
-        <GoogleButton
-          disabled={isPending}
-          isLastUsed={lastSignInMethod === "google"}
-        />
-      </form>
+      <div className="flex flex-col gap-4">
+        <form action={onGoogleSignIn}>
+          <GoogleButton
+            disabled={isPending}
+            isLastUsed={lastSignInMethod === "google"}
+          />
+        </form>
+        <Button
+          size="2xl"
+          variant="outline"
+          type="button"
+          className={ALTERNATIVE_BUTTON}
+          disabled={isPending || isPasskeyPending}
+          onClick={onPasskeySignIn}
+        >
+          <HugeiconsIcon icon={FingerPrintIcon} data-icon="inline-start" />
+          {isPasskeyPending ? "Signing in..." : "Sign in with a passkey"}
+          {lastSignInMethod === "passkey" ? (
+            <LastUsedBadge className={ON_BUTTON_EDGE} />
+          ) : null}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -126,14 +150,12 @@ function GoogleButton({
       size="2xl"
       variant="outline"
       type="submit"
-      className="relative w-full border-foreground/45 dark:border-foreground/45"
+      className={ALTERNATIVE_BUTTON}
       disabled={disabled || pending}
     >
       <Image src="/google.svg" alt="" width={24} height={24} />
       {pending ? "Opening Google..." : "Sign in with Google"}
-      {isLastUsed ? (
-        <LastUsedBadge className="absolute -top-2.5 right-3" />
-      ) : null}
+      {isLastUsed ? <LastUsedBadge className={ON_BUTTON_EDGE} /> : null}
     </Button>
   );
 }

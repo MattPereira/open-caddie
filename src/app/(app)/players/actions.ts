@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { headers } from "next/headers";
 import { sendSignInLink } from "@/auth";
+import { removePasskey as removeStoredPasskey } from "@/lib/auth/passkeys";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as players from "@/modules/players/server";
 import { PlayerFormSchema, PlayerUpdateSchema } from "./schema";
@@ -53,4 +54,8 @@ export const createPlayerSignInLink = players.authedAction(
 
     return createSignInLink({ playerId: id, origin: `${protocol}://${host}` });
   },
+);
+
+export const removePasskey = players.authedAction(z.uuid(), async (actor, id) =>
+  refreshIfOk(await removeStoredPasskey(actor.id, id)),
 );

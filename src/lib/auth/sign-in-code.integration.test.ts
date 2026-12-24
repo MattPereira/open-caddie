@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import { authSessions, authVerifications, users } from "@/db/schema";
+import { authSessions, authVerifications, players } from "@/db/schema";
 import {
   TEST_ORIGIN,
   createBrowser,
@@ -32,9 +32,9 @@ beforeEach(() => {
 
 async function insertPlayer(email: string) {
   const [player] = await db
-    .insert(users)
+    .insert(players)
     .values({ email, firstName: "Pat", lastName: "Player" })
-    .returning({ id: users.id });
+    .returning({ id: players.id });
   return player.id;
 }
 
@@ -264,7 +264,7 @@ describe("signInWithCode", () => {
       ok: false,
       error: "That code isn't right. Check the email and try again.",
     });
-    expect(await db.select().from(users)).toEqual([]);
+    expect(await db.select().from(players)).toEqual([]);
   });
 });
 
@@ -325,7 +325,7 @@ describe("The code endpoints, called directly", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_OTP" });
     expect(await signedInPlayerId(browser)).toBeNull();
-    expect(await db.select().from(users)).toEqual([]);
+    expect(await db.select().from(players)).toEqual([]);
   });
 
   it("refuse a stranger who holds a code the server minted, creating no Player", async () => {
@@ -343,7 +343,7 @@ describe("The code endpoints, called directly", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_OTP" });
     expect(await signedInPlayerId(browser)).toBeNull();
-    expect(await db.select().from(users)).toEqual([]);
+    expect(await db.select().from(players)).toEqual([]);
   });
 
   it("send no email to a stranger asking through the sign-in form's endpoint", async () => {

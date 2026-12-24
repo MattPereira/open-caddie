@@ -93,7 +93,6 @@ export function LinkSent({
             className="border-foreground/45 px-4 text-center indent-[0.3em] font-mono text-2xl tracking-[0.3em] dark:border-foreground/45"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={7}
             placeholder="123456"
             aria-invalid={!!codeError}
             aria-describedby="code-error"

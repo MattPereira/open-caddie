@@ -281,6 +281,13 @@
       "when": 1798079674940,
       "tag": "0039_stop_using_is_platform_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798082571206,
+      "tag": "0040_drop_is_platform_admin",
+      "breakpoints": true
     }
   ]
 }

@@ -18,7 +18,11 @@ export {
   type EditablePlayer,
 } from "./lib/reads";
 export { getImageUploadPermission } from "./lib/image-upload-permission";
-export { isPlatformAdmin, requirePlatformAdmin } from "./lib/platform-admin";
+export {
+  hasPlatformAdminRole,
+  platformAdminSql,
+  requirePlatformAdmin,
+} from "./lib/platform-admin";
 export {
   completeOnboarding,
   /** @internal The seed and tests call it. */

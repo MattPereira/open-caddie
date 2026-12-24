@@ -241,7 +241,6 @@ describe("A Better Auth session", () => {
         username: "pat",
         firstName: "Pat",
         lastName: "Player",
-        isPlatformAdmin: true,
         role: "admin",
       })
       .returning({ id: players.id });
@@ -258,16 +257,14 @@ describe("A Better Auth session", () => {
       username: "pat",
       firstName: "Pat",
       lastName: "Player",
-      isPlatformAdmin: true,
       role: "admin",
     });
   });
 
-  it("won't let a Player change their own Platform Admin, role or profile fields", async () => {
+  it("won't let a Player change their own role or profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
     await browser.postJson("/api/auth/update-user", {
-      isPlatformAdmin: false,
       role: "user",
       username: "hacked",
     });
@@ -275,14 +272,12 @@ describe("A Better Auth session", () => {
     const [player] = await db
       .select({
         username: players.username,
-        isPlatformAdmin: players.isPlatformAdmin,
         role: players.role,
       })
       .from(players)
       .where(eq(players.id, playerId));
     expect(player).toEqual({
       username: "pat",
-      isPlatformAdmin: true,
       role: "admin",
     });
   });

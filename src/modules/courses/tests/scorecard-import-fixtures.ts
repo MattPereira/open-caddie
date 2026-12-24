@@ -86,15 +86,13 @@ export async function importedCourse(
 
 export function importActors(fixtures: {
   admin: () => Promise<string>;
-  player: (options: { isPlatformAdmin: boolean }) => Promise<{ id: string }>;
+  player: (options: { platformAdmin: boolean }) => Promise<{ id: string }>;
 }) {
   const actors = { actorId: "", secondActorId: "", tag: "" };
   beforeEach(async () => {
     actors.tag = crypto.randomUUID();
     actors.actorId = await fixtures.admin();
-    actors.secondActorId = (
-      await fixtures.player({ isPlatformAdmin: true })
-    ).id;
+    actors.secondActorId = (await fixtures.player({ platformAdmin: true })).id;
   });
   return actors;
 }

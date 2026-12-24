@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courseScorecardImports, courses } from "@/db/schema";
 import { courseHandleFromName } from "../handle";
-import { isPlatformAdmin } from "@/modules/players/server";
+import { hasPlatformAdminRole } from "@/modules/players/server";
 import { createContinueImport } from "./continue";
 import {
   IMPORT_DOCUMENT_VERSION,
@@ -36,7 +36,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
     async start(
       input: StartCourseScorecardImportInput,
     ): Promise<ImportOutcome> {
-      if (!(await isPlatformAdmin(input.actorId)))
+      if (!(await hasPlatformAdminRole(input.actorId)))
         return { outcome: "rejected", reason: "forbidden" };
       await cleanupExpiredAndStagedImages();
       if (!input.stagedScorecardImageHandle)
@@ -243,7 +243,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
       actorId: string;
       importId: string;
     }): Promise<ImportOutcome> {
-      if (!(await isPlatformAdmin(actorId)))
+      if (!(await hasPlatformAdminRole(actorId)))
         return { outcome: "rejected", reason: "forbidden" };
       await cleanupExpiredAndStagedImages();
       const [row] = await db
@@ -274,7 +274,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
     continue: continueImport,
 
     async cleanup({ actorId }: { actorId: string }) {
-      if (!(await isPlatformAdmin(actorId)))
+      if (!(await hasPlatformAdminRole(actorId)))
         return { outcome: "rejected" as const, reason: "forbidden" };
       await cleanupExpiredAndStagedImages();
       return { outcome: "cleaned" as const };

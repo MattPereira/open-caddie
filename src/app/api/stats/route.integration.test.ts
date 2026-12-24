@@ -10,7 +10,7 @@ describe("GET /api/stats", () => {
   it("returns only the Player count", async () => {
     expect(await (await GET()).json()).toEqual({ players: 0 });
 
-    await fixtures.player({ isPlatformAdmin: true });
+    await fixtures.player({ platformAdmin: true });
     await fixtures.player();
     const response = await GET();
 

@@ -54,9 +54,7 @@ export default async function ClubPage({
       getClubSeasons(club.id),
     ]);
   const requestedSeason = readSearchParam(resolvedSearchParams, "season");
-  const allPlayers = currentPlayer?.isPlatformAdmin
-    ? await getAllPlayers()
-    : [];
+  const allPlayers = currentPlayer?.platformAdmin ? await getAllPlayers() : [];
   const seasonOptions = seasons.map((season) => season.season);
   const selectedSeason = getSelectedSeason(requestedSeason, seasonOptions);
   const standings =
@@ -74,9 +72,7 @@ export default async function ClubPage({
           <h1 className="text-2xl font-semibold tracking-normal">
             {club.name}
           </h1>
-          {currentPlayer?.isPlatformAdmin ? (
-            <EditClubButton club={club} />
-          ) : null}
+          {currentPlayer?.platformAdmin ? <EditClubButton club={club} /> : null}
         </div>
 
         <div className="flex flex-col gap-6">
@@ -110,7 +106,7 @@ export default async function ClubPage({
       <ClubMembersBrowser
         members={members}
         admin={
-          currentPlayer?.isPlatformAdmin
+          currentPlayer?.platformAdmin
             ? {
                 club: { id: club.id, name: club.name },
                 players: allPlayers.map(toCandidate),
@@ -173,7 +169,7 @@ function toCandidate({
   lastName,
   username,
   image,
-  isPlatformAdmin,
+  platformAdmin,
 }: Awaited<ReturnType<typeof getAllPlayers>>[number]) {
-  return { id, firstName, lastName, username, image, isPlatformAdmin };
+  return { id, firstName, lastName, username, image, platformAdmin };
 }

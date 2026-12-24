@@ -43,7 +43,7 @@ export default async function EditTournamentPage({
 
   const tournament = await getTournamentById(tournamentId);
   if (!tournament) notFound();
-  if (!currentPlayer?.isPlatformAdmin) redirect(`/tournaments/${tournamentId}`);
+  if (!currentPlayer?.platformAdmin) redirect(`/tournaments/${tournamentId}`);
 
   const [addablePlayers, clubs, courses, pairings, unassigned, skinsPlayers] =
     await Promise.all([

@@ -30,7 +30,7 @@ describe("Tournament Skins", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
   });
 
   it("has a new Player play by default", async () => {

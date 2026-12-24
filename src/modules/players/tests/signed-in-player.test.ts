@@ -41,7 +41,7 @@ describe("The signed-in Player", () => {
       firstName: "Stale",
       lastName: "Name",
       username: "stale",
-      isPlatformAdmin: true,
+      role: "admin",
     });
     expect(await getSignedInPlayer()).toEqual({ id: "p1" });
   });

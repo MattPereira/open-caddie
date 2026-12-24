@@ -49,7 +49,7 @@ const emptyDefaults: PlayerFormValues = {
   lastName: "",
   username: "",
   image: "",
-  isPlatformAdmin: false,
+  platformAdmin: false,
 };
 
 function toFormValues(player?: EditablePlayer): PlayerFormValues {
@@ -60,7 +60,7 @@ function toFormValues(player?: EditablePlayer): PlayerFormValues {
     lastName: player.lastName ?? "",
     username: player.username ?? "",
     image: player.image ?? "",
-    isPlatformAdmin: player.isPlatformAdmin,
+    platformAdmin: player.platformAdmin,
   };
 }
 
@@ -286,7 +286,7 @@ export function PlayerSheet({
                 {showPlatformAdminControls ? (
                   <FormField
                     control={form.control}
-                    name="isPlatformAdmin"
+                    name="platformAdmin"
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-center justify-between rounded-md border p-3">
                         <div className="space-y-0.5">

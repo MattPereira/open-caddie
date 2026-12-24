@@ -32,7 +32,7 @@ export default async function CoursesPage() {
         >
           Courses
         </PageHeading>
-        {currentPlayer?.isPlatformAdmin ? (
+        {currentPlayer?.platformAdmin ? (
           <div className="ml-auto">
             <Button
               asChild

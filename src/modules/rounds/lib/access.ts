@@ -3,7 +3,7 @@ import { and, asc, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import { matches, pairingMembers, players, rounds } from "@/db/schema";
-import { isPlatformAdmin } from "@/modules/players/server";
+import { hasPlatformAdminRole } from "@/modules/players/server";
 import { EVENT_KINDS, type EventKind } from "./events";
 
 const accessedRoundColumns = {
@@ -22,7 +22,7 @@ export type AccessedRound = {
   matchId: number | null;
 };
 
-type Viewer = { id: string; isPlatformAdmin: boolean };
+type Viewer = { id: string; platformAdmin: boolean };
 
 export type RoundManageFailure =
   | { ok: false; reason: "not_found"; error: string }
@@ -52,7 +52,7 @@ function decideAccess(
   sameGroup: { playerId: string }[],
   matchCreatorId: string | null,
 ) {
-  const canManage = round.playerId === viewer.id || viewer.isPlatformAdmin;
+  const canManage = round.playerId === viewer.id || viewer.platformAdmin;
   const canScore =
     canManage ||
     matchCreatorId === viewer.id ||
@@ -149,7 +149,7 @@ export const getEventRoundAccess = cache(
 );
 
 async function readViewer(playerId: string): Promise<Viewer> {
-  return { id: playerId, isPlatformAdmin: await isPlatformAdmin(playerId) };
+  return { id: playerId, platformAdmin: await hasPlatformAdminRole(playerId) };
 }
 
 type EventScoringGroups = {

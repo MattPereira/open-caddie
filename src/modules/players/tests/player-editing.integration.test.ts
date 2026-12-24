@@ -15,7 +15,7 @@ type Editable = {
   lastName: string | null;
   username?: string | null;
   image?: string | null;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 
 describe("Player editing", () => {
@@ -34,7 +34,7 @@ describe("Player editing", () => {
       lastName: target.lastName ?? "",
       username: target.username ?? "",
       image: target.image ?? "",
-      isPlatformAdmin: target.isPlatformAdmin,
+      platformAdmin: target.platformAdmin,
       ...overrides,
     };
   }
@@ -50,7 +50,7 @@ describe("Player editing", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
     player = await fixtures.player();
   });
 
@@ -89,10 +89,10 @@ describe("Player editing", () => {
     it("ignores a non-admin's Platform Admin value", async () => {
       const result = await players.updatePlayer(
         player.id,
-        editOf(player, { isPlatformAdmin: true }),
+        editOf(player, { platformAdmin: true }),
       );
       expect(result).toEqual({ ok: true });
-      expect((await stored(player.id)).isPlatformAdmin).toBe(false);
+      expect((await stored(player.id)).platformAdmin).toBe(false);
       expect(await readRole(player.id)).toBe("user");
     });
 
@@ -100,18 +100,18 @@ describe("Player editing", () => {
       expect(
         await players.updatePlayer(
           admin.id,
-          editOf(player, { isPlatformAdmin: true }),
+          editOf(player, { platformAdmin: true }),
         ),
       ).toEqual({ ok: true });
-      expect((await stored(player.id)).isPlatformAdmin).toBe(true);
+      expect((await stored(player.id)).platformAdmin).toBe(true);
       expect(await readRole(player.id)).toBe("admin");
       expect(
         await players.updatePlayer(
           admin.id,
-          editOf(player, { isPlatformAdmin: false }),
+          editOf(player, { platformAdmin: false }),
         ),
       ).toEqual({ ok: true });
-      expect((await stored(player.id)).isPlatformAdmin).toBe(false);
+      expect((await stored(player.id)).platformAdmin).toBe(false);
       expect(await readRole(player.id)).toBe("user");
     });
 

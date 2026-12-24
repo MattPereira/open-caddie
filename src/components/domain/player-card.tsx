@@ -12,7 +12,7 @@ import { displayName, getInitials, type NamedPlayer } from "@/modules/players";
 
 export type PlayerCardPlayer = NamedPlayer & {
   image: string | null;
-  isPlatformAdmin?: boolean;
+  platformAdmin?: boolean;
   isGuest?: boolean;
   roundsCount?: number;
   greeniesCount?: number;
@@ -44,7 +44,7 @@ export function PlayerCard({
 
   const name = displayName(player);
   const stats: string[] = [];
-  if (player.isPlatformAdmin) stats.push("Admin");
+  if (player.platformAdmin) stats.push("Admin");
   if (player.roundsCount != null) {
     stats.push(
       `${player.roundsCount} ${player.roundsCount === 1 ? "round" : "rounds"}`,
@@ -109,7 +109,7 @@ function CompactPlayerCard({
       </Avatar>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="truncate text-sm font-medium">{name}</span>
-        {player.isPlatformAdmin ? <Badge variant="outline">Admin</Badge> : null}
+        {player.platformAdmin ? <Badge variant="outline">Admin</Badge> : null}
         {player.isGuest ? <GuestBadge /> : null}
       </div>
       {endSlot ? <div className="flex shrink-0 pr-2">{endSlot}</div> : null}

@@ -17,7 +17,7 @@ type Player = {
   lastName: string | null;
   username: string | null;
   image: string | null;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 
 export function PlayersBrowser({ players }: { players: Player[] }) {

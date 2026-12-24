@@ -61,7 +61,7 @@ describe("Image upload permission", () => {
   });
 
   it("lets a stored Platform Admin upload anywhere", async () => {
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     const other = await fixtures.player();
     for (const pathname of [
       `users/${other.id}/a.png`,
@@ -127,7 +127,7 @@ describe("Image upload permission", () => {
   });
 
   it("refuses a path whose folder is not at the root or names no id", async () => {
-    const admin = await fixtures.player({ isPlatformAdmin: true });
+    const admin = await fixtures.player({ platformAdmin: true });
     for (const pathname of [
       `x/users/${admin.id}/a.png`,
       `users/${admin.id}`,

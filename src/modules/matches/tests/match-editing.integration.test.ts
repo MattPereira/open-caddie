@@ -48,7 +48,7 @@ describe("Match editing", () => {
       expect(await matches.updateMatch(m.creator.id, input)).toEqual({
         ok: true,
       });
-      const admin = await fixtures.player({ isPlatformAdmin: true });
+      const admin = await fixtures.player({ platformAdmin: true });
       expect(
         await matches.updateMatch(admin.id, { ...input, date: "2026-03-01" }),
       ).toEqual({ ok: true });

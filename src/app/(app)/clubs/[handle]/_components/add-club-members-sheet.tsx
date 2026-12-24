@@ -25,7 +25,7 @@ import { filterPlayers } from "./filter-players";
 export type ClubMemberCandidate = NamedPlayer & {
   id: string;
   image: string | null;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 
 export function AddClubMembersSheet({

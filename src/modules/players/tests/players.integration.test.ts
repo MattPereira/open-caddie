@@ -14,7 +14,7 @@ type Editable = {
   lastName: string | null;
   username?: string | null;
   image?: string | null;
-  isPlatformAdmin: boolean;
+  platformAdmin: boolean;
 };
 
 describe("Players", () => {
@@ -29,7 +29,7 @@ describe("Players", () => {
       lastName: "Lee",
       username: "",
       image: "",
-      isPlatformAdmin: false,
+      platformAdmin: false,
       ...overrides,
     };
   }
@@ -45,7 +45,7 @@ describe("Players", () => {
       lastName: target.lastName ?? "",
       username: target.username ?? "",
       image: target.image ?? "",
-      isPlatformAdmin: target.isPlatformAdmin,
+      platformAdmin: target.platformAdmin,
       ...overrides,
     };
   }
@@ -70,7 +70,7 @@ describe("Players", () => {
   }
 
   beforeEach(async () => {
-    admin = await fixtures.player({ isPlatformAdmin: true });
+    admin = await fixtures.player({ platformAdmin: true });
     player = await fixtures.player();
   });
 
@@ -84,7 +84,7 @@ describe("Players", () => {
           firstName: " Ann ",
           lastName: "  ",
           username: "  ",
-          isPlatformAdmin: true,
+          platformAdmin: true,
         }),
       );
 
@@ -99,7 +99,7 @@ describe("Players", () => {
         lastName: null,
         username: null,
         image: null,
-        isPlatformAdmin: true,
+        platformAdmin: true,
         role: "admin",
         name: "Ann",
       });
@@ -117,7 +117,7 @@ describe("Players", () => {
         name: "Ann Lee",
         username: "ann-lee",
         image: `${BLOB}/a.png`,
-        isPlatformAdmin: false,
+        platformAdmin: false,
         role: "user",
       });
     });
@@ -230,7 +230,7 @@ describe("Players", () => {
         lastName: player.lastName,
         username: "ann-lee",
         image: null,
-        isPlatformAdmin: false,
+        platformAdmin: false,
       });
     });
   });

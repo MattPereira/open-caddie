@@ -271,8 +271,29 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1798081266459,
-      "tag": "0038_auth_passkey",
+      "when": 1798079665805,
+      "tag": "0038_recopy_platform_admin_to_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798079674940,
+      "tag": "0039_stop_using_is_platform_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798082571206,
+      "tag": "0040_drop_is_platform_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798146596659,
+      "tag": "0041_auth_passkey",
       "breakpoints": true
     }
   ]

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { authPasskeys } from "@/db/schema";
+import { serverCall } from "@/test/auth-api";
 import { TEST_ORIGIN, createBrowser } from "@/test/browser";
 import { addPasskey } from "@/test/fixtures/passkeys";
 import { signedInAs } from "@/test/fixtures/sign-in";
@@ -89,9 +90,7 @@ describe("Better Auth's passkey endpoints", () => {
     "$path refuses a server call, changing nothing",
     async ({ path, body }) => {
       const { browser, stored } = await playerWithPasskey();
-      const endpoint = Object.values(auth.api).find((api) => api.path === path);
-      if (!endpoint) throw new Error(`auth.api has no endpoint at ${path}`);
-      const call = endpoint as unknown as (input: object) => Promise<unknown>;
+      const call = serverCall(path);
 
       await expect(
         call({ headers: browser.headers(), body: body(stored.id) }),

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { authSessions, players } from "@/db/schema";
+import { serverCall } from "@/test/auth-api";
 import { TEST_ORIGIN, createBrowser, type Browser } from "@/test/browser";
 import { createFixtures } from "@/test/fixtures";
 import { signedInAs } from "@/test/fixtures/sign-in";
@@ -71,12 +72,6 @@ async function call(browser: Browser, endpoint: Endpoint, target: Target) {
         body: JSON.stringify(endpoint.body?.(target)),
       });
   return { status: response.status, body: await response.json() };
-}
-
-function serverCall(path: string) {
-  const endpoint = Object.values(auth.api).find((api) => api.path === path);
-  if (!endpoint) throw new Error(`auth.api has no endpoint at ${path}`);
-  return endpoint as unknown as (input: object) => Promise<unknown>;
 }
 
 async function storedPlayersAndSessions() {

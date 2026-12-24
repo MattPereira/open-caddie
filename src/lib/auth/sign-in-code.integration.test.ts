@@ -10,8 +10,10 @@ import {
   locationOf,
   type Browser,
 } from "@/test/browser";
-import { insertPlayer, signedInPlayerId } from "@/test/players";
+import { signedInPlayerId } from "@/test/fixtures/sign-in";
+import { insertPlayer } from "@/test/players";
 import { auth } from "./better-auth";
+import { lastSignInMethod } from "./last-sign-in-method";
 import { signInBrowserWithCode } from "./sign-in-code";
 
 const MINUTE_MS = 60 * 1000;
@@ -120,6 +122,32 @@ describe("A sign-in email", () => {
         .from(authSessions)
         .where(eq(authSessions.userId, playerId)),
     ).toEqual([{ userId: playerId }]);
+  });
+
+  it("marks Email as the last way in after signing in with its code, and still does after signing out", async () => {
+    await insertPlayer("pat@example.com");
+    await askForSignInEmail("pat@example.com");
+    const browser = createBrowser(auth.handler);
+
+    await signInAtEndpoint(browser, "pat@example.com", codeIn(sent[0]));
+
+    expect(lastSignInMethod(browser.headers())).toBe("email");
+    await browser.request("/api/auth/sign-out", { method: "POST" });
+    expect(lastSignInMethod(browser.headers())).toBe("email");
+  });
+
+  it("marks no last way in after a wrong code", async () => {
+    await insertPlayer("pat@example.com");
+    await askForSignInEmail("pat@example.com");
+    const browser = createBrowser(auth.handler);
+
+    await signInAtEndpoint(
+      browser,
+      "pat@example.com",
+      wrongCodeFor(codeIn(sent[0])),
+    );
+
+    expect(lastSignInMethod(browser.headers())).toBeNull();
   });
 
   it("still signs the Player in with its link", async () => {

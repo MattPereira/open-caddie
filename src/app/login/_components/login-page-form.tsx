@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import type { SignInMethod } from "@/lib/auth/last-sign-in-method";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   signInWithEmail,
@@ -16,8 +17,10 @@ import { LoginForm } from "./login-form";
 export function LoginPageForm({
   returnTo,
   authError,
+  lastSignInMethod,
 }: {
   returnTo: string;
+  lastSignInMethod: SignInMethod | null;
   authError: SignInError | undefined;
 }) {
   const [email, setEmail] = useState("");
@@ -73,6 +76,7 @@ export function LoginPageForm({
       ) : (
         <LoginForm
           defaultEmail={email}
+          lastSignInMethod={lastSignInMethod}
           onSendLink={sendLink}
           onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
         />

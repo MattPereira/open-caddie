@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
-import { getSession } from "@/auth";
+import { getLastSignInMethod, getSession } from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import { LoginPageForm } from "./_components/login-page-form";
 import { returnPath } from "./return-path";
@@ -49,6 +49,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <div className="w-full rounded-t-3xl bg-background px-6 pt-8 pb-10 sm:max-w-md sm:rounded-2xl sm:p-8">
         <LoginPageForm
           returnTo={returnTo}
+          lastSignInMethod={await getLastSignInMethod()}
           authError={
             error === undefined ? undefined : describeSignInError(error, email)
           }

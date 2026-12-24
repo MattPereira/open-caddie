@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { players } from "@/db/schema";
 import { PLATFORM_ADMIN_ROLE } from "./platform-admin-role";
 
-export const platformAdminColumn = sql<boolean>`${players.role} = ${PLATFORM_ADMIN_ROLE}`;
+export const platformAdminSql = sql<boolean>`${players.role} = ${PLATFORM_ADMIN_ROLE}`;
 
 export async function hasPlatformAdminRole(playerId: string): Promise<boolean> {
   const [player] = await db

@@ -20,7 +20,7 @@ export {
 export { getImageUploadPermission } from "./lib/image-upload-permission";
 export {
   hasPlatformAdminRole,
-  platformAdminColumn,
+  platformAdminSql,
   requirePlatformAdmin,
 } from "./lib/platform-admin";
 export {

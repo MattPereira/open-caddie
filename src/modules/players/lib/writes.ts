@@ -74,7 +74,6 @@ export async function createFirstPlatformAdmin(
     ...values,
     username: "",
     image: "",
-    platformAdmin: true,
   });
   const refused = await refuseIfTaken(fields);
   if (refused) return refused;
@@ -211,7 +210,7 @@ export async function completeOnboarding(
   };
 }
 
-function normalize(values: PlayerCreateInput) {
+function normalize(values: Omit<PlayerCreateInput, "platformAdmin">) {
   const firstName = emptyToNull(values.firstName);
   const lastName = emptyToNull(values.lastName);
   const full = [firstName, lastName].filter(Boolean).join(" ");

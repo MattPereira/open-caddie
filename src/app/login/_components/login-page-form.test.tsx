@@ -15,9 +15,12 @@ const passkeys = vi.hoisted(() => ({
   signInWithSuggestedPasskey: vi.fn(),
 }));
 
+const oneTap = vi.hoisted(() => vi.fn());
+
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock("../actions", () => actions);
+vi.mock("./google-one-tap", () => ({ GoogleOneTap: oneTap }));
 vi.mock("@/lib/auth/passkey-client", () => passkeys);
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -74,7 +77,10 @@ async function submit(field: HTMLInputElement) {
   });
 }
 
-async function openLoginPage({ returnTo = "/" } = {}) {
+async function openLoginPage({
+  returnTo = "/",
+  oneTapClientId = null,
+}: { returnTo?: string; oneTapClientId?: string | null } = {}) {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -87,6 +93,7 @@ async function openLoginPage({ returnTo = "/" } = {}) {
           returnTo,
           authError: undefined,
           lastSignInMethod: null,
+          oneTapClientId,
         }),
       ),
     ),
@@ -94,8 +101,8 @@ async function openLoginPage({ returnTo = "/" } = {}) {
   return container;
 }
 
-async function openCodeScreen() {
-  const container = await openLoginPage();
+async function openCodeScreen(options?: Parameters<typeof openLoginPage>[0]) {
+  const container = await openLoginPage(options);
   typeInto(input("email"), "pat@example.com");
   await submit(input("email"));
   return container;
@@ -252,5 +259,55 @@ it("holds the passkey button while the browser asks for one", async () => {
   await act(async () => answer(REMOVED));
   expect(buttonSaying(container, "Sign in with a passkey")?.disabled).toBe(
     false,
+  );
+});
+
+function oneTapPrompt() {
+  return <p>One Tap prompt</p>;
+}
+
+it("offers One Tap, for the page asked for", async () => {
+  oneTap.mockImplementation(oneTapPrompt);
+
+  const container = await openLoginPage({
+    returnTo: "/matches/5",
+    oneTapClientId: "google-client",
+  });
+
+  expect(container.textContent).toContain("One Tap prompt");
+  expect(oneTap.mock.lastCall?.[0]).toMatchObject({
+    clientId: "google-client",
+    returnTo: "/matches/5",
+  });
+});
+
+it("offers no One Tap without a Google client", async () => {
+  await openLoginPage();
+
+  expect(oneTap).not.toHaveBeenCalled();
+});
+
+it("puts One Tap away on the code screen", async () => {
+  oneTap.mockImplementation(oneTapPrompt);
+
+  const container = await openCodeScreen({ oneTapClientId: "google-client" });
+
+  expect(container.querySelector("#code")).not.toBeNull();
+  expect(container.textContent).not.toContain("One Tap prompt");
+});
+
+it("explains a One Tap refusal", async () => {
+  oneTap.mockImplementation(oneTapPrompt);
+  const container = await openLoginPage({ oneTapClientId: "google-client" });
+
+  act(() =>
+    oneTap.mock.lastCall?.[0].onRefused({
+      title: "No account found for stranger@example.com",
+      description: "Try another email.",
+    }),
+  );
+
+  expect(shownAlert(container)).toContain(
+    "No account found for stranger@example.com",
   );
 });

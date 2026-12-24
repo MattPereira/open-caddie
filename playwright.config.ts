@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import {
+  E2E_GOOGLE_CLIENT_ID,
   e2eDatabaseEnv,
   unreachableDatabaseEnv,
   unreachableDatabaseOrigin,
@@ -19,6 +20,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP accounts.google.com ~NOTFOUND"],
+    },
   },
   projects: [
     { name: "db-setup", testMatch: "db.setup.ts" },
@@ -39,12 +43,15 @@ export default defineConfig({
     {
       command: `rm -rf .next/cache/fetch-cache && next start --port ${PORT}`,
       url: `http://localhost:${PORT}/robots.txt`,
-      env: e2eDatabaseEnv,
+      env: { ...e2eDatabaseEnv, AUTH_GOOGLE_ID: E2E_GOOGLE_CLIENT_ID },
     },
     {
       command: `next start --port ${new URL(unreachableDatabaseOrigin).port}`,
       url: `${unreachableDatabaseOrigin}/robots.txt`,
-      env: unreachableDatabaseEnv,
+      env: {
+        ...unreachableDatabaseEnv,
+        AUTH_GOOGLE_ID: E2E_GOOGLE_CLIENT_ID,
+      },
     },
   ],
 });

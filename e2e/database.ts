@@ -8,6 +8,8 @@ export const e2eDatabaseEnv = {
   DATABASE_LOCAL_SOCKET: "",
 };
 
+export const E2E_GOOGLE_CLIENT_ID = "e2e-google-client";
+
 export const unreachableDatabaseOrigin = "http://localhost:3101";
 
 export const unreachableDatabaseEnv = {

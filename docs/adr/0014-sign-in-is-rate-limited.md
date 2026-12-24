@@ -7,15 +7,18 @@ date: 2026-12-24
 
 Better Auth's rate limit is on, counted in `auth_rate_limit` so that every Vercel instance shares the counts. Each sign-in email carries a 6-digit code with 3 wrong tries, and without a limit anyone could ask for email after email: fresh tries each time, a flooded inbox and spent Resend quota.
 
-| Endpoint                                | Limit per IP address                                                                                                        |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in/magic-link` (sends the email) | 5 in 15 minutes                                                                                                             |
-| `/sign-in/email-otp` (checks a code)    | 10 in 10 minutes                                                                                                            |
-| `/magic-link/verify` (checks a link)    | 10 in 10 minutes                                                                                                            |
-| `/get-session`                          | none: it checks no secret, and signed out it must answer without Postgres ([ADR 0013](0013-every-page-requires-sign-in.md)) |
-| every other endpoint, over HTTP         | Better Auth's defaults: 3 in 10 seconds under `/sign-in`, 100 in 10 seconds elsewhere                                       |
+| Endpoint                                    | Limit per IP address                                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in/magic-link` (sends the email)     | 5 in 15 minutes                                                                                                             |
+| `/sign-in/email-otp` (checks a code)        | 10 in 10 minutes                                                                                                            |
+| `/magic-link/verify` (checks a link)        | 10 in 10 minutes                                                                                                            |
+| `/one-tap/callback` (checks a Google token) | 10 in 10 minutes                                                                                                            |
+| `/get-session`                              | none: it checks no secret, and signed out it must answer without Postgres ([ADR 0013](0013-every-page-requires-sign-in.md)) |
+| every other endpoint, over HTTP             | Better Auth's defaults: 3 in 10 seconds under `/sign-in`, 100 in 10 seconds elsewhere                                       |
 
 The defaults are enough for the rest. A passkey sign-in needs a signature over a one-time challenge, so there is nothing to guess and no email to send, and `/admin/impersonate-user` refuses everyone but a Platform Admin.
+
+A Google One Tap sign-in can't be guessed either, since Google signs its token. It has a limit because Better Auth fetches Google's keys on every try, so without one anyone could make the server send request after request to Google.
 
 Better Auth counts only HTTP requests to `/api/auth/`. The login form's Server Actions call `auth.api`, which skips that, so `limitServerCall` in `src/lib/auth/rate-limit.ts` counts those calls in the same rows, under the same `<ip>|<path>` key. The form and the endpoint share one allowance.
 

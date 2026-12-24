@@ -1,3 +1,4 @@
+import { generateKeyPairSync, sign } from "node:crypto";
 import { vi } from "vitest";
 
 import { TEST_ORIGIN, createBrowser, type Browser } from "@/test/browser";
@@ -24,16 +25,65 @@ export async function signedInPlayerId(browser: Browser) {
 
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 
-function unsignedIdToken(claims: Record<string, unknown>) {
+const GOOGLE_KEYS_ENDPOINT = "https://www.googleapis.com/oauth2/v3/certs";
+const GOOGLE_KEY_ID = "test-google-key";
+
+function idTokenContent(claims: Record<string, unknown>) {
   const part = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `${part({ alg: "RS256", typ: "JWT" })}.${part({
+  return `${part({ alg: "RS256", typ: "JWT", kid: GOOGLE_KEY_ID })}.${part({
     iss: "https://accounts.google.com",
     aud: process.env.AUTH_GOOGLE_ID,
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 3600,
     ...claims,
-  })}.c2lnbmF0dXJl`;
+  })}`;
+}
+
+function unsignedIdToken(claims: Record<string, unknown>) {
+  return `${idTokenContent(claims)}.c2lnbmF0dXJl`;
+}
+
+function newGoogleKeys() {
+  return generateKeyPairSync("rsa", { modulusLength: 2048 });
+}
+
+const googleKeys = newGoogleKeys();
+
+export function googleIdToken(
+  claims: Record<string, unknown>,
+  { privateKey } = googleKeys,
+) {
+  const content = idTokenContent({
+    email_verified: true,
+    name: "Pat Google",
+    ...claims,
+  });
+  const signature = sign("sha256", Buffer.from(content), privateKey);
+  return `${content}.${signature.toString("base64url")}`;
+}
+
+export function forgedGoogleIdToken(claims: Record<string, unknown>) {
+  return googleIdToken(claims, newGoogleKeys());
+}
+
+export function stubGoogleKeys() {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = input instanceof Request ? input.url : String(input);
+      if (target !== GOOGLE_KEYS_ENDPOINT) return realFetch(input, init);
+      const key = googleKeys.publicKey.export({ format: "jwk" });
+      return Response.json({
+        keys: [{ ...key, kid: GOOGLE_KEY_ID, alg: "RS256", use: "sig" }],
+      });
+    },
+  );
+}
+
+export function tapGoogle(browser: Browser, idToken: string) {
+  return browser.postJson("/api/auth/one-tap/callback", { idToken });
 }
 
 export async function signInWithGoogle(

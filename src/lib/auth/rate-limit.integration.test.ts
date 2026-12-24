@@ -10,7 +10,13 @@ import {
   locationOf,
   type Browser,
 } from "@/test/browser";
-import { linkOf, signedInPlayerId } from "@/test/fixtures/sign-in";
+import {
+  googleIdToken,
+  linkOf,
+  signedInPlayerId,
+  stubGoogleKeys,
+  tapGoogle,
+} from "@/test/fixtures/sign-in";
 import { insertPlayer } from "@/test/players";
 import { auth } from "./better-auth";
 import { handleAuthRequest } from "./handler";
@@ -278,6 +284,49 @@ describe("Opening sign-in links", () => {
       expect(locationOf(refused)).toBe("/login?error=TOO_MANY_TRIES");
     },
   );
+});
+
+describe("Tapping Google One Tap", () => {
+  const PAT = { sub: "google-pat", email: EMAIL };
+
+  beforeEach(stubGoogleKeys);
+
+  it("refuses the eleventh try, until 10 minutes pass", async () => {
+    const playerId = await insertPlayer(EMAIL);
+    const browser = createBrowser(handleAuthRequest);
+    const tries = await times(10, () => tapGoogle(browser, "not-a-token"));
+
+    const refused = await tapGoogle(browser, googleIdToken(PAT));
+
+    expect(tries.map(({ status }) => status)).toEqual(Array(10).fill(400));
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({
+      code: "TOO_MANY_TRIES",
+      message: "Too many tries. Wait a few minutes and try again.",
+    });
+    expect(await db.select().from(authSessions)).toEqual([]);
+
+    await letPass(9);
+    expect((await tapGoogle(browser, googleIdToken(PAT))).status).toBe(429);
+    await letPass(1);
+    await tapGoogle(browser, googleIdToken(PAT));
+    expect(await signedInPlayerId(browser)).toBe(playerId);
+  });
+
+  it("counts server calls in the same allowance", async () => {
+    const browser = createBrowser(handleAuthRequest);
+    await times(10, () => tapGoogle(browser, "not-a-token"));
+
+    await expect(
+      auth.api.oneTapCallback({
+        body: { idToken: googleIdToken(PAT) },
+        headers: browser.headers(),
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 429,
+      body: { code: "TOO_MANY_TRIES" },
+    });
+  });
 });
 
 describe("The limits", () => {

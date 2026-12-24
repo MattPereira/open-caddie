@@ -68,9 +68,7 @@ try {
   const liveMigrations = path.join(worktree, MIGRATIONS);
   rmSync(liveMigrations, { recursive: true, force: true });
   cpSync(path.join(root, MIGRATIONS), liveMigrations, { recursive: true });
-  rmSync(path.join(worktree, TEST_OF_THE_COPIED_MIGRATIONS_NOT_OF_LIVE_CODE), {
-    force: true,
-  });
+  rmSync(path.join(worktree, TEST_OF_THE_COPIED_MIGRATIONS_NOT_OF_LIVE_CODE));
 
   const envTest = path.join(root, ".env.test");
   if (existsSync(envTest)) cpSync(envTest, path.join(worktree, ".env.test"));

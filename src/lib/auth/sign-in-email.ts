@@ -1,8 +1,8 @@
-import { SIGN_IN_CODE_SECONDS, SIGN_IN_LINK_SECONDS } from "./lifetimes";
+import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "./lifetimes";
 
 const SENDER = "auth@login.opencaddie.app";
 
-const LIFETIMES = `The code lasts ${SIGN_IN_CODE_SECONDS / 60} minutes. The link lasts ${SIGN_IN_LINK_SECONDS / 3600} hours.`;
+const LIFETIMES = `The code lasts ${SIGN_IN_CODE_MINUTES} minutes. The link lasts ${SIGN_IN_LINK_HOURS} hours.`;
 
 function escapeHtml(text: string) {
   return text

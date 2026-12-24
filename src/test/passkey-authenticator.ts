@@ -56,22 +56,22 @@ function coseKey(publicKey: KeyObject) {
   );
 }
 
-/* oxlint-disable local/player-domain-term */
 export type RegistrationOptions = {
   challenge: string;
   rp: { id: string; name?: string };
+  // oxlint-disable-next-line local/player-domain-term -- WebAuthn options shape
   user: { name: string };
   excludeCredentials: { id: string }[];
+  // oxlint-disable-next-line local/player-domain-term -- WebAuthn options shape
   authenticatorSelection: { residentKey: string; userVerification: string };
 };
 
 export type AuthenticationOptions = {
   challenge: string;
   rpId: string;
+  // oxlint-disable-next-line local/player-domain-term -- WebAuthn options shape
   userVerification: string;
 };
-
-/* oxlint-enable local/player-domain-term */
 
 export function createPasskeyAuthenticator({
   origin = TEST_ORIGIN,

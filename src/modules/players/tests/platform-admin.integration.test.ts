@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readSignInFields } from "@/test/db/seed";
+import { readRole, readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -40,6 +40,7 @@ describe("Platform Admin", () => {
       if (!result.ok) throw new Error(result.error);
 
       expect(await players.isPlatformAdmin(result.id)).toBe(true);
+      expect(await readRole(result.id)).toBe("admin");
       expect(await players.getPlayerById(result.id)).toMatchObject({
         firstName: "First",
         lastName: "Admin",

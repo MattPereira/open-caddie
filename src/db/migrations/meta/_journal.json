@@ -260,6 +260,13 @@
       "when": 1798073734308,
       "tag": "0036_drop_authjs_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798078472706,
+      "tag": "0037_admin_plugin_columns",
+      "breakpoints": true
     }
   ]
 }

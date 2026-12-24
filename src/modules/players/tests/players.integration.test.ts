@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { readSignInFields } from "@/test/db/seed";
+import { readRole, readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -59,6 +59,7 @@ describe("Players", () => {
     return {
       ...(await stored(result.id)),
       ...(await readSignInFields(result.id)),
+      role: await readRole(result.id),
     };
   }
 
@@ -99,6 +100,7 @@ describe("Players", () => {
         username: null,
         image: null,
         isPlatformAdmin: true,
+        role: "admin",
         name: "Ann",
       });
     });
@@ -116,6 +118,7 @@ describe("Players", () => {
         username: "ann-lee",
         image: `${BLOB}/a.png`,
         isPlatformAdmin: false,
+        role: "user",
       });
     });
 

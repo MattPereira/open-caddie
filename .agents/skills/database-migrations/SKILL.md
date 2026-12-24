@@ -62,7 +62,7 @@ CI's `pnpm db:check-breaking` runs [squawk](https://squawkhq.com) on migrations 
 
 | Statement (squawk rule) | Why live code breaks | Ship it as |
 | --- | --- | --- |
-| `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, the Auth.js adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. |
+| `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, Better Auth's Drizzle adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. |
 | Column `RENAME` (`renaming-column`) | Live code uses the old name. | [Expand/contract](EXPAND-CONTRACT-COLUMNS.md). |
 | Table `RENAME` (`renaming-table`, `renaming-object` for its constraints and sequence) | Live code uses the old name. | [Expand/contract](EXPAND-CONTRACT-TABLES.md). |
 | `ALTER COLUMN ... TYPE` (`changing-column-type`) | Live code reads and writes the old type. | [Expand/contract](EXPAND-CONTRACT-COLUMNS.md). |

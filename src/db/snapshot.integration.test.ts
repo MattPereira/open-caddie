@@ -9,7 +9,7 @@ import { newestSnapshotPath, snapshotCatalog } from "./snapshot";
 const TABLES_AWAITING_THEIR_DROP = ["account", "session", "verificationToken"];
 
 describe("the migrated database", () => {
-  it("has every table, constraint, index and sequence name the newest snapshot has", async () => {
+  it("has every table, constraint, index and sequence name the newest snapshot has, apart from tables awaiting their drop", async () => {
     expect(await readCatalog()).toEqual(readNewestSnapshotCatalog());
   });
 

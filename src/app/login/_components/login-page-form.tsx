@@ -11,6 +11,7 @@ import {
   signInWithGoogle,
 } from "../actions";
 import type { SignInError } from "../sign-in-error";
+import { GoogleOneTap } from "./google-one-tap";
 import { LinkSent } from "./link-sent";
 import type { SignInResult } from "@/lib/auth/sign-in-code";
 import { LoginForm } from "./login-form";
@@ -20,8 +21,10 @@ export function LoginPageForm({
   returnTo,
   authError,
   lastSignInMethod,
+  oneTapClientId,
 }: {
   returnTo: string;
+  oneTapClientId: string | null;
   lastSignInMethod: SignInMethod | null;
   authError: SignInError | undefined;
 }) {
@@ -74,6 +77,13 @@ export function LoginPageForm({
             {shownError.description}
           </AlertDescription>
         </Alert>
+      ) : null}
+      {oneTapClientId && !isSent ? (
+        <GoogleOneTap
+          clientId={oneTapClientId}
+          returnTo={returnTo}
+          onRefused={setShownError}
+        />
       ) : null}
       {isSent ? (
         <LinkSent

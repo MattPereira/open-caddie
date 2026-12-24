@@ -8,11 +8,13 @@ type AuthContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 type Limit = { window: number; max: number };
 
 export const LINK_PATH = "/magic-link/verify";
+export const ONE_TAP_PATH = "/one-tap/callback";
 
 const SIGN_IN_LIMITS = new Map<string, Limit>([
   ["/sign-in/magic-link", { window: 15 * 60, max: 5 }],
   ["/sign-in/email-otp", { window: 10 * 60, max: 10 }],
   [LINK_PATH, { window: 10 * 60, max: 10 }],
+  [ONE_TAP_PATH, { window: 10 * 60, max: 10 }],
 ]);
 
 export const RATE_LIMIT_RULES = {

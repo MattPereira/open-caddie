@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { getLastSignInMethod, getSession } from "@/auth";
+import { getLastSignInMethod, getOneTapClientId, getSession } from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import {
   SignInScene,
@@ -42,6 +42,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <LoginPageForm
           returnTo={returnTo}
           lastSignInMethod={await getLastSignInMethod()}
+          oneTapClientId={await getOneTapClientId()}
           authError={
             error === undefined ? undefined : describeSignInError(error, email)
           }

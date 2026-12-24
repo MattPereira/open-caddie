@@ -13,6 +13,7 @@ import { lastLoginMethod } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { oneTap } from "better-auth/plugins/one-tap";
 import { db } from "@/db";
 import {
   authAccounts,
@@ -31,7 +32,8 @@ import {
   VIEW_AS_PLAYER_SECONDS,
 } from "./lifetimes";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
-import { RATE_LIMIT_RULES, limitServerCall } from "./rate-limit";
+import { NOT_A_PLAYER_CODE } from "./not-a-player";
+import { ONE_TAP_PATH, RATE_LIMIT_RULES, limitServerCall } from "./rate-limit";
 import { sendSignInEmail } from "./sign-in-email";
 import {
   SIGNED_OUT_COOKIE,
@@ -53,22 +55,27 @@ function trustedHosts() {
 
 const ANY_ORIGIN = "http://localhost";
 
-async function loginParamsOfSignIn() {
-  const errorURL = (await getOAuthState())?.errorURL;
-  return new URLSearchParams(
+type GoogleRedirect = NonNullable<Awaited<ReturnType<typeof getOAuthState>>>;
+
+function refusedGoogleRedirect({ errorURL }: GoogleRedirect, email: string) {
+  const login = new URLSearchParams(
     errorURL && URL.parse(errorURL, ANY_ORIGIN)?.search,
   );
-}
-
-async function refusedGoogleSignIn(email: string) {
-  const login = await loginParamsOfSignIn();
-  login.set("error", "AccessDenied");
+  login.set("error", NOT_A_PLAYER_CODE);
   login.set("email", email);
   return new APIError(
     "FOUND",
     undefined,
     new Headers({ location: `/login?${login}` }),
   );
+}
+
+function refusedGoogleToken(email: string) {
+  return new APIError("FORBIDDEN", {
+    code: NOT_A_PLAYER_CODE,
+    message: "No Player has this Google account.",
+    email,
+  });
 }
 
 async function isPlayerEmail(email: string) {
@@ -94,11 +101,19 @@ async function isLinkedGoogleAccount(googleId: string) {
   return account !== undefined;
 }
 
-async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
+async function refuseUnlessPlayer(profile: {
+  sub: string;
+  email?: string;
+  email_verified?: boolean;
+}) {
   if (await isLinkedGoogleAccount(profile.sub)) return {};
   const email = normalizeEmail(profile.email ?? "");
-  if (!email || !(await isPlayerEmail(email))) {
-    throw await refusedGoogleSignIn(email);
+  const isPlayer = await isPlayerEmail(email);
+  const redirect = await getOAuthState();
+  if (redirect) {
+    if (!isPlayer) throw refusedGoogleRedirect(redirect, email);
+  } else if (!isPlayer || profile.email_verified !== true) {
+    throw refusedGoogleToken(email);
   }
   return {};
 }
@@ -138,6 +153,7 @@ const OPEN_PLUGIN_PATHS = {
     "/passkey/generate-authenticate-options",
     "/passkey/verify-authentication",
   ]),
+  "one-tap": new Set([ONE_TAP_PATH]),
 };
 
 const PATHS_REFUSED_WHILE_IMPERSONATING = new Set([
@@ -145,6 +161,7 @@ const PATHS_REFUSED_WHILE_IMPERSONATING = new Set([
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
   "/link-social",
+  ONE_TAP_PATH,
 ]);
 
 type AuthContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
@@ -313,6 +330,7 @@ export const auth = betterAuth({
         userVerification: "required",
       },
     }),
+    oneTap({ disableSignUp: true }),
     nextCookies(),
   ],
 });

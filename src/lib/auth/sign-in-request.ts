@@ -1,7 +1,9 @@
-import { APIError } from "better-auth/api";
 import { auth } from "./better-auth";
 import { LIMITED_CODE, LIMITED_MESSAGE } from "./limited";
+import { refusalOf, type Refusals } from "./refusal";
 import type { SignInResult } from "./sign-in-code";
+
+const REFUSALS: Refusals = new Map([[LIMITED_CODE, LIMITED_MESSAGE]]);
 
 export async function requestSignInEmail({
   email,
@@ -21,9 +23,8 @@ export async function requestSignInEmail({
     });
     return { ok: true };
   } catch (error) {
-    if (error instanceof APIError && error.body?.code === LIMITED_CODE) {
-      return { ok: false, error: LIMITED_MESSAGE };
-    }
+    const refusal = refusalOf(error, REFUSALS);
+    if (refusal) return { ok: false, error: refusal };
     throw error;
   }
 }

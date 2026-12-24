@@ -9,7 +9,7 @@ Every person in Open Caddie is a Player, including people who have never signed 
 
 ## Considered Options
 
-Renaming the `user` table, and its `userId` references in the account and session tables, to `player` was rejected under Auth.js because it needed custom adapter table mappings that fought Auth.js conventions. Better Auth maps table and column names by configuration (it already maps its tables to the `auth_*` names), so that reason no longer holds; the rename is a separate question, #785. Using User everywhere was rejected: Player Index, Playing Handicap and the Players UI already say Player, so code and screens would disagree permanently, and Players who never sign in would be "Users" who never use the app. A separate User concept for non-playing people (organizers, spectators) is not planned. If one ever appears, it gets its own term rather than widening User.
+Renaming the `user` table, and its `userId` references in the account and session tables, to `player` was rejected under Auth.js because it needed custom adapter table mappings that fought Auth.js conventions. Better Auth maps table and column names by configuration (it already maps its tables to the `auth_*` names), so that reason no longer holds; #785 weighed the rename again and kept the table, for the reason in the update below. Using User everywhere was rejected: Player Index, Playing Handicap and the Players UI already say Player, so code and screens would disagree permanently, and Players who never sign in would be "Users" who never use the app. A separate User concept for non-playing people (organizers, spectators) is not planned. If one ever appears, it gets its own term rather than widening User.
 
 ## Consequences
 

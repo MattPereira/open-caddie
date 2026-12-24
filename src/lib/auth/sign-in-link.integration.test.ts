@@ -16,22 +16,12 @@ import {
   locationOf,
   type Browser,
 } from "@/test/browser";
+import { insertPlayer, signedInPlayerId } from "@/test/players";
 import { auth } from "./better-auth";
 import { readSession } from "./session";
 import { createSignInLink, createSignInLinkForEmail } from "./sign-in-link";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-async function insertPlayer(
-  email: string | null,
-  { isEmailVerified = false } = {},
-) {
-  const [player] = await db
-    .insert(players)
-    .values({ email, firstName: "Pat", lastName: "Player", isEmailVerified })
-    .returning({ id: players.id });
-  return player.id;
-}
 
 function linkOf(result: Awaited<ReturnType<typeof createSignInLink>>) {
   if (!result.ok) throw new Error(result.error);
@@ -44,11 +34,6 @@ async function signedInAs(playerId: string) {
     linkOf(await createSignInLink({ playerId, origin: TEST_ORIGIN })),
   );
   return browser;
-}
-
-async function signedInPlayerId(browser: Browser) {
-  const session = await auth.api.getSession({ headers: browser.headers() });
-  return session?.user.id ?? null;
 }
 
 describe("createSignInLinkForEmail", () => {

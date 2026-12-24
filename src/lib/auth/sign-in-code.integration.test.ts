@@ -10,6 +10,7 @@ import {
   locationOf,
   type Browser,
 } from "@/test/browser";
+import { insertPlayer, signedInPlayerId } from "@/test/players";
 import { auth } from "./better-auth";
 import { signInWithCode } from "./sign-in-code";
 
@@ -30,14 +31,6 @@ beforeEach(() => {
   });
 });
 
-async function insertPlayer(email: string) {
-  const [player] = await db
-    .insert(players)
-    .values({ email, firstName: "Pat", lastName: "Player" })
-    .returning({ id: players.id });
-  return player.id;
-}
-
 async function askForSignInEmail(email: string) {
   await auth.api.signInMagicLink({
     body: { email, callbackURL: "/matches/5", errorCallbackURL: "/login" },
@@ -51,11 +44,6 @@ function codeIn(email: SentEmail) {
 
 function linkIn(email: SentEmail) {
   return /https?:\/\/\S+/.exec(email.text)?.[0] ?? "";
-}
-
-async function signedInPlayerId(browser: Browser) {
-  const session = await auth.api.getSession({ headers: browser.headers() });
-  return session?.user.id ?? null;
 }
 
 function postJson(browser: Browser, path: string, body: object) {

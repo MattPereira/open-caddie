@@ -2,7 +2,14 @@ type Handler = (request: Request) => Promise<Response>;
 
 export const TEST_ORIGIN = "http://localhost:3000";
 
-export function createBrowser(handler: Handler) {
+let browsers = 0;
+
+function nextIp() {
+  browsers += 1;
+  return `10.${(browsers >> 16) & 255}.${(browsers >> 8) & 255}.${browsers & 255}`;
+}
+
+export function createBrowser(handler: Handler, ip = nextIp()) {
   const jar = new Map<string, string>();
 
   function keep(response: Response) {
@@ -26,6 +33,7 @@ export function createBrowser(handler: Handler) {
     return new Headers({
       host: new URL(TEST_ORIGIN).host,
       origin: TEST_ORIGIN,
+      "x-forwarded-for": ip,
       ...(jar.size > 0 && { cookie: cookie() }),
       ...extra,
     });

@@ -39,6 +39,7 @@ beforeEach(() => {
 
 it("emails a sign-in link that returns to the requested page", async () => {
   hasPlayerWithEmail.mockResolvedValue(true);
+  sendSignInLink.mockResolvedValue({ ok: true });
 
   expect(await signInWithEmail(" Rory@Example.com ", "/matches/5")).toEqual({
     ok: true,
@@ -47,6 +48,16 @@ it("emails a sign-in link that returns to the requested page", async () => {
     returnTo: "/matches/5",
     onFailure: "/login?callbackUrl=%2Fmatches%2F5",
   });
+});
+
+it("hands back the refusal of one email too many", async () => {
+  hasPlayerWithEmail.mockResolvedValue(true);
+  const refused = { ok: false, error: "Too many tries." };
+  sendSignInLink.mockResolvedValue(refused);
+
+  expect(await signInWithEmail("rory@example.com", "/matches/5")).toEqual(
+    refused,
+  );
 });
 
 it("emails nothing to an address with no Player", async () => {

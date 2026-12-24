@@ -1,5 +1,6 @@
 import { APIError } from "better-auth/api";
 import { auth } from "./better-auth";
+import { LIMITED_CODE, LIMITED_MESSAGE } from "./limited";
 import { normalizeSignInCode } from "./sign-in-code-format";
 
 export type SignInResult = { ok: true } | { ok: false; error: string };
@@ -14,6 +15,7 @@ const REFUSALS = new Map<string | undefined, string>([
     "TOO_MANY_ATTEMPTS",
     "Too many wrong tries for that code. Send a new email for a new code.",
   ],
+  [LIMITED_CODE, LIMITED_MESSAGE],
 ]);
 
 function refusalOf(error: unknown) {

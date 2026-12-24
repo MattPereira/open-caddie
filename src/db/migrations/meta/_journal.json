@@ -295,6 +295,13 @@
       "when": 1798146596659,
       "tag": "0041_auth_passkey",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798149708111,
+      "tag": "0042_auth_rate_limit",
+      "breakpoints": true
     }
   ]
 }

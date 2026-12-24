@@ -104,6 +104,10 @@ Any other argument is an email: `panther@example.com` is an ordinary Player.
 Seeded Players are `<key>@example.com`, keyed as in `PLAYERS` in
 `scripts/seed/world/players.ts`. Each link works once.
 
+Sign-in is rate-limited here as in production
+([ADR 0014](../adr/0014-sign-in-is-rate-limited.md)). `db:sign-in` starts every
+count over, so run it when a page says "Too many tries".
+
 ## Data
 
 The seed is a fixed, fictional world (`scripts/seed/world.ts`).

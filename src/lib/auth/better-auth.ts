@@ -17,6 +17,7 @@ import { db } from "@/db";
 import {
   authAccounts,
   authPasskeys,
+  authRateLimits,
   authSessions,
   authVerifications,
   players,
@@ -30,6 +31,7 @@ import {
   VIEW_AS_PLAYER_SECONDS,
 } from "./lifetimes";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
+import { RATE_LIMIT_RULES, limitServerCall } from "./rate-limit";
 import { sendSignInEmail } from "./sign-in-email";
 import {
   SIGNED_OUT_COOKIE,
@@ -170,6 +172,7 @@ async function refuseWhileImpersonating(ctx: AuthContext) {
 const refuseEndpoints = createAuthMiddleware(async (ctx) => {
   refuseUnopenedPluginPaths(ctx);
   await refuseWhileImpersonating(ctx);
+  await limitServerCall(ctx);
 });
 
 async function endImpersonationOfPlatformAdmin(ctx: AuthContext) {
@@ -220,6 +223,7 @@ export const auth = betterAuth({
       session: authSessions,
       verification: authVerifications,
       passkey: authPasskeys,
+      rateLimit: authRateLimits,
     },
   }),
   user: {
@@ -262,7 +266,11 @@ export const auth = betterAuth({
     database: { generateId: "uuid" },
     useSecureCookies: Boolean(process.env.VERCEL),
   },
-  rateLimit: { enabled: false },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    customRules: RATE_LIMIT_RULES,
+  },
   disabledPaths: [
     ...CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
     ...FRESH_SESSION_PATHS,

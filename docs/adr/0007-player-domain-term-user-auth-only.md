@@ -5,7 +5,7 @@ date: 2026-11-09
 
 # Player is the domain term; User is reserved for sign-in
 
-Every person in Open Caddie is a Player, including people who have never signed in. "User" refers only to a Player's sign-in identity: the `user` table and Better Auth's `auth_account`, `auth_session`, `auth_verification` and `auth_passkey` tables, plus session and magic-link code. Golf tables reference the person through `player_id`-style columns that point at the `user` table's id. The person lives in that table because sign-in needs a user row, not because the domain calls them a User.
+Every person in Open Caddie is a Player, including people who have never signed in. "User" refers only to a Player's sign-in identity: the `user` table and Better Auth's `auth_account`, `auth_session`, `auth_verification`, `auth_passkey` and `auth_rate_limit` tables, plus session and magic-link code. Golf tables reference the person through `player_id`-style columns that point at the `user` table's id. The person lives in that table because sign-in needs a user row, not because the domain calls them a User.
 
 ## Considered Options
 

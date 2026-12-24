@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { lastLoginMethod } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import {
@@ -17,6 +18,7 @@ import { normalizeEmail } from "@/modules/players";
 import {
   DAY_SECONDS,
   SESSION_SECONDS,
+  SIGN_IN_CODE_SECONDS,
   SIGN_IN_LINK_SECONDS,
 } from "./lifetimes";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
@@ -91,17 +93,30 @@ async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
   return {};
 }
 
-async function sendSignInEmailToPlayer({
-  email,
-  url,
-}: {
-  email: string;
-  url: string;
-}) {
-  if (await isPlayerEmail(normalizeEmail(email))) {
-    await sendSignInEmail({ to: email, url });
-  }
+async function sendSignInEmailToPlayer(
+  { email, url }: { email: string; url: string },
+  { headers }: { headers?: HeadersInit } = {},
+): Promise<void> {
+  if (!(await isPlayerEmail(normalizeEmail(email)))) return;
+  const code = await auth.api.createVerificationOTP({
+    body: { email, type: "sign-in" },
+    headers,
+  });
+  await sendSignInEmail({ to: email, url, code });
 }
+
+async function sendNoCodeOnItsOwn() {}
+
+const CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL = [
+  "/email-otp/send-verification-otp",
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/reset-password",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+];
 
 const OPEN_ADMIN_PATHS = new Set<string>();
 
@@ -166,6 +181,7 @@ export const auth = betterAuth({
     useSecureCookies: Boolean(process.env.VERCEL),
   },
   rateLimit: { enabled: false },
+  disabledPaths: CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
   socialProviders: {
     google: {
       clientId: process.env.AUTH_GOOGLE_ID ?? "",
@@ -181,6 +197,13 @@ export const auth = betterAuth({
       expiresIn: SIGN_IN_LINK_SECONDS,
       storeToken: "hashed",
       sendMagicLink: sendSignInEmailToPlayer,
+    }),
+    emailOTP({
+      disableSignUp: true,
+      expiresIn: SIGN_IN_CODE_SECONDS,
+      allowedAttempts: 3,
+      storeOTP: "hashed",
+      sendVerificationOTP: sendNoCodeOnItsOwn,
     }),
     lastLoginMethod({
       cookieName: LAST_SIGN_IN_METHOD_COOKIE,

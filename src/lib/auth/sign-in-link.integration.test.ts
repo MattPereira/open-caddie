@@ -6,23 +6,13 @@ import { db } from "@/db";
 import { authSessions, authVerifications, players } from "@/db/schema";
 import { createFirstPlatformAdmin } from "@/modules/players/server";
 import { TEST_ORIGIN, createBrowser, locationOf } from "@/test/browser";
+import { insertPlayer } from "@/test/players";
 import { auth } from "./better-auth";
 import { readSession } from "./session";
 import { createSignInLink, createSignInLinkForEmail } from "./sign-in-link";
 import { linkOf, signedInAs, signedInPlayerId } from "@/test/fixtures/sign-in";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-async function insertPlayer(
-  email: string | null,
-  { isEmailVerified = false } = {},
-) {
-  const [player] = await db
-    .insert(players)
-    .values({ email, firstName: "Pat", lastName: "Player", isEmailVerified })
-    .returning({ id: players.id });
-  return player.id;
-}
 
 describe("createSignInLinkForEmail", () => {
   beforeEach(() => {
@@ -276,14 +266,10 @@ describe("A Better Auth session", () => {
   it("won't let a Player change their own Platform Admin, role or profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
-    await browser.request("/api/auth/update-user", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        isPlatformAdmin: false,
-        role: "user",
-        username: "hacked",
-      }),
+    await browser.postJson("/api/auth/update-user", {
+      isPlatformAdmin: false,
+      role: "user",
+      username: "hacked",
     });
 
     const [player] = await db
@@ -362,16 +348,9 @@ describe("An emailed sign-in link", () => {
       return new Response("{}");
     });
 
-    const response = await createBrowser(auth.handler).request(
+    const response = await createBrowser(auth.handler).postJson(
       "/api/auth/sign-in/magic-link",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: "stranger@example.com",
-          callbackURL: "/",
-        }),
-      },
+      { email: "stranger@example.com", callbackURL: "/" },
     );
 
     expect(response.status).toBe(200);

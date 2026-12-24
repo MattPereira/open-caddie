@@ -19,6 +19,12 @@ describe("lastSignInMethod", () => {
     ).toBe("email");
   });
 
+  it("reads the emailed code as email", () => {
+    expect(lastSignInMethod(withCookie("last-sign-in-method=email-otp"))).toBe(
+      "email",
+    );
+  });
+
   it("is null for a browser that never signed in", () => {
     expect(lastSignInMethod(new Headers())).toBeNull();
     expect(lastSignInMethod(withCookie("signed-out=1"))).toBeNull();

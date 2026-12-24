@@ -41,8 +41,17 @@ export function createBrowser(handler: Handler) {
     return keep(response);
   }
 
+  function postJson(url: string | URL, body: object) {
+    return request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
   return {
     request,
+    postJson,
     headers,
     cookies: jar,
     keep,

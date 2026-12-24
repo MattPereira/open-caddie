@@ -59,3 +59,11 @@ rejects `new Client(...)` and `new Pool(...)` anywhere else under `src/test/`.
 unless resolved with Next's `react-server` condition, which vitest doesn't
 set. The Next build and the depcruise `index-runs-anywhere` rule own the
 client/server boundary, so tests don't check it.
+
+## AUTH_URL
+
+`src/test/unset-auth-url.ts` deletes `AUTH_URL` before each integration file.
+The agent workflows' setup action exports it for the seed server, and with it
+set Better Auth has a fixed base URL, so a direct `auth.api` call that forgets
+its request's headers passes there and fails on CI. Without it, that call fails
+everywhere.

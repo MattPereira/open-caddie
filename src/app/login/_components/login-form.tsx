@@ -20,14 +20,13 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { SignInMethod } from "@/lib/auth/last-sign-in-method";
+import type { SignInResult } from "@/lib/auth/sign-in-code";
 
 const loginSchema = z.object({
   email: z.email("Enter your full email address, like you@example.com"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
-
-export type SendLinkResult = { ok: true } | { ok: false; error: string };
 
 export function LoginForm({
   defaultEmail,
@@ -37,7 +36,7 @@ export function LoginForm({
 }: {
   defaultEmail: string;
   lastSignInMethod: SignInMethod | null;
-  onSendLink: (email: string) => Promise<SendLinkResult>;
+  onSendLink: (email: string) => Promise<SignInResult>;
   onGoogleSignIn: () => Promise<void>;
 }) {
   const [isPending, startTransition] = useTransition();

@@ -132,4 +132,5 @@ test("Google's script loads on the login page only, and again after a log out", 
   await page.reload();
 
   await expect(prompt(page)).toBeVisible();
+  expect(new Set(requestedOn)).toEqual(new Set([`${baseURL}/login`]));
 });

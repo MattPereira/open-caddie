@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { rememberingPasskeyDevice } from "./passkey-device";
+import { isPasskeyDevice, rememberingPasskeyDevice } from "./passkey-device";
 
 const SIGN_IN = "/api/auth/passkey/verify-authentication";
 
@@ -75,4 +75,14 @@ it("leaves every other endpoint alone", async () => {
       body: ON_DEVICE,
     }),
   ).toEqual([]);
+});
+
+it("knows no passkey on a browser with no cookies", () => {
+  expect(isPasskeyDevice(new Headers())).toBe(false);
+});
+
+it("knows a passkey from a last sign-in by passkey alone", () => {
+  expect(
+    isPasskeyDevice(new Headers({ cookie: "last-sign-in-method=passkey" })),
+  ).toBe(true);
 });

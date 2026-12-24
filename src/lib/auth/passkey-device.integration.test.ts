@@ -37,10 +37,6 @@ describe("A device's passkey", () => {
     expect(isPasskeyDevice(browser.headers())).toBe(false);
   });
 
-  it("is unknown to a browser with no cookies", () => {
-    expect(isPasskeyDevice(new Headers())).toBe(false);
-  });
-
   it("is remembered as long as a session, once added after an email sign-in", async () => {
     const { browser } = await signedInBrowser();
 
@@ -90,12 +86,6 @@ describe("A device's passkey", () => {
     await signInWithPasskey(other, authenticator);
 
     expect(other.cookies.has(DEVICE_COOKIE)).toBe(true);
-  });
-
-  it("is known from the last sign-in alone", () => {
-    expect(
-      isPasskeyDevice(new Headers({ cookie: "last-sign-in-method=passkey" })),
-    ).toBe(true);
   });
 
   it("is forgotten when it was removed, along with a last sign-in by passkey", async () => {

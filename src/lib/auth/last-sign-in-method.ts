@@ -2,12 +2,13 @@ import { parseCookies } from "better-auth/cookies";
 
 export const LAST_SIGN_IN_METHOD_COOKIE = "last-sign-in-method";
 
-export type SignInMethod = "google" | "email";
+export type SignInMethod = "google" | "email" | "passkey";
 
 const METHOD_OF_PLUGIN_VALUE = new Map<string | undefined, SignInMethod>([
   ["google", "google"],
   ["magic-link", "email"],
   ["email-otp", "email"],
+  ["passkey", "passkey"],
 ]);
 
 export function lastSignInMethod(requestHeaders: Headers): SignInMethod | null {

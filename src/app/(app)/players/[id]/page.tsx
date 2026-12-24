@@ -13,6 +13,10 @@ import {
   getPlayerRoundsById,
 } from "@/modules/players/server";
 import { PageContent } from "@/components/layout/page-content";
+import { listPasskeys } from "@/lib/auth/passkeys";
+import { formatDate } from "@/lib/dates";
+import { getPlayerDateOf } from "@/lib/dates/server";
+import { PasskeysCard } from "./_components/passkeys-card";
 import { PlayerProfileActions } from "./_components/player-profile-actions";
 import { PlayerRoundsBrowser } from "./_components/player-rounds-browser";
 
@@ -47,6 +51,8 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
   ]);
   const name = displayName(player);
   const canManagePlayers = currentPlayer?.isPlatformAdmin ?? false;
+  const ownPasskeys =
+    currentPlayer?.id === player.id ? await passkeysToShow(player.id) : null;
 
   return (
     <PageContent>
@@ -83,24 +89,30 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
         ) : null}
       </div>
 
-      <Card className="py-3 lg:max-w-1/2">
-        <CardHeader className="px-3">
-          <CardTitle>Averages</CardTitle>
-        </CardHeader>
-        <CardContent className="px-3">
-          <div className="grid grid-cols-3 gap-3">
-            <StatTile
-              label="Strokes"
-              value={formatAverage(stats.averageStrokes)}
-            />
-            <StatTile label="Putts" value={formatAverage(stats.averagePutts)} />
-            <StatTile
-              label="Greenies"
-              value={formatAverage(stats.averageGreeniesPerRound)}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Card className="py-3">
+          <CardHeader className="px-3">
+            <CardTitle>Averages</CardTitle>
+          </CardHeader>
+          <CardContent className="px-3">
+            <div className="grid grid-cols-3 gap-3">
+              <StatTile
+                label="Strokes"
+                value={formatAverage(stats.averageStrokes)}
+              />
+              <StatTile
+                label="Putts"
+                value={formatAverage(stats.averagePutts)}
+              />
+              <StatTile
+                label="Greenies"
+                value={formatAverage(stats.averageGreeniesPerRound)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+        {ownPasskeys ? <PasskeysCard passkeys={ownPasskeys} /> : null}
+      </div>
 
       <PlayerRoundsBrowser
         rounds={rounds.map((round) => ({
@@ -116,6 +128,17 @@ async function getPlayerFromParams(params: PlayerPageProps["params"]) {
   const { id } = await params;
 
   return getPlayerById(id);
+}
+
+async function passkeysToShow(playerId: string) {
+  const passkeys = await listPasskeys(playerId);
+  return Promise.all(
+    passkeys.map(async ({ id, name, addedAt }) => ({
+      id,
+      name,
+      addedOn: formatDate(await getPlayerDateOf(addedAt), "short"),
+    })),
+  );
 }
 
 function formatAverage(value: number | null) {

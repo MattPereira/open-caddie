@@ -10,7 +10,19 @@ const actions = vi.hoisted(() => ({
   signInWithGoogle: vi.fn(),
 }));
 
+const passkeys = vi.hoisted(() => ({
+  signInWithPasskey: vi.fn(),
+  signInWithSuggestedPasskey: vi.fn(),
+}));
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+
 vi.mock("../actions", () => actions);
+vi.mock("@/lib/auth/passkey-client", () => passkeys);
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}));
 
 import { redirect } from "next/navigation";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
@@ -36,6 +48,7 @@ class RedirectBoundary extends Component<{ children: ReactNode }> {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   actions.signInWithEmail.mockResolvedValue({ ok: true });
+  passkeys.signInWithSuggestedPasskey.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -59,23 +72,28 @@ async function submit(field: HTMLInputElement) {
   });
 }
 
-async function openCodeScreen() {
+async function openLoginPage({ returnTo = "/" } = {}) {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() =>
+  await act(async () =>
     root?.render(
       createElement(
         RedirectBoundary,
         null,
         createElement(LoginPageForm, {
-          returnTo: "/",
+          returnTo,
           authError: undefined,
           lastSignInMethod: null,
         }),
       ),
     ),
   );
+  return container;
+}
+
+async function openCodeScreen() {
+  const container = await openLoginPage();
   typeInto(input("email"), "pat@example.com");
   await submit(input("email"));
   return container;
@@ -113,5 +131,102 @@ it("says the sign-in failed when the action throws", async () => {
 
   expect(await signInWith("123456")).toBe(
     "We couldn't sign you in. Please try again.",
+  );
+});
+
+const REMOVED = {
+  ok: false,
+  error: "That passkey no longer works here. Sign in another way.",
+};
+
+async function pressPasskeyButton(container: HTMLElement) {
+  const button = [...container.querySelectorAll("button")].find((candidate) =>
+    candidate.textContent?.includes("Sign in with a passkey"),
+  );
+  if (!button) throw new Error("No passkey button");
+  await act(async () => button.click());
+}
+
+function buttonSaying(container: HTMLElement, label: string) {
+  return [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === label,
+  );
+}
+
+function shownAlert(container: HTMLElement) {
+  return container.querySelector("[role=alert]")?.textContent ?? null;
+}
+
+it("goes to the page asked for after the passkey button signs in", async () => {
+  passkeys.signInWithPasskey.mockResolvedValue({ ok: true });
+  const container = await openLoginPage({ returnTo: "/matches/5" });
+
+  await pressPasskeyButton(container);
+
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/matches/5");
+  expect(shownAlert(container)).toBeNull();
+});
+
+it("goes to the page asked for after a suggested passkey signs in", async () => {
+  passkeys.signInWithSuggestedPasskey.mockResolvedValue({ ok: true });
+
+  await openLoginPage({ returnTo: "/matches/5" });
+
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/matches/5");
+});
+
+it("explains a refused passkey, then suggests passkeys again", async () => {
+  passkeys.signInWithPasskey.mockResolvedValue(REMOVED);
+  const container = await openLoginPage();
+  expect(passkeys.signInWithSuggestedPasskey).toHaveBeenCalledTimes(1);
+
+  await pressPasskeyButton(container);
+
+  expect(shownAlert(container)).toBe(
+    `We couldn't use a passkey${REMOVED.error}`,
+  );
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(passkeys.signInWithSuggestedPasskey).toHaveBeenCalledTimes(2);
+});
+
+it("explains a refused suggestion, then suggests passkeys again", async () => {
+  passkeys.signInWithSuggestedPasskey.mockResolvedValueOnce(REMOVED);
+
+  const container = await openLoginPage();
+
+  expect(shownAlert(container)).toContain(REMOVED.error);
+  expect(passkeys.signInWithSuggestedPasskey).toHaveBeenCalledTimes(2);
+});
+
+it("suggests passkeys only while the email field shows", async () => {
+  await openCodeScreen();
+
+  expect(passkeys.signInWithSuggestedPasskey).toHaveBeenCalledTimes(1);
+});
+
+it("clears a refusal when the Player tries the passkey button again", async () => {
+  passkeys.signInWithPasskey.mockResolvedValueOnce(REMOVED);
+  const container = await openLoginPage();
+  await pressPasskeyButton(container);
+  passkeys.signInWithPasskey.mockResolvedValueOnce({ ok: true });
+
+  await pressPasskeyButton(container);
+
+  expect(shownAlert(container)).toBeNull();
+});
+
+it("holds the passkey button while the browser asks for one", async () => {
+  let answer: (result: typeof REMOVED) => void = () => {};
+  passkeys.signInWithPasskey.mockReturnValue(
+    new Promise((resolve) => (answer = resolve)),
+  );
+  const container = await openLoginPage();
+
+  await pressPasskeyButton(container);
+
+  expect(buttonSaying(container, "Signing in...")?.disabled).toBe(true);
+  await act(async () => answer(REMOVED));
+  expect(buttonSaying(container, "Sign in with a passkey")?.disabled).toBe(
+    false,
   );
 });

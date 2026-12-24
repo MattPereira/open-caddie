@@ -267,6 +267,13 @@
       "when": 1798078472706,
       "tag": "0037_admin_plugin_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798081266459,
+      "tag": "0038_auth_passkey",
+      "breakpoints": true
     }
   ]
 }

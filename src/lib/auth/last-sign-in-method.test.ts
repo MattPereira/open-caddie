@@ -25,12 +25,18 @@ describe("lastSignInMethod", () => {
     );
   });
 
+  it("reads a passkey", () => {
+    expect(lastSignInMethod(withCookie("last-sign-in-method=passkey"))).toBe(
+      "passkey",
+    );
+  });
+
   it("is null for a browser that never signed in", () => {
     expect(lastSignInMethod(new Headers())).toBeNull();
     expect(lastSignInMethod(withCookie("signed-out=1"))).toBeNull();
   });
 
-  it.each(["passkey", "", "toString", "constructor"])(
+  it.each(["siwe", "", "toString", "constructor"])(
     "is null for a method the login page has no way in for: %j",
     (value) => {
       expect(

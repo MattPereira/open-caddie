@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -10,6 +11,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import {
   authAccounts,
+  authPasskeys,
   authSessions,
   authVerifications,
   players,
@@ -118,13 +120,25 @@ const CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL = [
   "/email-otp/change-email",
 ];
 
-const OPEN_ADMIN_PATHS = new Set<string>();
+const FRESH_SESSION_PATHS = ["/list-sessions", "/unlink-account"];
 
-const refuseUnopenedAdminPaths = createAuthMiddleware(async (ctx) => {
-  if (ctx.path.startsWith("/admin/") && !OPEN_ADMIN_PATHS.has(ctx.path)) {
-    throw new APIError("FORBIDDEN", {
-      message: "Open Caddie doesn't use this admin endpoint.",
-    });
+const OPEN_PLUGIN_PATHS = {
+  admin: new Set<string>(),
+  passkey: new Set([
+    "/passkey/generate-register-options",
+    "/passkey/verify-registration",
+    "/passkey/generate-authenticate-options",
+    "/passkey/verify-authentication",
+  ]),
+};
+
+const refuseUnopenedPluginPaths = createAuthMiddleware(async (ctx) => {
+  for (const [plugin, openPaths] of Object.entries(OPEN_PLUGIN_PATHS)) {
+    if (ctx.path.startsWith(`/${plugin}/`) && !openPaths.has(ctx.path)) {
+      throw new APIError("FORBIDDEN", {
+        message: `Open Caddie doesn't use this ${plugin} endpoint.`,
+      });
+    }
   }
 });
 
@@ -148,6 +162,7 @@ export const auth = betterAuth({
       account: authAccounts,
       session: authSessions,
       verification: authVerifications,
+      passkey: authPasskeys,
     },
   }),
   user: {
@@ -167,6 +182,7 @@ export const auth = betterAuth({
   session: {
     expiresIn: SESSION_SECONDS,
     updateAge: DAY_SECONDS,
+    freshAge: 0,
     cookieCache: { enabled: true, maxAge: COOKIE_CACHE_SECONDS },
   },
   account: {
@@ -181,7 +197,10 @@ export const auth = betterAuth({
     useSecureCookies: Boolean(process.env.VERCEL),
   },
   rateLimit: { enabled: false },
-  disabledPaths: CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
+  disabledPaths: [
+    ...CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
+    ...FRESH_SESSION_PATHS,
+  ],
   socialProviders: {
     google: {
       clientId: process.env.AUTH_GOOGLE_ID ?? "",
@@ -190,7 +209,7 @@ export const auth = betterAuth({
       mapProfileToUser: refuseUnlessPlayer,
     },
   },
-  hooks: { before: refuseUnopenedAdminPaths, after: trackSignedOut },
+  hooks: { before: refuseUnopenedPluginPaths, after: trackSignedOut },
   plugins: [
     magicLink({
       disableSignUp: true,
@@ -210,6 +229,13 @@ export const auth = betterAuth({
       maxAge: SESSION_SECONDS,
     }),
     admin({ adminRoles: ["admin"] }),
+    passkey({
+      rpName: "Open Caddie",
+      authenticatorSelection: {
+        residentKey: "required",
+        userVerification: "required",
+      },
+    }),
     nextCookies(),
   ],
 });

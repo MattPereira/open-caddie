@@ -109,6 +109,26 @@ export const authSessions = pgTable(
   (s) => [index("auth_session_userId_idx").on(s.userId)],
 );
 
+export const authPasskeys = pgTable(
+  "auth_passkey",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name"),
+    publicKey: text("publicKey").notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    credentialID: text("credentialID").notNull().unique(),
+    counter: integer("counter").notNull(),
+    deviceType: text("deviceType").notNull(),
+    backedUp: boolean("backedUp").notNull(),
+    transports: text("transports"),
+    aaguid: text("aaguid"),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (p) => [index("auth_passkey_userId_idx").on(p.userId)],
+);
+
 /* oxlint-enable local/player-domain-term */
 
 export const authVerifications = pgTable(

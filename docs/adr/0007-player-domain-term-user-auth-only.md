@@ -5,7 +5,7 @@ date: 2026-11-09
 
 # Player is the domain term; User is reserved for sign-in
 
-Every person in Open Caddie is a Player, including people who have never signed in. "User" refers only to a Player's sign-in identity: the `user` table and Better Auth's `auth_account`, `auth_session` and `auth_verification` tables, plus session and magic-link code. Golf tables reference the person through `player_id`-style columns that point at the `user` table's id. The person lives in that table because sign-in needs a user row, not because the domain calls them a User.
+Every person in Open Caddie is a Player, including people who have never signed in. "User" refers only to a Player's sign-in identity: the `user` table and Better Auth's `auth_account`, `auth_session`, `auth_verification` and `auth_passkey` tables, plus session and magic-link code. Golf tables reference the person through `player_id`-style columns that point at the `user` table's id. The person lives in that table because sign-in needs a user row, not because the domain calls them a User.
 
 ## Considered Options
 
@@ -23,4 +23,4 @@ Renaming the `user` table, and its `userId` references in the account and sessio
 
 ## Update, 2026-12-24: the table export is `players`
 
-#785 settled how far Player reaches into the database: into the code, not the table. The Drizzle export in `src/db/schema.ts` is `players` (#805), so every foreign key to the table, sign-in's included, reads `players.id`, while `pgTable("user", …)` keeps the Postgres table named `user` and nothing was migrated. Renaming the table to `player`, or splitting the person out of Better Auth's `user` row, was turned down: sign-in relies on the Player row being the sign-in row. Names Better Auth owns still say user: `session.user`, `userId` on `auth_account` and `auth_session`, and the `user:` key in the adapter's schema map (`user: players`). `local/player-domain-term` no longer exempts a `users` binding imported from the schema.
+#785 settled how far Player reaches into the database: into the code, not the table. The Drizzle export in `src/db/schema.ts` is `players` (#805), so every foreign key to the table, sign-in's included, reads `players.id`, while `pgTable("user", …)` keeps the Postgres table named `user` and nothing was migrated. Renaming the table to `player`, or splitting the person out of Better Auth's `user` row, was turned down: sign-in relies on the Player row being the sign-in row. Names Better Auth owns still say user: `session.user`, `userId` on `auth_account`, `auth_session` and `auth_passkey`, and the `user:` key in the adapter's schema map (`user: players`). `local/player-domain-term` no longer exempts a `users` binding imported from the schema.

@@ -6,12 +6,11 @@ import { db } from "@/db";
 import { players } from "@/db/schema";
 import { auth } from "@/lib/auth/better-auth";
 import { hasPlatformAdminRole } from "@/modules/players/server";
-import { signedInAs } from "@/test/fixtures/sign-in";
+import { signedInAs, signedInPlayerId } from "@/test/fixtures/sign-in";
 
-const COPIES = [
-  "0037_admin_plugin_columns.sql",
-  "0038_recopy_platform_admin_to_role.sql",
-];
+const EXPAND_COPY = "0037_admin_plugin_columns.sql";
+const SWITCH_COPY = "0038_recopy_platform_admin_to_role.sql";
+const COPIES = [EXPAND_COPY, SWITCH_COPY];
 
 async function copyPlatformAdminToRole(file: string) {
   const migration = await readFile(
@@ -87,8 +86,9 @@ describe("A session signed in before the switch", () => {
     });
     const browser = await signedInAs(playerId);
 
-    await copyPlatformAdminToRole(COPIES[1]);
+    await copyPlatformAdminToRole(SWITCH_COPY);
 
+    expect(await signedInPlayerId(browser)).toBe(playerId);
     const session = await auth.api.getSession({
       headers: browser.headers(),
       query: { disableCookieCache: true },

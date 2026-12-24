@@ -290,38 +290,27 @@ describe("signInWithCode, when sign-in fails for another reason", () => {
 });
 
 describe("The code endpoints, called directly", () => {
-  it("send no email and create no Player for a stranger", async () => {
-    const browser = createBrowser(auth.handler);
-
-    const response = await postJson(
-      browser,
-      "/api/auth/email-otp/send-verification-otp",
-      { email: "stranger@example.com", type: "sign-in" },
-    );
-
-    expect(response.status).toBe(200);
-    expect(sent).toEqual([]);
-    expect(await db.select().from(users)).toEqual([]);
-    expect(await db.select().from(authVerifications)).toEqual([]);
-  });
-
-  it("send no email on their own, even to a Player", async () => {
+  it.each([
+    "/email-otp/send-verification-otp",
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/email-otp/request-password-reset",
+    "/forget-password/email-otp",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
+  ])("answer %s with Not Found, minting no code for a Player", async (path) => {
     await insertPlayer("pat@example.com");
 
-    for (const type of ["sign-in", "email-verification", "forget-password"]) {
-      await postJson(
-        createBrowser(auth.handler),
-        "/api/auth/email-otp/send-verification-otp",
-        { email: "pat@example.com", type },
-      );
-    }
-    await postJson(
+    const response = await postJson(
       createBrowser(auth.handler),
-      "/api/auth/email-otp/request-password-reset",
-      { email: "pat@example.com" },
+      `/api/auth${path}`,
+      { email: "pat@example.com", type: "sign-in", otp: "123456" },
     );
 
+    expect(response.status).toBe(404);
     expect(sent).toEqual([]);
+    expect(await db.select().from(authVerifications)).toEqual([]);
   });
 
   it("refuse to sign in a stranger, creating no Player", async () => {

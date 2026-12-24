@@ -106,6 +106,17 @@ async function sendSignInEmailToPlayer({
 
 async function sendNoCodeOnItsOwn() {}
 
+const CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL = [
+  "/email-otp/send-verification-otp",
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/reset-password",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+];
+
 const trackSignedOut = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-out") {
     ctx.setCookie(SIGNED_OUT_COOKIE, "1", SIGNED_OUT_COOKIE_ATTRIBUTES);
@@ -159,6 +170,7 @@ export const auth = betterAuth({
     useSecureCookies: Boolean(process.env.VERCEL),
   },
   rateLimit: { enabled: false },
+  disabledPaths: CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
   socialProviders: {
     google: {
       clientId: process.env.AUTH_GOOGLE_ID ?? "",

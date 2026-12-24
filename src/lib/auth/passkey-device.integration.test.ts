@@ -75,7 +75,9 @@ describe("A device's passkey", () => {
       createPasskeyAuthenticator({ origin: "https://evil.test" }),
     );
 
-    expect(response.ok).toBe(false);
+    expect(await response.json()).toMatchObject({
+      code: "FAILED_TO_VERIFY_REGISTRATION",
+    });
     expect(isPasskeyDevice(browser.headers())).toBe(false);
   });
 

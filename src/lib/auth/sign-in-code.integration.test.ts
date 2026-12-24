@@ -48,16 +48,8 @@ function linkIn(email: SentEmail) {
   return /https?:\/\/\S+/.exec(email.text)?.[0] ?? "";
 }
 
-function postJson(browser: Browser, path: string, body: object) {
-  return browser.request(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
 function signInAtEndpoint(browser: Browser, email: string, otp: string) {
-  return postJson(browser, "/api/auth/sign-in/email-otp", { email, otp });
+  return browser.postJson("/api/auth/sign-in/email-otp", { email, otp });
 }
 
 function wrongCodeFor(code: string) {
@@ -164,8 +156,7 @@ describe("A sign-in email", () => {
   it("carries the same when asked for at the endpoint", async () => {
     await insertPlayer("pat@example.com");
 
-    const response = await postJson(
-      createBrowser(auth.handler),
+    const response = await createBrowser(auth.handler).postJson(
       "/api/auth/sign-in/magic-link",
       { email: "pat@example.com", callbackURL: "/" },
     );
@@ -333,8 +324,7 @@ describe("The code endpoints, called directly", () => {
   ])("answer %s with Not Found, minting no code for a Player", async (path) => {
     await insertPlayer("pat@example.com");
 
-    const response = await postJson(
-      createBrowser(auth.handler),
+    const response = await createBrowser(auth.handler).postJson(
       `/api/auth${path}`,
       { email: "pat@example.com", type: "sign-in", otp: "123456" },
     );

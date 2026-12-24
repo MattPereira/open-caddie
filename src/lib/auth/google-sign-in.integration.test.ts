@@ -102,14 +102,10 @@ describe("Signing in with Google", () => {
 
   it("returns a cancelled sign-in to the sign-in page with an error", async () => {
     const browser = createBrowser(auth.handler);
-    const started = await browser.request("/api/auth/sign-in/social", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        provider: "google",
-        callbackURL: "/",
-        errorCallbackURL: "/login",
-      }),
+    const started = await browser.postJson("/api/auth/sign-in/social", {
+      provider: "google",
+      callbackURL: "/",
+      errorCallbackURL: "/login",
     });
     const { url } = (await started.json()) as { url: string };
     const state = new URL(url).searchParams.get("state") ?? "";

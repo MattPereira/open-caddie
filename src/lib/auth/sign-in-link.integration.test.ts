@@ -264,10 +264,9 @@ describe("A Better Auth session", () => {
   it("won't let a Player change their own Platform Admin or profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
-    await browser.request("/api/auth/update-user", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isPlatformAdmin: false, username: "hacked" }),
+    await browser.postJson("/api/auth/update-user", {
+      isPlatformAdmin: false,
+      username: "hacked",
     });
 
     const [player] = await db
@@ -324,16 +323,9 @@ describe("An emailed sign-in link", () => {
       return new Response("{}");
     });
 
-    const response = await createBrowser(auth.handler).request(
+    const response = await createBrowser(auth.handler).postJson(
       "/api/auth/sign-in/magic-link",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: "stranger@example.com",
-          callbackURL: "/",
-        }),
-      },
+      { email: "stranger@example.com", callbackURL: "/" },
     );
 
     expect(response.status).toBe(200);

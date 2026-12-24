@@ -14,6 +14,7 @@ vi.mock("../actions", () => actions);
 
 import { redirect } from "next/navigation";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
+import { typeInto } from "@/test/type-into";
 import { LoginPageForm } from "./login-page-form";
 
 let root: Root | undefined;
@@ -52,15 +53,6 @@ function input(id: string) {
   return field;
 }
 
-function type(field: HTMLInputElement, text: string) {
-  const setValue = Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )?.set;
-  setValue?.call(field, text);
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
 async function submit(field: HTMLInputElement) {
   await act(async () => {
     field.form?.requestSubmit();
@@ -84,14 +76,14 @@ async function openCodeScreen() {
       ),
     ),
   );
-  act(() => type(input("email"), "pat@example.com"));
+  typeInto(input("email"), "pat@example.com");
   await submit(input("email"));
   return container;
 }
 
 async function signInWith(code: string) {
   const container = await openCodeScreen();
-  act(() => type(input("code"), code));
+  typeInto(input("code"), code);
   await submit(input("code"));
   return container.querySelector("#code-error")?.textContent ?? "";
 }

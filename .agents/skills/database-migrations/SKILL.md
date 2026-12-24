@@ -51,7 +51,7 @@ The ticket is the change's whole scope. A later chain step's ticket ends with th
 2. `pnpm db:generate`, then `pnpm db:check-breaking`, and classify every statement in the new SQL against [Breaking statements](#breaking-statements). `db:generate` asking whether a column or table was created or renamed means the change reads as a rename: stop it. A table rename's SQL is yours to write. A step of a column rename or type change: read [EXPAND-CONTRACT-COLUMNS.md](EXPAND-CONTRACT-COLUMNS.md) for what the step contains; of a table rename, [EXPAND-CONTRACT-TABLES.md](EXPAND-CONTRACT-TABLES.md).
 3. When the new schema needs data the seed lacks, add it to `scripts/seed/world.ts` through module entry points.
 4. `pnpm check`.
-5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
+5. **Deploy-safe.** `pnpm db:check-deploy-safe` runs `origin/main`'s integration tests on this branch's migrations, except `src/db/snapshot.integration.test.ts`: in that checkout it would compare this branch's migrations with this branch's snapshot, which `pnpm test` already does. It only covers what those tests exercise; [Breaking statements](#breaking-statements) stays the primary guard.
 6. Commit and open a PR whose body follows the `pr` skill and says `Closes #<this issue>`: `gh pr create`, or in a Remote AFK run (`/tmp/ticket.md` exists) write the body to `/tmp/pr-body.md` and the workflow opens it.
 
 Done when every statement is classified, each breaking one is split or carries a `deploy-safe` reason, steps 2, 4 and 5 pass, and the PR is open.
@@ -62,7 +62,7 @@ CI's `pnpm db:check-breaking` runs [squawk](https://squawkhq.com) on migrations 
 
 | Statement (squawk rule) | Why live code breaks | Ship it as |
 | --- | --- | --- |
-| `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, Better Auth's Drizzle adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. |
+| `DROP COLUMN`, `DROP TABLE`, `DROP VIEW` (`ban-drop-*`) | Live code selects every column its `schema.ts` lists (`db.select().from(table)`, Better Auth's Drizzle adapter). | Remove it from `schema.ts` and the code, replace the generated `DROP` with `SELECT 1;`, and drop it in the chain's next step with a custom `DROP ... IF EXISTS`. A table's stop step adds it to `TABLES_AWAITING_THEIR_DROP` in `src/db/snapshot.integration.test.ts`, and its drop step takes it out. |
 | Column `RENAME` (`renaming-column`) | Live code uses the old name. | [Expand/contract](EXPAND-CONTRACT-COLUMNS.md). |
 | Table `RENAME` (`renaming-table`, `renaming-object` for its constraints and sequence) | Live code uses the old name. | [Expand/contract](EXPAND-CONTRACT-TABLES.md). |
 | `ALTER COLUMN ... TYPE` (`changing-column-type`) | Live code reads and writes the old type. | [Expand/contract](EXPAND-CONTRACT-COLUMNS.md). |

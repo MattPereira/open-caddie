@@ -4,7 +4,6 @@ import { expect, expectHydrated, expectSignedInAs, test } from "./fixtures";
 import { mintSignInLink } from "./database";
 import { type Role, roles } from "./roles";
 
-/* oxlint-disable local/player-domain-term */
 async function addDeviceWithScreenLock(page: Page) {
   const device = await page.context().newCDPSession(page);
   await device.send("WebAuthn.enable");
@@ -15,7 +14,9 @@ async function addDeviceWithScreenLock(page: Page) {
         protocol: "ctap2",
         transport: "internal",
         hasResidentKey: true,
+        // oxlint-disable-next-line local/player-domain-term -- WebAuthn authenticator options
         hasUserVerification: true,
+        // oxlint-disable-next-line local/player-domain-term -- WebAuthn authenticator options
         isUserVerified: true,
         automaticPresenceSimulation: false,
       },
@@ -29,8 +30,6 @@ async function addDeviceWithScreenLock(page: Page) {
       }),
   };
 }
-
-/* oxlint-enable local/player-domain-term */
 
 async function openProfile(page: Page, role: Role) {
   await page.goto("/players");

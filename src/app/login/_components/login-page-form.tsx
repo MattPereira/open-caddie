@@ -46,7 +46,6 @@ export function LoginPageForm({
   }
 
   async function signInWithCode(code: string): Promise<SignInResult> {
-    setShownError(undefined);
     try {
       return await signInWithEmailCode(email, code, returnTo);
     } catch (error) {

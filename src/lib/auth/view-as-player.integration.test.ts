@@ -1,3 +1,4 @@
+import { APIError } from "better-auth/api";
 import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -381,12 +382,13 @@ describe("Viewing the app as a Player", () => {
     });
 
     it("throws a failure it has no words for", async () => {
-      await expect(
-        startViewingAs(
-          "nobody",
-          new Headers({ host: new URL(TEST_ORIGIN).host }),
-        ),
-      ).rejects.toMatchObject({ statusCode: 401 });
+      const failure = startViewingAs(
+        "nobody",
+        new Headers({ host: new URL(TEST_ORIGIN).host }),
+      );
+
+      await expect(failure).rejects.toBeInstanceOf(APIError);
+      await expect(failure).rejects.toMatchObject({ statusCode: 401 });
     });
 
     it("stops, leaving only the Platform Admin's own session", async () => {

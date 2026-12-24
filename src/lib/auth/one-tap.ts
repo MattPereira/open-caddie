@@ -1,5 +1,4 @@
 import { isPasskeyDevice } from "./passkey-device";
-import { hasSignedOut } from "./signed-out-cookie";
 
 const HOSTNAMES_GOOGLE_KNOWS = new Set(["opencaddie.app", "localhost"]);
 
@@ -10,7 +9,6 @@ function isOnOriginGoogleKnows(requestHeaders: Headers) {
 
 export function oneTapClientId(requestHeaders: Headers): string | null {
   if (
-    hasSignedOut(requestHeaders) ||
     isPasskeyDevice(requestHeaders) ||
     !isOnOriginGoogleKnows(requestHeaders)
   ) {

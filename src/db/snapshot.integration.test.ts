@@ -6,6 +6,12 @@ import { db } from "@/db";
 
 import { newestSnapshotPath, snapshotCatalog } from "./snapshot";
 
+const TABLES_LEFT_FOR_THE_DROP_STEP_OF_790 = [
+  "account",
+  "session",
+  "verificationToken",
+];
+
 describe("the migrated database", () => {
   it("has every table, constraint, index and sequence name the newest snapshot has", async () => {
     const snapshot = JSON.parse(
@@ -13,6 +19,17 @@ describe("the migrated database", () => {
     );
 
     expect(await readCatalog()).toEqual(snapshotCatalog(snapshot));
+  });
+
+  it("leaves out of that comparison only tables the newest snapshot no longer has", () => {
+    const snapshot = JSON.parse(
+      readFileSync(newestSnapshotPath("src/db/migrations"), "utf8"),
+    );
+
+    const tables = Object.keys(snapshotCatalog(snapshot));
+    expect(
+      TABLES_LEFT_FOR_THE_DROP_STEP_OF_790.filter((t) => tables.includes(t)),
+    ).toEqual([]);
   });
 });
 
@@ -37,6 +54,7 @@ async function readCatalog() {
       WHERE d.refobjid = t.oid AND s.relkind = 'S'
     ) AS names(kind, name)
     WHERE t.relkind = 'r'
+      AND t.relname NOT IN ${TABLES_LEFT_FOR_THE_DROP_STEP_OF_790}
   `);
   const catalog: Record<string, string[]> = {};
   for (const { table, entry } of rows) (catalog[table] ??= []).push(entry);

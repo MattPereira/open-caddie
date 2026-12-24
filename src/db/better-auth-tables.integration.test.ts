@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { db, type Transaction } from "@/db";
-import { accounts, authAccounts, users } from "@/db/schema";
+import { authAccounts, users } from "@/db/schema";
 import { rolledBack } from "@/test/db/rollback";
 import { createFixtures } from "@/test/fixtures";
 
@@ -41,23 +41,14 @@ describe("Better Auth tables migration", () => {
   it("copies a Player's Auth.js Google link into the new accounts table once, without its tokens", async () => {
     const player = await fixtures.player();
     const other = await fixtures.player();
-    await db.insert(accounts).values([
-      {
-        userId: player.id,
-        type: "oidc",
-        provider: "google",
-        providerAccountId: "google-123",
-        access_token: "access",
-        refresh_token: "refresh",
-        id_token: "id",
-      },
-      {
-        userId: other.id,
-        type: "oauth",
-        provider: "github",
-        providerAccountId: "github-456",
-      },
-    ]);
+    await db.execute(sql`
+      INSERT INTO "account"
+        ("userId", "type", "provider", "providerAccountId",
+         "access_token", "refresh_token", "id_token")
+      VALUES
+        (${player.id}, 'oidc', 'google', 'google-123', 'access', 'refresh', 'id'),
+        (${other.id}, 'oauth', 'github', 'github-456', NULL, NULL, NULL)
+    `);
 
     const [first, copied] = await runTwice('INSERT INTO "auth_account"', (tx) =>
       tx.select().from(authAccounts),
@@ -81,10 +72,10 @@ describe("Better Auth tables migration", () => {
   it("marks verified only the Players whose email Auth.js verified", async () => {
     const verified = await fixtures.player();
     const unverified = await fixtures.player();
-    await db
-      .update(users)
-      .set({ emailVerified: new Date("2025-01-01T00:00:00Z") })
-      .where(eq(users.id, verified.id));
+    await db.execute(sql`
+      UPDATE "user" SET "emailVerified" = '2025-01-01T00:00:00Z'
+      WHERE "id" = ${verified.id}
+    `);
 
     const runs = await runTwice('UPDATE "user"', (tx) =>
       tx

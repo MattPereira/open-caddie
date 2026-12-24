@@ -113,8 +113,7 @@ describe("Player editing", () => {
     });
 
     it("clears email verification only when the email changes", async () => {
-      const verified = new Date("2026-01-01T00:00:00.000Z");
-      await markEmailVerified(player.id, verified);
+      await markEmailVerified(player.id);
 
       await players.updatePlayer(
         player.id,
@@ -122,15 +121,13 @@ describe("Player editing", () => {
           email: required(player.email, "fixture email").toUpperCase(),
         }),
       );
-      expect((await readSignInFields(player.id)).emailVerified).toEqual(
-        verified,
-      );
+      expect((await readSignInFields(player.id)).isEmailVerified).toBe(true);
 
       const email = `changed-${crypto.randomUUID()}@example.com`;
       await players.updatePlayer(player.id, editOf(player, { email }));
       expect(await readSignInFields(player.id)).toMatchObject({
         email,
-        emailVerified: null,
+        isEmailVerified: false,
       });
     });
 

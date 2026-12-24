@@ -5,7 +5,7 @@ vi.mock("@/auth", () => ({ getSession: () => getSession() }));
 
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
-const { getSignedInPlayer } = await import("../server");
+const { getSignedInPlayer, isViewingAsPlayer } = await import("../server");
 
 function signedIn(identity: Record<string, unknown>) {
   // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
@@ -44,5 +44,18 @@ describe("The signed-in Player", () => {
       role: "admin",
     });
     expect(await getSignedInPlayer()).toEqual({ id: "p1" });
+  });
+});
+
+describe("Whether a Platform Admin is viewing the app as the Player", () => {
+  beforeEach(() => getSession.mockReset());
+
+  it.each([
+    { session: null, viewing: false },
+    { session: { session: { impersonatedBy: null } }, viewing: false },
+    { session: { session: { impersonatedBy: "admin-1" } }, viewing: true },
+  ])("is $viewing for $session", async ({ session, viewing }) => {
+    getSession.mockResolvedValue(session);
+    expect(await isViewingAsPlayer()).toBe(viewing);
   });
 });

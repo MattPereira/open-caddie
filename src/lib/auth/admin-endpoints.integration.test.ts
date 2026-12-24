@@ -26,7 +26,9 @@ const NEW_USER = {
 
 const userId = ({ id }: Target) => ({ userId: id });
 
-const ENDPOINTS: Endpoint[] = [
+const USED = ["/admin/impersonate-user", "/admin/stop-impersonating"];
+
+const REFUSED: Endpoint[] = [
   { path: "/admin/ban-user", body: userId },
   { path: "/admin/create-user", body: () => NEW_USER },
   { path: "/admin/get-user", query: ({ id }) => ({ id }) },
@@ -34,7 +36,6 @@ const ENDPOINTS: Endpoint[] = [
     path: "/admin/has-permission",
     body: () => ({ permissions: { user: ["list"] } }),
   },
-  { path: "/admin/impersonate-user", body: userId },
   { path: "/admin/list-user-sessions", body: userId },
   { path: "/admin/list-users", query: () => ({}) },
   { path: "/admin/remove-user", body: userId },
@@ -51,7 +52,6 @@ const ENDPOINTS: Endpoint[] = [
     path: "/admin/set-user-password",
     body: ({ id }) => ({ userId: id, newPassword: "a-long-new-password" }),
   },
-  { path: "/admin/stop-impersonating", body: () => ({}) },
   { path: "/admin/unban-user", body: userId },
   {
     path: "/admin/update-user",
@@ -108,6 +108,18 @@ describe("Better Auth's admin endpoints", () => {
         signedInAs((await fixtures.player({ platformAdmin: true })).id),
     },
     {
+      caller: "a Platform Admin viewing the app as a Player",
+      open: async () => {
+        const browser = await signedInAs(
+          (await fixtures.player({ platformAdmin: true })).id,
+        );
+        await browser.postJson("/api/auth/admin/impersonate-user", {
+          userId: (await fixtures.player()).id,
+        });
+        return browser;
+      },
+    },
+    {
       caller: "a Player who isn't a Platform Admin",
       open: async () => signedInAs((await fixtures.player()).id),
     },
@@ -122,11 +134,13 @@ describe("Better Auth's admin endpoints", () => {
       (endpoint) => endpoint.path,
     );
 
-    expect(pluginPaths.sort()).toEqual(ENDPOINTS.map(({ path }) => path));
+    expect(pluginPaths.sort()).toEqual(
+      [...USED, ...REFUSED.map(({ path }) => path)].sort(),
+    );
   });
 
   describe.each(CALLERS)("called by $caller", ({ open }) => {
-    it.each(ENDPOINTS)("$path refuses, changing nothing", async (endpoint) => {
+    it.each(REFUSED)("$path refuses, changing nothing", async (endpoint) => {
       const target = await signedInTarget();
       const browser = await open();
       const before = await storedPlayersAndSessions();
@@ -138,7 +152,7 @@ describe("Better Auth's admin endpoints", () => {
     });
   });
 
-  it.each(ENDPOINTS)(
+  it.each(REFUSED)(
     "$path refuses a server call with no session, changing nothing",
     async ({ path, body, query }) => {
       const target = await signedInTarget();

@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderWordmark } from "@/components/layout/header-wordmark";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TimeZoneCookie } from "@/components/layout/time-zone-cookie";
+import { ViewingAsPlayerBanner } from "@/components/layout/viewing-as-player-banner";
 import { Button } from "@/components/ui/button";
 import {
   SidebarInset,
@@ -11,7 +12,11 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { displayName } from "@/modules/players";
-import { getCurrentPlayer, getSignedInPlayer } from "@/modules/players/server";
+import {
+  getCurrentPlayer,
+  getSignedInPlayer,
+  isViewingAsPlayer,
+} from "@/modules/players/server";
 import { isBugReporter } from "@/modules/bug-reports/server";
 
 export const dynamic = "force-dynamic";
@@ -30,11 +35,19 @@ export default async function AppLayout({
   };
   const canReportBugs = await isBugReporter(signedInPlayer?.id ?? null);
 
+  const viewedPlayer = (await isViewingAsPlayer()) ? player : null;
+
   return (
     <SidebarProvider>
       <TimeZoneCookie />
       <AppSidebar player={sidebarPlayer} canReportBugs={canReportBugs} />
       <SidebarInset>
+        {viewedPlayer ? (
+          <ViewingAsPlayerBanner
+            playerId={viewedPlayer.id}
+            name={displayName(viewedPlayer)}
+          />
+        ) : null}
         <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3">
           <SidebarTrigger className="size-8 justify-self-start" />
           <HeaderWordmark />

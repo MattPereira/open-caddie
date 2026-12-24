@@ -2,7 +2,12 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getOAuthState,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { lastLoginMethod } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
@@ -22,6 +27,7 @@ import {
   SESSION_SECONDS,
   SIGN_IN_CODE_SECONDS,
   SIGN_IN_LINK_SECONDS,
+  VIEW_AS_PLAYER_SECONDS,
 } from "./lifetimes";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
 import { sendSignInEmail } from "./sign-in-email";
@@ -123,7 +129,7 @@ const CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL = [
 const FRESH_SESSION_PATHS = ["/list-sessions", "/unlink-account"];
 
 const OPEN_PLUGIN_PATHS = {
-  admin: new Set<string>(),
+  admin: new Set(["/admin/impersonate-user", "/admin/stop-impersonating"]),
   passkey: new Set([
     "/passkey/generate-register-options",
     "/passkey/verify-registration",
@@ -132,7 +138,16 @@ const OPEN_PLUGIN_PATHS = {
   ]),
 };
 
-const refuseUnopenedPluginPaths = createAuthMiddleware(async (ctx) => {
+const PATHS_REFUSED_WHILE_IMPERSONATING = new Set([
+  "/admin/impersonate-user",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/link-social",
+]);
+
+type AuthContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+
+function refuseUnopenedPluginPaths(ctx: AuthContext) {
   for (const [plugin, openPaths] of Object.entries(OPEN_PLUGIN_PATHS)) {
     if (ctx.path.startsWith(`/${plugin}/`) && !openPaths.has(ctx.path)) {
       throw new APIError("FORBIDDEN", {
@@ -140,10 +155,51 @@ const refuseUnopenedPluginPaths = createAuthMiddleware(async (ctx) => {
       });
     }
   }
+}
+
+async function refuseWhileImpersonating(ctx: AuthContext) {
+  if (!PATHS_REFUSED_WHILE_IMPERSONATING.has(ctx.path)) return;
+  const current = await getSessionFromCtx(ctx);
+  if (current?.session.impersonatedBy) {
+    throw new APIError("FORBIDDEN", {
+      message: "You can't do this while viewing the app as a Player.",
+    });
+  }
+}
+
+const refuseEndpoints = createAuthMiddleware(async (ctx) => {
+  refuseUnopenedPluginPaths(ctx);
+  await refuseWhileImpersonating(ctx);
 });
 
-const trackSignedOut = createAuthMiddleware(async (ctx) => {
+async function endImpersonationOfPlatformAdmin(ctx: AuthContext) {
+  const current = ctx.context.session;
+  if (
+    ctx.path === "/get-session" &&
+    current?.session.impersonatedBy &&
+    current.user.role === PLATFORM_ADMIN_ROLE
+  ) {
+    await ctx.context.internalAdapter.deleteSession(current.session.token);
+    return ctx.json(null);
+  }
+}
+
+async function endImpersonatorsOwnSession(ctx: AuthContext) {
+  const { name, attributes } = ctx.context.createAuthCookie("admin_session");
+  const kept = await ctx.getSignedCookie(name, ctx.context.secret);
+  if (!kept) return;
+  const [token] = kept.split(":");
+  await ctx.context.internalAdapter.deleteSession(token);
+  ctx.setCookie(name, "", { ...attributes, maxAge: 0 });
+}
+
+function neverCachedWhileImpersonating(session: Record<string, unknown>) {
+  return session.impersonatedBy ? crypto.randomUUID() : "1";
+}
+
+const followSession = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-out") {
+    await endImpersonatorsOwnSession(ctx);
     ctx.setCookie(SIGNED_OUT_COOKIE, "1", SIGNED_OUT_COOKIE_ATTRIBUTES);
   } else if (ctx.context.newSession) {
     ctx.setCookie(SIGNED_OUT_COOKIE, "", {
@@ -151,6 +207,7 @@ const trackSignedOut = createAuthMiddleware(async (ctx) => {
       maxAge: 0,
     });
   }
+  return endImpersonationOfPlatformAdmin(ctx);
 });
 
 export const auth = betterAuth({
@@ -177,7 +234,22 @@ export const auth = betterAuth({
     expiresIn: SESSION_SECONDS,
     updateAge: DAY_SECONDS,
     freshAge: 0,
-    cookieCache: { enabled: true, maxAge: COOKIE_CACHE_SECONDS },
+    cookieCache: {
+      enabled: true,
+      maxAge: COOKIE_CACHE_SECONDS,
+      version: neverCachedWhileImpersonating,
+    },
+  },
+  databaseHooks: {
+    session: {
+      update: {
+        before: async (_changes, ctx) => {
+          const current = ctx?.context.session?.session;
+          if (!current?.impersonatedBy) return;
+          return { data: { expiresAt: current.expiresAt } };
+        },
+      },
+    },
   },
   account: {
     accountLinking: {
@@ -203,7 +275,7 @@ export const auth = betterAuth({
       mapProfileToUser: refuseUnlessPlayer,
     },
   },
-  hooks: { before: refuseUnopenedPluginPaths, after: trackSignedOut },
+  hooks: { before: refuseEndpoints, after: followSession },
   plugins: [
     magicLink({
       disableSignUp: true,
@@ -222,7 +294,10 @@ export const auth = betterAuth({
       cookieName: LAST_SIGN_IN_METHOD_COOKIE,
       maxAge: SESSION_SECONDS,
     }),
-    admin({ adminRoles: [PLATFORM_ADMIN_ROLE] }),
+    admin({
+      adminRoles: [PLATFORM_ADMIN_ROLE],
+      impersonationSessionDuration: VIEW_AS_PLAYER_SECONDS,
+    }),
     passkey({
       rpName: "Open Caddie",
       authenticatorSelection: {

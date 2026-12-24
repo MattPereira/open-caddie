@@ -8,11 +8,11 @@ export const platformAdminSql = sql<boolean>`${players.role} = ${PLATFORM_ADMIN_
 
 export async function hasPlatformAdminRole(playerId: string): Promise<boolean> {
   const [player] = await db
-    .select({ role: players.role })
+    .select({ platformAdmin: platformAdminSql })
     .from(players)
     .where(eq(players.id, playerId))
     .limit(1);
-  return player?.role === PLATFORM_ADMIN_ROLE;
+  return player?.platformAdmin === true;
 }
 
 export function canEditPlayer(

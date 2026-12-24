@@ -1,3 +1,3 @@
 import { vi } from "vitest";
 
-export const auth = vi.fn();
+export const getSession = vi.fn();

@@ -1,11 +1,10 @@
 import Image from "next/image";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/auth";
+import { getSession } from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import { LoginPageForm } from "./_components/login-page-form";
-import { failedSignInReturnPath, returnPath } from "./return-path";
+import { returnPath } from "./return-path";
 import { describeSignInError } from "./sign-in-error";
 
 type LoginPageProps = {
@@ -18,13 +17,9 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { callbackUrl, error, email } = await searchParams;
-  const cookieStore = await cookies();
-  const returnTo =
-    error !== undefined && callbackUrl === undefined
-      ? failedSignInReturnPath((name) => cookieStore.get(name)?.value)
-      : returnPath(callbackUrl);
+  const returnTo = returnPath(callbackUrl);
 
-  const session = await auth();
+  const session = await getSession();
   if (session?.user?.id) redirect(returnTo);
 
   return (

@@ -2,15 +2,15 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { auth } from "@/test/mocks/auth";
+import { getSession } from "@/test/mocks/auth";
 import { createFixtures } from "@/test/fixtures";
 import { authedAction, authedFormAction } from "../server";
 
 type UploadState = { error: string | null; actorId?: string; eventId?: number };
 
 function signedInAs(id: string) {
-  // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-  auth.mockResolvedValue({ user: { id } });
+  // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+  getSession.mockResolvedValue({ user: { id } });
 }
 
 describe("An authed action that requires the stored Player", () => {

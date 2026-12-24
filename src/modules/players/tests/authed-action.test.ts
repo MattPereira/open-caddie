@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-const auth = vi.fn();
-vi.mock("@/auth", () => ({ auth: () => auth() }));
+const getSession = vi.fn();
+vi.mock("@/auth", () => ({ getSession: () => getSession() }));
 
 process.env.DATABASE_URL ??= "postgres://unused@localhost/unused";
 
 const { authedAction, authedFormAction } = await import("../server");
 
 function signedIn(identity: Record<string, unknown>) {
-  // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-  auth.mockResolvedValue({ user: identity });
+  // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+  getSession.mockResolvedValue({ user: identity });
 }
 
 const RenameSchema = z.object({
@@ -28,12 +28,12 @@ describe("An authed action", () => {
   const rename = authedAction(RenameSchema, handler);
 
   beforeEach(() => {
-    auth.mockReset();
+    getSession.mockReset();
     handler.mockClear();
   });
 
   it("refuses when nobody is signed in, without running the handler", async () => {
-    auth.mockResolvedValue(null);
+    getSession.mockResolvedValue(null);
 
     expect(await rename({ name: "Ace" })).toEqual({
       ok: false,
@@ -102,7 +102,7 @@ describe("An authed action", () => {
     });
 
     it("shapes a signed-out refusal", async () => {
-      auth.mockResolvedValue(null);
+      getSession.mockResolvedValue(null);
 
       expect(await shaped({ name: "Ace" })).toEqual({
         outcome: "rejected",
@@ -166,7 +166,7 @@ describe("An authed form action", () => {
   };
 
   beforeEach(() => {
-    auth.mockReset();
+    getSession.mockReset();
     formHandler.mockClear();
   });
 
@@ -182,7 +182,7 @@ describe("An authed form action", () => {
   });
 
   it("refuses when nobody is signed in, without running the handler", async () => {
-    auth.mockResolvedValue(null);
+    getSession.mockResolvedValue(null);
 
     expect(await upload(7, { error: null }, form())).toEqual({
       error: "You must be signed in.",
@@ -200,7 +200,7 @@ describe("An authed form action", () => {
   });
 
   it("refuses as { ok: false, error } without a refuse option", async () => {
-    auth.mockResolvedValue(null);
+    getSession.mockResolvedValue(null);
     const bare = authedFormAction(z.number(), formHandler);
 
     expect(await bare(7, { error: null }, form())).toEqual({

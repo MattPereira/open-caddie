@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { unstable_update } from "@/auth";
+import { refreshSession } from "@/auth";
 import { authedAction, completeOnboarding } from "@/modules/players/server";
 import { OnboardingSchema } from "./schema";
 
@@ -11,15 +11,7 @@ export const submitOnboarding = authedAction(
     const result = await completeOnboarding(player.id, { firstName, lastName });
     if (!result.ok) return { error: result.error };
 
-    await unstable_update({
-      // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-      user: {
-        username: result.username,
-        firstName,
-        lastName,
-        name: `${firstName} ${lastName}`,
-      },
-    });
+    await refreshSession();
 
     redirect("/");
   },

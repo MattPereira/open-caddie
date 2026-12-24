@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
-import { auth } from "@/auth";
+import { getSession } from "@/auth";
 import { normalizeEmail } from "./email";
 import { canEditPlayer } from "./platform-admin";
 import { db } from "@/db";
@@ -46,7 +46,7 @@ type SessionPlayer = { id: string };
 
 export const getSignedInPlayer = cache(
   async (): Promise<SessionPlayer | null> => {
-    const session = await auth();
+    const session = await getSession();
     return session?.user?.id ? { id: session.user.id } : null;
   },
 );

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { auth } from "@/test/mocks/auth";
+import { getSession } from "@/test/mocks/auth";
 import { createFixtures, type FixturePlayer } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -9,8 +9,8 @@ describe("Edit access", () => {
   let player: FixturePlayer;
 
   function signInAs(id: string) {
-    // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
-    auth.mockResolvedValue({ user: { id } });
+    // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+    getSession.mockResolvedValue({ user: { id } });
   }
 
   beforeEach(async () => {
@@ -41,15 +41,15 @@ describe("Edit access", () => {
 
   it("gives another Player nothing, whatever their session claims", async () => {
     const other = await fixtures.player();
-    auth.mockResolvedValue({
-      // oxlint-disable-next-line local/player-domain-term -- Auth.js session shape
+    getSession.mockResolvedValue({
+      // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
       user: { id: other.id, isPlatformAdmin: true },
     });
     expect(await players.getEditablePlayer(player.id)).toBeNull();
   });
 
   it("gives a signed-out visitor nothing", async () => {
-    auth.mockResolvedValue(null);
+    getSession.mockResolvedValue(null);
     expect(await players.getEditablePlayer(player.id)).toBeNull();
   });
 

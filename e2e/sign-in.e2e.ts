@@ -16,7 +16,7 @@ test("a visitor signs in from a shared link and lands on the page it points to",
   expect(returnTo).toBe(shared);
 
   const link = mintSignInLink(roles.unattachedPlayer.email, baseURL);
-  link.searchParams.set("callbackUrl", new URL(shared, baseURL).href);
+  link.searchParams.set("callbackURL", shared);
   await page.goto(link.href);
 
   await expect(page).toHaveURL(new RegExp(`${shared}(\\?|$)`));
@@ -27,16 +27,26 @@ test("a visitor signs in from a shared link and lands on the page it points to",
 
 test("a used-up sign-in link still remembers the page it was for", async ({
   page,
+  request,
   baseURL,
 }) => {
   const shared = seededPath("Mulligan Mafia Tournament at Bethpage Black");
-  await page.goto(`/api/auth/signin?callbackUrl=${encodeURIComponent(shared)}`);
-  await page.goto("/api/auth/callback/resend?token=used-up&email=a@b.c");
-  await expect(page).toHaveURL(/\/login\?error=/);
+  const link = mintSignInLink(roles.unattachedPlayer.email, baseURL);
+  link.searchParams.set("callbackURL", shared);
+  link.searchParams.set(
+    "errorCallbackURL",
+    `/login?callbackUrl=${encodeURIComponent(shared)}`,
+  );
+  await request.get(link.href, { maxRedirects: 0 });
+
+  await page.goto(link.href);
+  await expect(page).toHaveURL(/\/login\?.*error=INVALID_TOKEN/);
+  await expect(
+    page.getByText("That sign-in link no longer works"),
+  ).toBeVisible();
   const failedLogin = page.url();
 
-  const link = mintSignInLink(roles.unattachedPlayer.email, baseURL);
-  await page.goto(link.href);
+  await page.goto(mintSignInLink(roles.unattachedPlayer.email, baseURL).href);
   await page.goto(failedLogin);
 
   await expect(page).toHaveURL(new RegExp(`${shared}(\\?|$)`));
@@ -52,9 +62,12 @@ test.describe("signing out", () => {
     await page.goto("/");
     await expectHydrated(page);
     const session = (await page.context().cookies()).filter(({ name }) =>
-      name.endsWith("authjs.session-token"),
+      /better-auth\.session_(token|data)$/.test(name),
     );
-    expect(session).toHaveLength(1);
+    expect(session.map(({ name }) => name).sort()).toEqual([
+      "better-auth.session_data",
+      "better-auth.session_token",
+    ]);
 
     await page.getByRole("button", { name: "Toggle Sidebar" }).click();
     await page.getByRole("button", { name: roles.player.name }).click();
@@ -119,23 +132,19 @@ test.describe("as a Platform Admin", () => {
 });
 
 test.describe("signed in, with Postgres unreachable", () => {
-  test.use({ role: "player", baseURL: unreachableDatabaseOrigin });
+  test("a fresh session opens a page from its cookie cache alone", async ({
+    page,
+    baseURL,
+  }) => {
+    await page.goto(mintSignInLink(roles.player.email, baseURL).href);
+    await expect(page).toHaveURL("/");
 
-  test("opening a page still renews the session", async ({ request }) => {
-    const response = await request.get("/matches/1", { maxRedirects: 0 });
+    const response = await page.request.get(
+      `${unreachableDatabaseOrigin}/matches/1`,
+      { maxRedirects: 0 },
+    );
 
+    expect(response.status()).not.toBe(307);
     expect(response.headers().location).toBeUndefined();
-    const renewed = response
-      .headersArray()
-      .filter(
-        ({ name, value }) =>
-          name.toLowerCase() === "set-cookie" &&
-          value.startsWith("authjs.session-token="),
-      );
-    expect(renewed).toHaveLength(1);
-    const expires = /Expires=([^;]+)/i.exec(renewed[0].value)?.[1] ?? "";
-    const days = (Date.parse(expires) - Date.now()) / (24 * 60 * 60 * 1000);
-    expect(days).toBeGreaterThan(399);
-    expect(days).toBeLessThanOrEqual(400);
   });
 });

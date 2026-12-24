@@ -3,12 +3,12 @@ import { lt, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authRateLimits } from "@/db/schema";
 import { LIMITED_CODE, LIMITED_MESSAGE } from "./limited";
+import { ONE_TAP_PATH } from "./one-tap-path";
 
 type AuthContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 type Limit = { window: number; max: number };
 
 export const LINK_PATH = "/magic-link/verify";
-export const ONE_TAP_PATH = "/one-tap/callback";
 
 const SIGN_IN_LIMITS = new Map<string, Limit>([
   ["/sign-in/magic-link", { window: 15 * 60, max: 5 }],

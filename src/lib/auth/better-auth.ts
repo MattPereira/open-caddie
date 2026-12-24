@@ -33,7 +33,8 @@ import {
 } from "./lifetimes";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
 import { NOT_A_PLAYER_CODE } from "./not-a-player";
-import { ONE_TAP_PATH, RATE_LIMIT_RULES, limitServerCall } from "./rate-limit";
+import { ONE_TAP_PATH } from "./one-tap-path";
+import { RATE_LIMIT_RULES, limitServerCall } from "./rate-limit";
 import { sendSignInEmail } from "./sign-in-email";
 import {
   SIGNED_OUT_COOKIE,

@@ -1,5 +1,7 @@
 import { createAuthClient } from "better-auth/client";
 
+import { ONE_TAP_PATH } from "./one-tap-path";
+
 const client = createAuthClient();
 
 const FAILED = "FAILED";
@@ -12,10 +14,10 @@ type Refusal = { code?: string; email?: string };
 
 async function refusalOfToken(idToken: string): Promise<Refusal | null> {
   try {
-    const { error } = await client.$fetch<unknown, Refusal>(
-      "/one-tap/callback",
-      { method: "POST", body: { idToken } },
-    );
+    const { error } = await client.$fetch<unknown, Refusal>(ONE_TAP_PATH, {
+      method: "POST",
+      body: { idToken },
+    });
     return error;
   } catch {
     return {};

@@ -65,8 +65,7 @@ it("emails nothing to an address with no Player", async () => {
 
   expect(await signInWithEmail("nobody@example.com", "/matches/5")).toEqual({
     ok: false,
-    error:
-      "No account found for this email. Check the spelling, or try another email.",
+    error: "No account for this email. Check the spelling.",
   });
   expect(sendSignInLink).not.toHaveBeenCalled();
 });
@@ -100,8 +99,7 @@ it("refuses a code for an address with no Player without trying it", async () =>
     await signInWithEmailCode("stranger@example.com", "123456", "/matches/5"),
   ).toEqual({
     ok: false,
-    error:
-      "No account found for this email. Check the spelling, or try another email.",
+    error: "No account for this email. Check the spelling.",
   });
   expect(hasPlayerWithEmail).toHaveBeenCalledExactlyOnceWith(
     "stranger@example.com",

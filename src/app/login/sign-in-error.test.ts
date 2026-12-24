@@ -6,7 +6,7 @@ it("offers a new link when the old one is used or expired", () => {
   expect(describeSignInError("INVALID_TOKEN", undefined)).toEqual({
     title: "That sign-in link no longer works",
     description:
-      "Each link works once and lasts 24 hours. Enter your email below to get a new one.",
+      "Each link works once and lasts 24 hours. Enter your email below to get a code instead.",
   });
 });
 

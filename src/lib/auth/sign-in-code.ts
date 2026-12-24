@@ -8,13 +8,10 @@ export type SignInResult = { ok: true } | { ok: false; error: string };
 const REFUSALS: Refusals = new Map([
   [
     "INVALID_OTP",
-    "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+    "That code isn't right, or it's used up. Check the email, or send a new code.",
   ],
-  ["OTP_EXPIRED", "That code has expired. Send a new email for a new code."],
-  [
-    "TOO_MANY_ATTEMPTS",
-    "Too many wrong tries for that code. Send a new email for a new code.",
-  ],
+  ["OTP_EXPIRED", "That code has expired. Send a new code."],
+  ["TOO_MANY_ATTEMPTS", "Too many wrong tries for that code. Send a new code."],
   [LIMITED_CODE, LIMITED_MESSAGE],
 ]);
 

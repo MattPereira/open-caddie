@@ -40,6 +40,12 @@ it("offers none after a log out", () => {
   ).toBeNull();
 });
 
+it("offers none on a device whose login page leads with a passkey", () => {
+  expect(
+    oneTapClientId(requestTo("opencaddie.app", "passkey-on-device=1")),
+  ).toBeNull();
+});
+
 it.each([undefined, ""])(
   "offers none when the app has no Google client: %j",
   (clientId) => {

@@ -24,25 +24,27 @@ it("emails the link through Resend from the sign-in sender", async () => {
   expect(init.headers.Authorization).toBe("Bearer re_test_key");
   const body = JSON.parse(init.body);
   expect(body).toMatchObject({
-    from: "auth@login.opencaddie.app",
+    from: "Open Caddie <auth@login.opencaddie.app>",
     to: "pat@example.com",
-    subject: "Sign in to opencaddie.test",
+    subject: "042517 is your Open Caddie code",
   });
   expect(body.text).toContain(LINK);
   expect(body.html).toContain(`href="${LINK}"`);
 });
 
-it("carries the code beside the link, with how long each lasts", async () => {
+it("leads with the code, then the link, with how long each lasts", async () => {
   fetch.mockResolvedValue(new Response("{}", { status: 200 }));
 
   await sendSignInEmail({ to: "pat@example.com", url: LINK, code: "042517" });
 
   const body = JSON.parse(fetch.mock.calls[0][1].body);
   const lifetimes = "The code lasts 10 minutes. The link lasts 24 hours.";
-  expect(body.text).toContain(
-    `Or enter this code on the sign-in page: 042517\n${lifetimes}`,
+  expect(body.text).toMatch(
+    /^Enter this code on the sign-in page: 042517\n\nOr sign in with this link:\n/,
   );
+  expect(body.text).toContain(lifetimes);
   expect(body.html).toContain(">042517</td>");
+  expect(body.html.indexOf("042517")).toBeLessThan(body.html.indexOf(LINK));
   expect(body.html).toContain(lifetimes);
 });
 

@@ -7,7 +7,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "@/lib/auth/lifetimes";
 import { isSignInCode, typedSignInCode } from "@/lib/auth/sign-in-code-format";
-import type { SendLinkResult } from "./login-form";
+import type { SignInResult } from "./login-form";
 
 export function LinkSent({
   email,
@@ -16,8 +16,8 @@ export function LinkSent({
   onChangeEmail,
 }: {
   email: string;
-  onSendAgain: () => Promise<SendLinkResult>;
-  onSignInWithCode: (code: string) => Promise<SendLinkResult>;
+  onSendAgain: () => Promise<SignInResult>;
+  onSignInWithCode: (code: string) => Promise<SignInResult>;
   onChangeEmail: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);

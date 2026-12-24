@@ -10,7 +10,7 @@ import {
 } from "../actions";
 import type { SignInError } from "../sign-in-error";
 import { LinkSent } from "./link-sent";
-import { LoginForm, type SendLinkResult } from "./login-form";
+import { LoginForm, type SignInResult } from "./login-form";
 
 export function LoginPageForm({
   returnTo,
@@ -23,7 +23,7 @@ export function LoginPageForm({
   const [isSent, setIsSent] = useState(false);
   const [shownError, setShownError] = useState(authError);
 
-  async function sendLink(to: string): Promise<SendLinkResult> {
+  async function sendLink(to: string): Promise<SignInResult> {
     setShownError(undefined);
     try {
       const result = await signInWithEmail(to, returnTo);
@@ -40,7 +40,7 @@ export function LoginPageForm({
     }
   }
 
-  async function signInWithCode(code: string): Promise<SendLinkResult> {
+  async function signInWithCode(code: string): Promise<SignInResult> {
     setShownError(undefined);
     try {
       return await signInWithEmailCode(email, code, returnTo);

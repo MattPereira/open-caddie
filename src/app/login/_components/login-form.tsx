@@ -25,7 +25,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export type SendLinkResult = { ok: true } | { ok: false; error: string };
+export type SignInResult = { ok: true } | { ok: false; error: string };
 
 export function LoginForm({
   defaultEmail,
@@ -33,7 +33,7 @@ export function LoginForm({
   onGoogleSignIn,
 }: {
   defaultEmail: string;
-  onSendLink: (email: string) => Promise<SendLinkResult>;
+  onSendLink: (email: string) => Promise<SignInResult>;
   onGoogleSignIn: () => Promise<void>;
 }) {
   const [isPending, startTransition] = useTransition();

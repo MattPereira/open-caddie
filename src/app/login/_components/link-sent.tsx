@@ -5,11 +5,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "@/lib/auth/lifetimes";
+import { SIGN_IN_CODE_MINUTES } from "@/lib/auth/lifetimes";
 import {
   isSignInCode,
   normalizeSignInCode,
 } from "@/lib/auth/sign-in-code-format";
+import { cn } from "@/lib/utils";
 import type { SignInResult } from "@/lib/auth/sign-in-code";
 
 export function LinkSent({
@@ -57,7 +58,7 @@ export function LinkSent({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={cn("flex flex-col gap-6", codeError && "max-sm:-mb-7")}>
       <div className="flex flex-col gap-1.5 text-center">
         <h2
           ref={headingRef}
@@ -67,26 +68,17 @@ export function LinkSent({
           Check your email
         </h2>
         <p className="text-lg">
-          We sent a sign-in link and code to{" "}
+          We sent a 6-digit code to{" "}
           <span className="font-semibold wrap-anywhere">{email}</span>
         </p>
       </div>
-      <ol className="flex list-decimal flex-col gap-3 pl-6 text-lg marker:font-semibold">
-        <li>
-          Find the email from{" "}
-          <span className="font-semibold wrap-anywhere">
-            auth@login.opencaddie.app
-          </span>
-        </li>
-        <li>Type its code below, or tap its link on this device.</li>
-      </ol>
       <form
         onSubmit={signInWithCode}
         noValidate
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
       >
-        <Field data-invalid={!!codeError}>
-          <FieldLabel htmlFor="code" className="text-base">
+        <Field data-invalid={!!codeError} className="gap-1">
+          <FieldLabel htmlFor="code" className="sr-only">
             Code from the email
           </FieldLabel>
           <Input
@@ -112,10 +104,9 @@ export function LinkSent({
           {isSigningIn ? "Signing in..." : "Sign in with code"}
         </Button>
       </form>
-      <p className="text-base text-muted-foreground">
-        Don&apos;t see it? Wait a minute, then look in your spam or junk folder.
-        The code lasts {SIGN_IN_CODE_MINUTES} minutes. The link works once and
-        lasts {SIGN_IN_LINK_HOURS} hours.
+      <p className="text-center text-base text-balance text-muted-foreground">
+        Don&apos;t see it? Look in your spam folder. The code lasts{" "}
+        {SIGN_IN_CODE_MINUTES} minutes.
       </p>
       <div className="flex flex-col gap-3">
         <Button
@@ -125,7 +116,7 @@ export function LinkSent({
           onClick={sendAgain}
           disabled={isPending}
         >
-          {isPending ? "Sending..." : "Send the email again"}
+          {isPending ? "Sending..." : "Send a new code"}
         </Button>
         <output className="text-center text-base empty:hidden">
           {resendMessage}

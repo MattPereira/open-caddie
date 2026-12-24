@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { getLastSignInMethod, getSession } from "@/auth";
+import { getIsPasskeyDevice, getLastSignInMethod, getSession } from "@/auth";
 import { siteDescription, siteName } from "@/app/metadata";
 import {
   SignInScene,
@@ -41,6 +41,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       >
         <LoginPageForm
           returnTo={returnTo}
+          isPasskeyFirst={await getIsPasskeyDevice()}
           lastSignInMethod={await getLastSignInMethod()}
           authError={
             error === undefined ? undefined : describeSignInError(error, email)

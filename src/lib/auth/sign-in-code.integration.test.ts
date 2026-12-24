@@ -183,7 +183,7 @@ describe("A sign-in email", () => {
     ).toEqual({
       ok: false,
       error:
-        "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+        "That code isn't right, or it's used up. Check the email, or send a new code.",
     });
     expect(
       await signInBrowserWithCode({
@@ -224,7 +224,7 @@ describe("signInBrowserWithCode", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+        "That code isn't right, or it's used up. Check the email, or send a new code.",
     });
     expect(await db.select().from(authSessions)).toEqual([]);
   });
@@ -245,7 +245,7 @@ describe("signInBrowserWithCode", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "That code has expired. Send a new email for a new code.",
+      error: "That code has expired. Send a new code.",
     });
     expect(await db.select().from(authSessions)).toEqual([]);
   });
@@ -271,8 +271,7 @@ describe("signInBrowserWithCode", () => {
 
     expect(result).toEqual({
       ok: false,
-      error:
-        "Too many wrong tries for that code. Send a new email for a new code.",
+      error: "Too many wrong tries for that code. Send a new code.",
     });
     expect(await db.select().from(authSessions)).toEqual([]);
   });
@@ -299,7 +298,7 @@ describe("signInBrowserWithCode", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+        "That code isn't right, or it's used up. Check the email, or send a new code.",
     });
     expect(await db.select().from(authSessions)).toEqual([]);
   });
@@ -314,7 +313,7 @@ describe("signInBrowserWithCode", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+        "That code isn't right, or it's used up. Check the email, or send a new code.",
     });
     expect(await db.select().from(players)).toEqual([]);
   });

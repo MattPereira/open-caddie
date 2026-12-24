@@ -1,6 +1,8 @@
+import { siteName } from "@/app/metadata";
 import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "./lifetimes";
 
-const SENDER = "auth@login.opencaddie.app";
+const SENDER = `${siteName} <auth@login.opencaddie.app>`;
+const BRAND_GREEN = "#007a55";
 
 const LIFETIMES = `The code lasts ${SIGN_IN_CODE_MINUTES} minutes. The link lasts ${SIGN_IN_LINK_HOURS} hours.`;
 
@@ -13,22 +15,21 @@ function escapeHtml(text: string) {
 }
 
 function signInEmail(url: string, code: string) {
-  const host = new URL(url).host;
-  const subject = `Sign in to ${host}`;
+  const subject = `${code} is your ${siteName} code`;
   const html = `<body style="background:#f9f9f9">
 <table width="100%" cellspacing="20" cellpadding="0" style="background:#fff;max-width:600px;margin:auto;border-radius:10px">
-<tr><td align="center" style="font-size:22px;color:#444">Sign in to <strong>${escapeHtml(host)}</strong></td></tr>
-<tr><td align="center"><a href="${escapeHtml(url)}" target="_blank" style="font-size:18px;color:#fff;background:#346df1;text-decoration:none;border-radius:5px;padding:10px 20px;display:inline-block;font-weight:bold">Sign in</a></td></tr>
-<tr><td align="center" style="font-size:16px;color:#444">Or enter this code on the sign-in page:</td></tr>
-<tr><td align="center" style="font-size:32px;letter-spacing:6px;font-weight:bold;color:#222;font-family:monospace">${escapeHtml(code)}</td></tr>
+<tr><td align="center" style="font-size:22px;font-weight:bold;color:#222">${siteName}</td></tr>
+<tr><td align="center" style="font-size:18px;color:#444">Enter this code on the sign-in page:</td></tr>
+<tr><td align="center" style="font-size:40px;letter-spacing:8px;font-weight:bold;color:#222;font-family:monospace">${escapeHtml(code)}</td></tr>
+<tr><td align="center" style="font-size:16px;color:#444">Or <a href="${escapeHtml(url)}" target="_blank" style="color:${BRAND_GREEN}">sign in with this link</a>.</td></tr>
 <tr><td align="center" style="font-size:14px;color:#666">${LIFETIMES}</td></tr>
-<tr><td align="center" style="font-size:16px;color:#444">If you did not request this email you can safely ignore it.</td></tr>
+<tr><td align="center" style="font-size:14px;color:#666">If you did not request this email you can safely ignore it.</td></tr>
 </table>
 </body>`;
   return {
     subject,
     html,
-    text: `${subject}\n${url}\n\nOr enter this code on the sign-in page: ${code}\n${LIFETIMES}\n\n`,
+    text: `Enter this code on the sign-in page: ${code}\n\nOr sign in with this link:\n${url}\n\n${LIFETIMES}\n\nIf you did not request this email you can safely ignore it.\n`,
   };
 }
 

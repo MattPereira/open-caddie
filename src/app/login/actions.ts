@@ -14,8 +14,7 @@ import { loginPath, returnPath } from "./return-path";
 
 const NO_PLAYER = {
   ok: false,
-  error:
-    "No account found for this email. Check the spelling, or try another email.",
+  error: "No account for this email. Check the spelling.",
 } as const;
 
 export async function signInWithEmail(

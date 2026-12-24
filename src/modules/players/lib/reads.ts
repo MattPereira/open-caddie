@@ -8,11 +8,11 @@ import {
   clubs,
   courses,
   greenies,
+  players,
   roundSummaries,
   rounds,
   seasons,
   tournaments,
-  players,
 } from "@/db/schema";
 
 const profileFields = {

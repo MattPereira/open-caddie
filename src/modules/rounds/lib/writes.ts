@@ -3,11 +3,11 @@ import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 import { db, type Transaction } from "@/db";
 import {
   greenies,
+  players,
   roundScores,
   rounds,
   seasons,
   tournaments,
-  players,
 } from "@/db/schema";
 import { isClubMember } from "@/modules/clubs/server";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";

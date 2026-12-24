@@ -16,10 +16,10 @@ import {
   courses,
   pairingMembers,
   pairings,
+  players,
   rounds,
   seasons,
   tournaments,
-  players,
 } from "@/db/schema";
 import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";

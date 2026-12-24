@@ -1,7 +1,7 @@
 import { count, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { clubs, rounds, tournaments, players } from "@/db/schema";
+import { clubs, players, rounds, tournaments } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";

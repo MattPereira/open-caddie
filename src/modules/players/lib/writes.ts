@@ -1,7 +1,7 @@
 import { and, count, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { rounds, players } from "@/db/schema";
+import { players, rounds } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { normalizeEmail } from "./email";

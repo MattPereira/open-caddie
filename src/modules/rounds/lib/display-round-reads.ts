@@ -18,12 +18,12 @@ import {
   courseHoles,
   courseTees,
   courses,
+  players,
   roundSummaries,
   rounds,
   seasons,
   teeYardages,
   tournaments,
-  players,
 } from "@/db/schema";
 import {
   PLAYER_INDEX_ROUND_LIMIT,

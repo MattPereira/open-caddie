@@ -5,10 +5,10 @@ import {
   clubMembers,
   clubs,
   greenies,
+  players,
   rounds,
   seasons,
   tournaments,
-  players,
 } from "@/db/schema";
 import type { PointRules } from "./point-rules";
 

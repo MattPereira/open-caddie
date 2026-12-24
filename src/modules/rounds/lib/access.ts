@@ -2,7 +2,7 @@ import { cache } from "react";
 import { and, asc, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { matches, pairingMembers, rounds, players } from "@/db/schema";
+import { matches, pairingMembers, players, rounds } from "@/db/schema";
 import { isPlatformAdmin } from "@/modules/players/server";
 import { EVENT_KINDS, type EventKind } from "./events";
 

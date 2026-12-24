@@ -4,9 +4,9 @@ import {
   courseHoles,
   courses,
   greenies,
+  players,
   roundScores,
   rounds,
-  players,
 } from "@/db/schema";
 
 function readScoresByRounds(where: SQL) {

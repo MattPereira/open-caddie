@@ -6,10 +6,10 @@ import {
   courseTees,
   courses,
   greenies,
+  players,
   roundSummaries,
   rounds,
   teeYardages,
-  players,
 } from "@/db/schema";
 import { HOLE_COUNT } from "./holes";
 

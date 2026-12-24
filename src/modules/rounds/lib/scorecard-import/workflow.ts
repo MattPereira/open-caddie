@@ -3,9 +3,9 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   courseHoles,
+  players,
   roundScorecardImports,
   rounds,
-  players,
 } from "@/db/schema";
 import { isVercelBlobUrl } from "@/lib/images/blob";
 import { pathWithSearchParams } from "@/lib/search-params";

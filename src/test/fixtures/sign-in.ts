@@ -88,7 +88,7 @@ export function tapGoogle(browser: Browser, idToken: string) {
 
 export async function signInWithGoogle(
   browser: Browser,
-  google: { sub: string; email: string },
+  google: { sub: string; email: string; email_verified?: unknown },
   errorCallbackURL = "/login",
 ) {
   const started = await browser.postJson("/api/auth/sign-in/social", {
@@ -111,9 +111,9 @@ export async function signInWithGoogle(
         expires_in: 3600,
         scope: "openid email profile",
         id_token: unsignedIdToken({
-          ...google,
           email_verified: true,
           name: "Pat Google",
+          ...google,
         }),
       });
     },

@@ -31,6 +31,7 @@ import {
   SIGN_IN_LINK_SECONDS,
   VIEW_AS_PLAYER_SECONDS,
 } from "./lifetimes";
+import { GOOGLE_EMAIL_NOT_VERIFIED_CODE } from "./google-email-not-verified";
 import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
 import { NOT_A_PLAYER_CODE } from "./not-a-player";
 import { ONE_TAP_PATH } from "./one-tap-path";
@@ -58,25 +59,22 @@ const ANY_ORIGIN = "http://localhost";
 
 type GoogleRedirect = NonNullable<Awaited<ReturnType<typeof getOAuthState>>>;
 
-function refusedGoogleRedirect({ errorURL }: GoogleRedirect, email: string) {
+type GoogleRefusal = { code: string; message: string; email: string };
+
+function refusedGoogleRedirect(
+  { errorURL }: GoogleRedirect,
+  { code, email }: GoogleRefusal,
+) {
   const login = new URLSearchParams(
     errorURL && URL.parse(errorURL, ANY_ORIGIN)?.search,
   );
-  login.set("error", NOT_A_PLAYER_CODE);
+  login.set("error", code);
   login.set("email", email);
   return new APIError(
     "FOUND",
     undefined,
     new Headers({ location: `/login?${login}` }),
   );
-}
-
-function refusedGoogleToken(email: string) {
-  return new APIError("FORBIDDEN", {
-    code: NOT_A_PLAYER_CODE,
-    message: "No Player has this Google account.",
-    email,
-  });
 }
 
 async function isPlayerEmail(email: string) {
@@ -102,21 +100,41 @@ async function isLinkedGoogleAccount(googleId: string) {
   return account !== undefined;
 }
 
-async function refuseUnlessPlayer(profile: {
+type GoogleProfile = {
   sub: string;
   email?: string;
   email_verified?: boolean;
-}) {
-  if (await isLinkedGoogleAccount(profile.sub)) return {};
+};
+
+async function googleRefusal(
+  profile: GoogleProfile,
+): Promise<GoogleRefusal | null> {
+  if (await isLinkedGoogleAccount(profile.sub)) return null;
   const email = normalizeEmail(profile.email ?? "");
-  const isPlayer = await isPlayerEmail(email);
-  const redirect = await getOAuthState();
-  if (redirect) {
-    if (!isPlayer) throw refusedGoogleRedirect(redirect, email);
-  } else if (!isPlayer || profile.email_verified !== true) {
-    throw refusedGoogleToken(email);
+  if (!(await isPlayerEmail(email))) {
+    return {
+      code: NOT_A_PLAYER_CODE,
+      message: "No Player has this Google account.",
+      email,
+    };
   }
-  return {};
+  if (profile.email_verified !== true) {
+    return {
+      code: GOOGLE_EMAIL_NOT_VERIFIED_CODE,
+      message: "Google hasn't verified this account's email.",
+      email,
+    };
+  }
+  return null;
+}
+
+async function refuseUnlessPlayer(profile: GoogleProfile) {
+  const refusal = await googleRefusal(profile);
+  if (!refusal) return {};
+  const redirect = await getOAuthState();
+  throw redirect
+    ? refusedGoogleRedirect(redirect, refusal)
+    : new APIError("FORBIDDEN", refusal);
 }
 
 async function sendSignInEmailToPlayer(

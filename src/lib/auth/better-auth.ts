@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { lastLoginMethod } from "better-auth/plugins";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import {
@@ -17,6 +18,7 @@ import {
   SESSION_SECONDS,
   SIGN_IN_LINK_SECONDS,
 } from "./lifetimes";
+import { LAST_SIGN_IN_METHOD_COOKIE } from "./last-sign-in-method";
 import { sendSignInEmail } from "./sign-in-email";
 import {
   SIGNED_OUT_COOKIE,
@@ -168,6 +170,10 @@ export const auth = betterAuth({
       expiresIn: SIGN_IN_LINK_SECONDS,
       storeToken: "hashed",
       sendMagicLink: sendSignInEmailToPlayer,
+    }),
+    lastLoginMethod({
+      cookieName: LAST_SIGN_IN_METHOD_COOKIE,
+      maxAge: SESSION_SECONDS,
     }),
     nextCookies(),
   ],

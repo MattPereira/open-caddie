@@ -97,7 +97,7 @@ describe("A signed-in Player", () => {
       expect(await open(browser, "/matches/5").then(locationOf)).toBe(
         `${TEST_ORIGIN}/login?callbackUrl=%2Fmatches%2F5`,
       );
-      expect(browser.cookies.size).toBe(0);
+      expect([...browser.cookies.keys()]).toEqual(["last-sign-in-method"]);
     } finally {
       vi.useRealTimers();
     }

@@ -3,22 +3,13 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import {
-  authAccounts,
-  authSessions,
-  authVerifications,
-  players,
-} from "@/db/schema";
+import { authSessions, authVerifications, players } from "@/db/schema";
 import { createFirstPlatformAdmin } from "@/modules/players/server";
-import {
-  TEST_ORIGIN,
-  createBrowser,
-  locationOf,
-  type Browser,
-} from "@/test/browser";
+import { TEST_ORIGIN, createBrowser, locationOf } from "@/test/browser";
 import { auth } from "./better-auth";
 import { readSession } from "./session";
 import { createSignInLink, createSignInLinkForEmail } from "./sign-in-link";
+import { linkOf, signedInAs, signedInPlayerId } from "@/test/fixtures/sign-in";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -31,24 +22,6 @@ async function insertPlayer(
     .values({ email, firstName: "Pat", lastName: "Player", isEmailVerified })
     .returning({ id: players.id });
   return player.id;
-}
-
-function linkOf(result: Awaited<ReturnType<typeof createSignInLink>>) {
-  if (!result.ok) throw new Error(result.error);
-  return new URL(result.url);
-}
-
-async function signedInAs(playerId: string) {
-  const browser = createBrowser(auth.handler);
-  await browser.request(
-    linkOf(await createSignInLink({ playerId, origin: TEST_ORIGIN })),
-  );
-  return browser;
-}
-
-async function signedInPlayerId(browser: Browser) {
-  const session = await auth.api.getSession({ headers: browser.headers() });
-  return session?.user.id ?? null;
 }
 
 describe("createSignInLinkForEmail", () => {
@@ -391,180 +364,15 @@ describe("Signing out", () => {
     await browser.request("/api/auth/sign-out", { method: "POST" });
 
     expect(await db.select().from(authSessions)).toEqual([]);
-    expect([...browser.cookies]).toEqual([["signed-out", "1"]]);
+    expect([...browser.cookies]).toEqual([
+      ["last-sign-in-method", "magic-link"],
+      ["signed-out", "1"],
+    ]);
 
     const restored = createBrowser(auth.handler);
     for (const [name, value] of sessionCookies)
       restored.cookies.set(name, value);
     restored.cookies.set("signed-out", "1");
     expect(await readSession(restored.headers())).toBeNull();
-  });
-});
-
-const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
-
-function unsignedIdToken(claims: Record<string, unknown>) {
-  const part = (value: object) =>
-    Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `${part({ alg: "RS256", typ: "JWT" })}.${part({
-    iss: "https://accounts.google.com",
-    aud: process.env.AUTH_GOOGLE_ID,
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 3600,
-    ...claims,
-  })}.c2lnbmF0dXJl`;
-}
-
-async function signInWithGoogle(
-  browser: Browser,
-  google: { sub: string; email: string },
-  errorCallbackURL = "/login",
-) {
-  const started = await browser.request("/api/auth/sign-in/social", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      provider: "google",
-      callbackURL: "/matches/5",
-      errorCallbackURL,
-    }),
-  });
-  const { url } = (await started.json()) as { url: string };
-  const state = new URL(url).searchParams.get("state") ?? "";
-
-  const realFetch = globalThis.fetch;
-  vi.stubGlobal(
-    "fetch",
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const target = input instanceof Request ? input.url : String(input);
-      if (target !== GOOGLE_TOKEN_ENDPOINT) return realFetch(input, init);
-      return Response.json({
-        access_token: "google-access-token",
-        token_type: "Bearer",
-        expires_in: 3600,
-        scope: "openid email profile",
-        id_token: unsignedIdToken({
-          ...google,
-          email_verified: true,
-          name: "Pat Google",
-        }),
-      });
-    },
-  );
-
-  return browser.request(
-    `/api/auth/callback/google?${new URLSearchParams({ code: "google-code", state })}`,
-  );
-}
-
-describe("Signing in with Google", () => {
-  beforeEach(() => {
-    vi.stubEnv("AUTH_SECRET", "test-secret");
-  });
-
-  it("finds the Player by a Google link copied from Auth.js, whatever the email says", async () => {
-    const playerId = await insertPlayer("pat@example.com");
-    await db.insert(authAccounts).values({
-      providerId: "google",
-      accountId: "google-pat",
-      userId: playerId,
-    });
-    const browser = createBrowser(auth.handler);
-
-    const response = await signInWithGoogle(browser, {
-      sub: "google-pat",
-      email: "pat.since@example.com",
-    });
-
-    expect(locationOf(response)).toBe("/matches/5");
-    expect(await signedInPlayerId(browser)).toBe(playerId);
-    expect(await db.select().from(authAccounts)).toHaveLength(1);
-  });
-
-  it("links a Player whose email was never verified, matching the email in any case", async () => {
-    const playerId = await insertPlayer("pat@example.com");
-    const browser = createBrowser(auth.handler);
-
-    const response = await signInWithGoogle(browser, {
-      sub: "google-pat",
-      email: "Pat@Example.com",
-    });
-
-    expect(locationOf(response)).toBe("/matches/5");
-    expect(await signedInPlayerId(browser)).toBe(playerId);
-    expect(
-      await db
-        .select({
-          userId: authAccounts.userId,
-          accountId: authAccounts.accountId,
-        })
-        .from(authAccounts),
-    ).toEqual([{ userId: playerId, accountId: "google-pat" }]);
-  });
-
-  it("refuses someone who isn't a Player, naming the email and creating no Player", async () => {
-    const browser = createBrowser(auth.handler);
-
-    const response = await signInWithGoogle(browser, {
-      sub: "google-stranger",
-      email: "Stranger@Example.com",
-    });
-
-    expect(locationOf(response)).toBe(
-      "/login?error=AccessDenied&email=stranger%40example.com",
-    );
-    expect(await signedInPlayerId(browser)).toBeNull();
-    expect(await db.select().from(players)).toEqual([]);
-    expect(await db.select().from(authAccounts)).toEqual([]);
-  });
-
-  it("refuses someone who isn't a Player, still remembering the page they asked for", async () => {
-    const response = await signInWithGoogle(
-      createBrowser(auth.handler),
-      { sub: "google-stranger", email: "stranger@example.com" },
-      "/login?callbackUrl=%2Fmatches%2F5",
-    );
-
-    expect(locationOf(response)).toBe(
-      "/login?callbackUrl=%2Fmatches%2F5&error=AccessDenied&email=stranger%40example.com",
-    );
-  });
-
-  it("signs in the Google account's Player, not whoever was signed in on the device", async () => {
-    const earlierId = await insertPlayer("earlier@example.com");
-    const googleId = await insertPlayer("google@example.com");
-    const browser = await signedInAs(earlierId);
-
-    await signInWithGoogle(browser, {
-      sub: "google-other",
-      email: "google@example.com",
-    });
-
-    expect(await signedInPlayerId(browser)).toBe(googleId);
-    expect(
-      await db.select({ userId: authAccounts.userId }).from(authAccounts),
-    ).toEqual([{ userId: googleId }]);
-  });
-
-  it("returns a cancelled sign-in to the sign-in page with an error", async () => {
-    const browser = createBrowser(auth.handler);
-    const started = await browser.request("/api/auth/sign-in/social", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        provider: "google",
-        callbackURL: "/",
-        errorCallbackURL: "/login",
-      }),
-    });
-    const { url } = (await started.json()) as { url: string };
-    const state = new URL(url).searchParams.get("state") ?? "";
-
-    const response = await browser.request(
-      `/api/auth/callback/google?${new URLSearchParams({ error: "access_denied", state })}`,
-    );
-
-    expect(locationOf(response)).toBe("/login?error=access_denied");
-    expect(await signedInPlayerId(browser)).toBeNull();
   });
 });

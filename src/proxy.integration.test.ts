@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import { authSessions, users } from "@/db/schema";
+import { authSessions, players } from "@/db/schema";
 import { auth } from "@/lib/auth/better-auth";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
 import {
@@ -19,14 +19,14 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 async function signedInBrowser() {
   vi.stubEnv("AUTH_SECRET", "test-secret");
   const [player] = await db
-    .insert(users)
+    .insert(players)
     .values({
       email: "pat@example.com",
       name: "Pat Player",
       firstName: "Pat",
       lastName: "Player",
     })
-    .returning({ id: users.id });
+    .returning({ id: players.id });
   const link = await createSignInLink({
     playerId: player.id,
     origin: TEST_ORIGIN,

@@ -7,7 +7,7 @@ import {
   authAccounts,
   authSessions,
   authVerifications,
-  users,
+  players,
 } from "@/db/schema";
 import { createFirstPlatformAdmin } from "@/modules/players/server";
 import {
@@ -27,9 +27,9 @@ async function insertPlayer(
   { isEmailVerified = false } = {},
 ) {
   const [player] = await db
-    .insert(users)
+    .insert(players)
     .values({ email, firstName: "Pat", lastName: "Player", isEmailVerified })
-    .returning({ id: users.id });
+    .returning({ id: players.id });
   return player.id;
 }
 
@@ -233,9 +233,9 @@ describe("A minted sign-in link", () => {
 
     expect(await signedInPlayerId(browser)).toBe(playerId);
     const [player] = await db
-      .select({ isEmailVerified: users.isEmailVerified })
-      .from(users)
-      .where(eq(users.id, playerId));
+      .select({ isEmailVerified: players.isEmailVerified })
+      .from(players)
+      .where(eq(players.id, playerId));
     expect(player.isEmailVerified).toBe(true);
   });
 
@@ -253,14 +253,14 @@ describe("A minted sign-in link", () => {
   it("creates no Player for an email that lost its Player since", async () => {
     const playerId = await insertPlayer("pat@example.com");
     const link = await mint(playerId);
-    await db.delete(users).where(eq(users.id, playerId));
+    await db.delete(players).where(eq(players.id, playerId));
 
     const response = await createBrowser(auth.handler).request(link);
 
     expect(locationOf(response)).toBe(
       `${TEST_ORIGIN}/login?error=new_user_signup_disabled`,
     );
-    expect(await db.select().from(users)).toEqual([]);
+    expect(await db.select().from(players)).toEqual([]);
   });
 });
 
@@ -271,7 +271,7 @@ describe("A Better Auth session", () => {
 
   async function signedIn() {
     const [player] = await db
-      .insert(users)
+      .insert(players)
       .values({
         email: "pat@example.com",
         name: "Pat Player",
@@ -280,7 +280,7 @@ describe("A Better Auth session", () => {
         lastName: "Player",
         isPlatformAdmin: true,
       })
-      .returning({ id: users.id });
+      .returning({ id: players.id });
     return { browser: await signedInAs(player.id), playerId: player.id };
   }
 
@@ -309,11 +309,11 @@ describe("A Better Auth session", () => {
 
     const [player] = await db
       .select({
-        username: users.username,
-        isPlatformAdmin: users.isPlatformAdmin,
+        username: players.username,
+        isPlatformAdmin: players.isPlatformAdmin,
       })
-      .from(users)
-      .where(eq(users.id, playerId));
+      .from(players)
+      .where(eq(players.id, playerId));
     expect(player).toEqual({ username: "pat", isPlatformAdmin: true });
   });
 });
@@ -514,7 +514,7 @@ describe("Signing in with Google", () => {
       "/login?error=AccessDenied&email=stranger%40example.com",
     );
     expect(await signedInPlayerId(browser)).toBeNull();
-    expect(await db.select().from(users)).toEqual([]);
+    expect(await db.select().from(players)).toEqual([]);
     expect(await db.select().from(authAccounts)).toEqual([]);
   });
 

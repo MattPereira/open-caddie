@@ -2,7 +2,7 @@ import { cache } from "react";
 import { and, asc, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { matches, pairingMembers, rounds, users } from "@/db/schema";
+import { matches, pairingMembers, players, rounds } from "@/db/schema";
 import { isPlatformAdmin } from "@/modules/players/server";
 import { EVENT_KINDS, type EventKind } from "./events";
 
@@ -187,9 +187,9 @@ async function readPairingOrMatchRounds(
   round: AccessedRound,
 ): Promise<{ roundId: number; playerId: string }[]> {
   const nameOrder = [
-    asc(users.lastName),
-    asc(users.firstName),
-    asc(users.username),
+    asc(players.lastName),
+    asc(players.firstName),
+    asc(players.username),
     asc(rounds.id),
   ];
 
@@ -197,7 +197,7 @@ async function readPairingOrMatchRounds(
     return db
       .select({ roundId: rounds.id, playerId: rounds.playerId })
       .from(rounds)
-      .innerJoin(users, eq(users.id, rounds.playerId))
+      .innerJoin(players, eq(players.id, rounds.playerId))
       .where(and(eq(rounds.matchId, round.matchId), ne(rounds.id, round.id)))
       .orderBy(...nameOrder);
   }
@@ -215,7 +215,7 @@ async function readPairingOrMatchRounds(
     .select({ roundId: rounds.id, playerId: rounds.playerId })
     .from(pairingMembers)
     .innerJoin(rounds, eq(rounds.id, pairingMembers.roundId))
-    .innerJoin(users, eq(users.id, rounds.playerId))
+    .innerJoin(players, eq(players.id, rounds.playerId))
     .where(
       and(
         eq(pairingMembers.pairingId, membership.pairingId),

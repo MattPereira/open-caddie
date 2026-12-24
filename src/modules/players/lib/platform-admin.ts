@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { players } from "@/db/schema";
 
 export async function isPlatformAdmin(playerId: string): Promise<boolean> {
   const [player] = await db
-    .select({ isPlatformAdmin: users.isPlatformAdmin })
-    .from(users)
-    .where(eq(users.id, playerId))
+    .select({ isPlatformAdmin: players.isPlatformAdmin })
+    .from(players)
+    .where(eq(players.id, playerId))
     .limit(1);
   return player?.isPlatformAdmin === true;
 }

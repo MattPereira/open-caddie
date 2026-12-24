@@ -1,7 +1,12 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { courseHoles, roundScorecardImports, rounds, users } from "@/db/schema";
+import {
+  courseHoles,
+  players,
+  roundScorecardImports,
+  rounds,
+} from "@/db/schema";
 import { isVercelBlobUrl } from "@/lib/images/blob";
 import { pathWithSearchParams } from "@/lib/search-params";
 import { getEventRoundAccess, readRoundAccess } from "../access";
@@ -125,16 +130,20 @@ async function importRoundScorecard(
     .select({
       id: rounds.id,
       playerId: rounds.playerId,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
     })
     .from(rounds)
-    .innerJoin(users, eq(rounds.playerId, users.id))
+    .innerJoin(players, eq(rounds.playerId, players.id))
     .where(
       and(eventConfig.roundsOf(eventId), inArray(rounds.id, selectedRoundIds)),
     )
-    .orderBy(asc(users.lastName), asc(users.firstName), asc(users.username));
+    .orderBy(
+      asc(players.lastName),
+      asc(players.firstName),
+      asc(players.username),
+    );
 
   const selectedRoundIdSet = new Set(selectedRoundIds);
   if (

@@ -3,11 +3,11 @@ import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 import { db, type Transaction } from "@/db";
 import {
   greenies,
+  players,
   roundScores,
   rounds,
   seasons,
   tournaments,
-  users,
 } from "@/db/schema";
 import { isClubMember } from "@/modules/clubs/server";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
@@ -268,13 +268,13 @@ async function syncEventRounds(
     if (moved.length !== locked.length) {
       const blocking = await tx
         .select({
-          firstName: users.firstName,
-          lastName: users.lastName,
-          username: users.username,
-          image: users.image,
+          firstName: players.firstName,
+          lastName: players.lastName,
+          username: players.username,
+          image: players.image,
         })
         .from(rounds)
-        .innerJoin(users, eq(users.id, rounds.playerId))
+        .innerJoin(players, eq(players.id, rounds.playerId))
         .where(and(inEvent, hasScoresOrGreenies(tx)));
       throw new EventEditRefusal(
         blocking.length === 0

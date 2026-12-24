@@ -7,8 +7,8 @@ import {
   matches,
   matchTeamMembers,
   matchTeams,
+  players,
   rounds,
-  users,
 } from "@/db/schema";
 import { eventGreenies } from "@/modules/rounds";
 import { getMatchRounds } from "@/modules/rounds/server";
@@ -18,9 +18,9 @@ export const getAllMatches = cache(async () => {
     .select({
       id: matches.id,
       createdByPlayerId: matches.createdByPlayerId,
-      creatorFirstName: users.firstName,
-      creatorLastName: users.lastName,
-      creatorUsername: users.username,
+      creatorFirstName: players.firstName,
+      creatorLastName: players.lastName,
+      creatorUsername: players.username,
       date: matches.date,
       format: matches.format,
       courseId: matches.courseId,
@@ -30,14 +30,14 @@ export const getAllMatches = cache(async () => {
       playerCount: count(rounds.id).mapWith(Number),
     })
     .from(matches)
-    .innerJoin(users, eq(matches.createdByPlayerId, users.id))
+    .innerJoin(players, eq(matches.createdByPlayerId, players.id))
     .innerJoin(courses, eq(matches.courseId, courses.id))
     .leftJoin(rounds, eq(rounds.matchId, matches.id))
     .groupBy(
       matches.id,
-      users.firstName,
-      users.lastName,
-      users.username,
+      players.firstName,
+      players.lastName,
+      players.username,
       courses.handle,
       courses.name,
       courses.imgUrl,
@@ -52,9 +52,9 @@ export const getMatchById = cache(async (matchId: number) => {
         .select({
           id: matches.id,
           createdByPlayerId: matches.createdByPlayerId,
-          creatorFirstName: users.firstName,
-          creatorLastName: users.lastName,
-          creatorUsername: users.username,
+          creatorFirstName: players.firstName,
+          creatorLastName: players.lastName,
+          creatorUsername: players.username,
           date: matches.date,
           format: matches.format,
           courseId: matches.courseId,
@@ -63,7 +63,7 @@ export const getMatchById = cache(async (matchId: number) => {
           courseImgUrl: courses.imgUrl,
         })
         .from(matches)
-        .innerJoin(users, eq(matches.createdByPlayerId, users.id))
+        .innerJoin(players, eq(matches.createdByPlayerId, players.id))
         .innerJoin(courses, eq(matches.courseId, courses.id))
         .where(eq(matches.id, matchId))
         .limit(1),

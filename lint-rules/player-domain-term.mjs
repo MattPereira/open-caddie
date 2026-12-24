@@ -5,9 +5,6 @@ const NON_DOMAIN_NAMES = [
   /^userAgent$/,
 ];
 
-const SCHEMA_MODULE = "@/db/schema";
-const SCHEMA_FILE = /(?:^|[\\/])db[\\/]schema\.ts$/;
-
 function words(name) {
   return name.split(/_|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/);
 }
@@ -33,12 +30,7 @@ function importOf(node, sourceCode) {
 }
 
 function isAllowedBinding(node, context) {
-  const { name } = node;
-  if (name === "users") {
-    if (SCHEMA_FILE.test(context.filename)) return true;
-    return importOf(node, context.sourceCode)?.source.value === SCHEMA_MODULE;
-  }
-  if (/^User\w*Icon$/.test(name)) {
+  if (/^User\w*Icon$/.test(node.name)) {
     return importOf(node, context.sourceCode) != null;
   }
   return false;

@@ -5,11 +5,11 @@ import {
   clubs,
   courses,
   greenies,
+  players,
   roundSummaries,
   rounds,
   seasons,
   tournaments,
-  users,
 } from "@/db/schema";
 
 export const getLowestRounds = cache(async (limit = 10) => {
@@ -19,13 +19,13 @@ export const getLowestRounds = cache(async (limit = 10) => {
       date: roundSummaries.date,
       totalStrokes: roundSummaries.totalStrokes,
       courseName: courses.name,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
+      image: players.image,
     })
     .from(roundSummaries)
-    .innerJoin(users, eq(roundSummaries.playerId, users.id))
+    .innerJoin(players, eq(roundSummaries.playerId, players.id))
     .innerJoin(courses, eq(roundSummaries.courseId, courses.id))
     .where(eq(roundSummaries.isComplete, true))
     .orderBy(asc(roundSummaries.totalStrokes), desc(roundSummaries.date))
@@ -68,10 +68,10 @@ export const getClosestGreenies = cache(async (limit = 10) => {
       feet: greenies.feet,
       inches: greenies.inches,
       roundDate: rounds.date,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
+      image: players.image,
       courseId: courses.id,
       courseHandle: courses.handle,
       courseName: courses.name,
@@ -81,7 +81,7 @@ export const getClosestGreenies = cache(async (limit = 10) => {
     })
     .from(greenies)
     .innerJoin(rounds, eq(greenies.roundId, rounds.id))
-    .innerJoin(users, eq(rounds.playerId, users.id))
+    .innerJoin(players, eq(rounds.playerId, players.id))
     .innerJoin(courses, eq(rounds.courseId, courses.id))
     .leftJoin(tournaments, eq(rounds.tournamentId, tournaments.id))
     .leftJoin(seasons, eq(tournaments.seasonId, seasons.id))

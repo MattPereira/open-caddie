@@ -1,7 +1,7 @@
 import { generateRandomString } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { authVerifications, users } from "@/db/schema";
+import { authVerifications, players } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 import { SIGN_IN_LINK_SECONDS } from "./lifetimes";
@@ -26,9 +26,9 @@ export async function createSignInLink({
   origin: string;
 }): Promise<SignInLinkResult> {
   const [player] = await db
-    .select({ email: users.email })
-    .from(users)
-    .where(eq(users.id, playerId))
+    .select({ email: players.email })
+    .from(players)
+    .where(eq(players.id, playerId))
     .limit(1);
 
   if (!player) {

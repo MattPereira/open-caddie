@@ -4,9 +4,9 @@ import {
   courseHoles,
   courses,
   greenies,
+  players,
   roundScores,
   rounds,
-  users,
 } from "@/db/schema";
 
 function readScoresByRounds(where: SQL) {
@@ -41,15 +41,15 @@ function readGreeniesByRounds(where: SQL) {
       inches: greenies.inches,
       roundDate: rounds.date,
       playerId: rounds.playerId,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
+      image: players.image,
       courseName: courses.name,
     })
     .from(greenies)
     .innerJoin(rounds, eq(greenies.roundId, rounds.id))
-    .innerJoin(users, eq(rounds.playerId, users.id))
+    .innerJoin(players, eq(rounds.playerId, players.id))
     .innerJoin(courses, eq(rounds.courseId, courses.id))
     .where(where)
     .orderBy(asc(greenies.hole), asc(greenies.feet), asc(greenies.inches));

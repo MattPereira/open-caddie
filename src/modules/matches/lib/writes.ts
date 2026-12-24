@@ -5,8 +5,8 @@ import {
   matches,
   matchTeamMembers,
   matchTeams,
+  players,
   rounds,
-  users,
   type MatchFormat,
 } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
@@ -228,7 +228,7 @@ async function canManageMatch(
 }
 
 async function playersExist(playerIds: string[]) {
-  const existing = await db.$count(users, inArray(users.id, playerIds));
+  const existing = await db.$count(players, inArray(players.id, playerIds));
   return existing === new Set(playerIds).size;
 }
 

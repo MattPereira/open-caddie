@@ -18,12 +18,12 @@ import {
   courseHoles,
   courseTees,
   courses,
+  players,
   roundSummaries,
   rounds,
   seasons,
   teeYardages,
   tournaments,
-  users,
 } from "@/db/schema";
 import {
   PLAYER_INDEX_ROUND_LIMIT,
@@ -175,10 +175,10 @@ const roundRowFields = {
   tournamentId: roundSummaries.tournamentId,
   playerId: roundSummaries.playerId,
   date: roundSummaries.date,
-  firstName: users.firstName,
-  lastName: users.lastName,
-  username: users.username,
-  image: users.image,
+  firstName: players.firstName,
+  lastName: players.lastName,
+  username: players.username,
+  image: players.image,
   courseId: roundSummaries.courseId,
   teeId: rounds.teeId,
   courseRating: roundSummaries.courseRating,
@@ -196,7 +196,7 @@ function readRoundRows(where: SQL) {
     })
     .from(roundSummaries)
     .innerJoin(rounds, eq(rounds.id, roundSummaries.roundId))
-    .innerJoin(users, eq(users.id, roundSummaries.playerId))
+    .innerJoin(players, eq(players.id, roundSummaries.playerId))
     .where(where);
 }
 
@@ -508,7 +508,7 @@ export const getSeasonRounds = cache(
         })
         .from(roundSummaries)
         .innerJoin(rounds, eq(rounds.id, roundSummaries.roundId))
-        .innerJoin(users, eq(users.id, roundSummaries.playerId))
+        .innerJoin(players, eq(players.id, roundSummaries.playerId))
         .innerJoin(courses, eq(courses.id, roundSummaries.courseId))
         .where(where),
       readScorecardsByRounds(where),

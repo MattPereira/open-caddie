@@ -1,23 +1,23 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { players } from "@/db/schema";
 
 export async function markEmailVerified(playerId: string) {
   await db
-    .update(users)
+    .update(players)
     .set({ isEmailVerified: true })
-    .where(eq(users.id, playerId));
+    .where(eq(players.id, playerId));
 }
 
 export async function readSignInFields(playerId: string) {
   const [row] = await db
     .select({
-      name: users.name,
-      email: users.email,
-      isEmailVerified: users.isEmailVerified,
+      name: players.name,
+      email: players.email,
+      isEmailVerified: players.isEmailVerified,
     })
-    .from(users)
-    .where(eq(users.id, playerId));
+    .from(players)
+    .where(eq(players.id, playerId));
   return row;
 }

@@ -1,7 +1,7 @@
 import { and, count, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { rounds, users } from "@/db/schema";
+import { players, rounds } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { normalizeEmail } from "./email";
@@ -48,9 +48,9 @@ export async function createPlayer(
   let id: string;
   try {
     [{ id }] = await db
-      .insert(users)
+      .insert(players)
       .values({ ...fields, isPlatformAdmin: values.isPlatformAdmin })
-      .returning({ id: users.id });
+      .returning({ id: players.id });
   } catch (e) {
     if (pgCode(e) === "23505") return { ok: false, error: IN_USE };
     throw e;
@@ -82,15 +82,15 @@ export async function createFirstPlatformAdmin(
       sql`select pg_advisory_xact_lock(hashtext('first-platform-admin'))`,
     );
     const [existing] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.isPlatformAdmin, true))
+      .select({ id: players.id })
+      .from(players)
+      .where(eq(players.isPlatformAdmin, true))
       .limit(1);
     if (existing) return null;
     const [{ id }] = await tx
-      .insert(users)
+      .insert(players)
       .values({ ...fields, isPlatformAdmin: true })
-      .returning({ id: users.id });
+      .returning({ id: players.id });
     return id;
   });
   if (!created) {
@@ -112,9 +112,9 @@ export async function updatePlayer(
   }
 
   const [current] = await db
-    .select({ email: users.email, image: users.image })
-    .from(users)
-    .where(eq(users.id, id))
+    .select({ email: players.email, image: players.image })
+    .from(players)
+    .where(eq(players.id, id))
     .limit(1);
   if (!current) return { ok: false, error: "Player not found." };
 
@@ -128,7 +128,7 @@ export async function updatePlayer(
 
   try {
     await db
-      .update(users)
+      .update(players)
       .set({
         ...fields,
         ...(canManagePlayers
@@ -136,7 +136,7 @@ export async function updatePlayer(
           : {}),
         ...(emailChanged ? { isEmailVerified: false } : {}),
       })
-      .where(eq(users.id, id));
+      .where(eq(players.id, id));
   } catch (e) {
     if (pgCode(e) === "23505") return { ok: false, error: IN_USE };
     throw e;
@@ -175,7 +175,7 @@ export async function deletePlayer(
     };
   }
 
-  await db.delete(users).where(eq(users.id, id));
+  await db.delete(players).where(eq(players.id, id));
   return { ok: true };
 }
 
@@ -196,9 +196,9 @@ export async function completeOnboarding(
     const username = usernameCandidate(base, attempt);
     try {
       await db
-        .update(users)
+        .update(players)
         .set({ username, firstName, lastName, name })
-        .where(eq(users.id, playerId));
+        .where(eq(players.id, playerId));
       return { ok: true, username };
     } catch (e) {
       if (pgCode(e) !== "23505") throw e;
@@ -240,21 +240,24 @@ async function refuseIfTaken(
 ): Promise<{ ok: false; error: string } | null> {
   if (checkEmail) {
     const [taken] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(sql`lower(${users.email}) = ${fields.email}`)
+      .select({ id: players.id })
+      .from(players)
+      .where(sql`lower(${players.email}) = ${fields.email}`)
       .limit(1);
     if (taken) return { ok: false, error: "That email is already in use." };
   }
 
   if (fields.username) {
     const [taken] = await db
-      .select({ id: users.id })
-      .from(users)
+      .select({ id: players.id })
+      .from(players)
       .where(
         excludeId
-          ? and(eq(users.username, fields.username), ne(users.id, excludeId))
-          : eq(users.username, fields.username),
+          ? and(
+              eq(players.username, fields.username),
+              ne(players.id, excludeId),
+            )
+          : eq(players.username, fields.username),
       )
       .limit(1);
     if (taken) return { ok: false, error: "That username is already in use." };

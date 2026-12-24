@@ -2,7 +2,7 @@ import { APIError } from "better-auth/api";
 import { auth } from "./better-auth";
 import { typedSignInCode } from "./sign-in-code-format";
 
-export type SignInWithCodeResult = { ok: true } | { ok: false; error: string };
+export type SignInResult = { ok: true } | { ok: false; error: string };
 
 const REFUSALS = new Map<string | undefined, string>([
   ["INVALID_OTP", "That code isn't right. Check the email and try again."],
@@ -25,7 +25,7 @@ export async function signInBrowserWithCode({
   email: string;
   code: string;
   headers: Headers;
-}): Promise<SignInWithCodeResult> {
+}): Promise<SignInResult> {
   try {
     await auth.api.signInEmailOTP({
       body: { email, otp: typedSignInCode(code) },

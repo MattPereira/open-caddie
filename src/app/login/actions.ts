@@ -7,6 +7,7 @@ import {
   signInWithCode,
   signOut,
 } from "@/auth";
+import type { SignInResult } from "@/lib/auth/sign-in-code";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 import { loginPath, returnPath } from "./return-path";
@@ -20,7 +21,7 @@ const NO_PLAYER = {
 export async function signInWithEmail(
   email: string,
   returnTo: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SignInResult> {
   const normalized = normalizeEmail(email);
   if (!(await hasPlayerWithEmail(normalized))) return NO_PLAYER;
 

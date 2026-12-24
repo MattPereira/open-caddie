@@ -10,7 +10,8 @@ import {
 } from "../actions";
 import type { SignInError } from "../sign-in-error";
 import { LinkSent } from "./link-sent";
-import { LoginForm, type SignInResult } from "./login-form";
+import type { SignInResult } from "@/lib/auth/sign-in-code";
+import { LoginForm } from "./login-form";
 
 export function LoginPageForm({
   returnTo,

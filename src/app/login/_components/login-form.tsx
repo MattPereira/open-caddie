@@ -18,14 +18,13 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { SignInResult } from "@/lib/auth/sign-in-code";
 
 const loginSchema = z.object({
   email: z.email("Enter your full email address, like you@example.com"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
-
-export type SignInResult = { ok: true } | { ok: false; error: string };
 
 export function LoginForm({
   defaultEmail,

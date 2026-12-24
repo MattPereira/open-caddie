@@ -1,17 +1,23 @@
 export type SignInError = { title: string; description: string };
 
+const NO_PLAYER_ERRORS = new Set([
+  "AccessDenied",
+  "signup_disabled",
+  "new_user_signup_disabled",
+]);
+
 export function describeSignInError(
   error: string,
   rejectedEmail: string | undefined,
 ): SignInError {
-  if (error === "Verification") {
+  if (error === "INVALID_TOKEN") {
     return {
       title: "That sign-in link no longer works",
       description:
         "Each link works once and lasts 24 hours. Enter your email below to get a new one.",
     };
   }
-  if (error === "AccessDenied") {
+  if (NO_PLAYER_ERRORS.has(error)) {
     return {
       title: rejectedEmail
         ? `No account found for ${rejectedEmail}`

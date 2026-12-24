@@ -150,7 +150,6 @@
     {
       "files": [
         "src/auth.ts",
-        "src/auth.types.d.ts",
         "src/lib/auth/**",
         "src/app/login/**",
         "src/app/api/auth/**"

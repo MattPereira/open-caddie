@@ -1,32 +1,44 @@
+import { createHmac } from "node:crypto";
 import { readdirSync } from "node:fs";
-import { encode } from "next-auth/jwt";
-import { NextRequest, type NextFetchEvent } from "next/server";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const SECRET = "proxy-test-secret-proxy-test-secret";
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unreachable";
-process.env.AUTH_SECRET = "proxy-test-secret";
+process.env.AUTH_SECRET = SECRET;
+process.env.VERCEL_URL = "opencaddie.test";
 delete process.env.AUTH_URL;
 
-const current = vi.hoisted(() => ({
-  request: undefined as NextRequest | undefined,
-}));
-vi.mock("next/headers", () => ({
-  headers: async () => current.request?.headers,
-  cookies: async () => current.request?.cookies,
-}));
+const postgres = vi.hoisted(() => ({ reads: 0 }));
+vi.mock("@/db", async (importOriginal) => {
+  const { db } = await importOriginal<typeof import("@/db")>();
+  return {
+    db: new Proxy(db, {
+      get(target, property, receiver) {
+        postgres.reads += 1;
+        return Reflect.get(target, property, receiver);
+      },
+    }),
+  };
+});
 
 const { proxy } = await import("./proxy");
 
 const ORIGIN = "https://opencaddie.test";
-const SESSION_COOKIE = "__Secure-authjs.session-token";
-const DAY = 24 * 60 * 60;
+const SESSION_TOKEN = "better-auth.session_token";
+const SESSION_DATA = "better-auth.session_data";
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 type RequestOptions = { method?: string; headers?: Record<string, string> };
 
 async function open(path: string, init?: RequestOptions) {
-  const request = new NextRequest(`${ORIGIN}${path}`, init);
-  current.request = request;
-  return proxy(request, {} as NextFetchEvent);
+  return proxy(
+    new NextRequest(`${ORIGIN}${path}`, {
+      ...init,
+      headers: { host: new URL(ORIGIN).host, ...init?.headers },
+    }),
+  );
 }
 
 async function redirectFor(path: string, init?: RequestOptions) {
@@ -34,23 +46,62 @@ async function redirectFor(path: string, init?: RequestOptions) {
   return response?.headers.get("location") ?? null;
 }
 
-async function sessionCookie(maxAge = 30 * DAY) {
-  const token = await encode({
-    token: { id: "player-1" },
-    secret: "proxy-test-secret",
-    salt: SESSION_COOKIE,
-    maxAge,
-  });
-  return `${SESSION_COOKIE}=${token}`;
+function signedCookieValue(value: string, secret = SECRET) {
+  const signature = createHmac("sha256", secret).update(value).digest("base64");
+  return encodeURIComponent(`${value}.${signature}`);
+}
+
+function sessionCookies({
+  secret = SECRET,
+  sessionExpiresIn = 400 * DAY_MS,
+  cacheExpiresIn = 5 * MINUTE_MS,
+} = {}) {
+  const now = Date.now();
+  const token = "session-token-1";
+  const sessionData = {
+    session: {
+      id: "session-1",
+      token,
+      // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+      userId: "player-1",
+      expiresAt: new Date(now + sessionExpiresIn).toISOString(),
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    },
+    // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+    user: {
+      id: "player-1",
+      email: "player@example.com",
+      emailVerified: true,
+      name: "Pat Player",
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    },
+    updatedAt: now,
+    version: "1",
+  };
+  const expiresAt = now + cacheExpiresIn;
+  const signature = createHmac("sha256", secret)
+    .update(JSON.stringify({ ...sessionData, expiresAt }))
+    .digest("base64url");
+  const cache = Buffer.from(
+    JSON.stringify({ session: sessionData, expiresAt, signature }),
+  ).toString("base64url");
+  return `${SESSION_TOKEN}=${signedCookieValue(token, secret)}; ${SESSION_DATA}=${cache}`;
 }
 
 function cookiesSetBy(response: Awaited<ReturnType<typeof open>>) {
   return response?.headers.getSetCookie() ?? [];
 }
 
+beforeEach(() => {
+  postgres.reads = 0;
+});
+
 describe("signed out", () => {
-  it("sets no cookie", async () => {
+  it("sets no cookie and reads no Postgres", async () => {
     expect(cookiesSetBy(await open("/matches/5"))).toEqual([]);
+    expect(postgres.reads).toBe(0);
   });
 
   it("sends the home page to a bare /login", async () => {
@@ -85,7 +136,8 @@ describe("signed out", () => {
   it.each([
     "/login",
     "/login?error=AccessDenied",
-    "/api/auth/callback/resend",
+    "/api/auth/magic-link/verify",
+    "/api/auth/callback/google",
     "/api/cron/course-scorecard-import-cleanup",
     "/api/stats",
     "/opengraph-image",
@@ -136,6 +188,28 @@ describe("signed out", () => {
   });
 });
 
+describe("with a forged session cookie", () => {
+  it.each([
+    [
+      "signed with another secret",
+      () => sessionCookies({ secret: "x".repeat(32) }),
+    ],
+    ["unsigned", () => `${SESSION_TOKEN}=session-token-1`],
+    [
+      "of junk",
+      () => `${SESSION_TOKEN}=${"a".repeat(200)}; ${SESSION_DATA}=junk`,
+    ],
+  ])(
+    "sends a cookie %s to /login, reading no Postgres",
+    async (_forgery, cookie) => {
+      expect(
+        await redirectFor("/matches/5", { headers: { cookie: cookie() } }),
+      ).toBe(`${ORIGIN}/login?callbackUrl=%2Fmatches%2F5`);
+      expect(postgres.reads).toBe(0);
+    },
+  );
+});
+
 describe("signed in", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2027-01-01T00:00:00Z") });
@@ -145,44 +219,29 @@ describe("signed in", () => {
   });
 
   it.each(["/", "/matches/5", "/no-such-page"])(
-    "lets %s through",
+    "lets %s through from the cookie cache, reading no Postgres",
     async (path) => {
       const response = await open(path, {
-        headers: { cookie: await sessionCookie() },
+        headers: { cookie: sessionCookies() },
       });
 
       expect(response?.headers.get("x-middleware-next")).toBe("1");
+      expect(postgres.reads).toBe(0);
     },
   );
 
-  it("renews the session for 400 days, with Postgres unreachable", async () => {
-    const response = await open("/matches/5", {
-      headers: { cookie: await sessionCookie() },
-    });
+  it("reads Postgres once the cookie cache has run out", async () => {
+    const cookie = sessionCookies({ cacheExpiresIn: MINUTE_MS });
+    vi.setSystemTime(new Date("2027-01-01T00:02:00Z"));
 
-    const renewed =
-      cookiesSetBy(response).find((cookie) =>
-        cookie.startsWith(`${SESSION_COOKIE}=`),
-      ) ?? "";
-    expect(renewed).toContain("Expires=Sat, 05 Feb 2028 00:00:00 GMT");
-
-    vi.setSystemTime(new Date("2028-02-04T00:00:00Z"));
-    expect(
-      await redirectFor("/", { headers: { cookie: renewed.split(";")[0] } }),
-    ).toBeNull();
-  });
-
-  it("sends a Player whose session has expired to /login", async () => {
-    const cookie = await sessionCookie(DAY);
-    vi.setSystemTime(new Date("2027-01-03T00:00:00Z"));
-
-    expect(await redirectFor("/", { headers: { cookie } })).toBe(
-      `${ORIGIN}/login`,
+    await expect(open("/matches/5", { headers: { cookie } })).rejects.toThrow(
+      "Failed to get session",
     );
+    expect(postgres.reads).toBeGreaterThan(0);
   });
 
   it.each<[string, string, RequestOptions]>([
-    ["an open path", "/api/auth/signout", {}],
+    ["an open path", "/api/auth/sign-out", {}],
     [
       "a Server Action call, which may be the sign-out",
       "/",
@@ -191,7 +250,7 @@ describe("signed in", () => {
   ])("leaves the session alone on %s", async (_request, path, init) => {
     const response = await open(path, {
       ...init,
-      headers: { ...init.headers, cookie: await sessionCookie() },
+      headers: { ...init.headers, cookie: sessionCookies() },
     });
 
     expect(cookiesSetBy(response)).toEqual([]);
@@ -199,14 +258,15 @@ describe("signed in", () => {
 });
 
 describe("after signing out", () => {
-  it("refuses a session that a late renewal restored", async () => {
+  it("refuses a session that a late response restored, reading no Postgres", async () => {
     const response = await open("/matches/5", {
-      headers: { cookie: `${await sessionCookie()}; signed-out=1` },
+      headers: { cookie: `${sessionCookies()}; signed-out=1` },
     });
 
     expect(response?.headers.get("location")).toBe(
       `${ORIGIN}/login?callbackUrl=%2Fmatches%2F5`,
     );
     expect(cookiesSetBy(response)).toEqual([]);
+    expect(postgres.reads).toBe(0);
   });
 });

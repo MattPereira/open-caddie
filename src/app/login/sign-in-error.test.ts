@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { describeSignInError } from "./sign-in-error";
 
 it("offers a new link when the old one is used or expired", () => {
-  expect(describeSignInError("Verification", undefined)).toEqual({
+  expect(describeSignInError("INVALID_TOKEN", undefined)).toEqual({
     title: "That sign-in link no longer works",
     description:
       "Each link works once and lasts 24 hours. Enter your email below to get a new one.",
@@ -13,7 +13,7 @@ it("offers a new link when the old one is used or expired", () => {
 it.each([
   ["nobody@example.com", "No account found for nobody@example.com"],
   [undefined, "No account found"],
-])("says no account matches when the rejected email is %j", (email, title) => {
+])("says no account matches when the refused email is %j", (email, title) => {
   expect(describeSignInError("AccessDenied", email)).toEqual({
     title,
     description:
@@ -21,9 +21,21 @@ it.each([
   });
 });
 
-it("doesn't blame the account for any other failure", () => {
-  expect(describeSignInError("Configuration", undefined)).toEqual({
-    title: "We couldn't sign you in",
-    description: "Something went wrong on our end. Please try again.",
-  });
-});
+it.each(["signup_disabled", "new_user_signup_disabled"])(
+  "says no account matches when Better Auth refuses a sign-up with %s",
+  (error) => {
+    expect(describeSignInError(error, undefined).title).toBe(
+      "No account found",
+    );
+  },
+);
+
+it.each(["access_denied", "failed_to_create_session", "Verification"])(
+  "doesn't blame the account for %s",
+  (error) => {
+    expect(describeSignInError(error, undefined)).toEqual({
+      title: "We couldn't sign you in",
+      description: "Something went wrong on our end. Please try again.",
+    });
+  },
+);

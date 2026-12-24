@@ -39,12 +39,12 @@ export default defineConfig({
     {
       command: `rm -rf .next/cache/fetch-cache && next start --port ${PORT}`,
       url: `http://localhost:${PORT}/robots.txt`,
-      env: { ...e2eDatabaseEnv, AUTH_TRUST_HOST: "true" },
+      env: e2eDatabaseEnv,
     },
     {
       command: `next start --port ${new URL(unreachableDatabaseOrigin).port}`,
       url: `${unreachableDatabaseOrigin}/robots.txt`,
-      env: { ...unreachableDatabaseEnv, AUTH_TRUST_HOST: "true" },
+      env: unreachableDatabaseEnv,
     },
   ],
 });

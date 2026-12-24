@@ -1,0 +1,176 @@
+import { betterAuth } from "better-auth";
+import { and, eq } from "drizzle-orm";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins/magic-link";
+import { db } from "@/db";
+import {
+  authAccounts,
+  authSessions,
+  authVerifications,
+  users,
+} from "@/db/schema";
+import { normalizeEmail } from "@/modules/players";
+import {
+  DAY_SECONDS,
+  SESSION_SECONDS,
+  SIGN_IN_LINK_SECONDS,
+} from "./lifetimes";
+import { sendSignInEmail } from "./sign-in-email";
+import {
+  SIGNED_OUT_COOKIE,
+  SIGNED_OUT_COOKIE_ATTRIBUTES,
+} from "./signed-out-cookie";
+
+const COOKIE_CACHE_SECONDS = 5 * 60;
+
+function trustedHosts() {
+  const { VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL } =
+    process.env;
+  return [
+    VERCEL_PROJECT_PRODUCTION_URL,
+    VERCEL_BRANCH_URL,
+    VERCEL_URL,
+    "localhost:*",
+  ].filter((host): host is string => Boolean(host));
+}
+
+const ANY_ORIGIN = "http://localhost";
+
+async function loginParamsOfSignIn() {
+  const errorURL = (await getOAuthState())?.errorURL;
+  return new URLSearchParams(
+    errorURL && URL.parse(errorURL, ANY_ORIGIN)?.search,
+  );
+}
+
+async function refusedGoogleSignIn(email: string) {
+  const login = await loginParamsOfSignIn();
+  login.set("error", "AccessDenied");
+  login.set("email", email);
+  return new APIError(
+    "FOUND",
+    undefined,
+    new Headers({ location: `/login?${login}` }),
+  );
+}
+
+async function isPlayerEmail(email: string) {
+  const [player] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  return player !== undefined;
+}
+
+async function isLinkedGoogleAccount(googleId: string) {
+  const [account] = await db
+    .select({ id: authAccounts.id })
+    .from(authAccounts)
+    .where(
+      and(
+        eq(authAccounts.providerId, "google"),
+        eq(authAccounts.accountId, googleId),
+      ),
+    )
+    .limit(1);
+  return account !== undefined;
+}
+
+async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
+  if (await isLinkedGoogleAccount(profile.sub)) return {};
+  const email = normalizeEmail(profile.email ?? "");
+  if (!email || !(await isPlayerEmail(email))) {
+    throw await refusedGoogleSignIn(email);
+  }
+  return {};
+}
+
+async function sendSignInEmailToPlayer({
+  email,
+  url,
+}: {
+  email: string;
+  url: string;
+}) {
+  if (await isPlayerEmail(normalizeEmail(email))) {
+    await sendSignInEmail({ to: email, url });
+  }
+}
+
+const trackSignedOut = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === "/sign-out") {
+    ctx.setCookie(SIGNED_OUT_COOKIE, "1", SIGNED_OUT_COOKIE_ATTRIBUTES);
+  } else if (ctx.context.newSession) {
+    ctx.setCookie(SIGNED_OUT_COOKIE, "", {
+      ...SIGNED_OUT_COOKIE_ATTRIBUTES,
+      maxAge: 0,
+    });
+  }
+});
+
+export const auth = betterAuth({
+  baseURL: process.env.AUTH_URL || { allowedHosts: trustedHosts() },
+  database: drizzleAdapter(db, {
+    provider: "pg",
+    schema: {
+      user: users,
+      account: authAccounts,
+      session: authSessions,
+      verification: authVerifications,
+    },
+  }),
+  user: {
+    fields: { emailVerified: "isEmailVerified" },
+    additionalFields: {
+      username: { type: "string", required: false, input: false },
+      firstName: { type: "string", required: false, input: false },
+      lastName: { type: "string", required: false, input: false },
+      isPlatformAdmin: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
+    },
+  },
+  session: {
+    expiresIn: SESSION_SECONDS,
+    updateAge: DAY_SECONDS,
+    cookieCache: { enabled: true, maxAge: COOKIE_CACHE_SECONDS },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
+    },
+  },
+  advanced: {
+    database: { generateId: "uuid" },
+    useSecureCookies: Boolean(process.env.VERCEL),
+  },
+  rateLimit: { enabled: false },
+  socialProviders: {
+    google: {
+      clientId: process.env.AUTH_GOOGLE_ID ?? "",
+      clientSecret: process.env.AUTH_GOOGLE_SECRET ?? "",
+      disableSignUp: true,
+      mapProfileToUser: refuseUnlessPlayer,
+    },
+  },
+  hooks: { after: trackSignedOut },
+  plugins: [
+    magicLink({
+      disableSignUp: true,
+      expiresIn: SIGN_IN_LINK_SECONDS,
+      storeToken: "hashed",
+      sendMagicLink: sendSignInEmailToPlayer,
+    }),
+    nextCookies(),
+  ],
+});
+
+export type Session = typeof auth.$Infer.Session;

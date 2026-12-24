@@ -1,12 +1,7 @@
-import type { NextAuthRequest } from "next-auth";
-import {
-  NextResponse,
-  type NextFetchEvent,
-  type NextRequest,
-} from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { auth } from "@/auth";
-import { getSignedInPlayer } from "@/modules/players/server";
+import { loginPath } from "@/app/login/return-path";
+import { renewSession } from "@/lib/auth/session";
 
 const OPEN_PATHS = new Set([
   "/api/stats",
@@ -31,19 +26,21 @@ const OPEN_FOLDERS = [
 
 export const config = { matcher: "/((?!_next/).*)" };
 
-const renewSession = auth((_request: NextAuthRequest, _event: NextFetchEvent) =>
-  NextResponse.next(),
-);
+export async function proxy(request: NextRequest) {
+  if (isOpen(request.nextUrl.pathname) || isServerActionCall(request)) return;
 
-export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const { signedIn, setCookies } = await renewSession(request.headers);
+  const response = signedIn
+    ? NextResponse.next()
+    : NextResponse.redirect(loginFor(request));
+  for (const cookie of setCookies)
+    response.headers.append("set-cookie", cookie);
+  return response;
+}
+
+function loginFor(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (isOpen(pathname) || isServerActionCall(request)) return;
-  if (await getSignedInPlayer()) return renewSession(request, event);
-
-  const login = new URL("/login", request.nextUrl);
-  const requested = pathname + search;
-  if (requested !== "/") login.searchParams.set("callbackUrl", requested);
-  return NextResponse.redirect(login);
+  return new URL(loginPath(pathname + search), request.nextUrl);
 }
 
 function isOpen(pathname: string) {

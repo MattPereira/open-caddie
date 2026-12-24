@@ -52,7 +52,7 @@ test.describe("signed out, with Postgres unreachable", () => {
     ["/google.svg", 200, "image/svg+xml"],
     ["/manifest.webmanifest", 200, "application/manifest+json"],
     ["/robots.txt", 200, "text/plain"],
-    ["/api/auth/session", 200, "application/json"],
+    ["/api/auth/get-session", 200, "application/json"],
     ["/api/cron/course-scorecard-import-cleanup", 401, "text/plain"],
   ] as const) {
     test(`${path} answers for itself`, async ({ request }) => {

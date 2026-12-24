@@ -49,7 +49,7 @@ const REJECTED: [string, string, string[]][] = [
 
 const ALLOWED: [string, string][] = [
   [
-    "the Auth.js users table",
+    "the sign-in users table",
     "import { users } from '@/db/schema'; export const t = users;",
   ],
   [
@@ -82,10 +82,9 @@ const ALLOWED: [string, string][] = [
 
 const SIGN_IN_FILES = [
   "src/auth.ts",
-  "src/auth.types.d.ts",
   "src/lib/auth/sign-in-link.ts",
   "src/app/login/actions.ts",
-  "src/app/api/auth/[...nextauth]/route.ts",
+  "src/app/api/auth/[...all]/route.ts",
 ];
 
 const JSX_FILE = "src/components/x.tsx";
@@ -148,7 +147,7 @@ describe("player-domain-term lint rule (ADR 0007)", () => {
     },
   );
 
-  it("allows the Auth.js users table where db/schema.ts declares it", () => {
+  it("allows the sign-in users table where db/schema.ts declares it", () => {
     expect(violations(SCHEMA_FILE)).toEqual([]);
   });
 

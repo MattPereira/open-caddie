@@ -1,7 +1,7 @@
 import { count, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { clubs, rounds, tournaments, users } from "@/db/schema";
+import { clubs, rounds, tournaments, players } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";
@@ -153,9 +153,9 @@ export async function addPlayersToTournament(
   }
 
   const existingPlayers = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(inArray(users.id, playerIds));
+    .select({ id: players.id })
+    .from(players)
+    .where(inArray(players.id, playerIds));
   if (existingPlayers.length !== new Set(playerIds).size) {
     return {
       ok: false,

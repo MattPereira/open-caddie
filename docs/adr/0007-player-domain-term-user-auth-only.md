@@ -20,3 +20,7 @@ Renaming the `user` table, and its `userId` references in the account and sessio
 ## Lint guard
 
 `local/player-domain-term` (`lint-rules/player-domain-term.mjs`, an oxlint JS plugin) fails on any declared identifier or JSX prop with a "user" word in its name. Sign-in files and third-party shapes are exempt; `lint-rules/player-domain-term.test.ts` covers its allowances, and each inline disable states its own reason.
+
+## Update, 2026-12-24: the table export is `players`
+
+#785 settled how far Player reaches into the database: into the code, not the table. The Drizzle export in `src/db/schema.ts` is `players` (#805), so the golf foreign keys read `players.id`, while `pgTable("user", …)` keeps the Postgres table named `user` and nothing was migrated. Renaming the table to `player`, or splitting the person out of Better Auth's `user` row, was turned down: sign-in relies on the Player row being the sign-in row. Names Better Auth owns still say user: `session.user`, `userId` on `auth_account` and `auth_session`, and the `user:` key in the adapter's schema map (`user: players`). `local/player-domain-term` no longer exempts a `users` binding imported from the schema.

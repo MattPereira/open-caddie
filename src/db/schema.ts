@@ -46,7 +46,7 @@ const betterAuthTimestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const users = pgTable("user", {
+export const players = pgTable("user", {
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
@@ -70,7 +70,7 @@ export const authAccounts = pgTable(
     providerId: text("providerId").notNull(),
     userId: text("userId")
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => players.id, { onDelete: "cascade" }),
     accessToken: text("accessToken"),
     refreshToken: text("refreshToken"),
     idToken: text("idToken"),
@@ -99,7 +99,7 @@ export const authSessions = pgTable(
     userAgent: text("userAgent"),
     userId: text("userId")
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => players.id, { onDelete: "cascade" }),
   },
   (s) => [index("auth_session_userId_idx").on(s.userId)],
 );
@@ -144,7 +144,7 @@ export const clubMembers = pgTable(
       .references(() => clubs.id, { onDelete: "cascade" }),
     playerId: text("player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => players.id, { onDelete: "cascade" }),
     joinedAt: timestamp("joined_at", { mode: "date" }).notNull().defaultNow(),
   },
   (cm) => [primaryKey({ columns: [cm.clubId, cm.playerId] })],
@@ -207,10 +207,10 @@ export const courseScorecardImports = pgTable(
     document: jsonb("document").notNull(),
     createdByPlayerId: text("created_by_player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => players.id, { onDelete: "restrict" }),
     lastEditedByPlayerId: text("last_edited_by_player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => players.id, { onDelete: "restrict" }),
     expiresAt: timestamp("expires_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
@@ -254,7 +254,7 @@ export const matches = pgTable(
     id: serial("id").primaryKey(),
     createdByPlayerId: text("created_by_player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => players.id, { onDelete: "restrict" }),
     courseId: integer("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "restrict" }),
@@ -348,7 +348,7 @@ export const rounds = pgTable(
     }),
     playerId: text("player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => players.id, { onDelete: "restrict" }),
     courseId: integer("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "restrict" }),
@@ -457,7 +457,7 @@ export const roundScorecardImports = pgTable(
     id: serial("id").primaryKey(),
     uploadedByPlayerId: text("uploaded_by_player_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => players.id, { onDelete: "restrict" }),
     tournamentId: integer("tournament_id").references(() => tournaments.id, {
       onDelete: "restrict",
     }),

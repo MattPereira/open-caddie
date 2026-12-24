@@ -12,32 +12,32 @@ import {
   rounds,
   seasons,
   tournaments,
-  users,
+  players,
 } from "@/db/schema";
 
 const profileFields = {
-  id: users.id,
-  firstName: users.firstName,
-  lastName: users.lastName,
-  username: users.username,
-  image: users.image,
-  isPlatformAdmin: users.isPlatformAdmin,
+  id: players.id,
+  firstName: players.firstName,
+  lastName: players.lastName,
+  username: players.username,
+  image: players.image,
+  isPlatformAdmin: players.isPlatformAdmin,
 };
 
 export const getPlayerById = cache(async (id: string) => {
   const [row] = await db
     .select(profileFields)
-    .from(users)
-    .where(eq(users.id, id))
+    .from(players)
+    .where(eq(players.id, id))
     .limit(1);
   return row ?? null;
 });
 
 export async function hasPlayerWithEmail(email: string): Promise<boolean> {
   const [row] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, normalizeEmail(email)))
+    .select({ id: players.id })
+    .from(players)
+    .where(eq(players.email, normalizeEmail(email)))
     .limit(1);
   return row !== undefined;
 }
@@ -62,9 +62,9 @@ export const getEditablePlayer = cache(async (id: string) => {
   if (!actor || !canEditPlayer(actor, id)) return null;
 
   const [row] = await db
-    .select({ ...profileFields, email: users.email })
-    .from(users)
-    .where(eq(users.id, id))
+    .select({ ...profileFields, email: players.email })
+    .from(players)
+    .where(eq(players.id, id))
     .limit(1);
   return row ?? null;
 });
@@ -133,7 +133,7 @@ export const getPlayerRoundsById = cache(async (playerId: string) => {
     .orderBy(desc(roundSummaries.date), desc(roundSummaries.roundId));
 });
 
-export const getPlayerCount = cache(async () => db.$count(users));
+export const getPlayerCount = cache(async () => db.$count(players));
 
 export const getAllPlayers = cache(async () => {
   const roundsCountSq = db
@@ -161,8 +161,8 @@ export const getAllPlayers = cache(async () => {
       roundsCount: sql<number>`coalesce("rc"."value", 0)`.mapWith(Number),
       greeniesCount: sql<number>`coalesce("gc"."value", 0)`.mapWith(Number),
     })
-    .from(users)
-    .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, users.id))
-    .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, users.id))
-    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.id));
+    .from(players)
+    .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, players.id))
+    .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, players.id))
+    .orderBy(asc(players.firstName), asc(players.lastName), asc(players.id));
 });

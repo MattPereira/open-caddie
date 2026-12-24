@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { players } from "@/db/schema";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 
 const lowercaseEmailsSql = readFile(
@@ -15,14 +15,14 @@ async function lowercaseEmails() {
 }
 
 async function storedEmails() {
-  const rows = await db.select({ email: users.email }).from(users);
+  const rows = await db.select({ email: players.email }).from(players);
   return rows.map((row) => row.email).sort();
 }
 
 describe("Player emails stored before writes normalised them", () => {
   it("trims and lowercases a stored email, so sign-in finds the Player, and changes nothing on a second run", async () => {
     await db
-      .insert(users)
+      .insert(players)
       .values({ email: "  Mixed.Case@Example.com ", firstName: "Old" });
     expect(await hasPlayerWithEmail("mixed.case@example.com")).toBe(false);
 
@@ -34,7 +34,7 @@ describe("Player emails stored before writes normalised them", () => {
 
   it("leaves normalised and missing emails as they are", async () => {
     await db
-      .insert(users)
+      .insert(players)
       .values([{ email: "already@example.com" }, { email: null }]);
 
     expect(await lowercaseEmails()).toBe(0);

@@ -9,7 +9,7 @@ import {
   roundSummaries,
   rounds,
   teeYardages,
-  users,
+  players,
 } from "@/db/schema";
 import { HOLE_COUNT } from "./holes";
 
@@ -340,13 +340,13 @@ export const getLowestRoundsByCourseId = cache(
         roundId: roundSummaries.roundId,
         date: roundSummaries.date,
         totalStrokes: roundSummaries.totalStrokes,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        username: users.username,
-        image: users.image,
+        firstName: players.firstName,
+        lastName: players.lastName,
+        username: players.username,
+        image: players.image,
       })
       .from(roundSummaries)
-      .innerJoin(users, eq(roundSummaries.playerId, users.id))
+      .innerJoin(players, eq(roundSummaries.playerId, players.id))
       .where(
         and(
           eq(roundSummaries.courseId, courseId),
@@ -365,13 +365,13 @@ export const getFewestPuttsRoundsByCourseId = cache(
         roundId: roundSummaries.roundId,
         date: roundSummaries.date,
         totalPutts: roundSummaries.totalPutts,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        username: users.username,
-        image: users.image,
+        firstName: players.firstName,
+        lastName: players.lastName,
+        username: players.username,
+        image: players.image,
       })
       .from(roundSummaries)
-      .innerJoin(users, eq(roundSummaries.playerId, users.id))
+      .innerJoin(players, eq(roundSummaries.playerId, players.id))
       .where(
         and(
           eq(roundSummaries.courseId, courseId),
@@ -391,14 +391,14 @@ export const getClosestGreeniesByCourseId = cache(async (courseId: number) => {
       feet: greenies.feet,
       inches: greenies.inches,
       roundDate: rounds.date,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
+      image: players.image,
     })
     .from(greenies)
     .innerJoin(rounds, eq(greenies.roundId, rounds.id))
-    .innerJoin(users, eq(rounds.playerId, users.id))
+    .innerJoin(players, eq(rounds.playerId, players.id))
     .where(eq(rounds.courseId, courseId))
     .orderBy(asc(greenies.hole), asc(greenies.feet), asc(greenies.inches));
 

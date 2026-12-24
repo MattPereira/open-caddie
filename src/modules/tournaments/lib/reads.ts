@@ -19,7 +19,7 @@ import {
   rounds,
   seasons,
   tournaments,
-  users,
+  players,
 } from "@/db/schema";
 import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
@@ -149,25 +149,29 @@ export const getAddablePlayersForTournament = cache(
     const rows = await db
       .select({
         clubId: seasons.clubId,
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        username: users.username,
-        image: users.image,
-        isPlatformAdmin: users.isPlatformAdmin,
+        id: players.id,
+        firstName: players.firstName,
+        lastName: players.lastName,
+        username: players.username,
+        image: players.image,
+        isPlatformAdmin: players.isPlatformAdmin,
       })
-      .from(users)
+      .from(players)
       .innerJoin(tournaments, eq(tournaments.id, tournamentId))
       .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
       .leftJoin(
         rounds,
         and(
-          eq(rounds.playerId, users.id),
+          eq(rounds.playerId, players.id),
           eq(rounds.tournamentId, tournamentId),
         ),
       )
       .where(isNull(rounds.id))
-      .orderBy(asc(users.firstName), asc(users.lastName), asc(users.username));
+      .orderBy(
+        asc(players.firstName),
+        asc(players.lastName),
+        asc(players.username),
+      );
     if (rows.length === 0) return [];
 
     const memberIds = await getClubMemberIds(rows[0].clubId);
@@ -184,15 +188,15 @@ const getTournamentRoundPlayers = cache(async (tournamentId: number) => {
       pairingId: pairingMembers.pairingId,
       player: {
         roundId: rounds.id,
-        playerId: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        username: users.username,
-        image: users.image,
+        playerId: players.id,
+        firstName: players.firstName,
+        lastName: players.lastName,
+        username: players.username,
+        image: players.image,
       },
     })
     .from(rounds)
-    .innerJoin(users, eq(users.id, rounds.playerId))
+    .innerJoin(players, eq(players.id, rounds.playerId))
     .leftJoin(pairingMembers, eq(pairingMembers.roundId, rounds.id))
     .where(eq(rounds.tournamentId, tournamentId));
   return rows.sort((a, b) => comparePairingMembers(a.player, b.player));

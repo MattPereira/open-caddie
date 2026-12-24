@@ -36,6 +36,11 @@ const REJECTED: [string, string, string[]][] = [
     ["users", "users"],
   ],
   [
+    "`users` imported from the schema, whose table export is `players`",
+    "import { users } from '@/db/schema'; export const t = users;",
+    ["users", "users"],
+  ],
+  [
     "locally declared User*Icon",
     "export const UserFooIcon = () => null;",
     ["UserFooIcon"],
@@ -48,10 +53,6 @@ const REJECTED: [string, string, string[]][] = [
 ];
 
 const ALLOWED: [string, string][] = [
-  [
-    "the sign-in users table",
-    "import { users } from '@/db/schema'; export const t = users;",
-  ],
   [
     "a qualified type name",
     "import type * as NextAuth from 'next-auth'; export type T = NextAuth.User;",
@@ -147,8 +148,8 @@ describe("player-domain-term lint rule (ADR 0007)", () => {
     },
   );
 
-  it("allows the sign-in users table where db/schema.ts declares it", () => {
-    expect(violations(SCHEMA_FILE)).toEqual([]);
+  it("rejects a `users` table export in db/schema.ts, which says `players`", () => {
+    expect(violations(SCHEMA_FILE)).toEqual(["users", "users"]);
   });
 
   it.each(SIGN_IN_FILES)("allows User naming in sign-in code: %s", (path) => {

@@ -9,7 +9,7 @@ import {
   authAccounts,
   authSessions,
   authVerifications,
-  users,
+  players,
 } from "@/db/schema";
 import { normalizeEmail } from "@/modules/players";
 import {
@@ -58,9 +58,9 @@ async function refusedGoogleSignIn(email: string) {
 
 async function isPlayerEmail(email: string) {
   const [player] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, email))
+    .select({ id: players.id })
+    .from(players)
+    .where(eq(players.email, email))
     .limit(1);
   return player !== undefined;
 }
@@ -116,7 +116,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
-      user: users,
+      user: players,
       account: authAccounts,
       session: authSessions,
       verification: authVerifications,

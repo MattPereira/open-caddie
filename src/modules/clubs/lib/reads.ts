@@ -8,7 +8,7 @@ import {
   rounds,
   seasons,
   tournaments,
-  users,
+  players,
 } from "@/db/schema";
 import type { PointRules } from "./point-rules";
 
@@ -120,22 +120,22 @@ export const getClubMembersByHandle = cache(async (handle: string) => {
 
   return db
     .select({
-      id: users.id,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      username: users.username,
-      image: users.image,
-      isPlatformAdmin: users.isPlatformAdmin,
+      id: players.id,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      username: players.username,
+      image: players.image,
+      isPlatformAdmin: players.isPlatformAdmin,
       roundsCount: sql<number>`coalesce("rc"."value", 0)`.mapWith(Number),
       greeniesCount: sql<number>`coalesce("gc"."value", 0)`.mapWith(Number),
     })
     .from(clubMembers)
     .innerJoin(clubs, eq(clubMembers.clubId, clubs.id))
-    .innerJoin(users, eq(clubMembers.playerId, users.id))
-    .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, users.id))
-    .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, users.id))
+    .innerJoin(players, eq(clubMembers.playerId, players.id))
+    .leftJoin(roundsCountSq, eq(roundsCountSq.playerId, players.id))
+    .leftJoin(greeniesCountSq, eq(greeniesCountSq.playerId, players.id))
     .where(eq(clubs.handle, handle))
-    .orderBy(asc(users.firstName), asc(users.lastName), asc(users.id));
+    .orderBy(asc(players.firstName), asc(players.lastName), asc(players.id));
 });
 
 export const getClubMemberIds = cache(

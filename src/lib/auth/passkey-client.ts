@@ -9,6 +9,8 @@ const UNSUPPORTED = {
   error: "This browser can't use passkeys. Try another browser or device.",
 } as const;
 
+const TIMED_OUT = "That took too long. Please try again.";
+
 const SIGN_IN_FAILED = "We couldn't sign you in. Please try again.";
 const ADD_FAILED = "We couldn't add a passkey. Please try again.";
 
@@ -17,7 +19,7 @@ const SIGN_IN_REFUSALS = new Map<string | undefined, string>([
     "PASSKEY_NOT_FOUND",
     "That passkey no longer works here. Sign in another way.",
   ],
-  ["CHALLENGE_NOT_FOUND", "That took too long. Please try again."],
+  ["CHALLENGE_NOT_FOUND", TIMED_OUT],
 ]);
 
 const NOTHING_CHOSEN = new Set<string | undefined>([
@@ -38,7 +40,7 @@ const ADD_REFUSALS = new Map<string | undefined, string>([
     NEEDS_SCREEN_LOCK,
   ],
   ["ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT", NEEDS_SCREEN_LOCK],
-  ["CHALLENGE_NOT_FOUND", "That took too long. Please try again."],
+  ["CHALLENGE_NOT_FOUND", TIMED_OUT],
 ]);
 
 type CeremonyError = { status?: number; code?: string };

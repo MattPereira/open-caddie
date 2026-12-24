@@ -111,7 +111,7 @@ test("a tap the real endpoint can't verify signs nobody in", async ({
   await expect(page).toHaveURL("/login");
 });
 
-test("Google's script loads on the login page only, and not after a log out", async ({
+test("Google's script loads on the login page only, and again after a log out", async ({
   page,
   baseURL,
 }) => {
@@ -124,12 +124,12 @@ test("Google's script loads on the login page only, and not after a log out", as
   await page.goto(mintSignInLink(roles.player.email, baseURL).href);
   await expect(page).toHaveURL("/");
   await expectHydrated(page);
+  expect(requestedOn).toEqual([`${baseURL}/login`]);
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   await page.getByRole("button", { name: roles.player.name }).click();
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
 
-  await expect(prompt(page)).toHaveCount(0);
-  expect(requestedOn).toEqual([`${baseURL}/login`]);
+  await expect(prompt(page)).toBeVisible();
 });

@@ -34,10 +34,10 @@ it("offers none to a request that names no host", () => {
   expect(oneTapClientId(new Headers())).toBeNull();
 });
 
-it("offers none after a log out", () => {
-  expect(
-    oneTapClientId(requestTo("opencaddie.app", "signed-out=1")),
-  ).toBeNull();
+it("still offers One Tap after a log out", () => {
+  expect(oneTapClientId(requestTo("opencaddie.app", "signed-out=1"))).toBe(
+    "google-client",
+  );
 });
 
 it.each([undefined, ""])(

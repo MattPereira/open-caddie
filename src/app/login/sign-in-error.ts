@@ -1,3 +1,9 @@
+import {
+  LIMITED_ADVICE,
+  LIMITED_CODE,
+  LIMITED_TITLE,
+} from "@/lib/auth/limited";
+
 export type SignInError = { title: string; description: string };
 
 const NO_PLAYER_ERRORS = new Set([
@@ -16,6 +22,9 @@ export function describeSignInError(
       description:
         "Each link works once and lasts 24 hours. Enter your email below to get a new one.",
     };
+  }
+  if (error === LIMITED_CODE) {
+    return { title: LIMITED_TITLE, description: LIMITED_ADVICE };
   }
   if (NO_PLAYER_ERRORS.has(error)) {
     return {

@@ -1,5 +1,6 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/client";
+import { LIMITED_CODE, LIMITED_MESSAGE } from "./limited";
 import type { SignInResult } from "./sign-in-code";
 
 const client = createAuthClient({ plugins: [passkeyClient()] });
@@ -20,6 +21,7 @@ const SIGN_IN_REFUSALS = new Map<string | undefined, string>([
     "That passkey no longer works here. Sign in another way.",
   ],
   ["CHALLENGE_NOT_FOUND", TIMED_OUT],
+  [LIMITED_CODE, LIMITED_MESSAGE],
 ]);
 
 const NOTHING_CHOSEN = new Set<string | undefined>([

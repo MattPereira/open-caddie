@@ -10,6 +10,13 @@ it("offers a new link when the old one is used or expired", () => {
   });
 });
 
+it("asks a limited browser to wait", () => {
+  expect(describeSignInError("TOO_MANY_TRIES", undefined)).toEqual({
+    title: "Too many tries",
+    description: "Wait a few minutes and try again.",
+  });
+});
+
 it.each([
   ["nobody@example.com", "No account found for nobody@example.com"],
   [undefined, "No account found"],

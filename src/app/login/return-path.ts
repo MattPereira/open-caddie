@@ -9,7 +9,10 @@ export function returnPath(callbackUrl: string | string[] | undefined) {
   return url.pathname + url.search;
 }
 
-export function loginPath(returnTo: string) {
-  if (returnTo === "/") return "/login";
-  return `/login?${new URLSearchParams({ callbackUrl: returnTo })}`;
+export function loginPath(returnTo: string, error?: string) {
+  const params = new URLSearchParams({
+    ...(returnTo !== "/" && { callbackUrl: returnTo }),
+    ...(error && { error }),
+  });
+  return params.size > 0 ? `/login?${params}` : "/login";
 }

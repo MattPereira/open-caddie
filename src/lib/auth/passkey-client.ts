@@ -30,11 +30,10 @@ const NOTHING_CHOSEN = new Set<string | undefined>([
 const NEEDS_SCREEN_LOCK =
   "This device can't hold a passkey yet. Turn on its screen lock, then try again.";
 
+export const ALREADY_ADDED = "This device already has a passkey for you.";
+
 const ADD_REFUSALS = new Map<string | undefined, string>([
-  [
-    "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED",
-    "This device already has a passkey for you.",
-  ],
+  ["ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED", ALREADY_ADDED],
   [
     "ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT",
     NEEDS_SCREEN_LOCK,
@@ -56,6 +55,15 @@ function refusedSignIn(error: CeremonyError) {
 
 function supportsPasskeys() {
   return typeof PublicKeyCredential === "function";
+}
+
+export async function hasBuiltInAuthenticator() {
+  return (
+    supportsPasskeys() &&
+    typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ===
+      "function" &&
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+  );
 }
 
 async function supportsAutofill() {

@@ -10,6 +10,7 @@ const { fetchMock } = vi.hoisted(() => {
 
 import {
   addPasskey,
+  hasBuiltInAuthenticator,
   signInWithPasskey,
   signInWithSuggestedPasskey,
 } from "./passkey-client";
@@ -290,4 +291,29 @@ describe("addPasskey", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
+
+describe("hasBuiltInAuthenticator", () => {
+  it.each([true, false])(
+    "passes on the browser's answer: %s",
+    async (answer) => {
+      vi.stubGlobal(
+        "PublicKeyCredential",
+        Object.assign(function PublicKeyCredential() {}, {
+          isUserVerifyingPlatformAuthenticatorAvailable: async () => answer,
+        }),
+      );
+
+      expect(await hasBuiltInAuthenticator()).toBe(answer);
+    },
+  );
+
+  it.each([undefined, function PublicKeyCredential() {}])(
+    "is false in a browser that can't say",
+    async (credential) => {
+      vi.stubGlobal("PublicKeyCredential", credential);
+
+      expect(await hasBuiltInAuthenticator()).toBe(false);
+    },
+  );
 });

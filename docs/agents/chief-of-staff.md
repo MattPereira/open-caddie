@@ -50,6 +50,8 @@ Split an XL issue first: [a spec with the human](#split-a-spec), anything else w
 
 `orca` below means `$ORCA_CLI_COMMAND`: on Linux, bare `orca` outside Orca's terminals is the GNOME screen reader.
 
+Before you start a ticket while another is being built or has an open PR, name the files each will rewrite. Two tickets that rewrite the same file, or that each add a migration, run **in a row**: start the second when the first has merged. Side by side, the first merge makes the other conflict, and each repair costs a rebase and a fresh review. Tickets in different areas run side by side.
+
 ### HITL
 
 Name the skill in the recommendation, so the human can change it: "Next: #345, HITL with `/impeccable shape`. Go?" Use the issue's `Next: /<skill>` comment if it has one, otherwise:

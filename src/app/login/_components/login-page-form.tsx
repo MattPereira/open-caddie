@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 
 import type { SignInMethod } from "@/lib/auth/last-sign-in-method";
@@ -48,7 +49,8 @@ export function LoginPageForm({
     setShownError(undefined);
     try {
       return await signInWithEmailCode(email, code, returnTo);
-    } catch {
+    } catch (error) {
+      unstable_rethrow(error);
       return {
         ok: false,
         error: "We couldn't sign you in. Please try again.",

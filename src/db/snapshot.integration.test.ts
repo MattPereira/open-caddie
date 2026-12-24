@@ -48,10 +48,12 @@ async function readCatalog() {
       WHERE d.refobjid = t.oid AND s.relkind = 'S'
     ) AS names(kind, name)
     WHERE t.relkind = 'r'
-      AND t.relname NOT IN ${TABLES_AWAITING_THEIR_DROP}
   `);
   const catalog: Record<string, string[]> = {};
-  for (const { table, entry } of rows) (catalog[table] ??= []).push(entry);
+  for (const { table, entry } of rows) {
+    if (TABLES_AWAITING_THEIR_DROP.includes(table)) continue;
+    (catalog[table] ??= []).push(entry);
+  }
   for (const entries of Object.values(catalog)) entries.sort();
   return catalog;
 }

@@ -49,7 +49,7 @@ export async function createPlayer(
   try {
     [{ id }] = await db
       .insert(players)
-      .values({ ...fields, isPlatformAdmin: values.isPlatformAdmin })
+      .values({ ...fields, ...platformAdminColumns(values.isPlatformAdmin) })
       .returning({ id: players.id });
   } catch (e) {
     if (pgCode(e) === "23505") return { ok: false, error: IN_USE };
@@ -89,7 +89,7 @@ export async function createFirstPlatformAdmin(
     if (existing) return null;
     const [{ id }] = await tx
       .insert(players)
-      .values({ ...fields, isPlatformAdmin: true })
+      .values({ ...fields, ...platformAdminColumns(true) })
       .returning({ id: players.id });
     return id;
   });
@@ -132,7 +132,7 @@ export async function updatePlayer(
       .set({
         ...fields,
         ...(canManagePlayers
-          ? { isPlatformAdmin: values.isPlatformAdmin }
+          ? platformAdminColumns(values.isPlatformAdmin)
           : {}),
         ...(emailChanged ? { isEmailVerified: false } : {}),
       })
@@ -224,6 +224,10 @@ function normalize(values: PlayerCreateInput) {
     image: emptyToNull(values.image),
     name: full || null,
   };
+}
+
+function platformAdminColumns(isPlatformAdmin: boolean) {
+  return { isPlatformAdmin, role: isPlatformAdmin ? "admin" : "user" };
 }
 
 function emptyToNull(s: string) {

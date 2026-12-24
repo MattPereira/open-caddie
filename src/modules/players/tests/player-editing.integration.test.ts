@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
-import { markEmailVerified, readSignInFields } from "@/test/db/seed";
+import { markEmailVerified, readRole, readSignInFields } from "@/test/db/seed";
 import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
@@ -93,6 +93,7 @@ describe("Player editing", () => {
       );
       expect(result).toEqual({ ok: true });
       expect((await stored(player.id)).isPlatformAdmin).toBe(false);
+      expect(await readRole(player.id)).toBe("user");
     });
 
     it("lets a Platform Admin edit anyone and grant or remove Platform Admin", async () => {
@@ -103,6 +104,7 @@ describe("Player editing", () => {
         ),
       ).toEqual({ ok: true });
       expect((await stored(player.id)).isPlatformAdmin).toBe(true);
+      expect(await readRole(player.id)).toBe("admin");
       expect(
         await players.updatePlayer(
           admin.id,
@@ -110,6 +112,7 @@ describe("Player editing", () => {
         ),
       ).toEqual({ ok: true });
       expect((await stored(player.id)).isPlatformAdmin).toBe(false);
+      expect(await readRole(player.id)).toBe("user");
     });
 
     it("clears email verification only when the email changes", async () => {

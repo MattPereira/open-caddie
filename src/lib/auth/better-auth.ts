@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { lastLoginMethod } from "better-auth/plugins";
+import { admin } from "better-auth/plugins/admin";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import {
@@ -102,6 +103,14 @@ async function sendSignInEmailToPlayer({
   }
 }
 
+const refuseAdminCreateUser = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === "/admin/create-user") {
+    throw new APIError("FORBIDDEN", {
+      message: "Players are added through the players module.",
+    });
+  }
+});
+
 const trackSignedOut = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-out") {
     ctx.setCookie(SIGNED_OUT_COOKIE, "1", SIGNED_OUT_COOKIE_ATTRIBUTES);
@@ -163,7 +172,7 @@ export const auth = betterAuth({
       mapProfileToUser: refuseUnlessPlayer,
     },
   },
-  hooks: { after: trackSignedOut },
+  hooks: { before: refuseAdminCreateUser, after: trackSignedOut },
   plugins: [
     magicLink({
       disableSignUp: true,
@@ -175,6 +184,7 @@ export const auth = betterAuth({
       cookieName: LAST_SIGN_IN_METHOD_COOKIE,
       maxAge: SESSION_SECONDS,
     }),
+    admin({ adminRoles: ["admin"] }),
     nextCookies(),
   ],
 });

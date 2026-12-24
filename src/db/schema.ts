@@ -58,6 +58,10 @@ export const players = pgTable("user", {
   firstName: text("firstName"),
   lastName: text("lastName"),
   isPlatformAdmin: boolean("isPlatformAdmin").notNull().default(false),
+  role: text("role").notNull().default("user"),
+  banned: boolean("banned").notNull().default(false),
+  banReason: text("banReason"),
+  banExpires: timestamp("banExpires", { mode: "date" }),
   ...betterAuthTimestamps,
 });
 
@@ -100,6 +104,7 @@ export const authSessions = pgTable(
     userId: text("userId")
       .notNull()
       .references(() => players.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonatedBy"),
   },
   (s) => [index("auth_session_userId_idx").on(s.userId)],
 );

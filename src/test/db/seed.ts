@@ -21,3 +21,11 @@ export async function readSignInFields(playerId: string) {
     .where(eq(players.id, playerId));
   return row;
 }
+
+export async function readRole(playerId: string) {
+  const [row] = await db
+    .select({ role: players.role })
+    .from(players)
+    .where(eq(players.id, playerId));
+  return row?.role;
+}

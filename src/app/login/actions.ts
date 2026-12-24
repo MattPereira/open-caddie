@@ -11,18 +11,18 @@ import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
 import { loginPath, returnPath } from "./return-path";
 
+const NO_PLAYER = {
+  ok: false,
+  error:
+    "No account found for this email. Check the spelling, or try another email.",
+} as const;
+
 export async function signInWithEmail(
   email: string,
   returnTo: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const normalized = normalizeEmail(email);
-  if (!(await hasPlayerWithEmail(normalized))) {
-    return {
-      ok: false,
-      error:
-        "No account found for this email. Check the spelling, or try another email.",
-    };
-  }
+  if (!(await hasPlayerWithEmail(normalized))) return NO_PLAYER;
 
   await sendSignInLink(normalized, {
     returnTo,
@@ -37,7 +37,9 @@ export async function signInWithEmailCode(
   code: string,
   returnTo: string,
 ): Promise<{ ok: false; error: string }> {
-  const result = await signInWithCode(normalizeEmail(email), code);
+  const normalized = normalizeEmail(email);
+  if (!(await hasPlayerWithEmail(normalized))) return NO_PLAYER;
+  const result = await signInWithCode(normalized, code);
   if (!result.ok) return result;
   redirect(returnPath(returnTo));
 }

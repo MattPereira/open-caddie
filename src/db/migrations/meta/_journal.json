@@ -253,6 +253,13 @@
       "when": 1798071936014,
       "tag": "0035_stop_using_authjs_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798073734308,
+      "tag": "0036_drop_authjs_tables",
+      "breakpoints": true
     }
   ]
 }

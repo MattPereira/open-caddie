@@ -4,7 +4,7 @@ import {
   spawn,
   spawnSync,
 } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -69,6 +69,8 @@ try {
   rmSync(liveMigrations, { recursive: true, force: true });
   cpSync(path.join(root, MIGRATIONS), liveMigrations, { recursive: true });
   rmSync(path.join(worktree, TEST_OF_THE_COPIED_MIGRATIONS_NOT_OF_LIVE_CODE));
+  for (const test of deletedTestsOfOldMigrations())
+    rmSync(path.join(worktree, test));
 
   const envTest = path.join(root, ".env.test");
   if (existsSync(envTest)) cpSync(envTest, path.join(worktree, ".env.test"));
@@ -120,6 +122,23 @@ async function runTestsCollectingRunIds() {
   return new Promise<number>((resolve) =>
     child.on("close", (code) => resolve(code ?? 1)),
   );
+}
+
+function deletedTestsOfOldMigrations() {
+  return git(
+    "diff",
+    "--name-only",
+    "--diff-filter=D",
+    mergeBase,
+    "--",
+    ":(glob)src/**/*.integration.test.ts",
+  ).filter((test) => {
+    const onMain = path.join(worktree, test);
+    return (
+      existsSync(onMain) &&
+      readFileSync(onMain, "utf8").includes("./migrations/")
+    );
+  });
 }
 
 function run(command: string, args: string[]) {

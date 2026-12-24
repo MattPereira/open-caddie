@@ -299,20 +299,21 @@ describe("The host a passkey belongs to", () => {
       host: new URL(PREVIEW).host,
       origin: PREVIEW,
     };
+    const request = (url: string | URL, init: RequestInit = {}) =>
+      browser.request(new URL(url, PREVIEW), {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers)),
+          ...onPreview,
+        },
+      });
     return {
       ...browser,
-      request: (url: string | URL, init: RequestInit = {}) =>
-        browser.request(new URL(url, PREVIEW), {
-          ...init,
-          headers: {
-            ...Object.fromEntries(new Headers(init.headers)),
-            ...onPreview,
-          },
-        }),
+      request,
       postJson: (url: string | URL, body: object) =>
-        browser.request(new URL(url, PREVIEW), {
+        request(url, {
           method: "POST",
-          headers: { "content-type": "application/json", ...onPreview },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
         }),
     };

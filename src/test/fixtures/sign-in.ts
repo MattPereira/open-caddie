@@ -41,14 +41,10 @@ export async function signInWithGoogle(
   google: { sub: string; email: string },
   errorCallbackURL = "/login",
 ) {
-  const started = await browser.request("/api/auth/sign-in/social", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      provider: "google",
-      callbackURL: "/matches/5",
-      errorCallbackURL,
-    }),
+  const started = await browser.postJson("/api/auth/sign-in/social", {
+    provider: "google",
+    callbackURL: "/matches/5",
+    errorCallbackURL,
   });
   const { url } = (await started.json()) as { url: string };
   const state = new URL(url).searchParams.get("state") ?? "";

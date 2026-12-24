@@ -4,6 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { typeInto } from "@/test/type-into";
 import { NumberInput } from "./number-input";
 
 let root: Root | undefined;
@@ -29,22 +30,11 @@ function render(props: Parameters<typeof NumberInput>[0]) {
   return input;
 }
 
-function type(input: HTMLInputElement, text: string) {
-  const setValue = Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )?.set;
-  act(() => {
-    setValue?.call(input, text);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-
 it("reports a typed number as a number", () => {
   const onChange = vi.fn();
   const input = render({ value: "", onChange });
 
-  type(input, "12");
+  typeInto(input, "12");
 
   expect(onChange).toHaveBeenCalledWith(12);
 });
@@ -53,7 +43,7 @@ it("reports a cleared field as an empty string", () => {
   const onChange = vi.fn();
   const input = render({ value: 12, onChange });
 
-  type(input, "");
+  typeInto(input, "");
 
   expect(onChange).toHaveBeenCalledWith("");
 });

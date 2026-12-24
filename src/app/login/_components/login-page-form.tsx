@@ -1,13 +1,19 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 
 import type { SignInMethod } from "@/lib/auth/last-sign-in-method";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { signInWithEmail, signInWithGoogle } from "../actions";
+import {
+  signInWithEmail,
+  signInWithEmailCode,
+  signInWithGoogle,
+} from "../actions";
 import type { SignInError } from "../sign-in-error";
 import { LinkSent } from "./link-sent";
-import { LoginForm, type SendLinkResult } from "./login-form";
+import type { SignInResult } from "@/lib/auth/sign-in-code";
+import { LoginForm } from "./login-form";
 
 export function LoginPageForm({
   returnTo,
@@ -22,7 +28,7 @@ export function LoginPageForm({
   const [isSent, setIsSent] = useState(false);
   const [shownError, setShownError] = useState(authError);
 
-  async function sendLink(to: string): Promise<SendLinkResult> {
+  async function sendLink(to: string): Promise<SignInResult> {
     setShownError(undefined);
     try {
       const result = await signInWithEmail(to, returnTo);
@@ -35,6 +41,18 @@ export function LoginPageForm({
       return {
         ok: false,
         error: "We couldn't send the email. Please try again.",
+      };
+    }
+  }
+
+  async function signInWithCode(code: string): Promise<SignInResult> {
+    try {
+      return await signInWithEmailCode(email, code, returnTo);
+    } catch (error) {
+      unstable_rethrow(error);
+      return {
+        ok: false,
+        error: "We couldn't sign you in. Please try again.",
       };
     }
   }
@@ -53,6 +71,7 @@ export function LoginPageForm({
         <LinkSent
           email={email}
           onSendAgain={() => sendLink(email)}
+          onSignInWithCode={signInWithCode}
           onChangeEmail={() => setIsSent(false)}
         />
       ) : (

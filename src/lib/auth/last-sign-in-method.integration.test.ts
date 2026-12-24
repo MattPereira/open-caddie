@@ -4,21 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { players } from "@/db/schema";
 import { TEST_ORIGIN, createBrowser } from "@/test/browser";
+import { insertPlayer } from "@/test/players";
 import { auth } from "./better-auth";
 import { lastSignInMethod } from "./last-sign-in-method";
 import { createSignInLink } from "./sign-in-link";
 import { linkOf, signInWithGoogle, signedInAs } from "@/test/fixtures/sign-in";
-
-async function insertPlayer(
-  email: string | null,
-  { isEmailVerified = false } = {},
-) {
-  const [player] = await db
-    .insert(players)
-    .values({ email, firstName: "Pat", lastName: "Player", isEmailVerified })
-    .returning({ id: players.id });
-  return player.id;
-}
 
 describe("The last sign-in method", () => {
   beforeEach(() => {

@@ -21,11 +21,13 @@ export function LoginPageForm({
   returnTo,
   authError,
   lastSignInMethod,
+  isPasskeyFirst,
   oneTapClientId,
 }: {
   returnTo: string;
   oneTapClientId: string | null;
   lastSignInMethod: SignInMethod | null;
+  isPasskeyFirst: boolean;
   authError: SignInError | undefined;
 }) {
   const [email, setEmail] = useState("");
@@ -96,6 +98,7 @@ export function LoginPageForm({
         <LoginForm
           defaultEmail={email}
           lastSignInMethod={lastSignInMethod}
+          isPasskeyFirst={isPasskeyFirst}
           onSendLink={sendLink}
           onGoogleSignIn={signInWithGoogle.bind(null, returnTo)}
           onPasskeySignIn={() => {

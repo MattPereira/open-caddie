@@ -93,6 +93,7 @@ async function openLoginPage({
           returnTo,
           authError: undefined,
           lastSignInMethod: null,
+          isPasskeyFirst: false,
           oneTapClientId,
         }),
       ),
@@ -127,12 +128,36 @@ it("shows the code's refusal on the code screen", async () => {
   actions.signInWithEmailCode.mockResolvedValue({
     ok: false,
     error:
-      "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+      "That code isn't right, or it's used up. Check the email, or send a new code.",
   });
 
   expect(await signInWith("123456")).toBe(
-    "That code isn't right, or it's used up. Check the email, or send a new email for a new code.",
+    "That code isn't right, or it's used up. Check the email, or send a new code.",
   );
+});
+
+it("explains an incomplete email and marks its field, without sending", async () => {
+  const container = await openLoginPage();
+  expect(input("email").getAttribute("aria-invalid")).toBe("false");
+  typeInto(input("email"), "pat");
+
+  await submit(input("email"));
+
+  expect(container.querySelector("#email-error")?.textContent).toBe(
+    "Enter your full email, like you@example.com",
+  );
+  expect(input("email").getAttribute("aria-invalid")).toBe("true");
+  expect(actions.signInWithEmail).not.toHaveBeenCalled();
+});
+
+it("says it's sending while the email goes out", async () => {
+  actions.signInWithEmail.mockReturnValue(new Promise(() => {}));
+  const container = await openLoginPage();
+  typeInto(input("email"), "pat@example.com");
+
+  await submit(input("email"));
+
+  expect(buttonSaying(container, "Sending...")?.disabled).toBe(true);
 });
 
 it("says to wait on the login form when emails run out", async () => {
@@ -150,7 +175,7 @@ it("says to wait on the code screen when another email is refused", async () => 
 
   await act(async () => {
     [...container.querySelectorAll("button")]
-      .find((button) => button.textContent === "Send the email again")
+      .find((button) => button.textContent === "Send a new code")
       ?.click();
   });
 

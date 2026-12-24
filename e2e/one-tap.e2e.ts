@@ -66,9 +66,9 @@ test("the login page works as before when Google's script can't load", async ({
 
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Email" }).fill("nobody@example.com");
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(
-    page.getByText("No account found for this email."),
+    page.getByText("No account for this email. Check the spelling."),
   ).toBeVisible();
   expect(
     logged.filter((text) => !text.includes("net::ERR_NAME_NOT_RESOLVED")),
@@ -133,4 +133,23 @@ test("Google's script loads on the login page only, and again after a log out", 
 
   await expect(prompt(page)).toBeVisible();
   expect(new Set(requestedOn)).toEqual(new Set([`${baseURL}/login`]));
+});
+
+test("Google's script stays off a device whose login page leads with a passkey", async ({
+  page,
+  baseURL,
+}) => {
+  await fakeGoogle(page);
+  const requestedOn = recordScriptRequests(page);
+  await page
+    .context()
+    .addCookies([{ name: "passkey-on-device", value: "1", url: baseURL }]);
+
+  await page.goto("/login", { waitUntil: "networkidle" });
+
+  await expect(page.getByRole("main").getByRole("button").first()).toHaveText(
+    "Sign in with a passkey",
+  );
+  await expect(prompt(page)).toHaveCount(0);
+  expect(requestedOn).toEqual([]);
 });

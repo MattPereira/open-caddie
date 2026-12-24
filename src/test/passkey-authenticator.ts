@@ -76,6 +76,7 @@ export type AuthenticationOptions = {
 export function createPasskeyAuthenticator({
   origin = TEST_ORIGIN,
   checksHolder = true,
+  attachment = "platform",
 } = {}) {
   const { publicKey, privateKey } = generateKeyPairSync("ec", {
     namedCurve: "P-256",
@@ -116,6 +117,7 @@ export function createPasskeyAuthenticator({
       id,
       rawId: id,
       type: "public-key",
+      authenticatorAttachment: attachment,
       response: {
         clientDataJSON: clientData("webauthn.create", challenge).toString(
           "base64url",
@@ -137,6 +139,7 @@ export function createPasskeyAuthenticator({
       id,
       rawId: id,
       type: "public-key",
+      authenticatorAttachment: attachment,
       response: {
         clientDataJSON: clientDataJSON.toString("base64url"),
         authenticatorData: authData.toString("base64url"),

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -5,57 +7,80 @@ import { describe, expect, it } from "vitest";
 import type { SignInMethod } from "@/lib/auth/last-sign-in-method";
 import { LoginForm } from "./login-form";
 
-function render(lastSignInMethod: SignInMethod | null) {
-  const html = renderToStaticMarkup(
+function render(
+  lastSignInMethod: SignInMethod | null,
+  { isPasskeyFirst = false } = {},
+) {
+  document.body.innerHTML = renderToStaticMarkup(
     createElement(LoginForm, {
       defaultEmail: "",
       lastSignInMethod,
+      isPasskeyFirst,
       onSendLink: async () => ({ ok: true as const }),
       onGoogleSignIn: async () => {},
       onPasskeySignIn: () => {},
       isPasskeyPending: false,
     }),
   );
-  const passkeyButtonAt = html.lastIndexOf("<button");
+  const buttons = [...document.querySelectorAll("button")];
   return {
-    marks: html.split("Last used").length - 1,
-    emailForm: html.slice(0, html.indexOf("Sign in with Google")),
-    googleButton: html.slice(
-      html.lastIndexOf("<button", passkeyButtonAt - 1),
-      passkeyButtonAt,
+    labels: buttons.map(({ textContent }) =>
+      textContent.replace("Last used", ""),
     ),
-    passkeyButton: html.slice(passkeyButtonAt),
+    variants: buttons.map(({ dataset }) => dataset.variant),
+    marked: buttons
+      .filter(({ textContent }) => textContent.includes("Last used"))
+      .map(({ textContent }) => textContent.replace("Last used", "")),
   };
 }
 
 describe("LoginForm", () => {
-  it("marks the email field when the Player last signed in with an email link", () => {
-    const { marks, emailForm } = render("email");
+  it("leads with Google on a device with no known passkey", () => {
+    const { labels, variants } = render(null);
 
-    expect(marks).toBe(1);
-    expect(emailForm).toContain("Last used");
+    expect(labels).toEqual([
+      "Sign in with Google",
+      "Sign in with a passkey",
+      "Email me a code",
+    ]);
+    expect(variants).toEqual(["default", "outline", "outline"]);
   });
 
-  it("marks the Google button when the Player last signed in with Google", () => {
-    const { marks, googleButton } = render("google");
+  it("leads with the passkey on a device that has one", () => {
+    const { labels, variants } = render(null, { isPasskeyFirst: true });
 
-    expect(marks).toBe(1);
-    expect(googleButton).toContain("Last used");
+    expect(labels).toEqual([
+      "Sign in with a passkey",
+      "Sign in with Google",
+      "Email me a code",
+    ]);
+    expect(variants).toEqual(["default", "outline", "outline"]);
   });
 
-  it("marks the passkey button when the Player last signed in with a passkey", () => {
-    const { marks, passkeyButton } = render("passkey");
+  it.each([
+    { method: "email", label: "Email me a code" },
+    { method: "google", label: "Sign in with Google" },
+    { method: "passkey", label: "Sign in with a passkey" },
+  ] as const)(
+    "marks only the $method button as last used, in either order",
+    ({ method, label }) => {
+      expect(render(method).marked).toEqual([label]);
+      expect(render(method, { isPasskeyFirst: true }).marked).toEqual([label]);
+    },
+  );
 
-    expect(marks).toBe(1);
-    expect(passkeyButton).toContain("Sign in with a passkey");
-    expect(passkeyButton).toContain("Last used");
-  });
+  it.each([false, true])(
+    "lets the browser suggest a passkey in the labelled email field (passkey first: %s)",
+    (isPasskeyFirst) => {
+      render(null, { isPasskeyFirst });
 
-  it("lets the browser suggest a passkey in the email field", () => {
-    expect(render(null).emailForm).toContain('autoComplete="email webauthn"');
-  });
+      const field = document.querySelector("input");
+      expect(field?.getAttribute("autocomplete")).toBe("email webauthn");
+      expect(field?.labels?.[0]?.textContent).toBe("Email address");
+    },
+  );
 
   it("shows no mark to a browser that has never signed in", () => {
-    expect(render(null).marks).toBe(0);
+    expect(render(null).marked).toEqual([]);
   });
 });

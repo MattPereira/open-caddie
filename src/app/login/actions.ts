@@ -1,10 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { googleSignInUrl, sendSignInLink, signOut } from "@/auth";
+import {
+  googleSignInUrl,
+  sendSignInLink,
+  signInWithCode,
+  signOut,
+} from "@/auth";
 import { normalizeEmail } from "@/modules/players";
 import { hasPlayerWithEmail } from "@/modules/players/server";
-import { loginPath } from "./return-path";
+import { loginPath, returnPath } from "./return-path";
 
 export async function signInWithEmail(
   email: string,
@@ -25,6 +30,16 @@ export async function signInWithEmail(
   });
 
   return { ok: true };
+}
+
+export async function signInWithEmailCode(
+  email: string,
+  code: string,
+  returnTo: string,
+): Promise<{ ok: false; error: string }> {
+  const result = await signInWithCode(normalizeEmail(email), code);
+  if (!result.ok) return result;
+  redirect(returnPath(returnTo));
 }
 
 export async function signInWithGoogle(returnTo: string) {

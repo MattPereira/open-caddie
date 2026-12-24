@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import {
@@ -15,6 +16,7 @@ import { normalizeEmail } from "@/modules/players";
 import {
   DAY_SECONDS,
   SESSION_SECONDS,
+  SIGN_IN_CODE_SECONDS,
   SIGN_IN_LINK_SECONDS,
 } from "./lifetimes";
 import { sendSignInEmail } from "./sign-in-email";
@@ -94,11 +96,15 @@ async function sendSignInEmailToPlayer({
 }: {
   email: string;
   url: string;
-}) {
-  if (await isPlayerEmail(normalizeEmail(email))) {
-    await sendSignInEmail({ to: email, url });
-  }
+}): Promise<void> {
+  if (!(await isPlayerEmail(normalizeEmail(email)))) return;
+  const code = await auth.api.createVerificationOTP({
+    body: { email, type: "sign-in" },
+  });
+  await sendSignInEmail({ to: email, url, code });
 }
+
+async function sendNoCodeOnItsOwn() {}
 
 const trackSignedOut = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-out") {
@@ -168,6 +174,13 @@ export const auth = betterAuth({
       expiresIn: SIGN_IN_LINK_SECONDS,
       storeToken: "hashed",
       sendMagicLink: sendSignInEmailToPlayer,
+    }),
+    emailOTP({
+      disableSignUp: true,
+      expiresIn: SIGN_IN_CODE_SECONDS,
+      allowedAttempts: 3,
+      storeOTP: "hashed",
+      sendVerificationOTP: sendNoCodeOnItsOwn,
     }),
     nextCookies(),
   ],

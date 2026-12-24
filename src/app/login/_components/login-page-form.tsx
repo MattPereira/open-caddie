@@ -3,7 +3,11 @@
 import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { signInWithEmail, signInWithGoogle } from "../actions";
+import {
+  signInWithEmail,
+  signInWithEmailCode,
+  signInWithGoogle,
+} from "../actions";
 import type { SignInError } from "../sign-in-error";
 import { LinkSent } from "./link-sent";
 import { LoginForm, type SendLinkResult } from "./login-form";
@@ -36,6 +40,18 @@ export function LoginPageForm({
     }
   }
 
+  async function signInWithCode(code: string): Promise<SendLinkResult> {
+    setShownError(undefined);
+    try {
+      return await signInWithEmailCode(email, code, returnTo);
+    } catch {
+      return {
+        ok: false,
+        error: "We couldn't sign you in. Please try again.",
+      };
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       {shownError ? (
@@ -50,6 +66,7 @@ export function LoginPageForm({
         <LinkSent
           email={email}
           onSendAgain={() => sendLink(email)}
+          onSignInWithCode={signInWithCode}
           onChangeEmail={() => setIsSent(false)}
         />
       ) : (

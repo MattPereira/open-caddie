@@ -90,16 +90,14 @@ async function refuseUnlessPlayer(profile: { sub: string; email?: string }) {
   return {};
 }
 
-async function sendSignInEmailToPlayer({
-  email,
-  url,
-}: {
-  email: string;
-  url: string;
-}): Promise<void> {
+async function sendSignInEmailToPlayer(
+  { email, url }: { email: string; url: string },
+  { headers }: { headers?: HeadersInit } = {},
+): Promise<void> {
   if (!(await isPlayerEmail(normalizeEmail(email)))) return;
   const code = await auth.api.createVerificationOTP({
     body: { email, type: "sign-in" },
+    headers,
   });
   await sendSignInEmail({ to: email, url, code });
 }

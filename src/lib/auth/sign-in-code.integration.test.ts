@@ -133,6 +133,21 @@ describe("A sign-in email", () => {
     expect(await signedInPlayerId(browser)).toBe(playerId);
   });
 
+  it("carries the same when asked for at the endpoint", async () => {
+    await insertPlayer("pat@example.com");
+
+    const response = await postJson(
+      createBrowser(auth.handler),
+      "/api/auth/sign-in/magic-link",
+      { email: "pat@example.com", callbackURL: "/" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(codeIn(sent[0])).toMatch(/^\d{6}$/);
+    expect(linkIn(sent[0])).toContain("/api/auth/magic-link/verify?token=");
+  });
+
   it("gives a new code with each email, retiring the last", async () => {
     await insertPlayer("pat@example.com");
     await askForSignInEmail("pat@example.com");
@@ -317,10 +332,11 @@ describe("The code endpoints, called directly", () => {
   });
 
   it("refuse a stranger who holds a code the server minted, creating no Player", async () => {
+    const browser = createBrowser(auth.handler);
     const otp = await auth.api.createVerificationOTP({
       body: { email: "stranger@example.com", type: "sign-in" },
+      headers: browser.headers(),
     });
-    const browser = createBrowser(auth.handler);
 
     const response = await signInAtEndpoint(
       browser,

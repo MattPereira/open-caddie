@@ -66,6 +66,7 @@ export default defineConfig({
           globalSetup: ["./src/test/db/global-setup.ts"],
           setupFiles: [
             "./src/test/setup.ts",
+            "./src/test/unset-auth-url.ts",
             "./src/test/mocks/setup.ts",
             "./src/test/db/setup.ts",
           ],

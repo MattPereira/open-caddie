@@ -16,7 +16,10 @@ import {
   signedInAs,
   signedInPlayerId,
 } from "@/test/fixtures/sign-in";
-import { createPasskeyAuthenticator } from "@/test/passkey-authenticator";
+import {
+  createPasskeyAuthenticator,
+  type PasskeyAuthenticator,
+} from "@/test/passkey-authenticator";
 import { insertPlayer } from "@/test/players";
 import { auth } from "./better-auth";
 import { lastSignInMethod } from "./last-sign-in-method";
@@ -337,13 +340,12 @@ describe("The host a passkey belongs to", () => {
       status: 400,
     },
   ])("takes an answer from $from with $status", async ({ origin, status }) => {
-    const { playerId, authenticator } =
-      await playerWithPasskey("pat@example.com");
+    const { authenticator } = await playerWithPasskey("pat@example.com");
     const browser = previewBrowser();
     const elsewhere = createPasskeyAuthenticator({ origin });
     await db
       .update(authPasskeys)
-      .set(await publicKeyOf(elsewhere, playerId))
+      .set(credentialOf(elsewhere))
       .where(eq(authPasskeys.credentialID, authenticator.id));
 
     const response = await signInWithPasskey(browser, elsewhere);
@@ -351,12 +353,8 @@ describe("The host a passkey belongs to", () => {
     expect(response.status).toBe(status);
   });
 
-  async function publicKeyOf(
-    authenticator: ReturnType<typeof createPasskeyAuthenticator>,
-    playerId: string,
-  ) {
+  function credentialOf(authenticator: PasskeyAuthenticator) {
     return {
-      userId: playerId,
       credentialID: authenticator.id,
       publicKey: authenticator.publicKey,
     };

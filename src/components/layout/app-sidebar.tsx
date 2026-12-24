@@ -8,6 +8,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Bug01Icon,
   ExpandIcon,
+  FingerPrintIcon,
   UserCircleIcon,
   Logout01Icon,
   Sun01Icon,
@@ -143,6 +144,18 @@ export function AppSidebar({
                             className="size-5"
                           />
                           Profile
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild className="py-3 text-lg">
+                        <Link
+                          href={`/players/${player.id}#passkeys`}
+                          onNavigate={closeMobileSidebar}
+                        >
+                          <HugeiconsIcon
+                            icon={FingerPrintIcon}
+                            className="size-5"
+                          />
+                          Passkeys
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuSub>

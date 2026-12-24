@@ -32,11 +32,17 @@ const NOTHING_CHOSEN = new Set<string | undefined>([
 const NEEDS_SCREEN_LOCK =
   "This device can't hold a passkey yet. Turn on its screen lock, then try again.";
 
+const ALREADY_ADDED = {
+  ok: false,
+  isAlreadyAdded: true,
+  error: "This device already has a passkey for you.",
+} as const;
+
+type AddPasskeyResult =
+  | { ok: true; isOnThisDevice: boolean }
+  | { ok: false; isAlreadyAdded?: boolean; error: string };
+
 const ADD_REFUSALS = new Map<string | undefined, string>([
-  [
-    "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED",
-    "This device already has a passkey for you.",
-  ],
   [
     "ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT",
     NEEDS_SCREEN_LOCK,
@@ -58,6 +64,15 @@ function refusedSignIn(error: CeremonyError) {
 
 function supportsPasskeys() {
   return typeof PublicKeyCredential === "function";
+}
+
+export async function hasBuiltInAuthenticator() {
+  return (
+    supportsPasskeys() &&
+    typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ===
+      "function" &&
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+  );
 }
 
 async function supportsAutofill() {
@@ -106,11 +121,24 @@ export async function signInWithSuggestedPasskey(): Promise<SignInResult | null>
   return refusedSignIn(error);
 }
 
-export async function addPasskey(): Promise<SignInResult> {
+export async function addPasskey(): Promise<AddPasskeyResult> {
   if (!supportsPasskeys()) return UNSUPPORTED;
   try {
-    const { error } = await client.passkey.addPasskey();
-    if (!error) return { ok: true };
+    const added = await client.passkey.addPasskey({
+      returnWebAuthnResponse: true,
+    });
+    const { error } = added;
+    if (!error) {
+      return {
+        ok: true,
+        isOnThisDevice:
+          "webauthn" in added &&
+          added.webauthn.response.authenticatorAttachment === "platform",
+      };
+    }
+    if (codeOf(error) === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
+      return ALREADY_ADDED;
+    }
     if (NOTHING_CHOSEN.has(codeOf(error))) {
       return { ok: false, error: "No passkey was added." };
     }

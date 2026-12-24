@@ -112,7 +112,9 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
             </div>
           </CardContent>
         </Card>
-        {ownPasskeys ? <PasskeysCard passkeys={ownPasskeys} /> : null}
+        {ownPasskeys ? (
+          <PasskeysCard playerId={player.id} passkeys={ownPasskeys} />
+        ) : null}
       </div>
 
       <PlayerRoundsBrowser

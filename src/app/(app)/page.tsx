@@ -8,6 +8,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { EventCard } from "@/components/domain/event-card";
 import { HeroFrame } from "@/components/domain/hero-frame";
 import { InstallAppBanner } from "@/components/features/install-app/install-app-banner";
+import { PasskeySetupOffer } from "@/components/features/passkey-prompt/passkey-setup-offer";
 import { PageContent } from "@/components/layout/page-content";
 import { PlayRoundButton } from "@/components/domain/play-round-button";
 import { matchFormatLabel } from "@/modules/matches";
@@ -94,6 +95,7 @@ export default async function Home() {
             </p>
           </div>
         ) : null}
+        <PasskeySetupOffer />
         <RecentEventsSections
           tournaments={recentTournaments}
           matches={recentMatches}

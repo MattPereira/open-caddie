@@ -14,12 +14,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
-import { addPasskey } from "@/lib/auth/passkey-client";
+import { addRememberedPasskey } from "@/components/features/passkey-prompt/add-remembered-passkey";
 import { removePasskey } from "../../actions";
 
 type ShownPasskey = { id: string; name: string; addedOn: string };
 
-export function PasskeysCard({ passkeys }: { passkeys: ShownPasskey[] }) {
+export function PasskeysCard({
+  playerId,
+  passkeys,
+}: {
+  playerId: string;
+  passkeys: ShownPasskey[];
+}) {
   const router = useRouter();
   const [isAdding, setIsAdding] = useState(false);
   const [isRemoving, startRemoving] = useTransition();
@@ -28,7 +34,7 @@ export function PasskeysCard({ passkeys }: { passkeys: ShownPasskey[] }) {
   async function add() {
     setError("");
     setIsAdding(true);
-    const result = await addPasskey();
+    const result = await addRememberedPasskey(playerId);
     setIsAdding(false);
     if (result.ok) router.refresh();
     else setError(result.error);
@@ -47,7 +53,7 @@ export function PasskeysCard({ passkeys }: { passkeys: ShownPasskey[] }) {
   }
 
   return (
-    <Card className="py-3">
+    <Card id="passkeys" className="scroll-mt-4 py-3">
       <CardHeader className="px-3">
         <CardTitle>Passkeys</CardTitle>
         <CardDescription>

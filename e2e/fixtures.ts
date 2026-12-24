@@ -7,10 +7,19 @@ type AppTheme = "light" | "dark" | "system";
 export const test = base.extend<{
   appTheme: AppTheme | undefined;
   failOnPageError: void;
+  hasScreenLock: boolean;
   role: Role | undefined;
 }>({
   appTheme: [undefined, { option: true }],
-  context: async ({ appTheme, context }, use) => {
+  hasScreenLock: [false, { option: true }],
+  context: async ({ appTheme, context, hasScreenLock }, use) => {
+    if (!hasScreenLock) {
+      await context.addInitScript(() => {
+        if (typeof PublicKeyCredential === "undefined") return;
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable =
+          async () => false;
+      });
+    }
     if (appTheme) {
       await context.addInitScript((value) => {
         localStorage.setItem("theme", value);

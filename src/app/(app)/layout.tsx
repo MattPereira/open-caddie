@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PasskeyPrompt } from "@/components/features/passkey-prompt/passkey-prompt";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderWordmark } from "@/components/layout/header-wordmark";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -40,6 +41,7 @@ export default async function AppLayout({
   return (
     <SidebarProvider>
       <TimeZoneCookie />
+      <PasskeyPrompt />
       <AppSidebar player={sidebarPlayer} canReportBugs={canReportBugs} />
       <SidebarInset>
         {viewedPlayer ? (

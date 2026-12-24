@@ -14,6 +14,12 @@ async function runDrop(tx: Transaction) {
   await tx.execute(await dropIsPlatformAdmin);
 }
 
+async function recreateIsPlatformAdminColumn(tx: Transaction) {
+  await tx.execute(
+    sql`ALTER TABLE "user" ADD COLUMN "isPlatformAdmin" boolean DEFAULT false NOT NULL`,
+  );
+}
+
 async function hasIsPlatformAdminColumn(tx: Transaction) {
   const { rows } = await tx.execute(sql`
     SELECT 1 FROM information_schema.columns
@@ -30,9 +36,7 @@ describe("dropping the isPlatformAdmin column", () => {
 
   it("drops the column where it still exists", async () => {
     const [before, after] = await rolledBack(async (tx) => {
-      await tx.execute(
-        sql`ALTER TABLE "user" ADD COLUMN "isPlatformAdmin" boolean DEFAULT false NOT NULL`,
-      );
+      await recreateIsPlatformAdminColumn(tx);
       const found = await hasIsPlatformAdminColumn(tx);
       await runDrop(tx);
       return [found, await hasIsPlatformAdminColumn(tx)];
@@ -44,9 +48,7 @@ describe("dropping the isPlatformAdmin column", () => {
   it("keeps every Player and their role", async () => {
     const id = crypto.randomUUID();
     const kept = await rolledBack(async (tx) => {
-      await tx.execute(
-        sql`ALTER TABLE "user" ADD COLUMN "isPlatformAdmin" boolean DEFAULT false NOT NULL`,
-      );
+      await recreateIsPlatformAdminColumn(tx);
       await tx.execute(sql`
         INSERT INTO "user" ("id", "email", "isPlatformAdmin", "role")
         VALUES (${id}, 'admin@example.com', true, 'admin')

@@ -44,12 +44,19 @@ export async function hasPlayerWithEmail(email: string): Promise<boolean> {
 
 type SessionPlayer = { id: string };
 
+const readRequestSession = cache(async () => getSession());
+
 export const getSignedInPlayer = cache(
   async (): Promise<SessionPlayer | null> => {
-    const session = await getSession();
+    const session = await readRequestSession();
     return session?.user?.id ? { id: session.user.id } : null;
   },
 );
+
+export async function isViewingAsPlayer(): Promise<boolean> {
+  const session = await readRequestSession();
+  return Boolean(session?.session.impersonatedBy);
+}
 
 export const getCurrentPlayer = cache(async () => {
   const player = await getSignedInPlayer();

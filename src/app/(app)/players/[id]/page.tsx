@@ -85,6 +85,7 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
           <PlayerProfileActions
             player={editablePlayer}
             canManagePlayers={canManagePlayers}
+            canViewAsPlayer={canManagePlayers && !player.platformAdmin}
           />
         ) : null}
       </div>

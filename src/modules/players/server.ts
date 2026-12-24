@@ -15,6 +15,7 @@ export {
   getPlayerStatsById,
   getSignedInPlayer,
   hasPlayerWithEmail,
+  isViewingAsPlayer,
   type EditablePlayer,
 } from "./lib/reads";
 export { getImageUploadPermission } from "./lib/image-upload-permission";

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth/better-auth";
 import { lastSignInMethod } from "@/lib/auth/last-sign-in-method";
 import { readSession, refreshSessionCache } from "@/lib/auth/session";
 import { signInBrowserWithCode } from "@/lib/auth/sign-in-code";
+import { startViewingAs, stopViewingAs } from "@/lib/auth/view-as-player";
 
 export const handlers = toNextJsHandler(auth);
 
@@ -46,6 +47,14 @@ export async function googleSignInUrl({ returnTo, onFailure }: SignInReturn) {
   });
   if (!url) throw new Error("Better Auth returned no Google sign-in URL");
   return url;
+}
+
+export async function startViewingAsPlayer(playerId: string) {
+  return startViewingAs(playerId, await headers());
+}
+
+export async function stopViewingAsPlayer() {
+  return stopViewingAs(await headers());
 }
 
 export async function signOut() {

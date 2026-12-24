@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { sendSignInLink } from "@/auth";
+import { redirect } from "next/navigation";
+import { sendSignInLink, startViewingAsPlayer } from "@/auth";
 import { removePasskey as removeStoredPasskey } from "@/lib/auth/passkeys";
 import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as players from "@/modules/players/server";
@@ -53,6 +54,15 @@ export const createPlayerSignInLink = players.authedAction(
     const protocol = host.startsWith("localhost") ? "http" : "https";
 
     return createSignInLink({ playerId: id, origin: `${protocol}://${host}` });
+  },
+);
+
+export const viewAsPlayer = players.authedAction(
+  z.string().min(1),
+  async (_actor, id) => {
+    const result = await startViewingAsPlayer(id);
+    if (!result.ok) return result;
+    redirect("/");
   },
 );
 

@@ -43,5 +43,11 @@ export function withRoundFixtures(fixtures: Fixtures) {
     return round;
   }
 
-  return { ...fixtures, yardages, completeCard, priorRound };
+  async function clubMemberOf(t: { club: { id: number } }) {
+    const player = await fixtures.player();
+    await fixtures.clubMember(t.club.id, player.id);
+    return player;
+  }
+
+  return { ...fixtures, yardages, completeCard, priorRound, clubMemberOf };
 }

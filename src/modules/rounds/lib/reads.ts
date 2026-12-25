@@ -11,6 +11,7 @@ import {
   seasons,
   tournaments,
 } from "@/db/schema";
+import { refuseTournamentEntry } from "./tournament-entry";
 
 export const getLowestRounds = cache(async (limit = 10) => {
   return db
@@ -108,3 +109,13 @@ export const getClosestGreenies = cache(async (limit = 10) => {
     .orderBy(asc(greenies.feet), asc(greenies.inches), desc(rounds.date))
     .limit(limit);
 });
+
+export async function isTournamentJoinable(
+  playerId: string,
+  tournamentId: number,
+  today: Date,
+): Promise<boolean> {
+  return (
+    (await refuseTournamentEntry(db, playerId, tournamentId, today)) === null
+  );
+}

@@ -1,15 +1,7 @@
 import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
-import {
-  greenies,
-  players,
-  roundScores,
-  rounds,
-  seasons,
-  tournaments,
-} from "@/db/schema";
-import { isClubMember } from "@/modules/clubs/server";
+import { greenies, players, roundScores, rounds } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
@@ -21,6 +13,10 @@ import {
   readRoundAccess,
   type RoundManageFailure,
 } from "./access";
+import {
+  ALREADY_IN_TOURNAMENT,
+  refuseTournamentEntry,
+} from "./tournament-entry";
 import {
   EVENT_KINDS,
   eventOf,
@@ -106,54 +102,6 @@ export async function joinTournament(
     }
     throw e;
   }
-}
-
-export async function canJoinTournament(
-  playerId: string,
-  tournamentId: number,
-  today: Date,
-): Promise<boolean> {
-  return (
-    (await refuseTournamentEntry(db, playerId, tournamentId, today)) === null
-  );
-}
-
-const TOURNAMENT_NOT_FOUND = "Tournament not found.";
-const ALREADY_IN_TOURNAMENT = "You already have a round for this tournament.";
-
-async function refuseTournamentEntry(
-  tx: Transaction | typeof db,
-  playerId: string,
-  tournamentId: number,
-  today: Date,
-): Promise<string | null> {
-  const [entry] = await tx
-    .select({
-      date: tournaments.date,
-      hasRound: exists(
-        tx
-          .select()
-          .from(rounds)
-          .where(
-            and(
-              eq(rounds.tournamentId, tournaments.id),
-              eq(rounds.playerId, playerId),
-            ),
-          ),
-      ),
-      isClubMember: isClubMember(playerId, seasons.clubId),
-    })
-    .from(tournaments)
-    .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
-    .where(eq(tournaments.id, tournamentId));
-  if (!entry) return TOURNAMENT_NOT_FOUND;
-  if (entry.hasRound) return ALREADY_IN_TOURNAMENT;
-  if (entry.date < today) {
-    return "This Tournament has already been played.";
-  }
-  return entry.isClubMember
-    ? null
-    : "Only Club Members can join this Tournament. Ask a Platform Admin to add you.";
 }
 
 export async function deleteRound(

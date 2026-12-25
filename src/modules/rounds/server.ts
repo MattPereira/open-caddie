@@ -5,6 +5,7 @@ export {
   getClosestGreenies,
   getLowestRounds,
   getPlayedEventsForPlayer,
+  isTournamentJoinable,
 } from "./lib/reads";
 export {
   getMatchRounds,
@@ -31,7 +32,6 @@ export {
   recordScorecardChanges,
 } from "./lib/scorecard-writes";
 export {
-  canJoinTournament,
   createRound,
   deleteRound,
   editEvent,

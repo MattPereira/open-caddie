@@ -2,7 +2,7 @@ import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { getAllMatches, getMatchById } from "@/modules/matches/server";
 import { displayName } from "@/modules/players";
 import {
-  canJoinTournament,
+  isTournamentJoinable,
   getPlayedEventsForPlayer,
 } from "@/modules/rounds/server";
 import { tournamentRankingByStrokes } from "@/modules/tournaments";
@@ -97,7 +97,11 @@ async function readTournament(
   const canJoin =
     !shared.isPlaying &&
     !isOver &&
-    (await canJoinTournament(viewer.playerId, id, parseDateOnly(viewer.today)));
+    (await isTournamentJoinable(
+      viewer.playerId,
+      id,
+      parseDateOnly(viewer.today),
+    ));
   return {
     ...shared,
     key: `tournament-${id}`,

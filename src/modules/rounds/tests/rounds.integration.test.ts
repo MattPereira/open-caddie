@@ -454,7 +454,7 @@ describe("Rounds", () => {
     });
   });
 
-  describe("can join Tournament", () => {
+  describe("is Tournament joinable", () => {
     it("is open to a Club Member with no Round, up to and including the day", async () => {
       const upcoming = await upcomingTournament();
       const today = await upcomingTournament("2030-06-15");
@@ -462,14 +462,18 @@ describe("Rounds", () => {
       await fixtures.clubMember(today.club.id, member.id);
 
       expect(
-        await rounds.canJoinTournament(
+        await rounds.isTournamentJoinable(
           member.id,
           upcoming.tournament.id,
           TODAY,
         ),
       ).toBe(true);
       expect(
-        await rounds.canJoinTournament(member.id, today.tournament.id, TODAY),
+        await rounds.isTournamentJoinable(
+          member.id,
+          today.tournament.id,
+          TODAY,
+        ),
       ).toBe(true);
     });
 
@@ -479,7 +483,7 @@ describe("Rounds", () => {
       await rounds.joinTournament(member.id, t.tournament.id, TODAY);
 
       expect(
-        await rounds.canJoinTournament(member.id, t.tournament.id, TODAY),
+        await rounds.isTournamentJoinable(member.id, t.tournament.id, TODAY),
       ).toBe(false);
     });
 
@@ -488,7 +492,7 @@ describe("Rounds", () => {
       const member = await clubMemberOf(t);
 
       expect(
-        await rounds.canJoinTournament(member.id, t.tournament.id, TODAY),
+        await rounds.isTournamentJoinable(member.id, t.tournament.id, TODAY),
       ).toBe(false);
     });
 
@@ -497,14 +501,14 @@ describe("Rounds", () => {
       const player = await fixtures.player();
 
       expect(
-        await rounds.canJoinTournament(player.id, t.tournament.id, TODAY),
+        await rounds.isTournamentJoinable(player.id, t.tournament.id, TODAY),
       ).toBe(false);
     });
 
     it("is closed for a Tournament that doesn't exist", async () => {
       const player = await fixtures.player();
 
-      expect(await rounds.canJoinTournament(player.id, 999_999, TODAY)).toBe(
+      expect(await rounds.isTournamentJoinable(player.id, 999_999, TODAY)).toBe(
         false,
       );
     });

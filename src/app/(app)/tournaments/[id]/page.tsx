@@ -13,7 +13,7 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UrlTabs } from "@/components/shared/url-tabs";
 import { findPlayerRound } from "@/modules/rounds";
 import {
-  canJoinTournament,
+  isTournamentJoinable,
   getEventRoundAccess,
 } from "@/modules/rounds/server";
 import { getPlayerToday } from "@/lib/dates/server";
@@ -66,7 +66,7 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
       ? getEventRoundAccess(currentPlayer.id, "tournament", tournamentId)
       : null,
     currentPlayer
-      ? canJoinTournament(currentPlayer.id, tournamentId, today)
+      ? isTournamentJoinable(currentPlayer.id, tournamentId, today)
       : false,
   ]);
 

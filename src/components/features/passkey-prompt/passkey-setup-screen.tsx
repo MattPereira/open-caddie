@@ -5,11 +5,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FingerPrintIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { siteName } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
-} from "@/components/layout/sign-in-scene";
+} from "@/components/shared/sign-in-scene";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

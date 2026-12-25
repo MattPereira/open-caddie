@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { joinTournament } from "../actions";
+import { joinTournament } from "@/app/(app)/tournaments/actions";
 
 export function JoinTournamentButton({
   tournamentId,

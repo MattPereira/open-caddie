@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/sidebar";
 import { signOutAction } from "@/app/login/actions";
 import { appNavItems } from "@/components/layout/app-nav-items";
-import { ReportBugDialog } from "@/components/layout/report-bug-dialog";
+import { ReportBugDialog } from "@/components/features/bug-report/report-bug-dialog";
 
 type SidebarPlayer = {
   name: string;

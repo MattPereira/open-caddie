@@ -6,11 +6,12 @@ import {
   getOneTapClientId,
   getSession,
 } from "@/auth";
-import { siteDescription, siteName } from "@/app/metadata";
+import { siteDescription } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
-} from "@/components/layout/sign-in-scene";
+} from "@/components/shared/sign-in-scene";
 import { LoginPageForm } from "./_components/login-page-form";
 import { returnPath } from "./return-path";
 import { describeSignInError } from "./sign-in-error";

@@ -1,11 +1,6 @@
 import type { StrokeIndexHole, NetScoringRound } from "@/modules/rounds/server";
 import { TableFrame } from "@/components/shared/responsive-table";
 import {
-  toSkinsView,
-  type SkinHoleRow,
-  type SkinPlayerView,
-} from "@/components/features/scores/skins";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -23,7 +18,12 @@ import {
 } from "@/components/ui/table";
 import { WinnerCard } from "@/components/domain/winner-card";
 import { cn } from "@/lib/utils";
-import { scoreMatchSkins } from "@/modules/matches";
+import {
+  scoreMatchSkins,
+  toSkinsView,
+  type MatchSkinHoleResult,
+  type SkinPlayerView,
+} from "@/modules/matches";
 
 export function SkinsContent({
   rounds,
@@ -102,7 +102,7 @@ function SkinsTable({
   holes,
   players,
 }: {
-  holes: SkinHoleRow[];
+  holes: MatchSkinHoleResult[];
   players: SkinPlayerView[];
 }) {
   return (
@@ -126,7 +126,7 @@ function SkinsFullTable({
   holes,
   players,
 }: {
-  holes: SkinHoleRow[];
+  holes: MatchSkinHoleResult[];
   players: SkinPlayerView[];
 }) {
   const frontNine = holes.slice(0, 9);
@@ -240,7 +240,7 @@ function SkinsNineTable({
   players,
 }: {
   label: string;
-  holes: SkinHoleRow[];
+  holes: MatchSkinHoleResult[];
   players: SkinPlayerView[];
 }) {
   const playerSkins = new Map<number, number>(

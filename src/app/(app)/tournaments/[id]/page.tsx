@@ -24,7 +24,7 @@ import { formatDate } from "@/lib/dates";
 import { PageContent } from "@/components/layout/page-content";
 import { UploadScorecardButton } from "@/components/features/scorecard-import/upload-scorecard-button";
 import { EditTournamentLink } from "./_components/edit-tournament-link";
-import { JoinTournamentButton } from "../_components/join-tournament-button";
+import { JoinTournamentButton } from "@/components/features/tournaments/join-tournament-button";
 import { WinnersTabContent } from "./_components/winners-tab-content";
 
 type TournamentPageProps = {

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { displayName } from "@/modules/players";
-import type { MatchFormValues } from "../schema";
+import type { MatchFormValues } from "@/app/(app)/matches/schema";
 import type { CourseOption, MatchPlayerOption } from "./match-sheet";
 import { selectClass } from "./select-class";
 

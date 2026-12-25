@@ -16,7 +16,7 @@ import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { PageContent } from "@/components/layout/page-content";
 import { UploadScorecardButton } from "@/components/features/scorecard-import/upload-scorecard-button";
 import { EditMatchButton } from "./_components/edit-match-button";
-import { MatchPlayTabContent } from "./_components/match-play-tab-content";
+import { MatchPlayTabContent } from "@/components/features/match-play/match-play-tab-content";
 import { SkinsTabContent } from "./_components/skins-tab-content";
 
 type MatchPageProps = {

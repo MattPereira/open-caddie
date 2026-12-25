@@ -12,11 +12,13 @@ import {
   RoundScoresCard,
   ScoreMetricSwitch,
   viewerRoundTint,
+} from "@/components/features/scores/round-scores-card";
+import {
+  toRoundScoreRow,
   type RoundScoreRow,
   type RoundScoresTableRound,
   type ScoreMetric,
-} from "@/components/features/scores/round-scores-card";
-import { toRoundScoreRow } from "@/components/features/scores/round-scores";
+} from "@/modules/rounds";
 import {
   ResponsiveTable,
   TableFrame,

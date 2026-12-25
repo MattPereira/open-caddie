@@ -1,9 +1,8 @@
 import type { NetScoringRound } from "@/modules/rounds/server";
-import type { MatchSkinHoleResult, MatchSkinsResult } from "@/modules/matches";
 import { displayName, getInitials } from "@/modules/players";
 import { required } from "@/lib/required";
+import type { MatchSkinsResult } from "./scoring";
 
-export type SkinHoleRow = MatchSkinHoleResult;
 export type SkinPlayerView = ReturnType<typeof toSkinsView>["players"][number];
 
 export function toSkinsView(

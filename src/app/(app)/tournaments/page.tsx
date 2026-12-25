@@ -7,7 +7,7 @@ import { getAllClubsWithSeasons } from "@/modules/clubs/server";
 import { getCoursesWithTees } from "@/modules/courses/server";
 import { getAllTournaments } from "@/modules/tournaments/server";
 import { getCurrentPlayer } from "@/modules/players/server";
-import { AddTournamentButton } from "./_components/add-tournament-button";
+import { AddTournamentButton } from "@/components/features/tournaments/add-tournament-button";
 import { TournamentsBrowser } from "./_components/tournaments-browser";
 
 export const dynamic = "force-dynamic";

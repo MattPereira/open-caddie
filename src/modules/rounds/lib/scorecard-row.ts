@@ -3,7 +3,7 @@ import type {
   DisplayRound,
   RoundHoleGreenie,
   RoundHoleScore,
-} from "@/modules/rounds/server";
+} from "./display-round-reads";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
 export type RoundScoresTableRound = Pick<

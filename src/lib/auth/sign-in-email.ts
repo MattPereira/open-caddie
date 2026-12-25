@@ -1,4 +1,4 @@
-import { siteName } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import { SIGN_IN_CODE_MINUTES, SIGN_IN_LINK_HOURS } from "./lifetimes";
 
 const SENDER = `${siteName} <auth@login.opencaddie.app>`;

@@ -10,7 +10,7 @@ import {
   type CourseOption,
   type MatchPlayerOption,
   type MatchSheetMatch,
-} from "../../_components/match-sheet";
+} from "@/components/features/matches/match-sheet";
 
 type EditMatchButtonProps = {
   match: MatchSheetMatch;

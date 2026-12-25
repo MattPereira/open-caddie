@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ClientErrorCapture } from "@/components/layout/client-error-capture";
-import { HydrationMarker } from "@/components/layout/hydration-marker";
+import { ClientErrorCapture } from "@/components/features/bug-report/client-error-capture";
+import { HydrationMarker } from "./_components/hydration-marker";
 import { InstallPromptListener } from "@/components/features/install-app/install-prompt-listener";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { brandFont } from "@/app/fonts";
-import { siteDescription, siteName } from "@/app/metadata";
+import { siteDescription } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import { darkBackground, lightBackground } from "@/app/theme-colors";
 import "./globals.css";
 

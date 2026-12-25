@@ -18,7 +18,7 @@ import { PageContent } from "@/components/layout/page-content";
 import { RoundActions } from "./_components/round-actions";
 import { StatTile } from "@/components/shared/stat-tile";
 import { RoundScoresCard } from "@/components/features/scores/round-scores-card";
-import { toRoundScoreRow } from "@/components/features/scores/round-scores";
+import { toRoundScoreRow } from "@/modules/rounds";
 
 type RoundPageProps = {
   params: Promise<{

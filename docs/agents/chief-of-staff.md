@@ -6,7 +6,7 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Let sessions reach you
 
-Sessions tell you their work is ready with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+Sessions tell you their work is ready with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
 
 ## Who decides
 

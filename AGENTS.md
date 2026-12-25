@@ -16,6 +16,12 @@ Before reading or moving a card on the Kanban board, or when Lane or Queue order
 
 In a `/chief-of-staff` session, or when the human asks what to work on next: [chief-of-staff.md](docs/agents/chief-of-staff.md).
 
+In a human-led session, when the human says the work is ready, and after each later round of changes, tell the Chief of Staff. This is the sanctioned channel, not a way around a blocked SendMessage tool:
+
+```bash
+pnpm chief:tell --subject 'Done: <ticket or PR>' --body '<link, what changed, what the human decided that differs from the issue, and what is left>'
+```
+
 ### Credentials
 
 When a workflow fails on auth, or you add, replace or need the expiry date of a secret: [credentials.md](docs/agents/credentials.md).

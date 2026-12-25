@@ -178,6 +178,12 @@ Commit the page straight to master and push it, as **Saving** in the wiki's `REA
 
 ## 6. Report
 
+Once the page is pushed, or as soon as you can't finish, tell the Chief of Staff:
+
+```bash
+pnpm chief:tell --subject 'AFK Retro <n> <done or stopped>' --body '<page link and the Findings filed or reopened, or what stopped you>'
+```
+
 Your last message is this session's only report, so it always holds these, in this order:
 
 1. The page's table, with nothing above it. Under it, one line: how many runs, the total cost and how many runs wait.

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { FingerPrintIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 
+import { OfferRow } from "@/components/shared/offer-row";
 import { Button } from "@/components/ui/button";
 import { hasBuiltInAuthenticator } from "@/lib/auth/passkey-client";
 import { PasskeySetupScreen } from "./passkey-setup-screen";
@@ -18,29 +18,27 @@ export function PasskeySetupRow({ playerId }: { playerId: string }) {
 
   if (!isAvailable) return null;
   return (
-    <section
-      aria-label="Faster sign-in"
-      className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center"
+    <OfferRow
+      label="Faster sign-in"
+      icon={FingerPrintIcon}
+      text="Sign in with your face or fingerprint next time"
+      action={
+        <Button
+          size="xl"
+
+          className="min-w-24"
+          onClick={() => setIsOpen(true)}
+        >
+          Set it up
+        </Button>
+      }
     >
-      <div className="flex flex-1 items-center gap-3">
-        <HugeiconsIcon
-          icon={FingerPrintIcon}
-          className="size-8 shrink-0"
-          aria-hidden
-        />
-        <p className="text-base font-medium text-balance">
-          Sign in with your face or fingerprint next time
-        </p>
-      </div>
-      <Button size="xl" variant="secondary" onClick={() => setIsOpen(true)}>
-        Set it up
-      </Button>
       {isOpen ? (
         <PasskeySetupScreen
           playerId={playerId}
           onClose={() => setIsOpen(false)}
         />
       ) : null}
-    </section>
+    </OfferRow>
   );
 }

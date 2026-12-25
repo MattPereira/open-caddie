@@ -1,19 +1,14 @@
 "use client";
 
 import {
-  Cancel01Icon,
+  Download01Icon,
   PlusSignIcon,
   SquareArrowUp02Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
+import { OfferRow } from "@/components/shared/offer-row";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -37,38 +32,28 @@ export function InstallAppBanner() {
   if (mode === "hidden") return null;
 
   return (
-    <Alert
-      variant="default"
-      icon={null}
-      className="has-data-[slot=alert-action]:pr-2.5"
-    >
-      <AlertTitle className="pr-8">Install mobile app</AlertTitle>
-      <AlertDescription>
-        For full screen experience with push notifications and offline mode
-      </AlertDescription>
-      <AlertAction className="top-1">
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          onClick={dismiss}
-          aria-label="Dismiss"
-        >
-          <HugeiconsIcon icon={Cancel01Icon} />
-        </Button>
-      </AlertAction>
-      <div className="col-span-full mt-2">
-        {mode === "prompt" ? (
-          <Button size="lg" className="w-full" onClick={install}>
+    <OfferRow
+      label="Install mobile app"
+      icon={Download01Icon}
+      text="Install the app for full screen and offline mode"
+      action={
+        mode === "prompt" ? (
+          <Button
+            size="xl"
+
+            className="min-w-24"
+            onClick={install}
+          >
             Install
           </Button>
         ) : (
           <Popover>
             <PopoverTrigger asChild>
-              <Button size="lg" className="w-full">
+              <Button size="xl" className="min-w-24">
                 Install
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="flex flex-col gap-3">
+            <PopoverContent align="end" className="flex flex-col gap-3">
               <PopoverHeader>
                 <PopoverTitle>Add to Home Screen</PopoverTitle>
               </PopoverHeader>
@@ -90,8 +75,8 @@ export function InstallAppBanner() {
               </Button>
             </PopoverContent>
           </Popover>
-        )}
-      </div>
-    </Alert>
+        )
+      }
+    />
   );
 }

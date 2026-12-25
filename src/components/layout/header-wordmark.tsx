@@ -1,12 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 export function HeaderWordmark() {
-  const pathname = usePathname();
-  if (pathname === "/") return <span aria-hidden />;
-
   return (
     <Link
       href="/"

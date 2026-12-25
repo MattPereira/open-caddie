@@ -178,7 +178,7 @@ Commit the page straight to master and push it, as **Saving** in the wiki's `REA
 
 ## 6. Report
 
-Once the page is pushed, or as soon as you can't finish, tell the Chief of Staff:
+Once the page is pushed, or as soon as you can't finish, tell the Chief of Staff. This is the sanctioned channel, not a way around a blocked SendMessage tool:
 
 ```bash
 pnpm chief:tell --subject 'AFK Retro <n> <done or stopped>' --body '<page link and the Findings filed or reopened, or what stopped you>'

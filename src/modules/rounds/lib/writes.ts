@@ -87,7 +87,6 @@ export async function joinTournament(
   try {
     return await db.transaction(async (tx): Promise<CreateRoundResult> => {
       const event = await readEventRoundValues(tx, { tournamentId });
-      if (!event) return { ok: false, error: TOURNAMENT_NOT_FOUND };
       const refusal = await refuseTournamentEntry(
         tx,
         playerId,
@@ -97,7 +96,7 @@ export async function joinTournament(
       if (refusal) return { ok: false, error: refusal };
       const [row] = await tx
         .insert(rounds)
-        .values({ ...event, playerId })
+        .values({ ...required(event, "tournament"), playerId })
         .returning({ id: rounds.id });
       return { ok: true, roundId: row.id };
     });

@@ -110,6 +110,16 @@ describe("the headline Event the Player isn't in", () => {
     expect(headline).toEqual({ kind: "tournament", id: 2 });
   });
 
+  it("is the first created of two Events they're in on the same date", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(2, "2026-06-20"), tournament(1, "2026-06-20")],
+      played: [playedTournament(1), playedTournament(2)],
+    });
+
+    expect(headline).toEqual({ kind: "tournament", id: 1 });
+  });
+
   it("is ahead of their last Event", () => {
     const { headline } = selectHomeEvents({
       ...base,

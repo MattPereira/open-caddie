@@ -36,8 +36,8 @@ export function selectHomeEvents({
   ].map((event) => ({ ...event, isPlaying: true }));
   const joinable = tournaments
     .filter(
-      ({ id, date, clubId }) =>
-        date >= today && clubIds.includes(clubId) && !playedTournaments.has(id),
+      ({ id, clubId }) =>
+        clubIds.includes(clubId) && !playedTournaments.has(id),
     )
     .map(({ id, date }) => ({
       kind: "tournament" as const,
@@ -49,10 +49,7 @@ export function selectHomeEvents({
     .filter(({ date }) => date >= today)
     .sort(soonestFirst)
     .at(0);
-  const last = mine
-    .filter(({ date }) => date < today)
-    .sort(newestFirst)
-    .at(0);
+  const last = mine.sort(newestFirst).at(0);
 
   const recent = <T extends DatedEvent>(
     kind: EventRef["kind"],

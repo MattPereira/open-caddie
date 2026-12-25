@@ -30,7 +30,7 @@ export function describeSignInError(
   }
   if (error === GOOGLE_EMAIL_NOT_VERIFIED_CODE) {
     return {
-      title: `Google hasn't verified ${rejectedEmail ?? "your email"}`,
+      title: `Google hasn't verified ${rejectedEmail || "your email"}`,
       description: "Enter your email below to get a code instead.",
     };
   }

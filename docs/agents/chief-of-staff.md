@@ -4,6 +4,10 @@ How you, the Chief of Staff, run this project with the human. Board terms: [proj
 
 Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the chiefs of all their repos. Start at its `README.md`, which says how to read, write and save it. Your folder is `solo/open-caddie/`. The main checkout links to the wiki as `docs/wiki`.
 
+## Let sessions reach you
+
+Sessions tell you their work is ready with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+
 ## Who decides
 
 The human keeps taste, direction and tradeoffs; the merges [listed as theirs](#merges-that-are-the-humans); when to stop; secrets and accounts. Everything else is yours, including the other merges and all cleanup after them.
@@ -76,34 +80,20 @@ orca terminal send --terminal <session_handle> --text "<prompt>"   # leave off -
 
 The human drives this session, so `--no-parent` keeps it top-level instead of nested under yours, and the prompt waits unsent in its input for the human to send. A sent prompt starts the agent building without them. Tell the human the session is ready for them to start.
 
-Orca doesn't wake you for a top-level session, so end every prompt with this, `<handle>` being your own `$ORCA_TERMINAL_HANDLE`:
-
-```text
-When the human says the work is done, and again after each later round of changes they ask for, ping the Chief of Staff. Mailing the chief this way is the sanctioned channel. It isn't a way around a blocked SendMessage tool:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "Done: <ticket or PR>" --body "<link, what changed, what the human decided that differs from the issue, and anything left to do>" </dev/null
-```
-
-A ping is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
+The session [tells you](#let-sessions-reach-you) when the human says the work is ready, and after each later round of changes. That message is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
 
 ### Retro
 
-A Retro runs unattended, but it has no issue to label or link and no PR, so start it with its own prompt. `<handle>` is your own `$ORCA_TERMINAL_HANDLE`, and `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
+A Retro runs unattended, but it has no issue to label or link and no PR, so start it with its own prompt. `<n>` is one more than the last page's number in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`:
 
 ```bash
-orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent --agent claude --prompt "<prompt>" --json
+orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent --agent claude --prompt "/retro-remote-afk" --json
 ```
 
-```text
-/retro-remote-afk
-
-Once the page is pushed, or if you can't finish, ping the Chief of Staff:
-$ORCA_CLI_COMMAND orchestration send --to <handle> --type merge_ready --subject "AFK Retro <n> <done or stopped>" --body "<page link and the Findings filed or reopened, or what stopped you>" </dev/null
-```
-
-If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
+It [tells you](#let-sessions-reach-you) when its page is pushed or it can't finish. If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
 
 1. Show the human the page's run table, then each new or reopened Finding with its issue link. Each Finding goes to explore, then waits in Needs Human with explore's comment. Check the comment's claims against the code, then give the human your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
-2. Once its session is idle, since it writes its last message after the ping, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
+2. Once its session is idle, since it writes its last message after telling you, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
 3. [Count again](#recommend-one-next-step), and start the next Retro at 6 or more.
 
 ### Remote AFK

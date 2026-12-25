@@ -46,6 +46,8 @@
     "db:drop-worktree": "tsx scripts/db/drop-worktree.ts",
     "spike:scorecard": "tsx evals/scorecard-import/spike.ts",
     "neon": "neon --config-dir .neon-local --no-analytics",
+    "chief:here": "node scripts/chief/address.ts here",
+    "chief:tell": "node scripts/chief/address.ts tell",
     "prepare": "husky",
     "seed:images": "tsx scripts/seed/images/build.ts",
     "icons": "tsx scripts/icons/generate.ts"

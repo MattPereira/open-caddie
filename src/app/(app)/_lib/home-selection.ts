@@ -2,6 +2,8 @@ const LIST_LIMIT = 3;
 
 type DatedEvent = { id: number; date: string };
 
+type HeadlineCandidate = DatedEvent & { isPlaying: boolean };
+
 export type EventRef = { kind: "tournament" | "match"; id: number };
 
 type SelectionInput = {
@@ -86,10 +88,7 @@ function toRef(event: EventRef | undefined): EventRef | null {
   return event ? { kind: event.kind, id: event.id } : null;
 }
 
-function soonestFirst(
-  a: DatedEvent & { isPlaying: boolean },
-  b: DatedEvent & { isPlaying: boolean },
-) {
+function soonestFirst(a: HeadlineCandidate, b: HeadlineCandidate) {
   return (
     a.date.localeCompare(b.date) ||
     Number(b.isPlaying) - Number(a.isPlaying) ||

@@ -6,6 +6,7 @@ export {
   getClubByHandle,
   getClubMemberIds,
   getClubMembersByHandle,
+  getClubsForPlayer,
 } from "./lib/reads";
 export { isClubMember } from "./lib/membership";
 export {

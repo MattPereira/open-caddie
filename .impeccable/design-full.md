@@ -221,7 +221,7 @@ A warm, low-chroma taupe neutral system with one confident green, plus red and a
 ## Layout
 
 - **Single column, mobile-first.** Pages sit in a centered `main` up to 896px wide (`max-w-4xl`), with 16px padding on phones and 32px from `sm` (640px) up. Page sections stack with a 24px gap.
-- **Navigation** is a shadcn sidebar: an off-canvas sheet on mobile, a collapsible rail on desktop. The header centers the Damion wordmark, except on the home route.
+- **Navigation** is a shadcn sidebar: an off-canvas sheet on mobile, a collapsible rail on desktop. The header centers the Damion wordmark.
 - **Cards** carry 16px internal padding (12px in the `sm` size) and an 8px gap between header and content. Card grids collapse to a single column on mobile.
 - **Tables:**
   - **Scorecard tables** are fixed-layout: 32px hole columns, a sticky 144px Player column, and Out/In/Tot columns divided by vertical rules and tinted muted. On narrow screens they scroll horizontally inside a rounded frame rather than reflowing.
@@ -313,7 +313,15 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 - **Course name:** bottom-left, white, Display size.
 - **Date:** top-right, white, 14–16px.
 - **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
-- **Frame:** `HeroFrame` (`src/components/domain/hero-frame.tsx`) holds the frame and scrim; the course hero and the home page hero both use it.
+- **Frame:** `HeroFrame` (`src/components/domain/hero-frame.tsx`) holds the frame and scrim.
+
+### Headline Card
+
+The first card on the home page: the Player's live Round, or else an Event of theirs, under a course photo that links to it.
+
+- **Photo:** 16:9 (21:9 from `sm`), taller than the Course Hero because it opens the page. The scrim darkens towards the bottom (10% → 35% → 80%), where the course name and one line of status sit.
+- **No photo:** as the Course Hero.
+- **Below the photo:** the button for what to do next, then the Round's scores so far.
 
 ### Scorecard Table (signature)
 

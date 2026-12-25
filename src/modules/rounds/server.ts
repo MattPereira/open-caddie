@@ -4,6 +4,7 @@ export {
   getActiveRoundForPlayer,
   getClosestGreenies,
   getLowestRounds,
+  getPlayedEventsForPlayer,
 } from "./lib/reads";
 export {
   getMatchRounds,

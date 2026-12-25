@@ -5,7 +5,7 @@ import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { CardGrid } from "@/components/shared/card-grid";
-import { RoundCard } from "@/components/domain/round-card";
+import { RoundCard } from "./round-card";
 import { SearchInput } from "@/components/shared/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";

@@ -4,15 +4,15 @@ import {
   ResponsiveTable,
   TableFrame,
 } from "@/components/shared/responsive-table";
-import { countedRoundsLine } from "@/components/features/standings/counted-rounds-line";
+import { countedRoundsLine } from "@/modules/clubs";
 import {
   StandingsDesktopRowGroup,
   type DesktopStanding,
-} from "@/components/features/standings/standings-desktop-row";
+} from "./standings-desktop-row";
 import {
   StandingsMobileRow,
   type MobileStanding,
-} from "@/components/features/standings/standings-mobile-row";
+} from "./standings-mobile-row";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SeasonStandings } from "@/modules/seasons/server";
 import { cn } from "@/lib/utils";

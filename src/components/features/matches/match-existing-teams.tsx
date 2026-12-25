@@ -8,7 +8,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { displayName } from "@/modules/players";
-import type { MatchFormValues } from "../schema";
+import type { MatchFormValues } from "@/app/(app)/matches/schema";
 import type { MatchSheetRound } from "./match-sheet";
 
 export function MatchExistingTeams({

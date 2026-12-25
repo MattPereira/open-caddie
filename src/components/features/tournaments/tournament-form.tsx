@@ -41,8 +41,11 @@ import {
   createTournament,
   deleteTournament,
   updateTournament,
-} from "../actions";
-import { TournamentFormSchema, type TournamentFormValues } from "../schema";
+} from "@/app/(app)/tournaments/actions";
+import {
+  TournamentFormSchema,
+  type TournamentFormValues,
+} from "@/app/(app)/tournaments/schema";
 
 type TournamentFormOutput = z.output<typeof TournamentFormSchema>;
 

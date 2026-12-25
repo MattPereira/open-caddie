@@ -8,7 +8,7 @@ import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UrlTabs } from "@/components/shared/url-tabs";
 import { PageContent } from "@/components/layout/page-content";
 import { CourseHero } from "@/components/domain/course-hero";
-import { TournamentForm } from "../../_components/tournament-form";
+import { TournamentForm } from "@/components/features/tournaments/tournament-form";
 import { getAllClubsWithSeasons } from "@/modules/clubs/server";
 import { getCoursesWithTees } from "@/modules/courses/server";
 import {

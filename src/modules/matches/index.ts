@@ -9,7 +9,7 @@ export {
   scoreMatchSkins,
   type MatchPlayStatus,
   type MatchSkinHoleResult,
-  type MatchSkinsResult,
   type ScoredContest,
   type ScoringRound,
 } from "./lib/scoring";
+export { toSkinsView, type SkinPlayerView } from "./lib/skins-view";

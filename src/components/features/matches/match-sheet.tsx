@@ -29,7 +29,11 @@ import {
   SheetFooterActions,
 } from "@/components/shared/sheet-actions";
 import { matchFormatPolicy } from "@/modules/matches";
-import { createMatch, deleteMatch, updateMatch } from "../actions";
+import {
+  createMatch,
+  deleteMatch,
+  updateMatch,
+} from "@/app/(app)/matches/actions";
 import { DatePickerField, toIsoDate } from "./date-picker-field";
 import { MatchExistingTeams } from "./match-existing-teams";
 import { MatchPlayerPicker } from "./match-player-picker";
@@ -46,7 +50,7 @@ import {
   type MatchCreateValues,
   type MatchFormat,
   type MatchFormValues,
-} from "../schema";
+} from "@/app/(app)/matches/schema";
 
 const FOUR_BALL_POLICY = matchFormatPolicy("four_ball_match_play");
 

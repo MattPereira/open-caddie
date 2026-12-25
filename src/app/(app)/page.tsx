@@ -22,8 +22,8 @@ import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
 import { getHomeEvents } from "./_lib/home-events";
 import { getHomeStandings } from "./_lib/home-standings";
-import { AddMatchButton } from "./matches/_components/add-match-button";
-import { AddTournamentButton } from "./tournaments/_components/add-tournament-button";
+import { AddMatchButton } from "@/components/features/matches/add-match-button";
+import { AddTournamentButton } from "@/components/features/tournaments/add-tournament-button";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Open Caddie",

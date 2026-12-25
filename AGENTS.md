@@ -36,6 +36,10 @@ Follow [CODING_STANDARDS.md](./CODING_STANDARDS.md).
 
 Domain code is moving into deep modules: see [src/modules/README.md](./src/modules/README.md) before adding or importing one. `pnpm lint:boundaries`, `pnpm check:module-tests` and `pnpm check:export-collisions` enforce it.
 
+### Components
+
+Before you add, move or share a component, or when `pnpm lint:boundaries` rejects a component import: [src/components/README.md](./src/components/README.md).
+
 ### Integration tests
 
 Integration test files share modules, so they must not mock one themselves: see [src/test/README.md](./src/test/README.md) before writing one.

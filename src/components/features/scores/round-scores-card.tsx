@@ -7,17 +7,9 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import type {
-  RoundScoreRow,
-  ScoreMetric,
-} from "@/components/features/scores/round-scores";
+import type { RoundScoreRow, ScoreMetric } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
-export type {
-  RoundScoreRow,
-  RoundScoresTableRound,
-  ScoreMetric,
-} from "@/components/features/scores/round-scores";
 import { StatTile } from "@/components/shared/stat-tile";
 
 const frontNine = HOLE_NUMBERS.slice(0, 9);

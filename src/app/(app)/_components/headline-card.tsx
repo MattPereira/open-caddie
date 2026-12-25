@@ -65,18 +65,11 @@ export function EventHeadlineCard({
         <span className="font-medium">{event.title}</span>
         <span className="text-muted-foreground">{event.detail}</span>
       </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button
-          asChild
-          size="2xl"
-          variant={isUpcoming ? "default" : "secondary"}
-        >
-          <Link href={event.href}>
-            {isUpcoming ? `See ${eventName}` : "See results"}
-          </Link>
-        </Button>
-        <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
-      </div>
+      <Button asChild size="2xl" variant="secondary">
+        <Link href={event.href}>
+          {isUpcoming ? `See ${eventName}` : "See results"}
+        </Link>
+      </Button>
     </CourseCard>
   );
 }
@@ -99,7 +92,7 @@ export function StartRoundCard({ hasPlayed }: { hasPlayed: boolean }) {
   );
 }
 
-function StartRoundButton({
+export function StartRoundButton({
   variant = "default",
 }: {
   variant?: "default" | "secondary";

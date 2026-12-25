@@ -16,6 +16,7 @@ import { EventsSection } from "./_components/events-section";
 import {
   ActiveRoundCard,
   EventHeadlineCard,
+  StartRoundButton,
   StartRoundCard,
 } from "./_components/headline-card";
 import { StandingsSection } from "./_components/standings-section";
@@ -72,9 +73,15 @@ export default async function Home() {
       </div>
 
       {activeRound ? (
-        <ActiveRoundCard round={activeRound} today={today} />
+        <>
+          <ActiveRoundCard round={activeRound} today={today} />
+          <StartRoundButton variant="secondary" />
+        </>
       ) : events.headline ? (
-        <EventHeadlineCard event={events.headline} today={today} />
+        <>
+          <EventHeadlineCard event={events.headline} today={today} />
+          <StartRoundButton />
+        </>
       ) : (
         <StartRoundCard hasPlayed={events.hasPlayed} />
       )}

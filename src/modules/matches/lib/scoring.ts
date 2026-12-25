@@ -1,5 +1,9 @@
 import type { MatchFormat } from "@/db/schema";
-import { HOLE_COUNT, HOLE_NUMBERS } from "@/modules/courses";
+import {
+  HOLE_COUNT,
+  HOLE_NUMBERS,
+  handicapStrokesOnHole,
+} from "@/modules/courses";
 import { matchFormatPolicy } from "./formats";
 
 export type ScoringRound = {
@@ -483,10 +487,7 @@ function getReceivedStrokesOnHole({
 }) {
   if (strokeIndex == null) return 0;
 
-  return (
-    Math.floor(totalReceivedStrokes / HOLE_COUNT) +
-    (strokeIndex <= totalReceivedStrokes % HOLE_COUNT ? 1 : 0)
-  );
+  return handicapStrokesOnHole(totalReceivedStrokes, strokeIndex);
 }
 
 function getWinningSideId(results: MatchPlaySideHoleResult[]) {

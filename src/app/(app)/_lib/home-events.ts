@@ -1,17 +1,36 @@
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { getAllMatches, getMatchById } from "@/modules/matches/server";
-import { displayName } from "@/modules/players";
+import { displayName, getInitials } from "@/modules/players";
 import {
   isTournamentJoinable,
   getPlayedEventsForPlayer,
 } from "@/modules/rounds/server";
-import { tournamentRankingByStrokes } from "@/modules/tournaments";
+import {
+  tournamentLeaderboard,
+  tournamentRankingByStrokes,
+} from "@/modules/tournaments";
 import {
   getAllTournaments,
   getTournamentById,
 } from "@/modules/tournaments/server";
 import { selectHomeEvents, type EventRef } from "./home-selection";
 import { summarizeMatch } from "./match-summary";
+
+const LEADER_LIMIT = 3;
+
+type HomePlayer = {
+  playerId: string;
+  name: string;
+  initials: string;
+  image: string | null;
+  isViewer: boolean;
+};
+
+export type HomeLeader = HomePlayer & {
+  thru: number;
+  isComplete: boolean;
+  netToPar: number;
+};
 
 export type HomeEvent = {
   key: string;
@@ -27,6 +46,8 @@ export type HomeEvent = {
   detail: string;
   viewerStrokes: number | null;
   joinableTournamentId: number | null;
+  players: HomePlayer[];
+  leaders: HomeLeader[];
 };
 
 type Viewer = { playerId: string; today: string };
@@ -63,10 +84,9 @@ export async function getHomeEvents({
     (await Promise.all(refs.map((ref) => readEvent(ref, viewer)))).filter(
       (event) => event !== null,
     );
+  const headlineRef = activeEvent ?? selected.headline;
   const [headline, recentTournaments, recentMatches] = await Promise.all([
-    selected.headline && !activeEvent
-      ? readEvent(selected.headline, viewer)
-      : null,
+    headlineRef ? readEvent(headlineRef, viewer) : null,
     readAll(selected.tournaments),
     readAll(selected.matches),
   ]);
@@ -109,6 +129,16 @@ async function readTournament(
     href: `/tournaments/${id}`,
     title: tournament.clubName,
     joinableTournamentId: canJoin ? id : null,
+    leaders: tournamentLeaderboard(
+      tournament.rounds.filter((round) => !isOver || round.isComplete),
+    )
+      .slice(0, LEADER_LIMIT)
+      .map(({ round, thru, netToPar }) => ({
+        ...homePlayer(round, viewer),
+        thru,
+        isComplete: round.isComplete,
+        netToPar,
+      })),
     detail:
       isOver && winner?.netStrokes != null
         ? `${displayName(winner)} won, net ${winner.netStrokes.toFixed(1)}`
@@ -138,6 +168,7 @@ async function readMatch(
     href: `/matches/${id}`,
     title,
     joinableTournamentId: null,
+    leaders: [],
     detail: outcome,
   };
 }
@@ -147,15 +178,15 @@ function sharedFields(
     date: Date;
     courseName: string;
     courseImgUrl: string | null;
-    rounds: {
-      playerId: string;
+    rounds: (Parameters<typeof homePlayer>[0] & {
       isComplete: boolean;
       recordedStrokesCount: number;
       totalStrokes: number;
-    }[];
+    })[];
   },
-  { playerId, today }: Viewer,
+  viewer: Viewer,
 ) {
+  const { playerId, today } = viewer;
   const date = toIsoDate(event.date);
   const viewerRound = event.rounds.find((round) => round.playerId === playerId);
   const thru = Math.max(
@@ -170,9 +201,29 @@ function sharedFields(
       date === today &&
       thru > 0 &&
       event.rounds.some((round) => !round.isComplete),
+    players: event.rounds.map((round) => homePlayer(round, viewer)),
     isPlaying: viewerRound !== undefined,
     thru,
     viewerStrokes: viewerRound?.isComplete ? viewerRound.totalStrokes : null,
+  };
+}
+
+function homePlayer(
+  round: {
+    playerId: string;
+    firstName: string | null;
+    lastName: string | null;
+    username: string | null;
+    image: string | null;
+  },
+  viewer: Viewer,
+): HomePlayer {
+  return {
+    playerId: round.playerId,
+    name: displayName(round),
+    initials: getInitials(round),
+    image: round.image,
+    isViewer: round.playerId === viewer.playerId,
   };
 }
 

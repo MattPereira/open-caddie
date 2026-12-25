@@ -1,3 +1,4 @@
+export { formatNetToPar, tournamentLeaderboard } from "./lib/leaderboard";
 export { comparePairingMembers, PAIRING_MAX_MEMBERS } from "./lib/pairings";
 export {
   greenieWinners,

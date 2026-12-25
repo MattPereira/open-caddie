@@ -100,7 +100,7 @@ _Avoid_: Tournament group (already a rejected synonym for Season), foursome (a P
 The final order of a Tournament's Complete Rounds, by net strokes or by putts, that its Standings points follow.
 
 **Tournament Leaderboard**:
-The live order of a Tournament's Rounds during play, including Rounds not yet complete.
+The live order of a Tournament's Rounds during play, by Net to Par, including Rounds not yet complete. Once every Round is complete, it matches the Tournament Ranking by net strokes.
 _Avoid_: Tournament Ranking (for the live view)
 
 **Tournament Skins**:
@@ -152,6 +152,10 @@ _Avoid_: handicap index, GHIN
 **Player Index Override**:
 A Player Index entered by hand on a Match Round in place of a computed one.
 _Avoid_: handicap index override, playing handicap override
+
+**Net to Par**:
+A Round's strokes on the holes played so far, less the Playing Handicap strokes that fall on those holes, compared with their par. It lets Players with different handicaps and different holes played be ranked together. Strokes go to holes in Stroke Index order, any leftover fraction to the next hole, and a plus Player gives theirs back from the easiest hole up.
+_Avoid_: live net, projected net
 
 **Course Handicap**:
 A Player Index scaled to one Course's slope.

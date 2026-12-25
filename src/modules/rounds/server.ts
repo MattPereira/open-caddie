@@ -30,7 +30,13 @@ export {
   changeRoundSettings,
   recordScorecardChanges,
 } from "./lib/scorecard-writes";
-export { createRound, deleteRound, editEvent } from "./lib/writes";
+export {
+  canJoinTournament,
+  createRound,
+  deleteRound,
+  editEvent,
+  joinTournament,
+} from "./lib/writes";
 export {
   deleteEventRounds,
   insertEventRounds,

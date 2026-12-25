@@ -2,7 +2,9 @@
 
 import { z } from "zod";
 
+import { getPlayerToday } from "@/lib/dates/server";
 import { authedAction } from "@/modules/players/server";
+import * as rounds from "@/modules/rounds/server";
 import * as tournaments from "@/modules/tournaments/server";
 import { TournamentFormSchema, TournamentUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
@@ -35,6 +37,14 @@ export const deleteTournament = authedAction(
   z.number().int().positive(),
   async (actor, id) =>
     refreshIfOk(await tournaments.deleteTournament(actor.id, id)),
+);
+
+export const joinTournament = authedAction(
+  z.number().int().positive(),
+  async (actor, id) =>
+    refreshIfOk(
+      await rounds.joinTournament(actor.id, id, await getPlayerToday()),
+    ),
 );
 
 const AddPlayersSchema = z.object({

@@ -55,51 +55,49 @@ export async function createRound(
 ): Promise<CreateRoundResult> {
   const { courseHandle, date, tournamentId, teeId } = values;
 
-  let source:
-    | { kind: "casual"; values: typeof rounds.$inferInsert }
-    | { kind: "tournament"; tournamentId: number };
-  if (tournamentId == null) {
-    const courseId = await getCourseIdByHandle(courseHandle);
-    if (!courseId) {
-      return { ok: false, error: "Course not found." };
-    }
-    if (teeId == null) {
-      return { ok: false, error: "Tees are required." };
-    }
-    if (!(await isTeeForCourse(teeId, courseId))) {
-      return {
-        ok: false,
-        error: "Selected tees do not belong to this course.",
-      };
-    }
-    source = {
-      kind: "casual",
-      values: { playerId, courseId, teeId, date: parseDateOnly(date) },
-    };
-  } else {
-    source = { kind: "tournament", tournamentId };
+  if (tournamentId != null) {
+    return joinTournament(playerId, tournamentId, today);
   }
 
+  const courseId = await getCourseIdByHandle(courseHandle);
+  if (!courseId) {
+    return { ok: false, error: "Course not found." };
+  }
+  if (teeId == null) {
+    return { ok: false, error: "Tees are required." };
+  }
+  if (!(await isTeeForCourse(teeId, courseId))) {
+    return {
+      ok: false,
+      error: "Selected tees do not belong to this course.",
+    };
+  }
+  const [row] = await db
+    .insert(rounds)
+    .values({ playerId, courseId, teeId, date: parseDateOnly(date) })
+    .returning({ id: rounds.id });
+  return { ok: true, roundId: row.id };
+}
+
+export async function joinTournament(
+  playerId: string,
+  tournamentId: number,
+  today: Date,
+): Promise<CreateRoundResult> {
   try {
     return await db.transaction(async (tx): Promise<CreateRoundResult> => {
-      let roundValues: typeof rounds.$inferInsert;
-      if (source.kind === "casual") {
-        roundValues = source.values;
-      } else {
-        const event = await readEventRoundValues(tx, {
-          tournamentId: source.tournamentId,
-        });
-        if (!event) return { ok: false, error: "Tournament not found." };
-        const refusal = await refuseTournamentEntry(tx, playerId, today, {
-          tournamentId: source.tournamentId,
-          date: event.date,
-        });
-        if (refusal) return { ok: false, error: refusal };
-        roundValues = { ...event, playerId };
-      }
+      const event = await readEventRoundValues(tx, { tournamentId });
+      if (!event) return { ok: false, error: TOURNAMENT_NOT_FOUND };
+      const refusal = await refuseTournamentEntry(
+        tx,
+        playerId,
+        tournamentId,
+        today,
+      );
+      if (refusal) return { ok: false, error: refusal };
       const [row] = await tx
         .insert(rounds)
-        .values(roundValues)
+        .values({ ...event, playerId })
         .returning({ id: rounds.id });
       return { ok: true, roundId: row.id };
     });
@@ -111,16 +109,28 @@ export async function createRound(
   }
 }
 
+export async function canJoinTournament(
+  playerId: string,
+  tournamentId: number,
+  today: Date,
+): Promise<boolean> {
+  return (
+    (await refuseTournamentEntry(db, playerId, tournamentId, today)) === null
+  );
+}
+
+const TOURNAMENT_NOT_FOUND = "Tournament not found.";
 const ALREADY_IN_TOURNAMENT = "You already have a round for this tournament.";
 
 async function refuseTournamentEntry(
-  tx: Transaction,
+  tx: Transaction | typeof db,
   playerId: string,
+  tournamentId: number,
   today: Date,
-  tournament: { tournamentId: number; date: Date },
 ): Promise<string | null> {
   const [entry] = await tx
     .select({
+      date: tournaments.date,
       hasRound: exists(
         tx
           .select()
@@ -136,9 +146,10 @@ async function refuseTournamentEntry(
     })
     .from(tournaments)
     .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
-    .where(eq(tournaments.id, tournament.tournamentId));
+    .where(eq(tournaments.id, tournamentId));
+  if (!entry) return TOURNAMENT_NOT_FOUND;
   if (entry.hasRound) return ALREADY_IN_TOURNAMENT;
-  if (tournament.date < today) {
+  if (entry.date < today) {
     return "This Tournament has already been played.";
   }
   return entry.isClubMember

@@ -79,6 +79,66 @@ describe("the headline Event", () => {
   });
 });
 
+describe("the headline Event the Player isn't in", () => {
+  it("is their Club's upcoming Tournament", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-20")],
+    });
+
+    expect(headline).toEqual({ kind: "tournament", id: 1 });
+  });
+
+  it("is today's Tournament ahead of an upcoming Event they're in", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-15")],
+      matches: [match(1, "2026-06-16")],
+      played: [playedMatch(1)],
+    });
+
+    expect(headline).toEqual({ kind: "tournament", id: 1 });
+  });
+
+  it("comes after an Event they're in on the same date", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-20"), tournament(2, "2026-06-20")],
+      played: [playedTournament(2)],
+    });
+
+    expect(headline).toEqual({ kind: "tournament", id: 2 });
+  });
+
+  it("is ahead of their last Event", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-10"), tournament(2, "2026-06-20")],
+      played: [playedTournament(1)],
+    });
+
+    expect(headline).toEqual({ kind: "tournament", id: 2 });
+  });
+
+  it("is never another Club's Tournament", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-20", 2)],
+    });
+
+    expect(headline).toBeNull();
+  });
+
+  it("is never a past Tournament", () => {
+    const { headline } = selectHomeEvents({
+      ...base,
+      tournaments: [tournament(1, "2026-06-14")],
+    });
+
+    expect(headline).toBeNull();
+  });
+});
+
 describe("the recent lists", () => {
   it("hold the Player's Clubs' Tournaments and ones they played in elsewhere", () => {
     const { tournaments } = selectHomeEvents({

@@ -8,6 +8,7 @@ import { HoleScore } from "@/components/features/scores/round-scores-card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ActiveRound } from "../_lib/active-round";
+import { JoinTournamentButton } from "../tournaments/_components/join-tournament-button";
 import type { HomeEvent } from "../_lib/home-events";
 import { capitalized, friendlyDate, roundProgress } from "../_lib/home-text";
 
@@ -50,33 +51,45 @@ export function EventHeadlineCard({
   const isUpcoming = event.date > today;
   const when = friendlyDate(event.date, today);
   const eventName = event.kind === "tournament" ? "Tournament" : "Match";
+  const joinableId = event.joinableTournamentId;
   return (
     <CourseCard
       course={event}
       line={
-        isUpcoming
-          ? `You play ${when}`
-          : event.viewerStrokes == null
-            ? capitalized(when)
-            : `You shot ${event.viewerStrokes} ${when}`
+        joinableId != null
+          ? capitalized(when)
+          : isUpcoming
+            ? `You play ${when}`
+            : event.viewerStrokes == null
+              ? capitalized(when)
+              : `You shot ${event.viewerStrokes} ${when}`
       }
     >
       <p className="flex flex-col">
         <span className="font-medium">{event.title}</span>
         <span className="text-muted-foreground">{event.detail}</span>
       </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button
-          asChild
-          size="2xl"
-          variant={isUpcoming ? "default" : "secondary"}
-        >
-          <Link href={event.href}>
-            {isUpcoming ? `See ${eventName}` : "See results"}
-          </Link>
-        </Button>
-        <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
-      </div>
+      {joinableId != null ? (
+        <div className="grid items-start gap-2 sm:grid-cols-2">
+          <JoinTournamentButton tournamentId={joinableId} size="2xl" />
+          <Button asChild size="2xl" variant="secondary">
+            <Link href={event.href}>See {eventName}</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button
+            asChild
+            size="2xl"
+            variant={isUpcoming ? "default" : "secondary"}
+          >
+            <Link href={event.href}>
+              {isUpcoming ? `See ${eventName}` : "See results"}
+            </Link>
+          </Button>
+          <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
+        </div>
+      )}
     </CourseCard>
   );
 }

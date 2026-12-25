@@ -1,7 +1,10 @@
-import { toIsoDate } from "@/lib/dates";
+import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { getAllMatches, getMatchById } from "@/modules/matches/server";
 import { displayName } from "@/modules/players";
-import { getPlayedEventsForPlayer } from "@/modules/rounds/server";
+import {
+  canJoinTournament,
+  getPlayedEventsForPlayer,
+} from "@/modules/rounds/server";
 import { tournamentRankingByStrokes } from "@/modules/tournaments";
 import {
   getAllTournaments,
@@ -23,6 +26,7 @@ export type HomeEvent = {
   thru: number;
   detail: string;
   viewerStrokes: number | null;
+  joinableTournamentId: number | null;
 };
 
 type Viewer = { playerId: string; today: string };
@@ -90,12 +94,17 @@ async function readTournament(
   const shared = sharedFields(tournament, viewer);
   const [winner] = tournamentRankingByStrokes(tournament.rounds);
   const isOver = shared.date < viewer.today;
+  const canJoin =
+    !shared.isPlaying &&
+    !isOver &&
+    (await canJoinTournament(viewer.playerId, id, parseDateOnly(viewer.today)));
   return {
     ...shared,
     key: `tournament-${id}`,
     kind: "tournament",
     href: `/tournaments/${id}`,
     title: tournament.clubName,
+    joinableTournamentId: canJoin ? id : null,
     detail:
       isOver && winner?.netStrokes != null
         ? `${displayName(winner)} won, net ${winner.netStrokes.toFixed(1)}`
@@ -124,6 +133,7 @@ async function readMatch(
     kind: "match",
     href: `/matches/${id}`,
     title,
+    joinableTournamentId: null,
     detail: outcome,
   };
 }

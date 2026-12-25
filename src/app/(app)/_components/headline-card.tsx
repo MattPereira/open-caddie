@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { CourseHero } from "@/components/domain/course-hero";
 import { HoleScore } from "@/components/features/scores/round-scores-card";
+import { appPageIcons } from "@/components/layout/app-nav-items";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,11 @@ import type { HomeEvent, HomeLeader } from "../_lib/home-events";
 import { roundProgress } from "../_lib/home-text";
 
 const FACE_LIMIT = 5;
+
+const EVENT_ICONS = {
+  tournament: appPageIcons.tournaments,
+  match: appPageIcons.matches,
+};
 
 export function ActiveRoundCard({
   round,
@@ -28,8 +34,8 @@ export function ActiveRoundCard({
   return (
     <CourseCard
       course={round}
-      title={event ? eventName(event) : "Round"}
-      details={[event?.title, round.date === today ? null : "Unfinished"]}
+      event={event}
+      note={round.date === today ? null : "Unfinished"}
     >
       {event ? <EventField event={event} /> : null}
       <CardFooter>
@@ -63,11 +69,10 @@ export function EventHeadlineCard({
   return (
     <CourseCard
       course={event}
-      title={eventName(event)}
-      details={[
-        event.title,
-        event.viewerStrokes == null ? null : `You shot ${event.viewerStrokes}`,
-      ]}
+      event={event}
+      note={
+        event.viewerStrokes == null ? null : `You shot ${event.viewerStrokes}`
+      }
     >
       <EventField event={event} />
       <CardFooter>
@@ -134,8 +139,8 @@ function StartRoundButton({
 
 function CourseCard({
   course,
-  title,
-  details,
+  event,
+  note,
   children,
 }: {
   course: {
@@ -144,11 +149,10 @@ function CourseCard({
     courseImgUrl: string | null;
     date: string;
   };
-  title: string;
-  details: (string | null | undefined)[];
+  event: HomeEvent | null;
+  note: string | null;
   children: ReactNode;
 }) {
-  const subheading = details.filter(Boolean).join(" · ");
   return (
     <section className="divide-y overflow-hidden rounded-xl border bg-card">
       <Link
@@ -161,12 +165,28 @@ function CourseCard({
           date={course.date}
           className="rounded-none"
         />
-        <div className="flex flex-col p-3 sm:p-4">
-          <h1 className="text-2xl font-semibold">{title}</h1>
-          {subheading ? (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {subheading}
-            </p>
+        <div className="flex min-h-14 items-center gap-3 px-3 py-2">
+          <span className="flex w-8 shrink-0 justify-center">
+            <HugeiconsIcon
+              icon={event ? EVENT_ICONS[event.kind] : GolfBatIcon}
+              size={26}
+              aria-hidden
+            />
+          </span>
+          <h1 className="min-w-0 flex-1 text-xl font-semibold text-balance">
+            {event ? (
+              <>
+                <span className="sr-only">{eventName(event)}, </span>
+                {event.title}
+              </>
+            ) : (
+              "Round"
+            )}
+          </h1>
+          {note ? (
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              {note}
+            </span>
           ) : null}
         </div>
       </Link>

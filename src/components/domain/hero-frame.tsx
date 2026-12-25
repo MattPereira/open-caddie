@@ -1,14 +1,23 @@
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 export function HeroFrame({
   media,
   children,
+  className,
 }: {
   media: ReactNode;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="relative aspect-21/9 w-full overflow-hidden rounded-xl bg-hero sm:aspect-3/1">
+    <div
+      className={cn(
+        "relative aspect-21/9 w-full overflow-hidden rounded-xl bg-hero sm:aspect-3/1",
+        className,
+      )}
+    >
       {media}
       <div
         aria-hidden

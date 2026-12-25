@@ -11,17 +11,20 @@ export function CourseHero({
   courseImgUrl,
   date,
   showLabel = false,
+  className,
 }: {
   courseName: string | null;
   courseImgUrl: string | null;
   date?: Date | string | null;
   showLabel?: boolean;
+  className?: string;
 }) {
   const showText = showLabel || date != null;
   const formattedDate = date ? formatDate(date, "shorter") : null;
 
   return (
     <HeroFrame
+      className={className}
       media={
         courseImgUrl ? (
           <Image

@@ -13,7 +13,7 @@ import {
   type InstallBannerMode,
 } from "./install-banner-mode";
 
-const DISMISSED_KEY = "opencaddie:installBannerDismissed";
+const DISMISSED_KEY = "opencaddie:appInstalled";
 
 const neverChanges = () => () => {};
 

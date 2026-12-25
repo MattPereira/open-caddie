@@ -1,29 +1,167 @@
 import { toIsoDate } from "@/lib/dates";
-import { getAllMatches } from "@/modules/matches/server";
-import { getAllTournaments } from "@/modules/tournaments/server";
+import { getAllMatches, getMatchById } from "@/modules/matches/server";
+import { displayName } from "@/modules/players";
+import { getPlayedEventsForPlayer } from "@/modules/rounds/server";
+import { tournamentRankingByStrokes } from "@/modules/tournaments";
+import {
+  getAllTournaments,
+  getTournamentById,
+} from "@/modules/tournaments/server";
+import { selectHomeEvents, type EventRef } from "./home-selection";
+import { summarizeMatch } from "./match-summary";
 
-export async function getHomeEvents() {
-  const [tournaments, matches] = await Promise.all([
+export type HomeEvent = {
+  key: string;
+  kind: EventRef["kind"];
+  href: string;
+  date: string;
+  title: string;
+  courseName: string;
+  courseImgUrl: string | null;
+  isLive: boolean;
+  isPlaying: boolean;
+  thru: number;
+  detail: string;
+  viewerStrokes: number | null;
+};
+
+type Viewer = { playerId: string; today: string };
+
+export async function getHomeEvents({
+  playerId,
+  today,
+  clubIds,
+  activeEvent,
+}: Viewer & { clubIds: number[]; activeEvent: EventRef | null }) {
+  const [tournaments, matches, played] = await Promise.all([
     getAllTournaments(),
     getAllMatches(),
+    getPlayedEventsForPlayer(playerId),
+  ]);
+  const selected = selectHomeEvents({
+    tournaments: tournaments.map((tournament) => ({
+      ...tournament,
+      date: toIsoDate(tournament.date),
+    })),
+    matches: matches.map((match) => ({
+      ...match,
+      date: toIsoDate(match.date),
+    })),
+    played,
+    clubIds,
+    playerId,
+    today,
+    activeEvent,
+  });
+
+  const viewer = { playerId, today };
+  const readAll = async (refs: EventRef[]) =>
+    (await Promise.all(refs.map((ref) => readEvent(ref, viewer)))).filter(
+      (event) => event !== null,
+    );
+  const [headline, recentTournaments, recentMatches] = await Promise.all([
+    selected.headline && !activeEvent
+      ? readEvent(selected.headline, viewer)
+      : null,
+    readAll(selected.tournaments),
+    readAll(selected.matches),
   ]);
 
   return {
-    tournaments: tournaments.map((tournament) => ({
-      id: tournament.id,
-      date: toIsoDate(tournament.date),
-      clubName: tournament.clubName,
-      courseName: tournament.courseName,
-      courseImgUrl: tournament.courseImgUrl,
-      playerCount: tournament.playerCount,
-    })),
-    matches: matches.map((match) => ({
-      id: match.id,
-      date: toIsoDate(match.date),
-      format: match.format,
-      courseName: match.courseName,
-      courseImgUrl: match.courseImgUrl,
-      playerCount: match.playerCount,
-    })),
+    headline,
+    tournaments: recentTournaments,
+    matches: recentMatches,
+    hasPlayed: played.length > 0,
   };
+}
+
+function readEvent({ kind, id }: EventRef, viewer: Viewer) {
+  return kind === "tournament"
+    ? readTournament(id, viewer)
+    : readMatch(id, viewer);
+}
+
+async function readTournament(
+  id: number,
+  viewer: Viewer,
+): Promise<HomeEvent | null> {
+  const tournament = await getTournamentById(id);
+  if (!tournament) return null;
+  const shared = sharedFields(tournament, viewer);
+  const [winner] = tournamentRankingByStrokes(tournament.rounds);
+  const isOver = shared.date < viewer.today;
+  return {
+    ...shared,
+    key: `tournament-${id}`,
+    kind: "tournament",
+    href: `/tournaments/${id}`,
+    title: tournament.clubName,
+    detail:
+      isOver && winner?.netStrokes != null
+        ? `${displayName(winner)} won, net ${winner.netStrokes.toFixed(1)}`
+        : playerCount(tournament.rounds.length),
+  };
+}
+
+async function readMatch(
+  id: number,
+  viewer: Viewer,
+): Promise<HomeEvent | null> {
+  const match = await getMatchById(id);
+  if (!match) return null;
+  const { title, outcome } = summarizeMatch({
+    format: match.format,
+    rounds: match.rounds.map((round) => ({
+      ...round,
+      name: round.lastName || displayName(round),
+    })),
+    teams: match.teams,
+    holes: match.course.holes,
+  });
+  return {
+    ...sharedFields(match, viewer),
+    key: `match-${id}`,
+    kind: "match",
+    href: `/matches/${id}`,
+    title,
+    detail: outcome,
+  };
+}
+
+function sharedFields(
+  event: {
+    date: Date;
+    courseName: string;
+    courseImgUrl: string | null;
+    rounds: {
+      playerId: string;
+      isComplete: boolean;
+      recordedStrokesCount: number;
+      totalStrokes: number;
+    }[];
+  },
+  { playerId, today }: Viewer,
+) {
+  const date = toIsoDate(event.date);
+  const viewerRound = event.rounds.find((round) => round.playerId === playerId);
+  const thru = Math.max(
+    0,
+    ...event.rounds.map((round) => round.recordedStrokesCount),
+  );
+  return {
+    date,
+    courseName: event.courseName,
+    courseImgUrl: event.courseImgUrl,
+    isLive:
+      date === today &&
+      thru > 0 &&
+      event.rounds.some((round) => !round.isComplete),
+    isPlaying: viewerRound !== undefined,
+    thru,
+    viewerStrokes: viewerRound?.isComplete ? viewerRound.totalStrokes : null,
+  };
+}
+
+function playerCount(count: number) {
+  return count === 1 ? "1 Player" : `${count} Players`;
 }

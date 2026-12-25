@@ -1,31 +1,29 @@
-import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { ChampionIcon, GolfBallIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
-import { EventCard } from "@/components/domain/event-card";
-import { HeroFrame } from "@/components/domain/hero-frame";
+import { createPageMetadata } from "@/app/metadata";
 import { InstallAppBanner } from "@/components/features/install-app/install-app-banner";
 import { PasskeySetupOffer } from "@/components/features/passkey-prompt/passkey-setup-offer";
 import { PageContent } from "@/components/layout/page-content";
-import { PlayRoundButton } from "@/components/domain/play-round-button";
-import { matchFormatLabel } from "@/modules/matches";
-import { brandFont } from "@/app/fonts";
-import { getAllClubsWithSeasons } from "@/modules/clubs/server";
-import { getCoursesWithTees } from "@/modules/courses/server";
-import { getActiveRoundForPlayer } from "@/modules/rounds/server";
-import { getHomeEvents } from "./_lib/home-events";
-import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
-import { createPageMetadata } from "@/app/metadata";
-import { cn } from "@/lib/utils";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
+import {
+  getAllClubsWithSeasons,
+  getClubsForPlayer,
+} from "@/modules/clubs/server";
+import { getCoursesWithTees } from "@/modules/courses/server";
+import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
+import { EventsSection } from "./_components/events-section";
+import {
+  ActiveRoundCard,
+  EventHeadlineCard,
+  StartRoundCard,
+} from "./_components/headline-card";
+import { StandingsSection } from "./_components/standings-section";
+import { getHomeActiveRound } from "./_lib/active-round";
+import { getHomeEvents } from "./_lib/home-events";
+import { getHomeStandings } from "./_lib/home-standings";
 import { AddMatchButton } from "./matches/_components/add-match-button";
 import { AddTournamentButton } from "./tournaments/_components/add-tournament-button";
-
-const RECENT_LIMIT = 3;
 
 export const metadata: Metadata = createPageMetadata({
   title: "Open Caddie",
@@ -34,73 +32,68 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function Home() {
-  const currentPlayer = await getCurrentPlayer();
+  const [player, todayDate] = await Promise.all([
+    getCurrentPlayer(),
+    getPlayerToday(),
+  ]);
+  if (!player) {
+    return (
+      <PageContent>
+        <StartRoundCard hasPlayed={false} />
+      </PageContent>
+    );
+  }
+  const today = toIsoDate(todayDate);
 
-  const [homeEvents, activeRound, courses, players, clubs] = await Promise.all([
-    getHomeEvents(),
-    currentPlayer ? getActiveRoundForPlayer(currentPlayer.id) : null,
-    currentPlayer ? getCoursesWithTees() : [],
-    currentPlayer ? getAllPlayers() : [],
-    currentPlayer?.platformAdmin ? getAllClubsWithSeasons() : [],
+  const [activeRound, playerClubs, courses, players, clubs] = await Promise.all(
+    [
+      getHomeActiveRound(player.id, todayDate),
+      getClubsForPlayer(player.id),
+      getCoursesWithTees(),
+      getAllPlayers(),
+      player.platformAdmin ? getAllClubsWithSeasons() : [],
+    ],
+  );
+  const [events, standings] = await Promise.all([
+    getHomeEvents({
+      playerId: player.id,
+      today,
+      clubIds: playerClubs.map((club) => club.id),
+      activeEvent: activeRound?.event ?? null,
+    }),
+    Promise.all(playerClubs.map((club) => getHomeStandings(club, player.id))),
   ]);
 
-  const today = toIsoDate(await getPlayerToday());
-  const recentTournaments = homeEvents.tournaments
-    .filter((tournament) => tournament.date <= today)
-    .slice(0, RECENT_LIMIT);
-  const recentMatches = homeEvents.matches
-    .filter((match) => match.date <= today)
-    .slice(0, RECENT_LIMIT);
-
   return (
-    <PageContent className="max-w-4xl gap-10">
-      <InstallAppBanner />
-      <section className="flex flex-col items-center text-center">
-        <HeroFrame
-          media={
-            <Image
-              src="/poipu-bay.jpg"
-              alt="Open Caddie"
-              fill
-              sizes="(min-width: 896px) 896px, 100vw"
-              priority
-              className="object-cover object-bottom"
-            />
-          }
-        >
-          <div className="absolute inset-0 flex items-center justify-center">
-            <h1
-              className={cn(
-                brandFont.className,
-                "text-5xl text-white [text-shadow:0_2px_12px_rgb(0_0_0_/_0.6)] sm:text-7xl md:text-8xl",
-              )}
-            >
-              Open Caddie
-            </h1>
-          </div>
-        </HeroFrame>
-      </section>
-
-      <p className="text-center text-lg text-foreground/80">
-        Track match play, skins games, and club tournaments with season-long
-        standings
-      </p>
-
-      <div className="flex w-full flex-col gap-8">
-        {activeRound ? (
-          <div className="flex flex-col items-center gap-2">
-            <PlayRoundButton href={`/rounds/${activeRound.roundId}/play`} />
-            <p className="text-sm text-muted-foreground">
-              In progress at {activeRound.courseName}
-            </p>
-          </div>
-        ) : null}
+    <PageContent>
+      <div className="flex flex-col gap-3 empty:hidden">
         <PasskeySetupOffer />
-        <RecentEventsSections
-          tournaments={recentTournaments}
-          matches={recentMatches}
-          tournamentAction={
-            currentPlayer?.platformAdmin ? (
+        <InstallAppBanner />
+      </div>
+
+      {activeRound ? (
+        <ActiveRoundCard round={activeRound} today={today} />
+      ) : events.headline ? (
+        <EventHeadlineCard event={events.headline} today={today} />
+      ) : (
+        <StartRoundCard hasPlayed={events.hasPlayed} />
+      )}
+
+      {standings
+        .filter((table) => table !== null)
+        .map((table) => (
+          <StandingsSection key={table.href} standings={table} />
+        ))}
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <EventsSection
+          title="Tournaments"
+          href="/tournaments"
+          events={events.tournaments}
+          today={today}
+          emptyMessage="No recent Tournaments."
+          action={
+            player.platformAdmin ? (
               <AddTournamentButton
                 clubs={clubs}
                 courses={courses}
@@ -108,124 +101,22 @@ export default async function Home() {
               />
             ) : null
           }
-          matchAction={
-            currentPlayer ? (
-              <AddMatchButton
-                courses={courses}
-                players={players}
-                redirectOnCreate
-              />
-            ) : null
+        />
+        <EventsSection
+          title="Matches"
+          href="/matches"
+          events={events.matches}
+          today={today}
+          emptyMessage="No recent Matches."
+          action={
+            <AddMatchButton
+              courses={courses}
+              players={players}
+              redirectOnCreate
+            />
           }
         />
       </div>
     </PageContent>
-  );
-}
-
-type HomeEvents = Awaited<ReturnType<typeof getHomeEvents>>;
-type RecentTournament = HomeEvents["tournaments"][number];
-type RecentMatch = HomeEvents["matches"][number];
-
-function RecentEventsSections({
-  tournaments,
-  matches,
-  tournamentAction,
-  matchAction,
-}: {
-  tournaments: RecentTournament[];
-  matches: RecentMatch[];
-  tournamentAction?: ReactNode;
-  matchAction?: ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0">
-          <SectionHeader
-            icon={ChampionIcon}
-            title="Tournaments"
-            href="/tournaments"
-            action={tournamentAction}
-          />
-          <p className="text-sm text-muted-foreground">
-            Club events that count toward season long standings
-          </p>
-        </div>
-        {tournaments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No tournaments yet.</p>
-        ) : (
-          tournaments.map((tournament) => (
-            <EventCard
-              key={tournament.id}
-              event={{
-                title: tournament.clubName,
-                date: tournament.date,
-                courseName: tournament.courseName,
-                courseImgUrl: tournament.courseImgUrl,
-                playerCount: tournament.playerCount,
-              }}
-              href={`/tournaments/${tournament.id}`}
-            />
-          ))
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0">
-          <SectionHeader
-            icon={GolfBallIcon}
-            title="Matches"
-            href="/matches"
-            action={matchAction}
-          />
-          <p className="text-sm text-muted-foreground">
-            Singles and team match play for friendly competition
-          </p>
-        </div>
-        {matches.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No matches yet.</p>
-        ) : (
-          matches.map((match) => (
-            <EventCard
-              key={match.id}
-              event={{
-                title: matchFormatLabel(match.format),
-                date: match.date,
-                courseName: match.courseName,
-                courseImgUrl: match.courseImgUrl,
-                playerCount: match.playerCount,
-              }}
-              href={`/matches/${match.id}`}
-            />
-          ))
-        )}
-      </section>
-    </div>
-  );
-}
-
-function SectionHeader({
-  icon,
-  title,
-  href,
-  action,
-}: {
-  icon: IconSvgElement;
-  title: string;
-  href: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Link
-        href={href}
-        className="flex items-center gap-2 text-lg font-semibold tracking-normal hover:text-primary"
-      >
-        <HugeiconsIcon icon={icon} size={22} aria-hidden />
-        <span>{title}</span>
-      </Link>
-      {action}
-    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clubs,
@@ -32,32 +32,51 @@ export const getLowestRounds = cache(async (limit = 10) => {
     .limit(limit);
 });
 
-export const getActiveRoundForPlayer = cache(async (playerId: string) => {
-  const [row] = await db
-    .select({
-      roundId: roundSummaries.roundId,
-      tournamentId: roundSummaries.tournamentId,
-      tournamentSeason: seasons.number,
-      courseId: roundSummaries.courseId,
-      courseHandle: courses.handle,
-      courseName: courses.name,
-      date: roundSummaries.date,
-      isComplete: roundSummaries.isComplete,
-    })
-    .from(roundSummaries)
-    .innerJoin(courses, eq(roundSummaries.courseId, courses.id))
-    .leftJoin(tournaments, eq(roundSummaries.tournamentId, tournaments.id))
-    .leftJoin(seasons, eq(tournaments.seasonId, seasons.id))
-    .where(
-      and(
-        eq(roundSummaries.playerId, playerId),
-        eq(roundSummaries.isComplete, false),
-      ),
-    )
-    .orderBy(desc(roundSummaries.roundId))
-    .limit(1);
+const ACTIVE_ROUND_DAYS = 2;
 
-  return row;
+export const getActiveRoundForPlayer = cache(
+  async (playerId: string, today: Date) => {
+    const oldestActive = new Date(today);
+    oldestActive.setUTCDate(today.getUTCDate() - ACTIVE_ROUND_DAYS);
+    const [row] = await db
+      .select({
+        roundId: roundSummaries.roundId,
+        tournamentId: roundSummaries.tournamentId,
+        tournamentSeason: seasons.number,
+        courseId: roundSummaries.courseId,
+        courseHandle: courses.handle,
+        courseName: courses.name,
+        courseImgUrl: courses.imgUrl,
+        date: roundSummaries.date,
+        isComplete: roundSummaries.isComplete,
+      })
+      .from(roundSummaries)
+      .innerJoin(courses, eq(roundSummaries.courseId, courses.id))
+      .leftJoin(tournaments, eq(roundSummaries.tournamentId, tournaments.id))
+      .leftJoin(seasons, eq(tournaments.seasonId, seasons.id))
+      .where(
+        and(
+          eq(roundSummaries.playerId, playerId),
+          eq(roundSummaries.isComplete, false),
+          between(roundSummaries.date, oldestActive, today),
+        ),
+      )
+      .orderBy(
+        desc(roundSummaries.date),
+        desc(gt(roundSummaries.recordedStrokesCount, 0)),
+        desc(roundSummaries.roundId),
+      )
+      .limit(1);
+
+    return row;
+  },
+);
+
+export const getPlayedEventsForPlayer = cache(async (playerId: string) => {
+  return db
+    .select({ tournamentId: rounds.tournamentId, matchId: rounds.matchId })
+    .from(rounds)
+    .where(eq(rounds.playerId, playerId));
 });
 
 export const getClosestGreenies = cache(async (limit = 10) => {

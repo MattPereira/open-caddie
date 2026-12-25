@@ -77,6 +77,15 @@ export const getAllClubsFull = cache(async () => {
   }));
 });
 
+export const getClubsForPlayer = cache(async (playerId: string) => {
+  return db
+    .select({ id: clubs.id, handle: clubs.handle, name: clubs.name })
+    .from(clubMembers)
+    .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
+    .where(eq(clubMembers.playerId, playerId))
+    .orderBy(asc(clubs.name));
+});
+
 export const getClubByHandle = cache(async (handle: string) => {
   const [row] = await db
     .select({

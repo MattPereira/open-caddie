@@ -1,41 +1,59 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { GolfBatIcon, GolfHoleIcon } from "@hugeicons/core-free-icons";
+import { GolfBatIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { CourseHero } from "@/components/domain/course-hero";
 import { HoleScore } from "@/components/features/scores/round-scores-card";
+import { appPageIcons } from "@/components/layout/app-nav-items";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatNetToPar } from "@/modules/tournaments";
 import type { ActiveRound } from "../_lib/active-round";
-import type { HomeEvent } from "../_lib/home-events";
-import { capitalized, friendlyDate, roundProgress } from "../_lib/home-text";
+import { JoinTournamentButton } from "../tournaments/_components/join-tournament-button";
+import type { HomeEvent, HomeLeader } from "../_lib/home-events";
+import { roundProgress } from "../_lib/home-text";
+
+const FACE_LIMIT = 5;
+
+const EVENT_ICONS = {
+  tournament: appPageIcons.tournaments,
+  match: appPageIcons.matches,
+};
 
 export function ActiveRoundCard({
   round,
+  event,
   today,
 }: {
   round: ActiveRound;
+  event: HomeEvent | null;
   today: string;
 }) {
   return (
     <CourseCard
       course={round}
-      line={
-        round.date === today
-          ? roundProgress(round)
-          : `Unfinished from ${friendlyDate(round.date, today)}`
-      }
+      event={event}
+      note={round.date === today ? null : "Unfinished"}
     >
-      <Button asChild size="2xl">
-        <Link href={round.playHref}>
-          <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
-          {round.thru === 0 || round.nextHole == null
-            ? "Play round"
-            : `Score hole ${round.nextHole}`}
-        </Link>
-      </Button>
-      {round.thru > 0 ? <ScoreStrip round={round} /> : null}
+      {event ? <EventField event={event} /> : null}
+      <CardFooter>
+        <Button asChild size="2xl">
+          <Link href={round.playHref}>
+            <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
+            {round.thru === 0 || round.nextHole == null
+              ? "Play round"
+              : `Score hole ${round.nextHole}`}
+          </Link>
+        </Button>
+        {round.thru > 0 ? (
+          <>
+            <p className="font-medium tabular-nums">{roundProgress(round)}</p>
+            <ScoreStrip round={round} />
+          </>
+        ) : null}
+      </CardFooter>
     </CourseCard>
   );
 }
@@ -48,37 +66,42 @@ export function EventHeadlineCard({
   today: string;
 }) {
   const isUpcoming = event.date > today;
-  const when = friendlyDate(event.date, today);
-  const eventName = event.kind === "tournament" ? "Tournament" : "Match";
   return (
     <CourseCard
       course={event}
-      line={
-        isUpcoming
-          ? `You play ${when}`
-          : event.viewerStrokes == null
-            ? capitalized(when)
-            : `You shot ${event.viewerStrokes} ${when}`
+      event={event}
+      note={
+        event.viewerStrokes == null ? null : `You shot ${event.viewerStrokes}`
       }
     >
-      <p className="flex flex-col">
-        <span className="font-medium">{event.title}</span>
-        <span className="text-muted-foreground">{event.detail}</span>
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button
-          asChild
-          size="2xl"
-          variant={isUpcoming ? "default" : "secondary"}
-        >
-          <Link href={event.href}>
-            {isUpcoming ? `See ${eventName}` : "See results"}
-          </Link>
-        </Button>
-        <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
-      </div>
+      <EventField event={event} />
+      <CardFooter>
+        {event.joinableTournamentId != null ? (
+          <JoinTournamentButton
+            tournamentId={event.joinableTournamentId}
+            size="2xl"
+          />
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              asChild
+              size="2xl"
+              variant={isUpcoming ? "default" : "secondary"}
+            >
+              <Link href={event.href}>
+                {isUpcoming ? `See ${eventName(event)}` : "See results"}
+              </Link>
+            </Button>
+            <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
+          </div>
+        )}
+      </CardFooter>
     </CourseCard>
   );
+}
+
+function eventName({ kind }: HomeEvent) {
+  return kind === "tournament" ? "Tournament" : "Match";
 }
 
 export function StartRoundCard({ hasPlayed }: { hasPlayed: boolean }) {
@@ -116,46 +139,120 @@ function StartRoundButton({
 
 function CourseCard({
   course,
-  line,
+  event,
+  note,
   children,
 }: {
-  course: { href: string; courseName: string; courseImgUrl: string | null };
-  line: string;
+  course: {
+    href: string;
+    courseName: string;
+    courseImgUrl: string | null;
+    date: string;
+  };
+  event: HomeEvent | null;
+  note: string | null;
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
+    <section className="divide-y overflow-hidden rounded-xl border bg-card">
       <Link
         href={course.href}
-        className="relative flex aspect-16/9 flex-col justify-end bg-hero p-4 text-white outline-none text-shadow-lg after:absolute after:inset-0 after:rounded-t-xl focus-visible:after:ring-3 focus-visible:after:ring-white focus-visible:after:ring-inset sm:aspect-21/9 sm:p-6"
+        className="block outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
       >
-        {course.courseImgUrl ? (
-          <Image
-            src={course.courseImgUrl}
-            alt=""
-            fill
-            sizes="(min-width: 896px) 832px, 100vw"
-            preload
-            className="object-cover"
-          />
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-white/50">
-            <HugeiconsIcon icon={GolfHoleIcon} size={48} aria-hidden />
-          </span>
-        )}
-        <span
-          aria-hidden
-          className="absolute inset-0 bg-linear-to-t from-black/80 via-black/35 to-black/10"
+        <CourseHero
+          courseName={course.courseName}
+          courseImgUrl={course.courseImgUrl}
+          date={course.date}
+          className="rounded-none"
         />
-        <h1 className="relative text-2xl font-semibold text-balance sm:text-4xl">
-          {course.courseName}
-        </h1>
-        <p className="relative text-base font-medium tabular-nums sm:text-lg">
-          {line}
-        </p>
+        <div className="flex min-h-14 items-center gap-3 px-3 py-2">
+          <span className="flex w-8 shrink-0 justify-center">
+            <HugeiconsIcon
+              icon={event ? EVENT_ICONS[event.kind] : GolfBatIcon}
+              size={26}
+              aria-hidden
+            />
+          </span>
+          <h1 className="min-w-0 flex-1 text-xl font-semibold text-balance">
+            {event ? (
+              <>
+                <span className="sr-only">{eventName(event)}, </span>
+                {event.title}
+              </>
+            ) : (
+              "Round"
+            )}
+          </h1>
+          {note ? (
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              {note}
+            </span>
+          ) : null}
+        </div>
       </Link>
-      <div className="flex flex-col gap-3 p-3 sm:p-4">{children}</div>
+      {children}
     </section>
+  );
+}
+
+function CardFooter({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-3 p-3 sm:p-4">{children}</div>;
+}
+
+function EventField({ event }: { event: HomeEvent }) {
+  if (event.leaders.length > 0) return <Leaders leaders={event.leaders} />;
+  return (
+    <div className="flex min-h-14 items-center gap-3 px-3 py-2 sm:px-4">
+      {event.players.length > 0 ? (
+        <span className="flex gap-1">
+          {event.players.slice(0, FACE_LIMIT).map((player) => (
+            <PlayerFace key={player.playerId} player={player} />
+          ))}
+        </span>
+      ) : null}
+      <span className="min-w-0 truncate">{event.detail}</span>
+    </div>
+  );
+}
+
+function Leaders({ leaders }: { leaders: HomeLeader[] }) {
+  return (
+    <ol aria-label="Tournament Leaderboard" className="divide-y">
+      {leaders.map((leader, index) => (
+        <li
+          key={leader.playerId}
+          className={cn(
+            "grid min-h-14 grid-cols-[2rem_2.5rem_1fr_auto] items-center gap-3 px-3 py-2",
+            leader.isViewer && "bg-primary/10 font-semibold dark:bg-primary/25",
+          )}
+        >
+          <span className="text-center tabular-nums">{index + 1}</span>
+          <PlayerFace player={leader} />
+          <span className="truncate">
+            {leader.name}
+            {leader.isViewer ? " (you)" : ""}
+          </span>
+          <span className="-ml-1 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-sm text-muted-foreground">
+              {leader.isComplete ? "final" : `thru ${leader.thru}`}
+            </span>
+            <span className="min-w-10 text-right text-lg">
+              <span className="sr-only">Net to Par </span>
+              {formatNetToPar(leader.netToPar)}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PlayerFace({ player }: { player: HomeEvent["players"][number] }) {
+  return (
+    <Avatar className="size-10">
+      {player.image ? <AvatarImage src={player.image} alt="" /> : null}
+      <AvatarFallback>{player.initials}</AvatarFallback>
+    </Avatar>
   );
 }
 

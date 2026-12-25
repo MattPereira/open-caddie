@@ -317,11 +317,12 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 
 ### Headline Card
 
-The first card on the home page: the Player's live Round, or else an Event of theirs, under a course photo that links to it.
+The first card on the home page: the Player's live Round, or else an Event of theirs or one they can join. Hairlines divide its parts, as in the Standings table below it.
 
-- **Photo:** 16:9 (21:9 from `sm`), taller than the Course Hero because it opens the page. The scrim darkens towards the bottom (10% → 35% → 80%), where the course name and one line of status sit.
-- **No photo:** as the Course Hero.
-- **Below the photo:** the button for what to do next, then the Round's scores so far.
+- **Photo:** the Course Hero, square-cornered to fit the card, with the Course name and date on it.
+- **Heading:** one line: the sidebar's Tournament or Match icon, centered over the rows' position column, then the Club or the Match's sides. A casual Round says Round. Photo and heading are one link to the Event.
+- **Field:** the top three of the Tournament Leaderboard, in Standings-style rows with holes played and Net to Par. Before anyone has scored, and for a Match, Player faces and one line of detail.
+- **Action:** the button for what to do next, then the Round's scores so far.
 
 ### Scorecard Table (signature)
 

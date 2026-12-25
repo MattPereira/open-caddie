@@ -12,7 +12,11 @@ import { RoundsTabContent } from "@/components/features/scores/rounds-tab-conten
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UrlTabs } from "@/components/shared/url-tabs";
 import { findPlayerRound } from "@/modules/rounds";
-import { getEventRoundAccess } from "@/modules/rounds/server";
+import {
+  isTournamentJoinable,
+  getEventRoundAccess,
+} from "@/modules/rounds/server";
+import { getPlayerToday } from "@/lib/dates/server";
 import { getTournamentById } from "@/modules/tournaments/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { createPageMetadata } from "@/app/metadata";
@@ -20,6 +24,7 @@ import { formatDate } from "@/lib/dates";
 import { PageContent } from "@/components/layout/page-content";
 import { UploadScorecardButton } from "@/components/features/scorecard-import/upload-scorecard-button";
 import { EditTournamentLink } from "./_components/edit-tournament-link";
+import { JoinTournamentButton } from "../_components/join-tournament-button";
 import { WinnersTabContent } from "./_components/winners-tab-content";
 
 type TournamentPageProps = {
@@ -46,19 +51,23 @@ export async function generateMetadata({
 }
 
 export default async function TournamentPage({ params }: TournamentPageProps) {
-  const [{ id }, currentPlayer] = await Promise.all([
+  const [{ id }, currentPlayer, today] = await Promise.all([
     params,
     getCurrentPlayer(),
+    getPlayerToday(),
   ]);
 
   const tournamentId = Number(id);
   if (!Number.isInteger(tournamentId) || tournamentId <= 0) notFound();
 
-  const [tournament, eventAccess] = await Promise.all([
+  const [tournament, eventAccess, canJoin] = await Promise.all([
     getTournamentById(tournamentId),
     currentPlayer
       ? getEventRoundAccess(currentPlayer.id, "tournament", tournamentId)
       : null,
+    currentPlayer
+      ? isTournamentJoinable(currentPlayer.id, tournamentId, today)
+      : false,
   ]);
 
   if (!tournament) notFound();
@@ -104,6 +113,12 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
             <PlayRoundButton
               href={`/rounds/${currentPlayerRound.id}/play`}
               className="w-full min-w-0 sm:w-full"
+            />
+          ) : canJoin ? (
+            <JoinTournamentButton
+              tournamentId={tournament.id}
+              size="xl"
+              className="min-w-0"
             />
           ) : null}
         </div>

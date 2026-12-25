@@ -2,6 +2,8 @@ const LIST_LIMIT = 3;
 
 type DatedEvent = { id: number; date: string };
 
+type HeadlineCandidate = DatedEvent & { isPlaying: boolean };
+
 export type EventRef = { kind: "tournament" | "match"; id: number };
 
 type SelectionInput = {
@@ -33,9 +35,23 @@ export function selectHomeEvents({
     ...matches
       .filter(({ id }) => playedMatches.has(id))
       .map(({ id, date }) => ({ kind: "match" as const, id, date })),
-  ].sort(newestFirst);
-  const next = mine.filter(({ date }) => date > today).at(-1);
-  const last = mine.find(({ date }) => date <= today);
+  ].map((event) => ({ ...event, isPlaying: true }));
+  const joinable = tournaments
+    .filter(
+      ({ id, clubId }) =>
+        clubIds.includes(clubId) && !playedTournaments.has(id),
+    )
+    .map(({ id, date }) => ({
+      kind: "tournament" as const,
+      id,
+      date,
+      isPlaying: false,
+    }));
+  const soonest = [...mine, ...joinable]
+    .filter(({ date }) => date >= today)
+    .sort(soonestFirst)
+    .at(0);
+  const last = mine.sort(newestFirst).at(0);
 
   const recent = <T extends DatedEvent>(
     kind: EventRef["kind"],
@@ -53,7 +69,7 @@ export function selectHomeEvents({
       .map(({ id }) => ({ kind, id }));
 
   return {
-    headline: toRef(last?.date === today ? last : (next ?? last)),
+    headline: toRef(soonest ?? last),
     tournaments: recent(
       "tournament",
       tournaments,
@@ -70,6 +86,14 @@ export function selectHomeEvents({
 
 function toRef(event: EventRef | undefined): EventRef | null {
   return event ? { kind: event.kind, id: event.id } : null;
+}
+
+function soonestFirst(a: HeadlineCandidate, b: HeadlineCandidate) {
+  return (
+    a.date.localeCompare(b.date) ||
+    Number(b.isPlaying) - Number(a.isPlaying) ||
+    a.id - b.id
+  );
 }
 
 function newestFirst(a: DatedEvent, b: DatedEvent) {

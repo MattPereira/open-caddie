@@ -72,7 +72,11 @@ export default async function Home() {
       </div>
 
       {activeRound ? (
-        <ActiveRoundCard round={activeRound} today={today} />
+        <ActiveRoundCard
+          round={activeRound}
+          event={activeRound.event ? events.headline : null}
+          today={today}
+        />
       ) : events.headline ? (
         <EventHeadlineCard event={events.headline} today={today} />
       ) : (

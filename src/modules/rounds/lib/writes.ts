@@ -1,15 +1,7 @@
 import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
-import {
-  greenies,
-  players,
-  roundScores,
-  rounds,
-  seasons,
-  tournaments,
-} from "@/db/schema";
-import { isClubMember } from "@/modules/clubs/server";
+import { greenies, players, roundScores, rounds } from "@/db/schema";
 import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
 import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
@@ -21,6 +13,10 @@ import {
   readRoundAccess,
   type RoundManageFailure,
 } from "./access";
+import {
+  ALREADY_IN_TOURNAMENT,
+  refuseTournamentEntry,
+} from "./tournament-entry";
 import {
   EVENT_KINDS,
   eventOf,
@@ -55,51 +51,48 @@ export async function createRound(
 ): Promise<CreateRoundResult> {
   const { courseHandle, date, tournamentId, teeId } = values;
 
-  let source:
-    | { kind: "casual"; values: typeof rounds.$inferInsert }
-    | { kind: "tournament"; tournamentId: number };
-  if (tournamentId == null) {
-    const courseId = await getCourseIdByHandle(courseHandle);
-    if (!courseId) {
-      return { ok: false, error: "Course not found." };
-    }
-    if (teeId == null) {
-      return { ok: false, error: "Tees are required." };
-    }
-    if (!(await isTeeForCourse(teeId, courseId))) {
-      return {
-        ok: false,
-        error: "Selected tees do not belong to this course.",
-      };
-    }
-    source = {
-      kind: "casual",
-      values: { playerId, courseId, teeId, date: parseDateOnly(date) },
-    };
-  } else {
-    source = { kind: "tournament", tournamentId };
+  if (tournamentId != null) {
+    return joinTournament(playerId, tournamentId, today);
   }
 
+  const courseId = await getCourseIdByHandle(courseHandle);
+  if (!courseId) {
+    return { ok: false, error: "Course not found." };
+  }
+  if (teeId == null) {
+    return { ok: false, error: "Tees are required." };
+  }
+  if (!(await isTeeForCourse(teeId, courseId))) {
+    return {
+      ok: false,
+      error: "Selected tees do not belong to this course.",
+    };
+  }
+  const [row] = await db
+    .insert(rounds)
+    .values({ playerId, courseId, teeId, date: parseDateOnly(date) })
+    .returning({ id: rounds.id });
+  return { ok: true, roundId: row.id };
+}
+
+export async function joinTournament(
+  playerId: string,
+  tournamentId: number,
+  today: Date,
+): Promise<CreateRoundResult> {
   try {
     return await db.transaction(async (tx): Promise<CreateRoundResult> => {
-      let roundValues: typeof rounds.$inferInsert;
-      if (source.kind === "casual") {
-        roundValues = source.values;
-      } else {
-        const event = await readEventRoundValues(tx, {
-          tournamentId: source.tournamentId,
-        });
-        if (!event) return { ok: false, error: "Tournament not found." };
-        const refusal = await refuseTournamentEntry(tx, playerId, today, {
-          tournamentId: source.tournamentId,
-          date: event.date,
-        });
-        if (refusal) return { ok: false, error: refusal };
-        roundValues = { ...event, playerId };
-      }
+      const event = await readEventRoundValues(tx, { tournamentId });
+      const refusal = await refuseTournamentEntry(
+        tx,
+        playerId,
+        tournamentId,
+        today,
+      );
+      if (refusal) return { ok: false, error: refusal };
       const [row] = await tx
         .insert(rounds)
-        .values(roundValues)
+        .values({ ...required(event, "tournament"), playerId })
         .returning({ id: rounds.id });
       return { ok: true, roundId: row.id };
     });
@@ -109,41 +102,6 @@ export async function createRound(
     }
     throw e;
   }
-}
-
-const ALREADY_IN_TOURNAMENT = "You already have a round for this tournament.";
-
-async function refuseTournamentEntry(
-  tx: Transaction,
-  playerId: string,
-  today: Date,
-  tournament: { tournamentId: number; date: Date },
-): Promise<string | null> {
-  const [entry] = await tx
-    .select({
-      hasRound: exists(
-        tx
-          .select()
-          .from(rounds)
-          .where(
-            and(
-              eq(rounds.tournamentId, tournaments.id),
-              eq(rounds.playerId, playerId),
-            ),
-          ),
-      ),
-      isClubMember: isClubMember(playerId, seasons.clubId),
-    })
-    .from(tournaments)
-    .innerJoin(seasons, eq(seasons.id, tournaments.seasonId))
-    .where(eq(tournaments.id, tournament.tournamentId));
-  if (entry.hasRound) return ALREADY_IN_TOURNAMENT;
-  if (tournament.date < today) {
-    return "This Tournament has already been played.";
-  }
-  return entry.isClubMember
-    ? null
-    : "Only Club Members can join this Tournament. Ask a Platform Admin to add you.";
 }
 
 export async function deleteRound(

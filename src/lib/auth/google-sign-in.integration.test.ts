@@ -28,6 +28,7 @@ describe("Signing in with Google", () => {
     const response = await signInWithGoogle(browser, {
       sub: "google-pat",
       email: "pat.since@example.com",
+      email_verified: false,
     });
 
     expect(locationOf(response)).toBe("/matches/5");
@@ -83,6 +84,26 @@ describe("Signing in with Google", () => {
       "/login?callbackUrl=%2Fmatches%2F5&error=AccessDenied&email=stranger%40example.com",
     );
   });
+
+  it.each([false, "true", undefined])(
+    "refuses a Player's email that Google hasn't verified: %s",
+    async (emailVerified) => {
+      await insertPlayer("pat@example.com");
+      const browser = createBrowser(auth.handler);
+
+      const response = await signInWithGoogle(browser, {
+        sub: "google-pat",
+        email: "Pat@Example.com",
+        email_verified: emailVerified,
+      });
+
+      expect(locationOf(response)).toBe(
+        "/login?error=GOOGLE_EMAIL_NOT_VERIFIED&email=pat%40example.com",
+      );
+      expect(await signedInPlayerId(browser)).toBeNull();
+      expect(await db.select().from(authAccounts)).toEqual([]);
+    },
+  );
 
   it("signs in the Google account's Player, not whoever was signed in on the device", async () => {
     const earlierId = await insertPlayer("earlier@example.com");

@@ -132,8 +132,9 @@ describe("Google One Tap's endpoint", () => {
       );
 
       expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({
-        code: "AccessDenied",
+      expect(await response.json()).toEqual({
+        code: "GOOGLE_EMAIL_NOT_VERIFIED",
+        message: "Google hasn't verified this account's email.",
         email: "pat@example.com",
       });
       expect(await signedInPlayerId(browser)).toBeNull();

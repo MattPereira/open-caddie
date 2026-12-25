@@ -1,3 +1,4 @@
+import { GOOGLE_EMAIL_NOT_VERIFIED_CODE } from "@/lib/auth/google-email-not-verified";
 import {
   LIMITED_ADVICE,
   LIMITED_CODE,
@@ -26,6 +27,12 @@ export function describeSignInError(
   }
   if (error === LIMITED_CODE) {
     return { title: LIMITED_TITLE, description: LIMITED_ADVICE };
+  }
+  if (error === GOOGLE_EMAIL_NOT_VERIFIED_CODE) {
+    return {
+      title: `Google hasn't verified ${rejectedEmail || "your email"}`,
+      description: "Enter your email below to get a code instead.",
+    };
   }
   if (NO_PLAYER_ERRORS.has(error)) {
     return {

@@ -28,6 +28,20 @@ it.each([
   });
 });
 
+it.each([
+  ["pat@example.com", "Google hasn't verified pat@example.com"],
+  [undefined, "Google hasn't verified your email"],
+  ["", "Google hasn't verified your email"],
+])(
+  "offers a code when Google hasn't verified the refused email %j",
+  (email, title) => {
+    expect(describeSignInError("GOOGLE_EMAIL_NOT_VERIFIED", email)).toEqual({
+      title,
+      description: "Enter your email below to get a code instead.",
+    });
+  },
+);
+
 it.each(["signup_disabled", "new_user_signup_disabled"])(
   "says no account matches when Better Auth refuses a sign-up with %s",
   (error) => {

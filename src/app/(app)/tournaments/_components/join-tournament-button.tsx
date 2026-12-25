@@ -1,10 +1,12 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { joinTournament } from "../actions";
@@ -24,8 +26,13 @@ export function JoinTournamentButton({
   const join = () => {
     setError(null);
     startTransition(async () => {
-      const result = await joinTournament(tournamentId);
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await joinTournament(tournamentId);
+        if (!result.ok) setError(result.error);
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+        setError("We couldn't join you to this Tournament. Please try again.");
+      }
     });
   };
 
@@ -46,15 +53,10 @@ export function JoinTournamentButton({
         )}
         Join Tournament
       </Button>
-      {error ? (
-        <p
-          id={`join-error-${tournamentId}`}
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </p>
-      ) : null}
+      <FieldError
+        id={`join-error-${tournamentId}`}
+        errors={error ? [{ message: error }] : []}
+      />
     </div>
   );
 }

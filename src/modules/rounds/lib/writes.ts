@@ -44,6 +44,7 @@ const CANNOT_DELETE_ROUND = {
   error: "You can't delete this Round.",
 } as const;
 
+/** @internal See `server.ts`. */
 export async function createRound(
   playerId: string,
   values: CreateRoundValues,

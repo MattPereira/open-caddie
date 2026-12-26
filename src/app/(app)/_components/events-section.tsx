@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,17 +12,15 @@ export function EventsSection({
   events,
   today,
   emptyMessage,
-  action,
 }: {
   title: string;
   href: string;
   events: HomeEvent[];
   today: string;
   emptyMessage: string;
-  action?: ReactNode;
 }) {
   return (
-    <HomeSection title={title} href={href} action={action}>
+    <HomeSection title={title} href={href}>
       {events.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (

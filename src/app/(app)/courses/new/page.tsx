@@ -6,7 +6,7 @@ import { getCurrentPlayer } from "@/modules/players/server";
 import { CourseCreateForm } from "../_components/course-create-form";
 
 export const metadata: Metadata = {
-  title: "Add course",
+  title: "New Course",
 };
 
 export const dynamic = "force-dynamic";
@@ -20,9 +20,7 @@ export default async function NewCoursePage() {
   return (
     <PageContent>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-normal">
-          Add new course
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-normal">New Course</h1>
       </div>
       <CourseCreateForm />
     </PageContent>

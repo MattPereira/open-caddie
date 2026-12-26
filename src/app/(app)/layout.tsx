@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PasskeyPrompt } from "@/components/features/passkey-prompt/passkey-prompt";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderWordmark } from "@/components/layout/header-wordmark";
-import { NewLink } from "@/components/layout/new-link";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TimeZoneCookie } from "./_components/time-zone-cookie";
 import { ViewingAsPlayerBanner } from "@/components/layout/viewing-as-player-banner";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ export default async function AppLayout({
           <SidebarTrigger className="size-8 justify-self-start" />
           <HeaderWordmark />
           {signedInPlayer ? (
-            <NewLink />
+            <ThemeToggle className="-mr-1.5 size-11 justify-self-end" />
           ) : (
             <Button
               asChild

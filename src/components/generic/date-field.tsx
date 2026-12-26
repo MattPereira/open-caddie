@@ -18,10 +18,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { formatDate, fromIsoDate, toIsoDate } from "@/lib/dates";
-import type { MatchFormValues } from "../../matches/schema";
+import { cn } from "@/lib/utils";
 
 export function DateField() {
-  const { control } = useFormContext<MatchFormValues>();
+  const { control } = useFormContext<{ date: string }>();
   const [open, setOpen] = useState(false);
 
   return (
@@ -39,13 +39,18 @@ export function DateField() {
                   type="button"
                   variant="outline"
                   size="xl"
-                  className="w-full justify-start font-normal"
+                  className={cn(
+                    "w-full justify-start font-normal",
+                    !field.value && "text-muted-foreground",
+                  )}
                 >
                   <HugeiconsIcon
                     icon={Calendar01Icon}
                     data-icon="inline-start"
                   />
-                  {formatDate(field.value, "standard")}
+                  {field.value
+                    ? formatDate(field.value, "standard")
+                    : "Choose a date"}
                 </Button>
               </FormControl>
             </PopoverTrigger>

@@ -7,13 +7,11 @@ export function HomeSection({
   title,
   description,
   href,
-  action,
   children,
 }: {
   title: string;
   description?: string;
   href: string;
-  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -29,7 +27,6 @@ export function HomeSection({
             See all
             <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
           </Link>
-          {action}
         </div>
       </div>
       {description ? (

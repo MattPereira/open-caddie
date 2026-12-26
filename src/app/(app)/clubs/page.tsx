@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 
 import { appPageIcons } from "@/components/layout/app-nav-items";
+import { ListPageHeading } from "@/components/layout/list-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
 import { getAllClubsFull } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
-import { AddClubButton } from "./_components/add-club-button";
 import { ClubsBrowser } from "./_components/clubs-browser";
 
 export const metadata: Metadata = {
@@ -22,19 +21,17 @@ export default async function ClubsPage() {
 
   return (
     <PageContent>
-      <div className="flex items-start gap-2">
-        <PageHeading
-          icon={appPageIcons.clubs}
-          description="Select a club to see season long standings"
-        >
-          Clubs
-        </PageHeading>
-        {currentPlayer?.platformAdmin ? (
-          <div className="ml-auto">
-            <AddClubButton />
-          </div>
-        ) : null}
-      </div>
+      <ListPageHeading
+        icon={appPageIcons.clubs}
+        description="Select a club to see season long standings"
+        create={
+          currentPlayer?.platformAdmin
+            ? { label: "New Club", href: "/clubs/new" }
+            : null
+        }
+      >
+        Clubs
+      </ListPageHeading>
       <ClubsBrowser clubs={clubs} />
     </PageContent>
   );

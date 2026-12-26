@@ -62,18 +62,16 @@ export default async function Home() {
       </div>
 
       {activeRound && headline.event ? (
-        <ActiveRoundCard
-          round={activeRound}
-          event={headline.event}
-          today={today}
-        />
+        <ActiveRoundCard round={activeRound} event={headline.event} />
       ) : headline.event ? (
         <EventHeadlineCard event={headline.event} today={today} />
       ) : (
         <NothingToLeadWithCard hasPlayed={headline.hasPlayed} />
       )}
 
-      {tables.length > 0 ? <StandingsSection tables={tables} /> : null}
+      {tables.map((standings) => (
+        <StandingsSection key={standings.href} standings={standings} />
+      ))}
     </PageContent>
   );
 }

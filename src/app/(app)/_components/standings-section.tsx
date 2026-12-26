@@ -1,85 +1,68 @@
 import Image from "next/image";
-import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { HeroFrame } from "@/components/features/courses/hero-frame";
 import { appPageIcons } from "@/components/layout/app-nav-items";
-import { Button } from "@/components/ui/button";
 import type { HomeStandings } from "../_lib/home-standings";
 import { HomeCard } from "./home-card";
 import { HomeSection } from "./home-section";
 import { RankedRows } from "./ranked-rows";
 
-export function StandingsSection({ tables }: { tables: HomeStandings[] }) {
+export function StandingsSection({ standings }: { standings: HomeStandings }) {
+  const label = `Season ${standings.season} Standings, ${standings.clubName}`;
   return (
-    <HomeSection title="Standings">
-      <div className="flex flex-col gap-6">
-        {tables.map((standings) => (
-          <StandingsCard key={standings.href} standings={standings} />
-        ))}
-      </div>
+    <HomeSection
+      title="Standings"
+      link={{
+        href: standings.href,
+        text: "See Standings",
+        label: `See Standings, ${label}`,
+      }}
+    >
+      <HomeCard
+        href={standings.href}
+        hero={<StandingsSummary standings={standings} />}
+      >
+        <RankedRows
+          label={label}
+          rows={standings.rows.map((row) => ({
+            ...row,
+            value: (
+              <>
+                {row.points}
+                <span className="sr-only"> points</span>
+              </>
+            ),
+          }))}
+        />
+      </HomeCard>
     </HomeSection>
   );
 }
 
-function StandingsCard({ standings }: { standings: HomeStandings }) {
-  const label = `Season ${standings.season} Standings, ${standings.clubName}`;
-  return (
-    <HomeCard
-      href={standings.href}
-      hero={<StandingsHero standings={standings} />}
-      action={
-        <Button asChild size="2xl" variant="secondary">
-          <Link href={standings.href} aria-label={`See Standings, ${label}`}>
-            See Standings
-          </Link>
-        </Button>
-      }
-    >
-      <RankedRows
-        label={label}
-        rows={standings.rows.map((row) => ({
-          ...row,
-          value: (
-            <>
-              {row.points}
-              <span className="sr-only"> points</span>
-            </>
-          ),
-        }))}
-      />
-    </HomeCard>
-  );
-}
-
-function StandingsHero({
+function StandingsSummary({
   standings: { clubName, clubLogo, season },
 }: {
   standings: HomeStandings;
 }) {
   return (
-    <HeroFrame className="rounded-none" media={null}>
+    <div className="flex justify-between gap-4 p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col justify-between">
+        <p className="truncate text-sm font-medium sm:text-base">{clubName}</p>
+        <p className="text-xl font-medium sm:text-4xl">Season {season}</p>
+      </div>
       {clubLogo ? (
-        <div className="absolute inset-y-4 right-4 aspect-square sm:inset-y-6 sm:right-6">
-          <Image
-            src={clubLogo}
-            alt=""
-            fill
-            sizes="288px"
-            className="object-contain"
-          />
-        </div>
+        <Image
+          src={clubLogo}
+          alt=""
+          width={112}
+          height={112}
+          className="size-20 shrink-0 object-contain sm:size-28"
+        />
       ) : (
-        <div className="absolute inset-y-0 right-0 flex aspect-square items-center justify-center text-white/50">
+        <div className="flex size-20 shrink-0 items-center justify-center text-muted-foreground sm:size-28">
           <HugeiconsIcon icon={appPageIcons.clubs} size={48} aria-hidden />
         </div>
       )}
-      <p className="absolute top-0 left-0 p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base">
-        {clubName}
-      </p>
-      <p className="absolute bottom-0 left-0 p-4 text-xl font-medium text-white text-shadow-lg sm:p-5 sm:text-4xl">
-        Season {season}
-      </p>
-    </HeroFrame>
+    </div>
   );
 }

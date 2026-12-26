@@ -20,22 +20,17 @@ const FACE_LIMIT = 5;
 export function ActiveRoundCard({
   round,
   event,
-  today,
 }: {
   round: ActiveRound;
   event: HomeEvent;
-  today: string;
 }) {
   return (
     <>
-      <YourRound
-        activeRound={round}
-        note={round.date === today ? null : "Unfinished"}
-      />
+      <YourRound activeRound={round} />
       <EventCard
         course={round}
         event={event}
-        action={<SeeButton href={round.href}>See {eventName(event)}</SeeButton>}
+        link={{ href: round.href, text: `See ${eventName(event)}` }}
       />
     </>
   );
@@ -43,10 +38,8 @@ export function ActiveRoundCard({
 
 function YourRound({
   activeRound: { round, playHref },
-  note,
 }: {
   activeRound: ActiveRound;
-  note: string | null;
 }) {
   const isStarted = round.recordedStrokesCount > 0;
   const playButton = (
@@ -58,7 +51,7 @@ function YourRound({
     </Button>
   );
   return (
-    <HomeSection title="Your Round" note={note}>
+    <HomeSection title={isStarted ? "Round in Progress" : "Your Round"}>
       {isStarted ? (
         <RoundScoresTable
           rounds={[round]}
@@ -90,21 +83,17 @@ export function EventHeadlineCard({
             tournamentId={event.joinableTournamentId}
             size="2xl"
           />
-        ) : (
-          <SeeButton href={event.href}>
-            {isUpcoming ? `See ${eventName(event)}` : "See results"}
-          </SeeButton>
-        )
+        ) : null
+      }
+      link={
+        event.joinableTournamentId == null
+          ? {
+              href: event.href,
+              text: isUpcoming ? `See ${eventName(event)}` : "See results",
+            }
+          : undefined
       }
     />
-  );
-}
-
-function SeeButton({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Button asChild size="2xl" variant="secondary">
-      <Link href={href}>{children}</Link>
-    </Button>
   );
 }
 
@@ -135,6 +124,7 @@ export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
 function EventCard({
   course,
   event,
+  link,
   action,
 }: {
   course: {
@@ -144,10 +134,11 @@ function EventCard({
     date: string;
   };
   event: HomeEvent;
-  action: ReactNode;
+  link?: { href: string; text: string };
+  action?: ReactNode;
 }) {
   return (
-    <HomeSection title={eventName(event)} headingLevel="h1">
+    <HomeSection title={eventName(event)} headingLevel="h1" link={link}>
       <HomeCard
         href={course.href}
         hero={

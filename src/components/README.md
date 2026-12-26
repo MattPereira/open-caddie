@@ -15,7 +15,7 @@ src/app       ← routes and their _components
 
 ## Route or `src/components`?
 
-Count the **sections** that use the component. A section is the first folder under `src/app/(app)` or `src/app` (`clubs`, `rounds`, `login`), with everything nested in it. The home page is a section too, and so is each `layout.tsx`.
+Count the **sections** that use the component. A section is the first folder under `src/app/(app)` or `src/app` (`clubs`, `rounds`, `login`), with everything nested in it. The files directly in `src/app/(app)`, the home page and its layout, are a section too, and so are the files directly in `src/app`, the root layout among them.
 
 - **One section:** the `_components` folder of the deepest route folder that holds every user. `clubs/new` and `clubs/[handle]/edit` share `clubs/_components/club-form.tsx`.
 - **Two or more:** `src/components`, in the folder above that fits. The home page and the Tournament page both show `join-tournament-button.tsx`, so it lives in `features/tournaments`, though its action stays in `tournaments/actions.ts`.

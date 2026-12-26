@@ -2,8 +2,12 @@
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { countLines, retroBatch, summarizeBatch } from "./batch.ts";
+import { listRunMentions, loadFacts } from "./facts.ts";
+import { type Usage, langfuseServer, readUsage } from "./usage.ts";
 
 export const retrosDir = (home: string): string =>
   join(
@@ -32,17 +36,17 @@ export const retroedRuns = (retroPage: string): string[] => {
   const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(retroPage);
   if (!frontMatter) return [];
   const runs: string[] = [];
-  let inRuns = false;
+  let inCovered = false;
   for (const line of frontMatter[1].split(/\r?\n/)) {
     if (/^\S/.test(line)) {
-      const runsKey = /^runs:(.*)$/.exec(line);
-      inRuns = Boolean(runsKey);
-      for (const [run] of runsKey?.[1].matchAll(/\d+\/\d+/g) ?? []) {
+      const coveredKey = /^(?:runs|skipped):(.*)$/.exec(line);
+      inCovered = Boolean(coveredKey);
+      for (const [run] of coveredKey?.[1].matchAll(/\d+\/\d+/g) ?? []) {
         runs.push(run);
       }
       continue;
     }
-    const item = inRuns && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
+    const item = inCovered && /^\s+-\s+["']?(\d+\/\d+)["']?\s*$/.exec(line);
     if (item) runs.push(item[1]);
   }
   return runs;
@@ -145,91 +149,6 @@ export const runsToRetro = (
       ...readFrom(listed, now),
     }));
 
-export const summarizeRun = (run: RemoteAfkRun): string => {
-  const read =
-    run.readFrom === "langfuse"
-      ? `Langfuse, tag run:${run.id}`
-      : `artifact (${run.why}): pull.ts ${run.runId}`;
-  return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
-};
-
-const RUN_LINK = /\[(?:Remote AFK|logs|Run)\]\([^)\s]*\/actions\/runs\/(\d+)/gi;
-
-export type RunMentions = { issues: number[]; texts: string[] };
-
-type IssuesByRun = Map<string, number[]>;
-
-export const issuesByRunId = (
-  mentions: RunMentions[],
-): IssuesByRun => {
-  const found = new Map<string, Set<number>>();
-  for (const { issues, texts } of mentions) {
-    for (const text of texts) {
-      for (const [, runId] of text.matchAll(RUN_LINK)) {
-        const runIssues = found.get(runId) ?? new Set<number>();
-        for (const issue of issues) runIssues.add(issue);
-        found.set(runId, runIssues);
-      }
-    }
-  }
-  return new Map(
-    [...found].map(([runId, issues]) => [
-      runId,
-      [...issues].toSorted((a, b) => a - b),
-    ]),
-  );
-};
-
-export type RetroGroup = { issue?: number; runs: RemoteAfkRun[] };
-
-export type RetroBatch = { groups: RetroGroup[]; waiting: number };
-
-const MAX_BATCH_GROUPS = 3;
-
-const groupByIssue = (
-  runs: RemoteAfkRun[],
-  issuesOf: IssuesByRun,
-): RetroGroup[] => {
-  const groups = new Map<string, RetroGroup>();
-  const oldestFirst = runs.toSorted((a, b) =>
-    a.startedAt.localeCompare(b.startedAt),
-  );
-  for (const run of oldestFirst) {
-    const issues = issuesOf.get(run.runId) ?? [];
-    const issue = issues.length === 1 ? issues[0] : undefined;
-    const key = issue === undefined ? `run ${run.id}` : `issue ${issue}`;
-    const group = groups.get(key) ?? { issue, runs: [] };
-    group.runs.push(run);
-    groups.set(key, group);
-  }
-  return [...groups.values()];
-};
-
-export const retroBatch = (
-  runs: RemoteAfkRun[],
-  issuesOf: IssuesByRun,
-): RetroBatch => {
-  const groups = groupByIssue(runs, issuesOf).slice(0, MAX_BATCH_GROUPS);
-  const taken = groups.reduce((sum, group) => sum + group.runs.length, 0);
-  return { groups, waiting: runs.length - taken };
-};
-
-export const summarizeBatch = ({ groups, waiting }: RetroBatch): string[] => {
-  const taken = groups.reduce((sum, group) => sum + group.runs.length, 0);
-  return [
-    `This Retro covers ${taken} Remote AFK run(s), oldest issue first:`,
-    ...groups.flatMap((group) => [
-      group.issue === undefined
-        ? "No single issue, a group of its own:"
-        : `Issue #${group.issue}:`,
-      ...group.runs.map(summarizeRun),
-    ]),
-    waiting === 0
-      ? "No more runs waiting."
-      : `${waiting} more waiting for the next Retro.`,
-  ];
-};
-
 export const parseRunsArgs = (args: string[]): { count: boolean } => {
   const unknown = args.filter((arg) => arg !== "--count");
   if (unknown.length > 0) {
@@ -262,7 +181,7 @@ export const expiryWarnings = (
         `${run.id} (${run.workflow}) started ${run.startedAt}: its artifact expires ${ARTIFACT_RETENTION_DAYS} days after. Retro it before then.`,
     );
 
-type Gh = (args: string[]) => Promise<string>;
+export type Gh = (args: string[]) => Promise<string>;
 
 const gh: Gh = (args) =>
   new Promise((resolve, reject) => {
@@ -470,84 +389,82 @@ export const listAgentRuns = async (
   };
 };
 
-type Commented = { comments: { body: string }[] };
-type ListedIssue = Commented & { number: number };
-type ListedPr = Commented & {
-  body: string;
-  closingIssuesReferences: { number: number }[];
-};
+const mainCheckout = (): Promise<string> =>
+  new Promise((resolve, reject) => {
+    execFile(
+      "git",
+      ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+      (error, stdout) =>
+        error ? reject(error) : resolve(dirname(stdout.trim())),
+    );
+  });
 
-const listRunMentions = async (since: string): Promise<RunMentions[]> => {
-  const search = [
-    "--state",
-    "all",
-    "--search",
-    `updated:>=${since}`,
-    "--limit",
-    "1000",
-  ];
-  const [issuesJson, prsJson] = await Promise.all([
-    gh(["issue", "list", ...search, "--json", "number,comments"]),
-    gh([
-      "pr",
-      "list",
-      ...search,
-      "--json",
-      "body,comments,closingIssuesReferences",
-    ]),
-  ]);
-  const issues = JSON.parse(issuesJson) as ListedIssue[];
-  const prs = JSON.parse(prsJson) as ListedPr[];
-  return [
-    ...issues.map((issue) => ({
-      issues: [issue.number],
-      texts: issue.comments.map((comment) => comment.body),
-    })),
-    ...prs.map((pr) => ({
-      issues: pr.closingIssuesReferences.map((issue) => issue.number),
-      texts: [pr.body, ...pr.comments.map((comment) => comment.body)],
-    })),
-  ];
+const usageOrNull = async (
+  runs: RemoteAfkRun[],
+  now: Date,
+): Promise<Map<string, Usage> | null> => {
+  try {
+    const config = JSON.parse(
+      readFileSync(join(homedir(), ".claude.json"), "utf8"),
+    );
+    const server = langfuseServer(config, await mainCheckout());
+    return await readUsage(runs, server, fetch, now);
+  } catch (error) {
+    console.warn(
+      `Warning: Langfuse can't be reached (${(error as Error).message}), so this choice leaves out context, cost and missing traces.`,
+    );
+    return null;
+  }
 };
 
 async function main() {
-  let retroPages;
-  let count;
-  try {
-    ({ count } = parseRunsArgs(process.argv.slice(2)));
-    retroPages = readRetroPages(retrosDir(homedir()));
-  } catch (error) {
-    console.error((error as Error).message);
-    process.exit(1);
-  }
+  const { count } = parseRunsArgs(process.argv.slice(2));
+  const retroPages = readRetroPages(retrosDir(homedir()));
   const now = new Date();
   const since = listedSince(now);
   const repoUrl = (
     await gh(["repo", "view", "--json", "url", "--jq", ".url"])
   ).trim();
-  const { listed, withoutArtifact } = await listAgentRuns(
-    runsToCheck(await listWorkflowRuns(since), retroPages),
-    gh,
-  );
+  const [{ listed, withoutArtifact }, mentions] = await Promise.all([
+    listWorkflowRuns(since).then((workflowRuns) =>
+      listAgentRuns(runsToCheck(workflowRuns, retroPages), gh),
+    ),
+    listRunMentions(since, gh),
+  ]);
   for (const run of withoutArtifact) {
     console.warn(
       `Warning: ${runKey(run)} (${run.workflowRun.workflow}) ran an agent but has no artifact, so its upload failed. It still counts as waiting.`,
     );
   }
   const runs = runsToRetro(listed, repoUrl, now);
-  if (count) {
-    console.log(runs.length);
-    return;
-  }
-  if (runs.length === 0) {
+  if (runs.length === 0 && !count) {
     console.log("Every Remote AFK run is retroed.");
     return;
   }
-  const batch = retroBatch(runs, issuesByRunId(await listRunMentions(since)));
-  for (const line of summarizeBatch(batch)) console.log(line);
+  const [loaded, usageOf] = await Promise.all([
+    loadFacts(runs, mentions, gh),
+    usageOrNull(runs, now),
+  ]);
+  const facts = {
+    ...loaded,
+    usageOf,
+    uploadFailed: new Set(withoutArtifact.map(runKey)),
+  };
+  if (count) {
+    for (const line of countLines(runs, facts)) console.log(line);
+    return;
+  }
+  for (const line of summarizeBatch(retroBatch(runs, facts))) {
+    console.log(line);
+  }
   for (const warning of expiryWarnings(runs, now)) {
     console.warn(`Warning: ${warning}`);
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  await main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

@@ -24,13 +24,7 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-**Start a Retro at 6 waiting runs.** When recommending what's next, count the Remote AFK runs no [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms) covers, in the background, since it takes about 15 seconds:
-
-```bash
-git -C ~/Code/home pull --rebase --autostash && node .agents/skills/retro-remote-afk/runs.ts --count
-```
-
-At 6 or more, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page.
+**Start a Retro at 6 waiting runs.** `/chief-of-staff` and [`pnpm chief:deployed`](#merge-and-clean-up) each print how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. When you see that line, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
 
 ## Keep the queue filled
 
@@ -94,7 +88,7 @@ It [tells you](#let-sessions-reach-you) when its page is pushed or it can't fini
 
 1. Show the human the page's run table, then each new or reopened Finding with its issue link. Each Finding goes to explore, then waits in Needs Human with explore's comment. Check the comment's claims against the code, then give the human your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
 2. Once its session is idle, since it writes its last message after telling you, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
-3. [Count again](#recommend-one-next-step), and start the next Retro at 6 or more.
+3. Count again with `node scripts/chief/retro-count.ts`, and start the next Retro if it says so.
 
 ### Remote AFK
 
@@ -203,12 +197,7 @@ A PR that misses the bar goes back to an agent to fix, or to the human when the 
 
 ### After your own merge
 
-A merge to main deploys to production, so merge one PR at a time and wait for its `Production` deployment to succeed before the next:
-
-```bash
-gh api "repos/{owner}/{repo}/deployments?environment=Production&sha=<merge_commit>" --jq '.[0].id'
-gh api "repos/{owner}/{repo}/deployments/<id>/statuses" --jq '.[0].state'
-```
+A merge to main deploys to production, so merge one PR at a time and [wait for its deploy](#merge-and-clean-up) to succeed before the next.
 
 Then tell the human in one line what shipped, with the PR link, and its after screenshot for a UI change.
 
@@ -217,6 +206,12 @@ If the deploy fails or production breaks because of the PR, tell the human right
 ## Merge and clean up
 
 Before merging, check the issues the PR mentions but doesn't close, and trim any it partly finishes. Then `gh pr merge <n> --squash`.
+
+After every merge, yours or the human's, watch its deploy in the background. It takes the full sha, prints `deploy <sha> success`, `failure` or `error`, or gives up after 10 minutes, then prints the [Retro count](#recommend-one-next-step):
+
+```bash
+pnpm chief:deployed "$(gh pr view <n> --json mergeCommit --jq .mergeCommit.oid)"
+```
 
 Once it's merged:
 

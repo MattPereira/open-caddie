@@ -8,21 +8,22 @@ import { retroCount } from "./retro-count.ts";
 interface Deploy {
   readStates(): Promise<string[]>;
   sleep(): Promise<void>;
+  now(): number;
 }
 
 const GIVE_UP_AFTER_MINUTES = 10;
 const POLL_SECONDS = 10;
 const GH_TIMEOUT_MS = 30_000;
-const GIVE_UP_AFTER_CHECKS = (GIVE_UP_AFTER_MINUTES * 60) / POLL_SECONDS;
 const FINAL_STATES = ["success", "failure", "error"];
 
 export async function watchDeploy(
   sha: string,
-  { readStates, sleep }: Deploy,
+  { readStates, sleep, now }: Deploy,
 ): Promise<{ finished: boolean; line: string }> {
+  const giveUpAt = now() + GIVE_UP_AFTER_MINUTES * 60_000;
   let last = "";
-  for (let check = 1; check <= GIVE_UP_AFTER_CHECKS; check++) {
-    if (check > 1) await sleep();
+  for (let isFirst = true; isFirst || now() < giveUpAt; isFirst = false) {
+    if (!isFirst) await sleep();
     try {
       const states = await readStates();
       const final = states.find((state) => FINAL_STATES.includes(state));
@@ -63,6 +64,7 @@ async function main() {
   const { finished, line } = await watchDeploy(sha, {
     readStates: () => readStates(sha),
     sleep: () => delay(POLL_SECONDS * 1000),
+    now: Date.now,
   });
   console.log(line);
   console.log(await retroCount());

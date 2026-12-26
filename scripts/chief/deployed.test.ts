@@ -15,20 +15,28 @@ import { watchDeploy } from "./deployed";
 const SHA = "0d9ec7d0000000000000000000000000000000aa";
 
 function polling(...answers: (string[] | Error)[]) {
+  return pollingFor(0, answers);
+}
+
+function pollingFor(secondsPerCheck: number, answers: (string[] | Error)[]) {
   let checks = 0;
   let sleeps = 0;
+  let clock = 0;
   return {
     counts: () => ({ checks, sleeps }),
     deploy: {
       readStates: async () => {
         const answer = answers[Math.min(checks, answers.length - 1)];
         checks += 1;
+        clock += secondsPerCheck * 1000;
         if (answer instanceof Error) throw answer;
         return answer;
       },
       sleep: async () => {
         sleeps += 1;
+        clock += 10_000;
       },
+      now: () => clock,
     },
   };
 }
@@ -66,7 +74,7 @@ describe("watchDeploy", () => {
       finished: false,
       line: `deploy ${SHA} not finished after 10 minutes: in_progress`,
     });
-    expect(pending.counts().checks).toBe(60);
+    expect(pending.counts()).toEqual({ checks: 61, sleeps: 60 });
     const none = polling([]);
     expect((await watchDeploy(SHA, none.deploy)).line).toMatch(
       /: no Production deployment$/,
@@ -75,6 +83,12 @@ describe("watchDeploy", () => {
     expect((await watchDeploy(SHA, failing.deploy)).line).toMatch(
       /: HTTP 502$/,
     );
+  });
+
+  it("gives up after 10 minutes of clock time when GitHub answers slowly", async () => {
+    const slow = pollingFor(60, [["in_progress"]]);
+    expect((await watchDeploy(SHA, slow.deploy)).finished).toBe(false);
+    expect(slow.counts()).toEqual({ checks: 9, sleeps: 8 });
   });
 });
 

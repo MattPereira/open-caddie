@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ClientErrorCapture } from "@/components/features/bug-report/client-error-capture";
+import { ClientErrorCapture } from "./_components/client-error-capture";
 import { HydrationMarker } from "./_components/hydration-marker";
 import { InstallPromptListener } from "@/components/features/install-app/install-prompt-listener";
 import { ThemeProvider } from "@/components/layout/theme-provider";

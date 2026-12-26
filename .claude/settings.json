@@ -47,6 +47,19 @@
   "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": ["shadcn"],
   "hooks": {
+    "UserPromptExpansion": [
+      {
+        "matcher": "chief-of-staff",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR}\" && node scripts/chief/address.ts here",
+            "timeout": 40,
+            "statusMessage": "Recording the Chief of Staff's terminal"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

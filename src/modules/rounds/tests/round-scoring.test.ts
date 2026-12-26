@@ -25,7 +25,7 @@ describe("scoreRound — totals and completeness", () => {
         { hole: 3, strokes: null, putts: null },
       ],
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -42,7 +42,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: [],
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -59,7 +59,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: holes().slice(0, 17),
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result.isComplete).toBe(false);
@@ -70,7 +70,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: holes(),
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -91,7 +91,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores,
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result.isComplete).toBe(true);
@@ -224,6 +224,18 @@ describe("scoreRound — Tournament Round", () => {
 });
 
 describe("scoreRound — Match Round", () => {
+  it("nets a complete Round at scratch without a Player Index Override", () => {
+    const result = scoreRound({
+      scores: holes(),
+      slope: 130,
+      source: { kind: "match", playerIndexOverride: null },
+    });
+
+    expect(result.playerIndex).toBe(0);
+    expect(result.playingHandicap).toBe(0);
+    expect(result.netStrokes).toBe(90);
+  });
+
   it("applies the Player Index Override's Course Handicap", () => {
     const result = scoreRound({
       scores: holes(),
@@ -264,22 +276,6 @@ describe("scoreRound — Match Round", () => {
   });
 });
 
-describe("scoreRound — casual Round", () => {
-  it("has no Playing Handicap and no net", () => {
-    const result = scoreRound({
-      scores: holes(),
-      slope: 113,
-      source: { kind: "casual" },
-    });
-
-    expect(result.playerIndex).toBeNull();
-    expect(result.courseHandicap).toBeNull();
-    expect(result.playingHandicap).toBeNull();
-    expect(result.netStrokes).toBeNull();
-    expect(result.usedPriorRoundIds).toEqual([]);
-  });
-});
-
 describe("scoreRound — already-assessed Playing Handicap", () => {
   it("nets a complete Round against the given Playing Handicap", () => {
     const result = scoreRound({ scores: holes(), playingHandicap: 12.5 });
@@ -297,12 +293,6 @@ describe("scoreRound — already-assessed Playing Handicap", () => {
       scores: holes().slice(0, 17),
       playingHandicap: 12,
     });
-
-    expect(result.netStrokes).toBeNull();
-  });
-
-  it("gives a null net without a Playing Handicap", () => {
-    const result = scoreRound({ scores: holes(), playingHandicap: null });
 
     expect(result.netStrokes).toBeNull();
   });

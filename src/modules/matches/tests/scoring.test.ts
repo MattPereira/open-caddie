@@ -85,15 +85,13 @@ describe("scoreMatchPlay", () => {
   });
 
   it("includes exactly Match Rounds in Match Play", () => {
-    for (const kind of ["tournament", "casual"] as const) {
-      expect(
-        scoreMatchPlay({
-          holes,
-          format: "singles_match_play",
-          rounds: [round(1, 0), { ...round(2, 0), kind }],
-        }),
-      ).toEqual({ status: "unavailable", reason: "round_count" });
-    }
+    expect(
+      scoreMatchPlay({
+        holes,
+        format: "singles_match_play",
+        rounds: [round(1, 0), { ...round(2, 0), kind: "tournament" }],
+      }),
+    ).toEqual({ status: "unavailable", reason: "round_count" });
   });
 
   it("keeps a full roster ready before scores have been entered", () => {
@@ -186,10 +184,10 @@ describe("scoreMatchPlay", () => {
     });
   });
 
-  it("uses scratch for an absent Playing Handicap and no strokes for a null Stroke Index", () => {
+  it("gives no strokes on a hole with a null Stroke Index", () => {
     const result = scoreMatchPlay({
       format: "singles_match_play",
-      rounds: [round(1, null, { 1: 4, 2: 4 }), round(2, 1, { 1: 4, 2: 4 })],
+      rounds: [round(1, 0, { 1: 4, 2: 4 }), round(2, 1, { 1: 4, 2: 4 })],
       holes: [
         { hole: 1, strokeIndex: null },
         { hole: 2, strokeIndex: 1 },

@@ -36,18 +36,18 @@ describe("Ranking", () => {
     it("lists Greenies closest first up to the limit, with the Club and Season of Tournament ones", async () => {
       const t = await fixtures.tournament();
       const { round: tournamentRound } = await fixtures.tournamentPlayer(t);
-      const casual = await fixtures.casualRound();
+      const matchRound = await fixtures.matchRound();
       await fixtures.completeCard(tournamentRound.id, 72);
-      await fixtures.completeCard(casual.id, 72);
+      await fixtures.completeCard(matchRound.id, 72);
       await fixtures.greenie(tournamentRound.id, 3, { feet: 4, inches: 6 });
       await fixtures.greenie(tournamentRound.id, 7, { feet: 12, inches: 0 });
-      await fixtures.greenie(casual.id, 3, { feet: 4, inches: 2 });
+      await fixtures.greenie(matchRound.id, 3, { feet: 4, inches: 2 });
 
       const closest = await getClosestGreenies(2);
 
       expect(closest).toEqual([
         expect.objectContaining({
-          roundId: casual.id,
+          roundId: matchRound.id,
           hole: 3,
           feet: 4,
           inches: 2,

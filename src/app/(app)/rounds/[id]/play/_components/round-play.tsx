@@ -63,9 +63,10 @@ export function RoundPlay({
   );
 
   const event = eventPage(round);
-  const summary = event
-    ? { label: `View ${event.label.toLowerCase()}`, href: event.href }
-    : { label: "Round summary", href: `/rounds/${roundId}` };
+  const summary = {
+    label: `View ${event.label.toLowerCase()}`,
+    href: event.href,
+  };
 
   return (
     <RoundScoresForm

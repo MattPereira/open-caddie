@@ -2,8 +2,6 @@ import { and, eq, exists, isNotNull, not, or, sql } from "drizzle-orm";
 
 import { db, type Transaction } from "@/db";
 import { greenies, players, roundScores, rounds } from "@/db/schema";
-import { getCourseIdByHandle, isTeeForCourse } from "@/modules/courses/server";
-import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { pgCode } from "@/lib/pg-errors";
 import { displayName } from "@/modules/players";
@@ -26,14 +24,7 @@ import {
 
 type InsertedRound = { id: number; playerId: string };
 
-export type CreateRoundValues = {
-  courseHandle: string;
-  date: string;
-  tournamentId: number | null;
-  teeId: number | null;
-};
-
-export type CreateRoundResult =
+type JoinTournamentResult =
   | { ok: true; roundId: number }
   | { ok: false; error: string };
 
@@ -44,45 +35,13 @@ const CANNOT_DELETE_ROUND = {
   error: "You can't delete this Round.",
 } as const;
 
-/** @internal See `server.ts`. */
-export async function createRound(
-  playerId: string,
-  values: CreateRoundValues,
-  today: Date,
-): Promise<CreateRoundResult> {
-  const { courseHandle, date, tournamentId, teeId } = values;
-
-  if (tournamentId != null) {
-    return joinTournament(playerId, tournamentId, today);
-  }
-
-  const courseId = await getCourseIdByHandle(courseHandle);
-  if (!courseId) {
-    return { ok: false, error: "Course not found." };
-  }
-  if (teeId == null) {
-    return { ok: false, error: "Tees are required." };
-  }
-  if (!(await isTeeForCourse(teeId, courseId))) {
-    return {
-      ok: false,
-      error: "Selected tees do not belong to this course.",
-    };
-  }
-  const [row] = await db
-    .insert(rounds)
-    .values({ playerId, courseId, teeId, date: parseDateOnly(date) })
-    .returning({ id: rounds.id });
-  return { ok: true, roundId: row.id };
-}
-
 export async function joinTournament(
   playerId: string,
   tournamentId: number,
   today: Date,
-): Promise<CreateRoundResult> {
+): Promise<JoinTournamentResult> {
   try {
-    return await db.transaction(async (tx): Promise<CreateRoundResult> => {
+    return await db.transaction(async (tx): Promise<JoinTournamentResult> => {
       const event = await readEventRoundValues(tx, { tournamentId });
       const refusal = await refuseTournamentEntry(
         tx,

@@ -302,6 +302,13 @@
       "when": 1798149708111,
       "tag": "0042_auth_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798327109143,
+      "tag": "0043_delete_rounds_outside_events",
+      "breakpoints": true
     }
   ]
 }

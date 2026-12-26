@@ -20,7 +20,7 @@ describe("Course Records", () => {
     firstName: string,
   ) {
     const player = await fixtures.player({ firstName });
-    return fixtures.casualRound({
+    return fixtures.matchRound({
       playerId: player.id,
       courseHandle: on.course.handle,
       teeId: on.tee.id,

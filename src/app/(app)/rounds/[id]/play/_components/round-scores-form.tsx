@@ -293,22 +293,17 @@ export function RoundScoresForm({
       >
         <div className="flex items-center justify-between gap-3">
           <h1 className="sr-only">{`${course.name} scorecard`}</h1>
-          {backLink ? (
-            <Button
-              asChild
-              variant="secondary"
-              size="xl"
-              className="min-w-0 shrink"
-            >
-              <Link href={backLink.href}>
-                <HugeiconsIcon
-                  icon={ArrowLeft02Icon}
-                  data-icon="inline-start"
-                />
-                <span className="truncate">{backLink.label}</span>
-              </Link>
-            </Button>
-          ) : null}
+          <Button
+            asChild
+            variant="secondary"
+            size="xl"
+            className="min-w-0 shrink"
+          >
+            <Link href={backLink.href}>
+              <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" />
+              <span className="truncate">{backLink.label}</span>
+            </Link>
+          </Button>
           <TabsList className="ml-auto w-36 shrink-0 group-data-horizontal/tabs:h-12">
             <TabsTrigger value="out" className={nineTabClassName}>
               Out
@@ -356,7 +351,6 @@ export function RoundScoresForm({
                 setRecordPuttsAction={setRecordPutts}
                 recordGreenies={recordGreenies}
                 setRecordGreeniesAction={setRecordGreenies}
-                fullWidth={serverRound.kind === "casual"}
               />
             ) : null}
             {serverRound.kind === "tournament" ? (
@@ -364,12 +358,12 @@ export function RoundScoresForm({
                 currentRoundId={round.id}
                 rounds={live.leaderboardRounds}
               />
-            ) : serverRound.kind === "match" ? (
+            ) : (
               <MatchScoreboardDialog
                 scoreboard={live.matchScoreboard}
                 holes={holes}
               />
-            ) : null}
+            )}
           </>
         )}
       </div>

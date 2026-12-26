@@ -57,21 +57,18 @@ describe("Display Rounds", () => {
       const t = await fixtures.tournament();
       const { round: tournamentRound } = await fixtures.tournamentPlayer(t);
       const { players } = await fixtures.match(1);
-      const casual = await fixtures.casualRound();
 
-      const [tournament, match, single] = await Promise.all([
+      const [tournament, match] = await Promise.all([
         getRoundById(tournamentRound.id),
         getRoundById(players[0].round.id),
-        getRoundById(casual.id),
       ]);
 
       expect(tournament?.kind).toBe("tournament");
+      expect(tournament).not.toHaveProperty("playerIndexOverride");
       expect(match).toMatchObject({
         kind: "match",
         playerIndexOverride: null,
       });
-      expect(single?.kind).toBe("casual");
-      expect(single).not.toHaveProperty("playerIndexOverride");
       expect(await getRoundById(-1)).toBeUndefined();
     });
   });
@@ -92,31 +89,16 @@ describe("Display Rounds", () => {
       });
     });
 
-    it("gives Match and casual Rounds their course, with no Club or Season", async () => {
+    it("gives a Match Round its course, with no Club or Season", async () => {
       const { course, players } = await fixtures.match(1);
-      const courseOnly = await fixtures.course();
-      const casual = await fixtures.casualRound({
-        courseHandle: courseOnly.course.handle,
-        teeId: courseOnly.tee.id,
-      });
 
-      const [match, single] = await Promise.all([
-        getRoundById(players[0].round.id),
-        getRoundById(casual.id),
-      ]);
-
-      const noClub = { clubId: null, clubName: null, tournamentSeason: null };
-      expect(match).toMatchObject({
-        ...noClub,
+      expect(await getRoundById(players[0].round.id)).toMatchObject({
+        clubId: null,
+        clubName: null,
+        tournamentSeason: null,
         courseHandle: course.handle,
         courseName: course.name,
         courseImgUrl: course.imgUrl,
-      });
-      expect(single).toMatchObject({
-        ...noClub,
-        courseHandle: courseOnly.course.handle,
-        courseName: courseOnly.course.name,
-        courseImgUrl: courseOnly.course.imgUrl,
       });
     });
   });

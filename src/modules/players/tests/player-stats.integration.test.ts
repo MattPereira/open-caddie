@@ -39,16 +39,16 @@ describe("Player stats", () => {
         t,
         player,
       );
-      const casual = await fixtures.casualRound({
+      const matchRound = await fixtures.matchRound({
         playerId: player.id,
         date: "2026-02-01",
       });
       await card(tournamentRound.id, { strokes: 4, putts: 2 });
-      await fixtures.casualRound();
+      await fixtures.matchRound();
 
       expect(await players.getPlayerRoundsById(player.id)).toEqual([
         expect.objectContaining({
-          id: casual.id,
+          id: matchRound.id,
           tournamentId: null,
           tournamentSeason: null,
           clubName: null,

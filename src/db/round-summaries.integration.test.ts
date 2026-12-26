@@ -37,7 +37,7 @@ describe("round_summaries parity with scoreRound", () => {
   it.each(Object.entries(cards))(
     "agrees on totals, counts and completeness for %s",
     async (_, scores) => {
-      const round = await fixtures.casualRound();
+      const round = await fixtures.matchRound();
       if (scores.length > 0) await fixtures.scores(round.id, scores);
 
       const [view] = await db
@@ -55,7 +55,7 @@ describe("round_summaries parity with scoreRound", () => {
       const scored = scoreRound({
         scores,
         slope: 113,
-        source: { kind: "casual" },
+        source: { kind: "match", playerIndexOverride: null },
       });
       expect(view).toEqual({
         totalStrokes: scored.totalStrokes,

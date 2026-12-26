@@ -4,7 +4,6 @@ import { CourseRecords } from "@/components/features/course-records/course-recor
 import { getMatchById } from "@/modules/matches/server";
 import {
   getRoundAccess,
-  getRoundById,
   type AccessedRound,
   type DisplayRound,
 } from "@/modules/rounds/server";
@@ -50,17 +49,7 @@ async function readPlayEvent(round: AccessedRound) {
       }
     );
   }
-  const casual = await getRoundById(round.id);
-  return (
-    casual && {
-      courseId: casual.courseId,
-      courseName: casual.courseName,
-      course: casual.course,
-      rounds: [casual],
-      leaderboardRounds: undefined,
-      matchScoreboard: null,
-    }
-  );
+  return null;
 }
 
 export default async function PlayRoundPage({ params }: PlayPageProps) {

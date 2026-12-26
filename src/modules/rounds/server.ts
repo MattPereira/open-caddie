@@ -31,13 +31,7 @@ export {
   changeRoundSettings,
   recordScorecardChanges,
 } from "./lib/scorecard-writes";
-export {
-  /** @internal The seed and tests create casual Rounds through it, until #878 removes it. */
-  createRound,
-  deleteRound,
-  editEvent,
-  joinTournament,
-} from "./lib/writes";
+export { deleteRound, editEvent, joinTournament } from "./lib/writes";
 export {
   deleteEventRounds,
   insertEventRounds,

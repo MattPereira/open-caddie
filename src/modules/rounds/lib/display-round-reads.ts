@@ -58,7 +58,7 @@ type RoundBase = {
   isComplete: boolean;
   hasAllPutts: boolean;
   scoreDifferential: number | null;
-  playingHandicap: number | null;
+  playingHandicap: number;
   netStrokes: number | null;
   scores: StoredHoleScore[];
   greenies: StoredGreenie[];
@@ -68,7 +68,6 @@ type RoundBase = {
 export type TournamentRound = RoundBase & {
   kind: "tournament";
   tournamentId: number;
-  playingHandicap: number;
   playsTournamentSkins: boolean;
 };
 
@@ -76,21 +75,13 @@ export type MatchRound = RoundBase & {
   kind: "match";
   matchId: number;
   playerIndexOverride: number | null;
-  playingHandicap: number;
 };
 
-type CasualRound = RoundBase & {
-  kind: "casual";
-  playingHandicap: null;
-  netStrokes: null;
-};
-
-export type DisplayRound = TournamentRound | MatchRound | CasualRound;
+export type DisplayRound = TournamentRound | MatchRound;
 
 export type RoundEvent =
   | Pick<TournamentRound, "kind" | "tournamentId">
-  | Pick<MatchRound, "kind" | "matchId">
-  | Pick<CasualRound, "kind">;
+  | Pick<MatchRound, "kind" | "matchId">;
 
 export type RoundHoleScore = Pick<
   StoredHoleScore,
@@ -399,7 +390,7 @@ async function readRounds({ by, id }: Scope) {
   const yardsByTeeId = Map.groupBy(teeYards, (row) => row.teeId);
 
   const handicapDetails = new Map<number, HandicapDetails>();
-  const assessed = rows.map((row): DisplayRound => {
+  const assessed = rows.flatMap((row): DisplayRound[] => {
     const {
       tournamentId,
       matchId,
@@ -420,32 +411,33 @@ async function readRounds({ by, id }: Scope) {
         priorByRoundId,
       );
       handicapDetails.set(row.id, tournamentRound.handicapDetails);
-      return {
-        ...tournamentRound.round,
-        kind: "tournament",
-        playsTournamentSkins,
-        yards,
-      };
+      return [
+        {
+          ...tournamentRound.round,
+          kind: "tournament",
+          playsTournamentSkins,
+          yards,
+        },
+      ];
     }
 
-    if (matchId != null) {
-      const override =
-        playerIndexOverride == null ? null : Number(playerIndexOverride);
-      const { round } = scoreDisplayRound(fields, scorecard, {
-        kind: "match",
-        playerIndexOverride: override,
-      });
-      return {
+    if (matchId == null) return [];
+
+    const override =
+      playerIndexOverride == null ? null : Number(playerIndexOverride);
+    const { round } = scoreDisplayRound(fields, scorecard, {
+      kind: "match",
+      playerIndexOverride: override,
+    });
+    return [
+      {
         ...round,
         kind: "match",
         matchId,
         playerIndexOverride: override,
         yards,
-      };
-    }
-
-    const { round } = scoreDisplayRound(fields, scorecard, { kind: "casual" });
-    return { ...round, kind: "casual", yards };
+      },
+    ];
   });
 
   return {

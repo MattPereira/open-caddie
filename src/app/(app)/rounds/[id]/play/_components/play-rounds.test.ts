@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickPlayRounds } from "./play-rounds";
+import { eventPage, pickPlayRounds } from "./play-rounds";
 
 const eventRounds = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
 
@@ -27,5 +27,21 @@ describe("pickPlayRounds", () => {
 
   it("returns null when the played Round isn't in the event", () => {
     expect(pickPlayRounds(eventRounds, 9, [1])).toBeNull();
+  });
+});
+
+describe("eventPage", () => {
+  it("links a Tournament Round to its Tournament", () => {
+    expect(eventPage({ kind: "tournament", tournamentId: 7 })).toEqual({
+      href: "/tournaments/7",
+      label: "Tournament",
+    });
+  });
+
+  it("links a Match Round to its Match", () => {
+    expect(eventPage({ kind: "match", matchId: 9 })).toEqual({
+      href: "/matches/9",
+      label: "Match",
+    });
   });
 });

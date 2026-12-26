@@ -4,10 +4,7 @@ export function eventPage(round: RoundEvent) {
   if (round.kind === "tournament") {
     return { href: `/tournaments/${round.tournamentId}`, label: "Tournament" };
   }
-  if (round.kind === "match") {
-    return { href: `/matches/${round.matchId}`, label: "Match" };
-  }
-  return null;
+  return { href: `/matches/${round.matchId}`, label: "Match" };
 }
 
 export type PlayRounds<R> = { round: R; scorableRounds: R[] };

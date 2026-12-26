@@ -198,11 +198,11 @@ describe("Courses", () => {
 
     it("refuses a course with Rounds", async () => {
       const { course, tee } = await fixtures.course();
-      await fixtures.casualRound({
+      await fixtures.matchRound({
         courseHandle: course.handle,
         teeId: tee.id,
       });
-      await fixtures.casualRound({
+      await fixtures.matchRound({
         courseHandle: course.handle,
         teeId: tee.id,
       });
@@ -450,7 +450,7 @@ describe("Courses", () => {
     firstName: string,
   ) {
     const player = await fixtures.player({ firstName });
-    return fixtures.casualRound({
+    return fixtures.matchRound({
       playerId: player.id,
       courseHandle: on.course.handle,
       teeId: on.tee.id,

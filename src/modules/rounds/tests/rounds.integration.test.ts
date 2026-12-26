@@ -26,102 +26,14 @@ describe("Rounds", () => {
     return (await rounds.getRoundById(id)) ?? null;
   }
 
-  describe("create Round", () => {
-    it("creates a casual Round on the chosen tee", async () => {
-      const { course, tee } = await fixtures.course();
-      const player = await fixtures.player();
-
-      const result = await rounds.createRound(
-        player.id,
-        {
-          courseHandle: course.handle,
-          date: "2026-03-04",
-          tournamentId: null,
-          teeId: tee.id,
-        },
-        TODAY,
-      );
-
-      if (!result.ok) throw new Error(result.error);
-      expect(await roundRow(result.roundId)).toMatchObject({
-        playerId: player.id,
-        courseId: course.id,
-        teeId: tee.id,
-        kind: "casual",
-        date: new Date("2026-03-04T00:00:00.000Z"),
-      });
-    });
-
-    it("refuses a casual Round on a tee from another course", async () => {
-      const { course } = await fixtures.course();
-      const other = await fixtures.course();
-      const player = await fixtures.player();
-
-      expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: course.handle,
-            date: "2026-03-04",
-            tournamentId: null,
-            teeId: other.tee.id,
-          },
-          TODAY,
-        ),
-      ).toEqual({
-        ok: false,
-        error: "Selected tees do not belong to this course.",
-      });
-    });
-
-    it("refuses a casual Round on a course that doesn't exist", async () => {
-      const { tee } = await fixtures.course();
-      const player = await fixtures.player();
-
-      expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: "no-such-course",
-            date: "2026-03-04",
-            tournamentId: null,
-            teeId: tee.id,
-          },
-          TODAY,
-        ),
-      ).toEqual({ ok: false, error: "Course not found." });
-    });
-
-    it("refuses a casual Round without tees", async () => {
-      const { course } = await fixtures.course();
-      const player = await fixtures.player();
-
-      expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: course.handle,
-            date: "2026-03-04",
-            tournamentId: null,
-            teeId: null,
-          },
-          TODAY,
-        ),
-      ).toEqual({ ok: false, error: "Tees are required." });
-    });
-
+  describe("join Tournament", () => {
     it("lets a Club Member join an upcoming Tournament of their Club on its tee", async () => {
       const t = await upcomingTournament();
       const player = await clubMemberOf(t);
 
-      const result = await rounds.createRound(
+      const result = await rounds.joinTournament(
         player.id,
-        {
-          courseHandle: t.course.handle,
-          date: "2026-01-01",
-          tournamentId: t.tournament.id,
-          teeId: null,
-        },
+        t.tournament.id,
         TODAY,
       );
 
@@ -129,29 +41,6 @@ describe("Rounds", () => {
       expect(await roundRow(result.roundId)).toMatchObject({
         playerId: player.id,
         tournamentId: t.tournament.id,
-        courseId: t.course.id,
-        teeId: t.tee.id,
-      });
-    });
-
-    it("joins a Tournament on its date and course whatever the form says", async () => {
-      const t = await upcomingTournament();
-      const other = await fixtures.course();
-      const player = await clubMemberOf(t);
-
-      const result = await rounds.createRound(
-        player.id,
-        {
-          courseHandle: other.course.handle,
-          date: "2026-05-05",
-          tournamentId: t.tournament.id,
-          teeId: other.tee.id,
-        },
-        TODAY,
-      );
-
-      if (!result.ok) throw new Error(result.error);
-      expect(await roundRow(result.roundId)).toMatchObject({
         courseId: t.course.id,
         teeId: t.tee.id,
         date: t.tournament.date,
@@ -166,7 +55,7 @@ describe("Rounds", () => {
         lockRow(tx, "tournaments", t.tournament.id),
       );
       let edit: ReturnType<typeof updateTournament> | undefined;
-      let join: ReturnType<typeof rounds.createRound> | undefined;
+      let join: ReturnType<typeof rounds.joinTournament> | undefined;
       try {
         edit = updateTournament(await fixtures.admin(), {
           id: t.tournament.id,
@@ -177,16 +66,7 @@ describe("Rounds", () => {
           teeId: next.tee.id,
         });
         await waitForLockWaits("tournaments", 1);
-        join = rounds.createRound(
-          player.id,
-          {
-            courseHandle: t.course.handle,
-            date: "2026-01-01",
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        );
+        join = rounds.joinTournament(player.id, t.tournament.id, TODAY);
         await waitForLockWaits("tournaments", 2);
       } finally {
         lock.release();
@@ -206,14 +86,9 @@ describe("Rounds", () => {
       const t = await upcomingTournament("2030-06-15");
       const player = await clubMemberOf(t);
 
-      const result = await rounds.createRound(
+      const result = await rounds.joinTournament(
         player.id,
-        {
-          courseHandle: t.course.handle,
-          date: UPCOMING_DATE,
-          tournamentId: t.tournament.id,
-          teeId: null,
-        },
+        t.tournament.id,
         TODAY,
       );
 
@@ -231,16 +106,7 @@ describe("Rounds", () => {
       await fixtures.clubMember(otherClub.id, player.id);
 
       expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: t.course.handle,
-            date: UPCOMING_DATE,
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        ),
+        await rounds.joinTournament(player.id, t.tournament.id, TODAY),
       ).toEqual({
         ok: false,
         error:
@@ -256,16 +122,7 @@ describe("Rounds", () => {
       const player = await clubMemberOf(t);
 
       expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: t.course.handle,
-            date: UPCOMING_DATE,
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        ),
+        await rounds.joinTournament(player.id, t.tournament.id, TODAY),
       ).toEqual({
         ok: false,
         error: "This Tournament has already been played.",
@@ -278,14 +135,9 @@ describe("Rounds", () => {
     async function joinIn(timeZone: string, now: string) {
       const t = await upcomingTournament("2030-06-15");
       const player = await clubMemberOf(t);
-      const result = await rounds.createRound(
+      const result = await rounds.joinTournament(
         player.id,
-        {
-          courseHandle: t.course.handle,
-          date: UPCOMING_DATE,
-          tournamentId: t.tournament.id,
-          teeId: null,
-        },
+        t.tournament.id,
         startOfTodayIn(timeZone, new Date(now)),
       );
       return { t, result };
@@ -323,16 +175,7 @@ describe("Rounds", () => {
       const player = await fixtures.tournamentPlayer(t, await clubMemberOf(t));
 
       expect(
-        await rounds.createRound(
-          player.player.id,
-          {
-            courseHandle: t.course.handle,
-            date: "2026-01-01",
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        ),
+        await rounds.joinTournament(player.player.id, t.tournament.id, TODAY),
       ).toEqual({
         ok: false,
         error: "You already have a round for this tournament.",
@@ -347,18 +190,9 @@ describe("Rounds", () => {
           player.id,
         ]),
       );
-      let second: ReturnType<typeof rounds.createRound> | undefined;
+      let second: ReturnType<typeof rounds.joinTournament> | undefined;
       try {
-        second = rounds.createRound(
-          player.id,
-          {
-            courseHandle: t.course.handle,
-            date: UPCOMING_DATE,
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        );
+        second = rounds.joinTournament(player.id, t.tournament.id, TODAY);
         await waitForLockWaits("rounds", 1);
       } finally {
         first.release();
@@ -376,16 +210,7 @@ describe("Rounds", () => {
       const guest = await fixtures.tournamentPlayer(t);
 
       expect(
-        await rounds.createRound(
-          guest.player.id,
-          {
-            courseHandle: t.course.handle,
-            date: UPCOMING_DATE,
-            tournamentId: t.tournament.id,
-            teeId: null,
-          },
-          TODAY,
-        ),
+        await rounds.joinTournament(guest.player.id, t.tournament.id, TODAY),
       ).toEqual({
         ok: false,
         error: "You already have a round for this tournament.",
@@ -394,20 +219,11 @@ describe("Rounds", () => {
 
     it("reports a Tournament that doesn't exist", async () => {
       const player = await fixtures.player();
-      const { course } = await fixtures.course();
 
-      expect(
-        await rounds.createRound(
-          player.id,
-          {
-            courseHandle: course.handle,
-            date: "2026-01-01",
-            tournamentId: 999_999,
-            teeId: null,
-          },
-          TODAY,
-        ),
-      ).toEqual({ ok: false, error: "Tournament not found." });
+      expect(await rounds.joinTournament(player.id, 999_999, TODAY)).toEqual({
+        ok: false,
+        error: "Tournament not found.",
+      });
     });
   });
 

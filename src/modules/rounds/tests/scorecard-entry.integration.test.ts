@@ -147,7 +147,7 @@ describe("Scorecard entry", () => {
           handicap: index + 1,
         })),
       });
-      const round = await fixtures.casualRound({
+      const round = await fixtures.matchRound({
         courseHandle: allFours.course.handle,
         teeId: allFours.tee.id,
       });

@@ -1,6 +1,5 @@
 import { beforeEach } from "vitest";
 
-import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
 import {
   addClubMember,
@@ -22,7 +21,6 @@ import {
   createPlayer,
 } from "@/modules/players/server";
 import {
-  createRound,
   deleteRound,
   getMatchRounds,
   getTournamentRounds,
@@ -365,7 +363,7 @@ export function createFixtures() {
     return { player: tournamentEntrant, round };
   }
 
-  async function casualRound({
+  async function matchRound({
     playerId,
     date = EVENT_DATE,
     ...where
@@ -384,20 +382,31 @@ export function createFixtures() {
             teeId: c.tee.id,
           }))
         : where;
+    const opponent = await player();
     const created = ok(
-      await createRound(
-        roundPlayerId,
-        {
-          courseHandle,
-          date,
-          tournamentId: null,
-          teeId,
-        },
-        parseDateOnly(EVENT_DATE),
-      ),
-      "casualRound",
+      await createMatch(roundPlayerId, {
+        date,
+        courseHandle,
+        format: "singles_match_play",
+        teeId,
+        playerIds: [roundPlayerId, opponent.id],
+        teamOnePlayerIds: [],
+        teamTwoPlayerIds: [],
+      }),
+      "matchRound",
     );
-    return { id: created.roundId, playerId: roundPlayerId };
+    const matchId = required(created.id, "match id");
+    const { rounds } = await getMatchRounds(matchId);
+    const roundOf = (id: string) =>
+      required(
+        rounds.find((r) => r.playerId === id),
+        "match round",
+      );
+    ok(
+      await deleteRound(opponent.id, roundOf(opponent.id).id),
+      "opponent round delete",
+    );
+    return { id: roundOf(roundPlayerId).id, playerId: roundPlayerId, matchId };
   }
 
   async function pairing(tournamentId: number, roundIds: number[]) {
@@ -534,7 +543,7 @@ export function createFixtures() {
     clubMember,
     tournament,
     tournamentPlayer,
-    casualRound,
+    matchRound,
     pairing,
     match,
     scores,

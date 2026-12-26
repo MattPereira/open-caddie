@@ -13,8 +13,7 @@ type PriorHandicapRound = {
 
 export type HandicapSource =
   | { kind: "tournament"; priorRounds: PriorHandicapRound[] }
-  | { kind: "match"; playerIndexOverride: number | null }
-  | { kind: "casual" };
+  | { kind: "match"; playerIndexOverride: number | null };
 
 export type HoleScore = {
   hole: number;
@@ -24,7 +23,7 @@ export type HoleScore = {
 
 type HandicapInput =
   | { slope: number; source: HandicapSource }
-  | { playingHandicap: number | null };
+  | { playingHandicap: number };
 
 export type ScoreRoundInput = { scores: readonly HoleScore[] } & HandicapInput;
 
@@ -37,7 +36,7 @@ export type RoundScore = {
   hasAllPutts: boolean;
   playerIndex: number | null;
   courseHandicap: number | null;
-  playingHandicap: number | null;
+  playingHandicap: number;
   netStrokes: number | null;
   usedPriorRoundIds: number[];
 };
@@ -70,17 +69,9 @@ export function scoreSummary<S extends RoundScore>(score: S): ScoreSummary<S> {
   };
 }
 
-type EventRoundScore = RoundScore & {
-  courseHandicap: number;
-  playingHandicap: number;
-};
+type EventRoundScore = RoundScore & { courseHandicap: number };
 
 type MatchRoundScore = EventRoundScore & { playerIndex: number };
-
-type CasualRoundScore = RoundScore & {
-  playingHandicap: null;
-  netStrokes: null;
-};
 
 type ScoreFor<I extends ScoreRoundInput> = I extends {
   source: { kind: "match" };
@@ -88,9 +79,7 @@ type ScoreFor<I extends ScoreRoundInput> = I extends {
   ? MatchRoundScore
   : I extends { source: { kind: "tournament" } }
     ? EventRoundScore
-    : I extends { source: { kind: "casual" } }
-      ? CasualRoundScore
-      : RoundScore;
+    : RoundScore;
 
 type Handicap = Pick<
   RoundScore,
@@ -116,10 +105,9 @@ export function scoreRound(input: ScoreRoundInput): RoundScore {
     isComplete,
     hasAllPutts: totals.recordedPuttsCount === HOLE_COUNT,
     ...handicap,
-    netStrokes:
-      isComplete && handicap.playingHandicap != null
-        ? totals.totalStrokes - handicap.playingHandicap
-        : null,
+    netStrokes: isComplete
+      ? totals.totalStrokes - handicap.playingHandicap
+      : null,
   };
 }
 
@@ -142,15 +130,6 @@ function sumScores(scores: readonly HoleScore[]) {
 }
 
 function assessHandicap(source: HandicapSource, slope: number): Handicap {
-  if (source.kind === "casual") {
-    return {
-      playerIndex: null,
-      courseHandicap: null,
-      playingHandicap: null,
-      usedPriorRoundIds: [],
-    };
-  }
-
   let playerIndex: number | null;
   let usedPriorRoundIds: number[];
 

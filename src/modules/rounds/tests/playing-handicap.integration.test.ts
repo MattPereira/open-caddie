@@ -121,20 +121,6 @@ describe("Playing Handicap", () => {
     });
   });
 
-  it("applies no Playing Handicap to a casual Round", async () => {
-    const round = await fixtures.casualRound();
-    await fixtures.completeCard(round.id, 85);
-
-    const read = await getRoundById(round.id);
-
-    expect(read).toMatchObject({
-      totalStrokes: 85,
-      isComplete: true,
-      playingHandicap: null,
-      netStrokes: null,
-    });
-  });
-
   describe("handicap details", () => {
     it("marks which prior Rounds were used for the Player Index", async () => {
       const t = await fixtures.tournament();
@@ -164,20 +150,17 @@ describe("Playing Handicap", () => {
       expect(details?.courseHandicap).toBeCloseTo(5);
     });
 
-    it("has none for Match and casual Rounds, or when not asked for", async () => {
+    it("has none for Match Rounds, or when not asked for", async () => {
       const t = await fixtures.tournament();
       const { round } = await fixtures.tournamentPlayer(t);
       const { players } = await fixtures.match(1);
-      const casual = await fixtures.casualRound();
 
-      const [match, single, unasked] = await Promise.all([
+      const [match, unasked] = await Promise.all([
         getRoundById(players[0].round.id, true),
-        getRoundById(casual.id, true),
         getRoundById(round.id),
       ]);
 
       expect(match?.handicapDetails).toBeNull();
-      expect(single?.handicapDetails).toBeNull();
       expect(unasked?.handicapDetails).toBeNull();
     });
   });

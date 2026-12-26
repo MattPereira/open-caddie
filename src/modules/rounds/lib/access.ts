@@ -202,8 +202,6 @@ async function readPairingOrMatchRounds(
       .orderBy(...nameOrder);
   }
 
-  if (round.tournamentId == null) return [];
-
   const [membership] = await db
     .select({ pairingId: pairingMembers.pairingId })
     .from(pairingMembers)

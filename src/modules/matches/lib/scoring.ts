@@ -5,8 +5,8 @@ import { matchFormatPolicy } from "./formats";
 export type ScoringRound = {
   id: number;
   playerId: string;
-  kind: "match" | "tournament" | "casual";
-  playingHandicap: number | null;
+  kind: "match" | "tournament";
+  playingHandicap: number;
   recordedStrokesCount: number;
   scores: { hole: number; strokes: number | null }[];
 };
@@ -136,7 +136,7 @@ export type MatchSkinsResult =
       status: "ready";
       players: {
         id: number;
-        playingHandicap: number | null;
+        playingHandicap: number;
         receivedStrokes: number;
         skinsWon: number;
       }[];
@@ -309,7 +309,7 @@ function findCloseOut(holes: MatchPlayHoleResult[]): MatchPlayCloseOut | null {
 
 type MatchPlayPlayer = {
   id: string | number;
-  playingHandicap: number | null;
+  playingHandicap: number;
   scores: {
     hole: number;
     strokeIndex: number | null;
@@ -408,7 +408,7 @@ function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
   const players = sides.flatMap((side) => side.players);
 
   const lowestHandicap = Math.min(
-    ...players.map((player) => player.playingHandicap ?? 0),
+    ...players.map((player) => player.playingHandicap),
   );
 
   return new Map(
@@ -416,9 +416,7 @@ function getPlayerAllowances(sides: MatchPlaySide[], allowance: number) {
       player.id,
       Math.max(
         0,
-        Math.round(
-          ((player.playingHandicap ?? 0) - lowestHandicap) * allowance,
-        ),
+        Math.round((player.playingHandicap - lowestHandicap) * allowance),
       ),
     ]),
   );

@@ -169,16 +169,6 @@ describe("Round access", () => {
     ).toEqual([abe.round.id, zed.round.id]);
   });
 
-  it("lets a casual Round's player score and manage it alone", async () => {
-    const round = await fixtures.casualRound();
-
-    expect(await accessOf(round.playerId, round.id)).toEqual({
-      canScore: true,
-      canManage: true,
-      others: [],
-    });
-  });
-
   it("returns null for a Round that doesn't exist", async () => {
     const viewer = await fixtures.player();
 

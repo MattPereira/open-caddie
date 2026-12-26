@@ -147,11 +147,13 @@ describe("Tournament Skins", () => {
   });
 
   it("refuses a Round outside a Tournament", async () => {
-    const casual = await fixtures.casualRound();
+    const {
+      players: [{ round: matchRound }],
+    } = await fixtures.match(1);
 
     expect(
       await tournaments.choosePlaysTournamentSkins(admin.id, {
-        roundId: casual.id,
+        roundId: matchRound.id,
         playsTournamentSkins: false,
       }),
     ).toEqual({ ok: false, error: "That Round isn't in a Tournament." });

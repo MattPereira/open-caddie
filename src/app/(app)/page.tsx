@@ -63,7 +63,7 @@ export default async function Home() {
       {activeRound ? (
         <ActiveRoundCard
           round={activeRound}
-          event={activeRound.event ? events.headline : null}
+          event={events.headline}
           today={today}
         />
       ) : events.headline ? (

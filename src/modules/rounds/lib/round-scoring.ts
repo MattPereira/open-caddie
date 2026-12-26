@@ -13,8 +13,7 @@ type PriorHandicapRound = {
 
 export type HandicapSource =
   | { kind: "tournament"; priorRounds: PriorHandicapRound[] }
-  | { kind: "match"; playerIndexOverride: number | null }
-  | { kind: "casual" };
+  | { kind: "match"; playerIndexOverride: number | null };
 
 export type HoleScore = {
   hole: number;
@@ -77,20 +76,13 @@ type EventRoundScore = RoundScore & {
 
 type MatchRoundScore = EventRoundScore & { playerIndex: number };
 
-type CasualRoundScore = RoundScore & {
-  playingHandicap: null;
-  netStrokes: null;
-};
-
 type ScoreFor<I extends ScoreRoundInput> = I extends {
   source: { kind: "match" };
 }
   ? MatchRoundScore
   : I extends { source: { kind: "tournament" } }
     ? EventRoundScore
-    : I extends { source: { kind: "casual" } }
-      ? CasualRoundScore
-      : RoundScore;
+    : RoundScore;
 
 type Handicap = Pick<
   RoundScore,
@@ -142,15 +134,6 @@ function sumScores(scores: readonly HoleScore[]) {
 }
 
 function assessHandicap(source: HandicapSource, slope: number): Handicap {
-  if (source.kind === "casual") {
-    return {
-      playerIndex: null,
-      courseHandicap: null,
-      playingHandicap: null,
-      usedPriorRoundIds: [],
-    };
-  }
-
   let playerIndex: number | null;
   let usedPriorRoundIds: number[];
 

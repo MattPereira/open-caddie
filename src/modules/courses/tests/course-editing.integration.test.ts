@@ -134,15 +134,9 @@ describe("Course editing", () => {
       const t = await fixtures.tournament();
       await fixtures.tournamentPlayer(t);
       const keep = await fixtures.tee(t.course.handle, "Keep");
-      const casualTee = await fixtures.tee(t.course.handle, "Casual");
-      await fixtures.casualRound({
-        courseHandle: t.course.handle,
-        teeId: casualTee.id,
-      });
-      await fixtures.casualRound({
-        courseHandle: t.course.handle,
-        teeId: casualTee.id,
-      });
+      const spareTee = await fixtures.tee(t.course.handle, "Spare");
+      await fixtures.match(1, { on: { course: t.course, tee: spareTee } });
+      await fixtures.match(1, { on: { course: t.course, tee: spareTee } });
 
       const result = await courses.updateCourse(
         admin.id,
@@ -156,22 +150,19 @@ describe("Course editing", () => {
       if (result.ok) return;
       expect(result.error).toContain("Blue: 1 tournament(s)");
       expect(result.error).toContain("Blue: 1 round(s)");
-      expect(result.error).toContain("Casual: 2 round(s)");
+      expect(result.error).toContain("Spare: 2 round(s)");
       expect(await storedTees(t.course.handle)).toHaveLength(3);
     });
 
     it("refuses removing a tee only a Round uses", async () => {
       const { course, tee } = await fixtures.course();
-      const casualTee = await fixtures.tee(course.handle, "Casual");
-      await fixtures.casualRound({
-        courseHandle: course.handle,
-        teeId: casualTee.id,
-      });
+      const spareTee = await fixtures.tee(course.handle, "Spare");
+      await fixtures.match(1, { on: { course, tee: spareTee } });
       expect(
         await courses.updateCourse(admin.id, editOf(course, [tee])),
       ).toEqual({
         ok: false,
-        error: "Cannot remove tees in use — Casual: 1 round(s)",
+        error: "Cannot remove tees in use — Spare: 1 round(s)",
       });
     });
 
@@ -189,17 +180,14 @@ describe("Course editing", () => {
     it("lists a Tournament's tee and a Round's tee in one refusal", async () => {
       const t = await fixtures.tournament();
       const keep = await fixtures.tee(t.course.handle, "Keep");
-      const casualTee = await fixtures.tee(t.course.handle, "Casual");
-      await fixtures.casualRound({
-        courseHandle: t.course.handle,
-        teeId: casualTee.id,
-      });
+      const spareTee = await fixtures.tee(t.course.handle, "Spare");
+      await fixtures.match(1, { on: { course: t.course, tee: spareTee } });
       expect(
         await courses.updateCourse(admin.id, editOf(t.course, [keep])),
       ).toEqual({
         ok: false,
         error:
-          "Cannot remove tees in use — Blue: 1 tournament(s); Casual: 1 round(s)",
+          "Cannot remove tees in use — Blue: 1 tournament(s); Spare: 1 round(s)",
       });
     });
 

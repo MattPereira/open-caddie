@@ -356,7 +356,6 @@ export function RoundScoresForm({
                 setRecordPuttsAction={setRecordPutts}
                 recordGreenies={recordGreenies}
                 setRecordGreeniesAction={setRecordGreenies}
-                fullWidth={serverRound.kind === "casual"}
               />
             ) : null}
             {serverRound.kind === "tournament" ? (

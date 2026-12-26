@@ -197,21 +197,15 @@ describe("Courses", () => {
     });
 
     it("refuses a course with Rounds", async () => {
-      const { course, tee } = await fixtures.course();
-      await fixtures.casualRound({
-        courseHandle: course.handle,
-        teeId: tee.id,
-      });
-      await fixtures.casualRound({
-        courseHandle: course.handle,
-        teeId: tee.id,
-      });
-      const result = await courses.deleteCourse(admin.id, course.id);
+      const on = await fixtures.course();
+      await fixtures.match(1, { on });
+      await fixtures.match(1, { on });
+      const result = await courses.deleteCourse(admin.id, on.course.id);
       expect(result).toEqual({
         ok: false,
         error: "Cannot delete: course is assigned to 2 round(s).",
       });
-      expect(await stored(course.handle)).toBeDefined();
+      expect(await stored(on.course.handle)).toBeDefined();
     });
 
     it("does nothing for a course that doesn't exist", async () => {
@@ -449,12 +443,11 @@ describe("Courses", () => {
     on: Awaited<ReturnType<typeof fixtures.course>>,
     firstName: string,
   ) {
-    const player = await fixtures.player({ firstName });
-    return fixtures.casualRound({
-      playerId: player.id,
-      courseHandle: on.course.handle,
-      teeId: on.tee.id,
-    });
+    const creator = await fixtures.player({ firstName });
+    const {
+      players: [{ round }],
+    } = await fixtures.match(1, { on, creator });
+    return round;
   }
 
   describe("getAllCourses", () => {

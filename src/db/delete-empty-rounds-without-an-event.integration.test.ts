@@ -102,7 +102,7 @@ describe("Deleting empty Rounds without an Event", () => {
     expect(remaining.has(round.id)).toBe(true);
   });
 
-  it("ships because Rounds are read as Tournament or Match Rounds only", async () => {
+  it("leaves no Round that reading a Round would throw on", async () => {
     const insert = await roundWithoutAnEvent();
     const stray = await db.transaction(insert);
 

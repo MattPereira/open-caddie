@@ -29,25 +29,19 @@ import {
   SheetFooterActions,
 } from "@/components/generic/sheet-actions";
 import { matchFormatPolicy } from "@/modules/matches";
-import {
-  createMatch,
-  deleteMatch,
-  updateMatch,
-} from "@/app/(app)/matches/actions";
+import { deleteMatch, updateMatch } from "@/app/(app)/matches/actions";
 import { DatePickerField, toIsoDate } from "./date-picker-field";
 import { MatchExistingTeams } from "./match-existing-teams";
-import { MatchPlayerPicker } from "./match-player-picker";
+import { MatchFormatOptions } from "./match-format-options";
+import {
+  MatchPlayersField,
+  type MatchPlayerOption,
+} from "./match-players-field";
 import { selectClass } from "./select-class";
+import { teeLabel, type CourseOption } from "./course-option";
+import { assignToTeam, rosterFor } from "./team-assignment";
 import {
-  addToOpenTeam,
-  assignToTeam,
-  removeFromTeams,
-  type Teams,
-} from "./team-assignment";
-import {
-  MatchCreateSchema,
   MatchFormSchema,
-  type MatchCreateValues,
   type MatchFormat,
   type MatchFormValues,
 } from "@/app/(app)/matches/schema";
@@ -66,8 +60,6 @@ export type MatchSheetMatch = {
   teams: MatchSheetTeam[];
 };
 
-export type MatchPlayerOption = PlayerCardPlayer & { id: string };
-
 export type MatchSheetRound = PlayerCardPlayer & {
   id: number;
   playerId: string;
@@ -80,41 +72,15 @@ type MatchSheetTeam = {
   rounds: { id: number; playerId: string }[];
 };
 
-export type CourseOption = {
-  handle: string;
-  name: string;
-  tees: {
-    id: number;
-    name: string;
-    totalYards: number | null;
-  }[];
-};
-
-type MatchSheetProps = (
-  | { mode: "create"; match?: never }
-  | { mode: "edit"; match: MatchSheetMatch }
-) & {
+type MatchSheetProps = {
+  match: MatchSheetMatch;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courses: CourseOption[];
-  players?: MatchPlayerOption[];
-  redirectOnCreate?: boolean;
+  players: MatchPlayerOption[];
 };
 
-const emptyDefaults: MatchFormValues = {
-  date: "",
-  courseHandle: "",
-  format: "singles_match_play",
-  teeId: 0,
-  playerIds: [],
-  teamOnePlayerIds: [],
-  teamTwoPlayerIds: [],
-  teamOneRoundIds: [],
-  teamTwoRoundIds: [],
-};
-
-function toFormValues(match?: MatchSheetMatch): MatchFormValues {
-  if (!match) return emptyDefaults;
+function toFormValues(match: MatchSheetMatch): MatchFormValues {
   const defaultTeamOneRoundIds =
     match.teams[0]?.rounds.map((round) => round.id) ??
     (match.format === "four_ball_match_play" &&
@@ -137,24 +103,25 @@ function toFormValues(match?: MatchSheetMatch): MatchFormValues {
     courseHandle: match.courseHandle ?? "",
     format: match.format,
     teeId: match.rounds[0]?.teeId ?? 0,
-    playerIds: match.rounds.map((round) => round.playerId),
-    teamOnePlayerIds:
-      match.teams[0]?.rounds.map((round) => round.playerId) ?? [],
-    teamTwoPlayerIds:
-      match.teams[1]?.rounds.map((round) => round.playerId) ?? [],
+    ...rosterFor(match.format, matchPlayerIds(match), {
+      one: match.teams[0]?.rounds.map((round) => round.playerId) ?? [],
+      two: match.teams[1]?.rounds.map((round) => round.playerId) ?? [],
+    }),
     teamOneRoundIds: defaultTeamOneRoundIds,
     teamTwoRoundIds: defaultTeamTwoRoundIds,
   };
 }
 
+function matchPlayerIds(match: MatchSheetMatch) {
+  return match.rounds.map((round) => round.playerId);
+}
+
 export function MatchSheet({
   open,
   onOpenChange,
-  mode,
   match,
   courses,
-  players = [],
-  redirectOnCreate = false,
+  players,
 }: MatchSheetProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -162,12 +129,9 @@ export function MatchSheet({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  const [playerQuery, setPlayerQuery] = useState("");
 
   const form = useForm<MatchFormValues>({
-    resolver: zodResolver(
-      mode === "create" ? MatchCreateSchema : MatchFormSchema,
-    ),
+    resolver: zodResolver(MatchFormSchema),
     defaultValues: toFormValues(match),
   });
   const serverError = form.formState.errors.root?.server?.message;
@@ -175,39 +139,26 @@ export function MatchSheet({
   const [
     selectedCourseHandle,
     selectedFormat,
-    selectedPlayerIds,
-    teamOnePlayerIds,
-    teamTwoPlayerIds,
     teamOneRoundIds,
     teamTwoRoundIds,
   ] = useWatch({
     control: form.control,
-    name: [
-      "courseHandle",
-      "format",
-      "playerIds",
-      "teamOnePlayerIds",
-      "teamTwoPlayerIds",
-      "teamOneRoundIds",
-      "teamTwoRoundIds",
-    ],
+    name: ["courseHandle", "format", "teamOneRoundIds", "teamTwoRoundIds"],
   });
   const selectedCourse = courses.find(
     (course) => course.handle === selectedCourseHandle,
   );
-  const requiredPlayerCount = matchFormatPolicy(selectedFormat).playerCount;
-  const existingMatchPlayerIds = useMemo(
-    () => new Set(match?.rounds.map((round) => round.playerId) ?? []),
+  const existingPlayerIds = useMemo(
+    () => new Set(matchPlayerIds(match)),
     [match],
   );
-  const canRepairFourBallTeams =
-    mode === "edit" &&
-    selectedFormat === "four_ball_match_play" &&
-    (match?.rounds.length ?? 0) < FOUR_BALL_POLICY.playerCount;
+  const isFourBall = selectedFormat === "four_ball_match_play";
+  const canFillFourBall =
+    isFourBall && match.rounds.length < FOUR_BALL_POLICY.playerCount;
   const canAssignExistingTeams =
-    mode === "edit" &&
-    selectedFormat === "four_ball_match_play" &&
-    match?.rounds.length === FOUR_BALL_POLICY.playerCount;
+    isFourBall && match.rounds.length === FOUR_BALL_POLICY.playerCount;
+  const formatLocked =
+    match.roundCount > 0 && ![2, 3, 4].includes(match.roundCount);
 
   useEffect(() => {
     if (open) {
@@ -220,7 +171,6 @@ export function MatchSheet({
     setDeleteError(null);
     setConfirmingDelete(false);
     setConfirmingDiscard(false);
-    setPlayerQuery("");
     onOpenChange(false);
   };
 
@@ -241,7 +191,6 @@ export function MatchSheet({
   };
 
   const onDelete = () => {
-    if (!match) return;
     setDeleteError(null);
     startDeleteTransition(async () => {
       const result = await deleteMatch(match.id);
@@ -258,10 +207,7 @@ export function MatchSheet({
   const onSubmit = (values: MatchFormValues) => {
     form.clearErrors("root.server");
     startTransition(async () => {
-      const result =
-        mode === "create"
-          ? await createMatch(values as MatchCreateValues)
-          : await updateMatch({ ...values, id: match.id });
+      const result = await updateMatch({ ...values, id: match.id });
 
       if (!result.ok) {
         form.setError("root.server", {
@@ -271,19 +217,6 @@ export function MatchSheet({
         return;
       }
       closeSheet();
-      if (mode === "create" && redirectOnCreate && result.id != null) {
-        router.push(`/matches/${result.id}`);
-      }
-    });
-  };
-
-  const setArrayValue = (
-    name: "playerIds" | "teamOnePlayerIds" | "teamTwoPlayerIds",
-    value: string[],
-  ) => {
-    form.setValue(name, value, {
-      shouldDirty: true,
-      shouldValidate: false,
     });
   };
 
@@ -292,16 +225,18 @@ export function MatchSheet({
       shouldDirty: true,
       shouldValidate: false,
     });
-    if (mode === "create") {
-      setArrayValue("playerIds", []);
-      setArrayValue("teamOnePlayerIds", []);
-      setArrayValue("teamTwoPlayerIds", []);
-      return;
-    }
+    const roster = rosterFor(format, matchPlayerIds(match));
+    form.setValue("playerIds", roster.playerIds, { shouldDirty: true });
+    form.setValue("teamOnePlayerIds", roster.teamOnePlayerIds, {
+      shouldDirty: true,
+    });
+    form.setValue("teamTwoPlayerIds", roster.teamTwoPlayerIds, {
+      shouldDirty: true,
+    });
 
     if (
       format === "four_ball_match_play" &&
-      match?.rounds.length === FOUR_BALL_POLICY.playerCount &&
+      match.rounds.length === FOUR_BALL_POLICY.playerCount &&
       teamOneRoundIds.length === 0 &&
       teamTwoRoundIds.length === 0
     ) {
@@ -322,18 +257,6 @@ export function MatchSheet({
     }
   };
 
-  const setPlayerTeams = (teams: Teams<string>) => {
-    setArrayValue("teamOnePlayerIds", teams.one);
-    setArrayValue("teamTwoPlayerIds", teams.two);
-  };
-  const playerTeams = { one: teamOnePlayerIds, two: teamTwoPlayerIds };
-
-  const setPlayerTeam = (playerId: string, team: 1 | 2) => {
-    if (!selectedPlayerIds.includes(playerId)) return;
-    const next = assignToTeam(playerTeams, playerId, team);
-    if (next) setPlayerTeams(next);
-  };
-
   const setRoundTeam = (roundId: number, team: 1 | 2) => {
     const next = assignToTeam(
       { one: teamOneRoundIds, two: teamTwoRoundIds },
@@ -351,44 +274,12 @@ export function MatchSheet({
     });
   };
 
-  const togglePlayer = (playerId: string) => {
-    const selected = selectedPlayerIds.includes(playerId);
-    if (selected) {
-      if (canRepairFourBallTeams && existingMatchPlayerIds.has(playerId))
-        return;
-
-      setArrayValue(
-        "playerIds",
-        selectedPlayerIds.filter((id) => id !== playerId),
-      );
-      setPlayerTeams(removeFromTeams(playerTeams, playerId));
-      return;
-    }
-
-    if (selectedPlayerIds.length >= requiredPlayerCount) return;
-
-    setArrayValue("playerIds", [...selectedPlayerIds, playerId]);
-    if (selectedFormat !== "four_ball_match_play") return;
-
-    setPlayerTeams(addToOpenTeam(playerTeams, playerId));
-  };
-  const showPlayerPicker = mode === "create" || canRepairFourBallTeams;
-  const showCreateTeamPicker =
-    selectedFormat === "four_ball_match_play" &&
-    (mode === "create" || canRepairFourBallTeams);
-
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="flex h-dvh w-full flex-col gap-0 overflow-hidden sm:max-w-md">
         <SheetHeader className="shrink-0">
-          <SheetTitle>
-            {mode === "create" ? "Add match" : "Edit match"}
-          </SheetTitle>
-          <SheetDescription>
-            {mode === "create"
-              ? "Schedule a casual match."
-              : "Update this match's details."}
-          </SheetDescription>
+          <SheetTitle>Edit match</SheetTitle>
+          <SheetDescription>Update this match&apos;s details.</SheetDescription>
         </SheetHeader>
 
         <Form {...form}>
@@ -407,48 +298,33 @@ export function MatchSheet({
                 <FormField
                   control={form.control}
                   name="format"
-                  render={({ field }) => {
-                    const formatLocked =
-                      mode === "edit" &&
-                      (match?.roundCount ?? 0) > 0 &&
-                      ![2, 3, 4].includes(match?.roundCount ?? 0);
-
-                    return (
-                      <FormItem>
-                        <FormLabel>Format</FormLabel>
-                        <FormControl>
-                          <select
-                            className={selectClass}
-                            disabled={formatLocked}
-                            value={field.value}
-                            onBlur={field.onBlur}
-                            ref={field.ref}
-                            name={field.name}
-                            onChange={(e) =>
-                              setFormat(e.target.value as MatchFormat)
-                            }
-                          >
-                            <option value="singles_match_play">
-                              Singles match play
-                            </option>
-                            <option value="three_ball_match_play">
-                              Three-ball match play
-                            </option>
-                            <option value="four_ball_match_play">
-                              Four-ball match play
-                            </option>
-                          </select>
-                        </FormControl>
-                        {formatLocked ? (
-                          <FormDescription>
-                            Format can only be changed for 2-player, 3-player,
-                            or 4-player matches.
-                          </FormDescription>
-                        ) : null}
-                        <FormMessage />
-                      </FormItem>
-                    );
-                  }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Format</FormLabel>
+                      <FormControl>
+                        <select
+                          className={selectClass}
+                          disabled={formatLocked}
+                          value={field.value}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          name={field.name}
+                          onChange={(e) =>
+                            setFormat(e.target.value as MatchFormat)
+                          }
+                        >
+                          <MatchFormatOptions />
+                        </select>
+                      </FormControl>
+                      {formatLocked ? (
+                        <FormDescription>
+                          Format can only be changed for 2-player, 3-player, or
+                          4-player matches.
+                        </FormDescription>
+                      ) : null}
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
 
                 <FormField
@@ -499,22 +375,38 @@ export function MatchSheet({
                   )}
                 />
 
-                {showPlayerPicker ? (
-                  <MatchPlayerPicker
-                    tees={selectedCourse?.tees ?? []}
-                    hasCourse={Boolean(selectedCourseHandle)}
-                    teesLocked={mode === "edit"}
-                    players={players}
-                    selectedPlayerIds={selectedPlayerIds}
-                    requiredPlayerCount={requiredPlayerCount}
-                    playerQuery={playerQuery}
-                    onPlayerQueryChange={setPlayerQuery}
-                    onTogglePlayer={togglePlayer}
-                    showTeamPicker={showCreateTeamPicker}
-                    teamOnePlayerIds={teamOnePlayerIds}
-                    teamTwoPlayerIds={teamTwoPlayerIds}
-                    onSetPlayerTeam={setPlayerTeam}
-                  />
+                {canFillFourBall ? (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="teeId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tees</FormLabel>
+                          <FormControl>
+                            <select
+                              className={selectClass}
+                              disabled
+                              value={field.value}
+                              name={field.name}
+                            >
+                              <option value={0}>Select a tee...</option>
+                              {selectedCourse?.tees.map((tee) => (
+                                <option key={tee.id} value={tee.id}>
+                                  {teeLabel(tee)}
+                                </option>
+                              ))}
+                            </select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <MatchPlayersField
+                      players={players}
+                      lockedPlayerIds={existingPlayerIds}
+                    />
+                  </>
                 ) : null}
 
                 {canAssignExistingTeams ? (
@@ -524,9 +416,7 @@ export function MatchSheet({
                     teamTwoRoundIds={teamTwoRoundIds}
                     onSetRoundTeam={setRoundTeam}
                   />
-                ) : mode === "edit" &&
-                  selectedFormat === "four_ball_match_play" &&
-                  !canRepairFourBallTeams ? (
+                ) : isFourBall && !canFillFourBall ? (
                   <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
                     Four-ball match play requires exactly 4 player rounds.
                   </p>
@@ -544,7 +434,7 @@ export function MatchSheet({
                     closeSheet();
                   }}
                 />
-              ) : confirmingDelete && mode === "edit" && match ? (
+              ) : confirmingDelete ? (
                 <SheetDeleteConfirm
                   title="Delete this match?"
                   description="This permanently deletes the match and its player rounds."
@@ -560,16 +450,12 @@ export function MatchSheet({
               ) : (
                 <SheetFooterActions
                   isPending={isPending}
-                  saveLabel={mode === "create" ? "Create" : "Save"}
+                  saveLabel="Save"
                   savingLabel="Saving..."
-                  onDeleteAction={
-                    mode === "edit" && match
-                      ? () => {
-                          setDeleteError(null);
-                          setConfirmingDelete(true);
-                        }
-                      : undefined
-                  }
+                  onDeleteAction={() => {
+                    setDeleteError(null);
+                    setConfirmingDelete(true);
+                  }}
                   deleteAriaLabel="Delete match"
                 />
               )}

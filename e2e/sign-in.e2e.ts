@@ -93,7 +93,9 @@ async function expectSignedInAtHome(page: Page, role: Role | undefined) {
 
   await expect(page).toHaveURL("/");
   await expectHydrated(page);
-  await expect(page.getByRole("button", { name: "Add match" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "New", exact: true }),
+  ).toBeVisible();
   await expectSignedInAs(page, role);
 }
 

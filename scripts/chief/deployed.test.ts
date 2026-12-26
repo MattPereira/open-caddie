@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,6 +78,10 @@ describe("watchDeploy", () => {
   });
 });
 
+const STRYKER_LEFT_OUT_AGENTS = !existsSync(
+  new URL("../../.agents", import.meta.url),
+);
+
 describe("the commands, on a machine without the wiki", () => {
   let home: string;
   beforeEach(() => {
@@ -109,17 +119,25 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
   const NO_COUNT =
     "Couldn't count the Remote AFK runs waiting for a Retro: No Retro pages at ";
 
-  it("chief:deployed prints the deploy, then why there is no count", () => {
-    const { status, stdout } = run("./deployed.ts", SHA);
-    expect(stdout).toMatch(new RegExp(`^deploy ${SHA} success\\n${NO_COUNT}`));
-    expect(status).toBe(0);
-  });
+  it.skipIf(STRYKER_LEFT_OUT_AGENTS)(
+    "chief:deployed prints the deploy, then why there is no count",
+    () => {
+      const { status, stdout } = run("./deployed.ts", SHA);
+      expect(stdout).toMatch(
+        new RegExp(`^deploy ${SHA} success\\n${NO_COUNT}`),
+      );
+      expect(status).toBe(0);
+    },
+  );
 
-  it("the count alone says why it has none, and succeeds", () => {
-    const { status, stdout } = run("./retro-count.ts");
-    expect(stdout).toMatch(new RegExp(`^${NO_COUNT}`));
-    expect(status).toBe(0);
-  });
+  it.skipIf(STRYKER_LEFT_OUT_AGENTS)(
+    "the count alone says why it has none, and succeeds",
+    () => {
+      const { status, stdout } = run("./retro-count.ts");
+      expect(stdout).toMatch(new RegExp(`^${NO_COUNT}`));
+      expect(status).toBe(0);
+    },
+  );
 
   it.each([[[]], [["0d9ec7d"]], [[SHA, SHA]]])(
     "chief:deployed refuses %j, since GitHub matches only a full sha",

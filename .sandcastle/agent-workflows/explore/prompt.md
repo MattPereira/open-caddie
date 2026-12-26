@@ -32,7 +32,7 @@ Include filenames, and lines of code. Remember that the agent that implements wi
    - A duplicate's comment is ONE line: why it is the same issue. The workflow adds "Closed as duplicate of #N." under it.
    - A survivor's comment is skimmable, about 20 lines. Use the style guide in the `/pr` skill (`.agents/skills/pr/SKILL.md`).
      - the tag, and one line on why;
-     - on an issue labelled `retro-finding`, next, whether it is worth fixing: what the problem has cost so far, against the cheapest fix that would hold and its upkeep, such as one more rule in every agent's context. "Not worth fixing" is a full answer: tag it `needs-a-human` and say why;
+     - on an issue labelled `retro-finding`, next, whether a fix that can fail exists, as "The bar" in `.agents/skills/retro-remote-afk/SKILL.md` defines it, and whether the problem is worth fixing: what it has cost so far, against the cheapest such fix and its upkeep. "Not worth fixing" is a full answer: tag it `needs-a-human` and say why. It is the answer when the only fix is wording, unless the problem is severe;
      - whether the issue's claims hold up against the code, with evidence.
      - the blast radius, in prose: the 2–3 places that matter (modules under src/modules/, routes, tables). A schema change or a migration goes first, and loudly, saying whether it needs expand/contract (the `database-migrations` skill);
      - whether it's a one-way or a two-way door

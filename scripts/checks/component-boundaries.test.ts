@@ -55,6 +55,8 @@ const FIXTURES = {
     "app/(app)/clubs/_components/form",
   ),
   "src/app/layout.tsx": imports("app/_components/marker"),
+  "src/app/(app)/loading.tsx": imports("app/_components/marker"),
+  "src/app/og.tsx": imports("app/(app)/_components/home"),
 };
 
 let violations: Violation[];
@@ -89,6 +91,8 @@ describe("component boundaries", () => {
     ["src/app/login/other.tsx", "route-components-stay-in-section"],
     ["src/app/(app)/layout.tsx", "home-components-stay-at-home"],
     ["src/app/(app)/_components/card.tsx", "home-components-stay-at-home"],
+    ["src/app/(app)/loading.tsx", "home-components-stay-at-home"],
+    ["src/app/og.tsx", "root-components-stay-at-root"],
   ])("rejects %s with %s", (path, rule) => {
     expect(rulesBrokenBy(path)).toEqual([rule]);
   });

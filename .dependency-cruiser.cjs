@@ -134,12 +134,23 @@ module.exports = {
     {
       name: "home-components-stay-at-home",
       comment:
-        "The home page is a section of its own: it and the layouts beside it use only the _components folder beside them. A component home shares with another section moves to src/components (src/components/README.md).",
+        "The home page and the layout beside it are a section of their own: they use only src/app/(app)/_components. A component home shares with another section moves to src/components (src/components/README.md).",
       severity: "error",
-      from: { path: "^src/app/(\\(app\\)/)?(_[^/]+/.+|[^/]+)$" },
+      from: { path: "^src/app/\\(app\\)/(_[^/]+/.+|[^/]+)$" },
       to: {
         path: "^src/app/.*_components/",
-        pathNot: "^src/app/(\\(app\\)/)?_components/",
+        pathNot: "^src/app/\\(app\\)/_components/",
+      },
+    },
+    {
+      name: "root-components-stay-at-root",
+      comment:
+        "The root layout and the files beside it are a section of their own: they use only src/app/_components. A component they share with another section moves to src/components (src/components/README.md).",
+      severity: "error",
+      from: { path: "^src/app/(_[^/]+/.+|[^/]+)$" },
+      to: {
+        path: "^src/app/.*_components/",
+        pathNot: "^src/app/_components/",
       },
     },
     {

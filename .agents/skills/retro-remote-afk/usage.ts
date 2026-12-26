@@ -24,6 +24,7 @@ export const langfuseServer = (
 
 const RUNS_PER_QUERY = 100;
 const QUERY_TIMEOUT_MS = 10_000;
+const ROW_LIMIT = 1000;
 
 const usageQuery = (runs: RemoteAfkRun[], now: Date) => ({
   view: "observations",
@@ -44,7 +45,7 @@ const usageQuery = (runs: RemoteAfkRun[], now: Date) => ({
   orderBy: [{ field: "sum_totalCost", direction: "desc" }],
   fromTimestamp: runs.map((run) => run.startedAt).toSorted()[0],
   toTimestamp: now.toISOString(),
-  config: { row_limit: 1000 },
+  config: { row_limit: ROW_LIMIT },
 });
 
 type UsageRow = {
@@ -89,7 +90,13 @@ const queryRows = async (
   if (error || result?.isError) {
     throw new Error(`Langfuse refused the query: ${text}`);
   }
-  return (JSON.parse(text) as { data: UsageRow[] }).data;
+  const { data } = JSON.parse(text) as { data: UsageRow[] };
+  if (data.length >= ROW_LIMIT) {
+    throw new Error(
+      `Langfuse cut its answer at ${ROW_LIMIT} rows, so some runs' cost is missing`,
+    );
+  }
+  return data;
 };
 
 export const readUsage = async (

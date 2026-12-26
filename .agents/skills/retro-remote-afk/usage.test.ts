@@ -123,6 +123,18 @@ describe("readUsage", () => {
       readUsage([run("5/1")], server, answering(refused).fetchLike, now),
     ).rejects.toThrow("Langfuse refused the query: row_limit too high");
   });
+
+  it("fails rather than miss the runs past Langfuse's row limit", async () => {
+    const full = Array.from({ length: 1000 }, (_, i) =>
+      row(`run-${i + 1}-1-implement`, "LLM Call", 1, 1),
+    );
+    const capped = answering(rows(...full)).fetchLike;
+    await expect(readUsage([run("5/1")], server, capped, now)).rejects.toThrow(
+      "Langfuse cut its answer at 1000 rows, so some runs' cost is missing",
+    );
+    const below = answering(rows(...full.slice(1))).fetchLike;
+    expect((await readUsage([run("5/1")], server, below, now)).size).toBe(999);
+  });
 });
 
 describe("langfuseServer", () => {

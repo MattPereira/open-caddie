@@ -4,6 +4,19 @@ const MODULES_ROOT = "src/modules";
 const R = MODULES_ROOT;
 const MODULE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
 
+const COMPONENT_LAYERS = ["ui|icons", "generic", "features", "layout"];
+
+const componentLayerRules = COMPONENT_LAYERS.slice(0, -1).map((layer, i) => ({
+  name: `components-import-downward-${layer.replace("|", "-")}`,
+  comment:
+    "Component folders import one way: ui and icons <- generic <- features <- layout <- src/app (src/components/README.md). Move the importing file up to the folder that matches what it now needs, or move the piece it needs down.",
+  severity: /** @type {const} */ ("error"),
+  from: { path: `^src/components/(${layer})/` },
+  to: {
+    path: `^src/components/(${COMPONENT_LAYERS.slice(i + 1).join("|")})/`,
+  },
+}));
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -89,6 +102,61 @@ module.exports = {
       severity: "error",
       from: { path: "^src/app/" },
       to: { path: ["^src/db/", "(^|/)node_modules/drizzle-orm/"] },
+    },
+    ...componentLayerRules,
+    {
+      name: "components-below-routes",
+      comment:
+        "src/components sits below src/app, so it never imports from a route. The exception is features and layout, which may import a route's actions.ts and schema.ts to call its Server Actions. Move the piece both need into src/components, src/lib or a module.",
+      severity: "error",
+      from: { path: "^src/components/" },
+      to: { path: "^src/app/", pathNot: "/(actions|schema)\\.ts$" },
+    },
+    {
+      name: "generic-components-call-no-actions",
+      comment:
+        "ui, icons and generic components would fit any app, so they take data and callbacks as props. One that calls a Server Action or uses a route's schema knows Open Caddie: move it to its subject's folder in src/components/features (src/components/README.md).",
+      severity: "error",
+      from: { path: "^src/components/(ui|icons|generic)/" },
+      to: {
+        path: [
+          "^src/app/(actions|schema)\\.ts$",
+          "^src/app/.+/(actions|schema)\\.ts$",
+        ],
+      },
+    },
+    {
+      name: "route-components-stay-in-section",
+      comment:
+        "A _components folder serves only its own section: the first folder under src/app or src/app/(app). A component two sections use moves to src/components (src/components/README.md).",
+      severity: "error",
+      from: { path: "^src/app/(?:\\(app\\)/)?([^/(_][^/]*)/" },
+      to: {
+        path: "/_components/",
+        pathNot: "^src/app/(\\(app\\)/)?$1/",
+      },
+    },
+    {
+      name: "home-components-stay-at-home",
+      comment:
+        "The home page and the layout beside it are a section of their own: they use only src/app/(app)/_components. A component home shares with another section moves to src/components (src/components/README.md).",
+      severity: "error",
+      from: { path: "^src/app/\\(app\\)/(_[^/]+/.+|[^/]+)$" },
+      to: {
+        path: "^src/app/.*_components/",
+        pathNot: "^src/app/\\(app\\)/_components/",
+      },
+    },
+    {
+      name: "root-components-stay-at-root",
+      comment:
+        "The root layout and the files beside it are a section of their own: they use only src/app/_components. A component they share with another section moves to src/components (src/components/README.md).",
+      severity: "error",
+      from: { path: "^src/app/(_[^/]+/.+|[^/]+)$" },
+      to: {
+        path: "^src/app/.*_components/",
+        pathNot: "^src/app/_components/",
+      },
     },
     {
       name: "modules-do-not-refresh",

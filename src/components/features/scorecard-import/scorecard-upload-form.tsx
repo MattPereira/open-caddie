@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { ImageUploadField } from "@/components/shared/image-upload-field";
-import { ParsingOverlay } from "@/components/shared/parsing-overlay";
-import { PlayerCard } from "@/components/domain/player-card";
+import { ImageUploadField } from "@/components/generic/image-upload-field";
+import { ParsingOverlay } from "@/components/generic/parsing-overlay";
+import { PlayerCard } from "@/components/features/players/player-card";
 import type {
   ScorecardImportPlayer,
   UploadRoundScorecardState,

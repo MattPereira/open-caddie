@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MatchPlayContent } from "@/app/(app)/matches/[id]/_components/match-play-tab-content";
+import { MatchPlayContent } from "@/components/features/match-play/match-play-tab-content";
 import { SkinsContent } from "@/components/features/scores/skins-content";
 import type { CourseHole } from "@/modules/rounds/server";
 import type { MatchScoreboard } from "./live-scores";

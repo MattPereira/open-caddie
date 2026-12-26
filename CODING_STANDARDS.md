@@ -50,7 +50,7 @@ person: leave it as a finding that names the closest token.
 
 Use the shadcn primitive in `src/components/ui/` directly. When every caller
 would add the same behaviour on top of it (a fixed `type`, parsing, an icon),
-wrap the primitive once in `src/components/shared/` and have callers use the
+wrap the primitive once in `src/components/generic/` and have callers use the
 wrapper. For example, a field whose form value is a number is
 `<NumberInput {...field} />`, which turns a cleared field into `""` and digits
 into a number. `src/components/ui/` holds only what `shadcn add` generates, so

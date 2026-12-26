@@ -8,7 +8,7 @@ import { ClubStandingsSeasonSelect } from "@/app/(app)/clubs/[handle]/_component
 import { ClubMembersBrowser } from "@/app/(app)/clubs/[handle]/_components/club-members-browser";
 import { PointRulesSummary } from "@/app/(app)/clubs/[handle]/_components/point-rules-summary";
 import { appPageIcons } from "@/components/layout/app-nav-items";
-import { StandingsTable } from "@/components/features/standings/standings-table";
+import { StandingsTable } from "@/app/(app)/clubs/[handle]/_components/standings-table";
 import {
   getClubByHandle,
   getClubMembersByHandle,

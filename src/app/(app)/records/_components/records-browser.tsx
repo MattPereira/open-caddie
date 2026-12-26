@@ -2,9 +2,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { GreenieCard } from "@/components/domain/greenie-card";
+import { GreenieCard } from "@/components/features/greenies/greenie-card";
 import { displayName, getInitials } from "@/modules/players";
-import { WinnerCard } from "@/components/domain/winner-card";
+import { WinnerCard } from "@/components/features/players/winner-card";
 import { formatDate } from "@/lib/dates";
 
 type Round = {

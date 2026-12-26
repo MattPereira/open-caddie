@@ -19,7 +19,7 @@ import {
   SheetDeleteConfirm,
   SheetDiscardConfirm,
   SheetFooterActions,
-} from "@/components/shared/sheet-actions";
+} from "@/components/generic/sheet-actions";
 import {
   Field,
   FieldContent,
@@ -36,7 +36,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { NumberInput } from "@/components/shared/number-input";
+import { NumberInput } from "@/components/generic/number-input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Sheet,

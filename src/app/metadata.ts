@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-export const siteName = "Open Caddie";
+import { siteName } from "@/lib/site";
+
 export const siteDescription =
   "A modern golf score keeper for match and tournament play.";
 

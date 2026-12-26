@@ -1,5 +1,5 @@
 import { openGraphImageContentType, openGraphImageSize } from "@/app/og-image";
-import { siteName } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

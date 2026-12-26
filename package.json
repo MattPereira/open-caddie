@@ -16,7 +16,7 @@
     "check:doc-links": "node scripts/checks/check-doc-links.mjs",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint:boundaries": "depcruise --output-type err-long --cache --cache-strategy content src scripts/seed scripts/dev e2e && depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src && depcruise --output-type err-long --config .dependency-cruiser.seed.cjs scripts/seed",
+    "lint:boundaries": "depcruise --output-type err-long --cache --cache-strategy content src scripts/seed scripts/dev e2e && depcruise --output-type err-long --config .dependency-cruiser.runtime.cjs src && depcruise --output-type err-long --config .dependency-cruiser.seed.cjs scripts/seed && depcruise --output-type err-long --config .dependency-cruiser.features.cjs src/components/features",
     "check:module-tests": "node scripts/checks/check-module-tests.mjs",
     "check:export-collisions": "node scripts/checks/check-export-collisions.mjs",
     "lint:deadcode": "knip && knip --production --exclude types",

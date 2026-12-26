@@ -15,8 +15,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
-import { ImageUploadField } from "@/components/shared/image-upload-field";
-import { ParsingOverlay } from "@/components/shared/parsing-overlay";
+import { ImageUploadField } from "@/components/generic/image-upload-field";
+import { ParsingOverlay } from "@/components/generic/parsing-overlay";
 import { Input } from "@/components/ui/input";
 import { courseHandleFromName } from "@/modules/courses";
 import { startCourseScorecardImport } from "../actions";

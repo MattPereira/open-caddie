@@ -8,12 +8,12 @@ import {
   UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
 
-import { CardGrid } from "@/components/shared/card-grid";
-import { HoldToConfirmButton } from "@/components/shared/hold-to-confirm-button";
-import { PlayerCard } from "@/components/domain/player-card";
+import { CardGrid } from "@/components/generic/card-grid";
+import { HoldToConfirmButton } from "@/components/generic/hold-to-confirm-button";
+import { PlayerCard } from "@/components/features/players/player-card";
 import { displayName, type NamedPlayer } from "@/modules/players";
 import { filterPlayers } from "./filter-players";
-import { SearchInput } from "@/components/shared/search-input";
+import { SearchInput } from "@/components/generic/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

@@ -273,7 +273,7 @@ Quiet and compact; the press is felt as a 1px drop.
 - **Focus:** the ring shifts to Focus Taupe, with a 3px outer ring at 50% alpha.
 - **Active:** `translate-y-px`.
 - **Disabled:** 50% opacity.
-- **Hold-to-confirm** (`shared/hold-to-confirm-button`) guards destructive actions instead of a confirm dialog where a press-and-hold fits.
+- **Hold-to-confirm** (`generic/hold-to-confirm-button`) guards destructive actions instead of a confirm dialog where a press-and-hold fits.
 
 ### Badges
 
@@ -313,7 +313,7 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 - **Course name:** bottom-left, white, Display size.
 - **Date:** top-right, white, 14–16px.
 - **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
-- **Frame:** `HeroFrame` (`src/components/domain/hero-frame.tsx`) holds the frame and scrim.
+- **Frame:** `HeroFrame` (`src/components/features/courses/hero-frame.tsx`) holds the frame and scrim.
 
 ### Headline Card
 

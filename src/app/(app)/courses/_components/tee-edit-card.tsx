@@ -7,7 +7,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { NumberInput } from "@/components/shared/number-input";
+import { NumberInput } from "@/components/generic/number-input";
 import { Input } from "@/components/ui/input";
 import type { CourseFormValues } from "../schema";
 

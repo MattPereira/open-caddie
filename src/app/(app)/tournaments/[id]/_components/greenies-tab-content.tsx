@@ -1,7 +1,7 @@
 import {
   GreenieCard,
   type GreenieCardGreenie,
-} from "@/components/domain/greenie-card";
+} from "@/components/features/greenies/greenie-card";
 import { TabsContent } from "@/components/ui/tabs";
 
 export function GreeniesTabContent({

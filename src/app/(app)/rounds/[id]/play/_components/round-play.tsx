@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-import type { RoundScoresTableRound } from "@/components/features/scores/round-scores-card";
+import type { RoundScoresTableRound } from "@/modules/rounds";
 import type {
   CourseHole,
   DisplayRound,

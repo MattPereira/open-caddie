@@ -63,10 +63,10 @@ export async function readScorecardsByRounds(where: SQL) {
   return { scores, greenies: roundGreenies };
 }
 
-export type RoundScoreRow = Awaited<
+export type StoredHoleScore = Awaited<
   ReturnType<typeof readScoresByRounds>
 >[number];
 
-export type RoundGreenieRow = Awaited<
+export type StoredGreenie = Awaited<
   ReturnType<typeof readGreeniesByRounds>
 >[number];

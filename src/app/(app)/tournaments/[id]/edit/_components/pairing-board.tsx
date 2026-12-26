@@ -30,8 +30,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { HoldToConfirmButton } from "@/components/shared/hold-to-confirm-button";
-import { PlayerCard } from "@/components/domain/player-card";
+import { HoldToConfirmButton } from "@/components/generic/hold-to-confirm-button";
+import { PlayerCard } from "@/components/features/players/player-card";
 import { displayName } from "@/modules/players";
 import {
   comparePairingMembers,

@@ -4,7 +4,7 @@ import { PasskeyPrompt } from "@/components/features/passkey-prompt/passkey-prom
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderWordmark } from "@/components/layout/header-wordmark";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { TimeZoneCookie } from "@/components/layout/time-zone-cookie";
+import { TimeZoneCookie } from "./_components/time-zone-cookie";
 import { ViewingAsPlayerBanner } from "@/components/layout/viewing-as-player-banner";
 import { Button } from "@/components/ui/button";
 import {

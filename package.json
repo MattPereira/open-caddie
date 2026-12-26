@@ -49,6 +49,7 @@
     "chief:here": "node scripts/chief/address.ts here",
     "chief:tell": "node scripts/chief/address.ts tell",
     "chief:deployed": "node scripts/chief/deployed.ts",
+    "retro:count": "node .agents/skills/retro-remote-afk/runs.ts --count",
     "prepare": "husky",
     "seed:images": "tsx scripts/seed/images/build.ts",
     "icons": "tsx scripts/icons/generate.ts"

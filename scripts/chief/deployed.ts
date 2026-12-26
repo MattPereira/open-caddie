@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import { execFile } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { retroCount } from "./retro-count.ts";
 
 interface Deploy {
   readStates(): Promise<string[]>;
@@ -15,6 +14,7 @@ const GIVE_UP_AFTER_MINUTES = 10;
 const POLL_SECONDS = 10;
 const GH_TIMEOUT_MS = 30_000;
 const FINAL_STATES = ["success", "failure", "error"];
+const COUNT_TIMEOUT_SECONDS = 45;
 
 export async function watchDeploy(
   sha: string,
@@ -40,6 +40,30 @@ export async function watchDeploy(
 }
 
 const exec = promisify(execFile);
+
+type Count = () => Promise<{ stdout: string; stderr: string }>;
+
+const countRuns: Count = () =>
+  exec("pnpm", ["--silent", "retro:count"], {
+    cwd: fileURLToPath(new URL("../..", import.meta.url)),
+    timeout: COUNT_TIMEOUT_SECONDS * 1000,
+  });
+
+export async function retroCount(count: Count = countRuns): Promise<string> {
+  try {
+    const { stdout, stderr } = await count();
+    return `${stdout}${stderr}`.trim();
+  } catch (error) {
+    const { killed, stderr, message } = error as Error & {
+      killed?: boolean;
+      stderr?: string;
+    };
+    const why = killed
+      ? `it took over ${COUNT_TIMEOUT_SECONDS} seconds`
+      : stderr?.trim() || message;
+    return `Couldn't count the Remote AFK runs waiting for a Retro: ${why}`;
+  }
+}
 
 async function ghLines(path: string, jq: string): Promise<string[]> {
   const { stdout } = await exec("gh", ["api", path, "--jq", jq], {

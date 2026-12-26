@@ -86,7 +86,7 @@ orca worktree create --name afk-retro-<n> --base-branch origin/main --no-parent 
 
 It [tells you](#let-sessions-reach-you) when its page is pushed or it can't finish. If it stopped, tell the human why, and start no other Retro until that's fixed: its runs still count as waiting. When it's done:
 
-1. Show the human the page's run table, then each new or reopened Finding with its issue link. Each Finding goes to explore, then waits in Needs Human with explore's comment. Check the comment's claims against the code, then give the human your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
+1. Show the human the page's run table. Each new or reopened Finding goes to explore, then waits in Needs Human with explore's comment. Once all have one, check each comment's claims against the code, and close as not planned, with the reason, each Finding that fails [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Bring the human the rest in one message, each with its issue link and your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
 2. Once its session is idle, since it writes its last message after telling you, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
 3. Count again with `node scripts/chief/retro-count.ts`, and start the next Retro if it says so.
 

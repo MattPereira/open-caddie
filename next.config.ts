@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
+    turbopackFileSystemCacheForDev: false,
     turbopackGc: true,
   },
   devIndicators: process.env.CI ? false : undefined,

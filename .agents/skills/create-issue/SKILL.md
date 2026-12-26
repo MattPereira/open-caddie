@@ -29,4 +29,4 @@ When another skill sent you here with its own labels or body format, keep those 
 
 ## Findings
 
-A problem in how agents work, in any Lane, is a [Finding](../retro-remote-afk/SKILL.md#terms) once it clears the bar defined there; below it, file nothing. Search `gh issue list --label retro-finding --state all`. On a match, comment with the new evidence, and reopen the issue if its fix didn't hold, or if it was rejected and has [got worse](../retro-remote-afk/SKILL.md#3-rank) since. Otherwise file it with that label as well.
+A problem in how agents work, in any Lane, is a [Finding](../retro-remote-afk/SKILL.md#terms) once it clears the bar defined there; below it, file nothing. Search `gh issue list --label retro-finding --state all`. On a match, comment with the new evidence, and reopen a closed issue only when [Rank](../retro-remote-afk/SKILL.md#3-rank) says to. Otherwise file it with that label as well.

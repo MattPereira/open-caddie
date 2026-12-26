@@ -11,6 +11,7 @@ import type { ActiveRound } from "../_lib/active-round";
 import { JoinTournamentButton } from "@/components/features/tournaments/join-tournament-button";
 import type { HomeEvent, HomeLeader } from "../_lib/home-events";
 import { HomeCard } from "./home-card";
+import { HomeSection } from "./home-section";
 import { PlayerFace } from "./player-face";
 import { RankedRows } from "./ranked-rows";
 
@@ -22,7 +23,7 @@ export function ActiveRoundCard({
   today,
 }: {
   round: ActiveRound;
-  event: HomeEvent | null;
+  event: HomeEvent;
   today: string;
 }) {
   return (
@@ -34,18 +35,14 @@ export function ActiveRoundCard({
       <EventCard
         course={round}
         event={event}
-        action={
-          <SeeButton href={round.href}>
-            See {event ? eventName(event) : "Round"}
-          </SeeButton>
-        }
+        action={<SeeButton href={round.href}>See {eventName(event)}</SeeButton>}
       />
     </>
   );
 }
 
 function YourRound({
-  activeRound: { round, nextHole, playHref },
+  activeRound: { round, playHref },
   note,
 }: {
   activeRound: ActiveRound;
@@ -56,25 +53,12 @@ function YourRound({
     <Button asChild size="2xl" className="w-full">
       <Link href={playHref}>
         <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
-        {isStarted && nextHole != null
-          ? `Score hole ${nextHole}`
-          : "Play round"}
+        {isStarted ? "Finish your round" : "Play round"}
       </Link>
     </Button>
   );
   return (
-    <section
-      aria-labelledby="your-round-heading"
-      className="flex min-w-0 flex-col gap-3"
-    >
-      <h2 id="your-round-heading" className="text-lg font-semibold">
-        Your Round
-        {note ? (
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {note}
-          </span>
-        ) : null}
-      </h2>
+    <HomeSection title="Your Round" note={note}>
       {isStarted ? (
         <RoundScoresTable
           rounds={[round]}
@@ -84,7 +68,7 @@ function YourRound({
       ) : (
         playButton
       )}
-    </section>
+    </HomeSection>
   );
 }
 
@@ -159,30 +143,27 @@ function EventCard({
     courseImgUrl: string | null;
     date: string;
   };
-  event: HomeEvent | null;
+  event: HomeEvent;
   action: ReactNode;
 }) {
   return (
-    <HomeCard
-      href={course.href}
-      title={
-        <h1 className="sr-only">
-          {event ? `${eventName(event)}, ${event.title}` : "Round"}
-        </h1>
-      }
-      hero={
-        <CourseHero
-          courseName={course.courseName}
-          courseImgUrl={course.courseImgUrl}
-          date={course.date}
-          clubName={event?.kind === "tournament" ? event.title : undefined}
-          className="rounded-none"
-        />
-      }
-      action={action}
-    >
-      {event ? <EventField event={event} /> : null}
-    </HomeCard>
+    <HomeSection title={eventName(event)} headingLevel="h1">
+      <HomeCard
+        href={course.href}
+        hero={
+          <CourseHero
+            courseName={course.courseName}
+            courseImgUrl={course.courseImgUrl}
+            date={course.date}
+            clubName={event.kind === "tournament" ? event.title : undefined}
+            className="rounded-none"
+          />
+        }
+        action={action}
+      >
+        <EventField event={event} />
+      </HomeCard>
+    </HomeSection>
   );
 }
 

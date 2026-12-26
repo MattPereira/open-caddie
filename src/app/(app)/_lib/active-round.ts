@@ -11,11 +11,6 @@ export async function getHomeActiveRound(playerId: string, today: Date) {
   const round = active && (await getRoundById(active.roundId));
   if (!round) return null;
 
-  const scoredHoles = new Set(
-    round.scores
-      .filter((score) => score.strokes != null)
-      .map((score) => score.hole),
-  );
   const event: EventRef =
     round.kind === "tournament"
       ? { kind: "tournament", id: round.tournamentId }
@@ -23,16 +18,11 @@ export async function getHomeActiveRound(playerId: string, today: Date) {
 
   return {
     event,
-    href: event
-      ? `/${event.kind === "tournament" ? "tournaments" : "matches"}/${event.id}`
-      : `/rounds/${active.roundId}`,
+    href: `/${event.kind === "tournament" ? "tournaments" : "matches"}/${event.id}`,
     playHref: `/rounds/${active.roundId}/play`,
     date: toIsoDate(active.date),
     courseName: active.courseName,
     courseImgUrl: active.courseImgUrl,
     round,
-    nextHole:
-      round.course.holes.find(({ hole }) => !scoredHoles.has(hole))?.hole ??
-      null,
   };
 }

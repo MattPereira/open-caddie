@@ -7,16 +7,27 @@ import { appPageIcons } from "@/components/layout/app-nav-items";
 import { Button } from "@/components/ui/button";
 import type { HomeStandings } from "../_lib/home-standings";
 import { HomeCard } from "./home-card";
+import { HomeSection } from "./home-section";
 import { RankedRows } from "./ranked-rows";
 
-export function StandingsSection({ standings }: { standings: HomeStandings }) {
-  const title = `Season ${standings.season} Standings`;
-  const label = `${title}, ${standings.clubName}`;
+export function StandingsSection({ tables }: { tables: HomeStandings[] }) {
+  return (
+    <HomeSection title="Standings">
+      <div className="flex flex-col gap-6">
+        {tables.map((standings) => (
+          <StandingsCard key={standings.href} standings={standings} />
+        ))}
+      </div>
+    </HomeSection>
+  );
+}
+
+function StandingsCard({ standings }: { standings: HomeStandings }) {
+  const label = `Season ${standings.season} Standings, ${standings.clubName}`;
   return (
     <HomeCard
       href={standings.href}
-      title={<h2 className="sr-only">{label}</h2>}
-      hero={<StandingsHero standings={standings} title={title} />}
+      hero={<StandingsHero standings={standings} />}
       action={
         <Button asChild size="2xl" variant="secondary">
           <Link href={standings.href} aria-label={`See Standings, ${label}`}>
@@ -42,11 +53,9 @@ export function StandingsSection({ standings }: { standings: HomeStandings }) {
 }
 
 function StandingsHero({
-  standings: { clubName, clubLogo },
-  title,
+  standings: { clubName, clubLogo, season },
 }: {
   standings: HomeStandings;
-  title: string;
 }) {
   return (
     <HeroFrame className="rounded-none" media={null}>
@@ -65,17 +74,11 @@ function StandingsHero({
           <HugeiconsIcon icon={appPageIcons.clubs} size={48} aria-hidden />
         </div>
       )}
-      <p
-        aria-hidden
-        className="absolute top-0 left-0 p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base"
-      >
+      <p className="absolute top-0 left-0 p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base">
         {clubName}
       </p>
-      <p
-        aria-hidden
-        className="absolute bottom-0 left-0 p-4 text-xl font-medium text-white text-shadow-lg sm:p-5 sm:text-4xl"
-      >
-        {title}
+      <p className="absolute bottom-0 left-0 p-4 text-xl font-medium text-white text-shadow-lg sm:p-5 sm:text-4xl">
+        Season {season}
       </p>
     </HeroFrame>
   );

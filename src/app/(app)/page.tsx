@@ -52,6 +52,8 @@ export default async function Home() {
     Promise.all(playerClubs.map((club) => getHomeStandings(club, player.id))),
   ]);
 
+  const tables = standings.filter((table) => table !== null);
+
   return (
     <PageContent className={activeRound ? "max-w-5xl" : undefined}>
       <div className="flex flex-col gap-3 empty:hidden">
@@ -71,11 +73,7 @@ export default async function Home() {
         <NothingToLeadWithCard hasPlayed={headline.hasPlayed} />
       )}
 
-      {standings
-        .filter((table) => table !== null)
-        .map((table) => (
-          <StandingsSection key={table.href} standings={table} />
-        ))}
+      {tables.length > 0 ? <StandingsSection tables={tables} /> : null}
     </PageContent>
   );
 }

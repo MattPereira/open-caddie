@@ -20,7 +20,7 @@ export function StandingsSection({ standings }: { standings: HomeStandings }) {
     >
       <HomeCard
         href={standings.href}
-        hero={<StandingsSummary standings={standings} />}
+        hero={<StandingsTableHead standings={standings} />}
       >
         <RankedRows
           label={label}
@@ -39,30 +39,33 @@ export function StandingsSection({ standings }: { standings: HomeStandings }) {
   );
 }
 
-function StandingsSummary({
+function StandingsTableHead({
   standings: { clubName, clubLogo, season },
 }: {
   standings: HomeStandings;
 }) {
   return (
-    <div className="flex justify-between gap-4 p-4 sm:p-5">
-      <div className="flex min-w-0 flex-col justify-between">
-        <p className="truncate text-sm font-medium sm:text-base">{clubName}</p>
-        <p className="text-xl font-medium sm:text-4xl">Season {season}</p>
-      </div>
+    <div className="grid grid-cols-[5.25rem_1fr_auto] items-center gap-3 bg-muted/50 p-3">
       {clubLogo ? (
         <Image
           src={clubLogo}
           alt=""
-          width={112}
-          height={112}
-          className="size-20 shrink-0 object-contain sm:size-28"
+          width={64}
+          height={64}
+          className="mx-auto size-16 object-contain"
         />
       ) : (
-        <div className="flex size-20 shrink-0 items-center justify-center text-muted-foreground sm:size-28">
-          <HugeiconsIcon icon={appPageIcons.clubs} size={48} aria-hidden />
+        <div className="mx-auto flex size-16 items-center justify-center text-muted-foreground">
+          <HugeiconsIcon icon={appPageIcons.clubs} size={40} aria-hidden />
         </div>
       )}
+      <div className="min-w-0">
+        <p className="text-xl font-medium">Season {season}</p>
+        <p className="truncate text-sm text-muted-foreground">{clubName}</p>
+      </div>
+      <p aria-hidden className="self-end text-sm text-muted-foreground">
+        Points
+      </p>
     </div>
   );
 }

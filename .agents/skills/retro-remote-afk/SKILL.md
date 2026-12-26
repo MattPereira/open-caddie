@@ -10,7 +10,7 @@ Without run ids, run a Retro: steps 1 to 6, start to finish without waiting for 
 ## Terms
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
-- **Retro**: one pass over the Remote AFK runs of up to 3 issues that no earlier Retro covered, oldest issue first. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
+- **Retro**: one pass over the Remote AFK runs that no earlier Retro covered, oldest issue first, until it has read 3 issues. It reads an issue's runs when something went wrong in one of them, and skips the rest as **clean**, apart from a sample of about one clean issue in five. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 - **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means the human rejected it.
 - **The bar**: a problem clears it in one of two ways.
   - **Severe**: it broke main, leaked a secret or player data, or ran up cost. Once is enough.
@@ -27,7 +27,15 @@ Run `runs.ts` in the background, since it takes about 20 seconds, and read what 
 
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 
-`runs.ts` prints this Retro's batch: each run's subject, status, URL and where to read it, under its issue. Keep the batch for step 5. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3 issues. The runs left over, printed as `N more waiting`, wait for the next Retro. If it prints `Every Remote AFK run is retroed.`, tell the human and stop.
+`runs.ts` prints this Retro's batch. Keep all of it for step 5:
+
+- **The runs to read**: each issue with why it is read, then each run's subject, status, URL and where to read it. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3 issues.
+- **`Skipped as clean`**: the runs this Retro marks covered without reading them.
+- **What waits for the next Retro**: runs to read, and runs that are clean so far. An issue whose PR is still open stays among the clean ones, since a person may yet repair or close it.
+
+`runs.ts` decides what is read, so read the whole batch and nothing it skipped. If it prints `Every Remote AFK run is retroed.` or `No Remote AFK run needs reading.`, tell the human and stop.
+
+If it warns that Langfuse can't be reached, it chose without context, cost or missing traces: fix that first with [KEY.md](KEY.md#the-langfuse-read-key), then run it again.
 
 If it warns that a run has no artifact, the run's upload failed: its transcript is in Langfuse if the run was traced, and nowhere otherwise. It still belongs to its batch.
 
@@ -38,7 +46,7 @@ Then read what earlier Retros left:
 
 ## 2. Read the runs
 
-Start one subagent per group of the batch, all at once, on your own model. Full traces are too big for your context, so only the readers open them. Give each this prompt:
+Start one subagent per group to read, all at once, on your own model. Full traces are too big for your context, so only the readers open them. Give each this prompt:
 
 ```text
 Read .agents/skills/retro-remote-afk/READER.md and follow it.
@@ -153,26 +161,35 @@ runs:
   - 46330565715/1
   - 48158091987/1
   - 48160188274/1
+skipped:
+  - 48161877020/1
+  - 48162310456/1
 ---
 
 # AFK Retro 12
 
-3 runs, #440 and PR #332. $12.40 API-equivalent, not spend. 3 wait.
+3 runs read, #440 and PR #332, and 2 skipped. $12.40 API-equivalent, not spend. 3 wait.
 
-| Issue | What | Run | Context | Cost | Found |
-| --- | --- | --- | --- | --- | --- |
-| [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | **162.0k** | $6.10 | Over 150k: its last tests were thinner than its first, so the ticket should have been split. |
-|  | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 98.4k | $6.30 | Caught a test that could never fail. |
-|  |  |  |  |  | Wanted: a rule that ... **→ Finding: [guard rules](https://github.com/MattPereira/open-caddie/issues/450)** |
-| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | — | — | ... |
-| Total |  | 3 | — | $12.40 |  |
+| Issue | Read because | What | Run | Context | Cost | Found |
+| --- | --- | --- | --- | --- | --- | --- |
+| [#440](https://github.com/MattPereira/open-caddie/issues/440) | implement context 162.0k | implement | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | **162.0k** | $6.10 | Over 150k: its last tests were thinner than its first, so the ticket should have been split. |
+|  |  | review | [trace](https://us.cloud.langfuse.com/project/cmxmgkwo3062aad0e46ctakbp/sessions/<id>) | 98.4k | $6.30 | Caught a test that could never fail. |
+|  |  |  |  |  |  | Wanted: a rule that ... **→ Finding: [guard rules](https://github.com/MattPereira/open-caddie/issues/450)** |
+| [PR #332](https://github.com/MattPereira/open-caddie/pull/332) | clean sample | review (artifact) | [run](https://github.com/MattPereira/open-caddie/actions/runs/46330565715/attempts/1) | — | — | ... |
+| Total |  |  | 3 | — | $12.40 |  |
+
+## Skipped
+
+- [#452](https://github.com/MattPereira/open-caddie/issues/452): [implement](https://github.com/MattPereira/open-caddie/actions/runs/48161877020/attempts/1), [review](https://github.com/MattPereira/open-caddie/actions/runs/48162310456/attempts/1). not read: clean
 ```
 
-One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds in a few words, linked to its issue.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. Read because is the reason `runs.ts` printed for the issue, on that same first row. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds in a few words, linked to its issue.
 
 A run over 150k, the [smart zone](../ask-matt/SKILL.md), has run long enough to lower the quality of its work. Bold its Context cell (`**162.0k**`) and give it a Found row of its own: whether its later work got worse, judged from its reader's report, which lists items in the order they happened, and whether its ticket should have been split. If nothing got worse, say so.
 
-`runs` is what marks runs retroed: list exactly the batch step 1 printed, traced or not, and none of the runs left waiting. A run with no trace gets a Found row saying so.
+`runs` and `skipped` are what mark runs covered. `runs` lists exactly the runs step 1 printed to read, traced or not, and `skipped` exactly those it printed as skipped; the runs left waiting go in neither. A run with no trace gets a Found row saying so.
+
+The Skipped section gives each skipped issue one line, ending `not read: clean`, so the human sees what nobody read. With none skipped, leave out the section and write `skipped: []`.
 
 Commit the page straight to master and push it, as **Saving** in the wiki's `README.md` describes, with the message `open-caddie AFK Retro <n>`.
 
@@ -186,7 +203,7 @@ pnpm chief:tell --subject 'AFK Retro <n> <done or stopped>' --body '<page link a
 
 Your last message is this session's only report, so it always holds these, in this order:
 
-1. The page's table, with nothing above it. Under it, one line: how many runs, the total cost and how many runs wait.
+1. The page's table, with nothing above it. Under it, one line: how many runs were read and how many skipped, the total cost and how many runs wait.
 2. `## Findings`: a numbered list of the Findings you filed or reopened, each linked and marked new or reopened, or `None`. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. For one turned down before, say what got worse. Link each piece of evidence as its issue does.
 3. `## Subagents`: what each reader cost, from its subagent result. Its token count is already the reader's final context plus its last reply, not a sum over its calls: write it as Context in thousands, and bold a reader over 150k, as in step 5. The readers run at once, so the total time is the longest one's, and the Total row holds only Time. This table stays off the page:
 
@@ -200,4 +217,4 @@ Your last message is this session's only report, so it always holds these, in th
 
 4. The page's link.
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, every new or reopened Finding is an open issue, all new evidence is on its issue, and your last message holds all four parts, table first.
+The Retro is done when `runs.ts` no longer prints any run of its batch, read or skipped, every new or reopened Finding is an open issue, all new evidence is on its issue, and your last message holds all four parts, table first.

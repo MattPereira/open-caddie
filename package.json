@@ -48,6 +48,7 @@
     "neon": "neon --config-dir .neon-local --no-analytics",
     "chief:here": "node scripts/chief/address.ts here",
     "chief:tell": "node scripts/chief/address.ts tell",
+    "chief:deployed": "node scripts/chief/deployed.ts",
     "prepare": "husky",
     "seed:images": "tsx scripts/seed/images/build.ts",
     "icons": "tsx scripts/icons/generate.ts"

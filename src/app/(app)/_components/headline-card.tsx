@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GolfBatIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { CourseHero } from "@/components/domain/course-hero";
+import { CourseHero } from "@/components/features/courses/course-hero";
 import { HoleScore } from "@/components/features/scores/round-scores-card";
 import { appPageIcons } from "@/components/layout/app-nav-items";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatNetToPar } from "@/modules/tournaments";
 import type { ActiveRound } from "../_lib/active-round";
-import { JoinTournamentButton } from "../tournaments/_components/join-tournament-button";
+import { JoinTournamentButton } from "@/components/features/tournaments/join-tournament-button";
 import type { HomeEvent, HomeLeader } from "../_lib/home-events";
 import { roundProgress } from "../_lib/home-text";
 

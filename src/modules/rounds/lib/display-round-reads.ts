@@ -35,8 +35,8 @@ import { EVENT_KINDS } from "./events";
 import { compareRoundsByScore } from "./ranking";
 import {
   readScorecardsByRounds,
-  type RoundGreenieRow,
-  type RoundScoreRow,
+  type StoredGreenie,
+  type StoredHoleScore,
 } from "./scorecards";
 
 type RoundBase = {
@@ -60,8 +60,8 @@ type RoundBase = {
   scoreDifferential: number | null;
   playingHandicap: number | null;
   netStrokes: number | null;
-  scores: RoundScoreRow[];
-  greenies: RoundGreenieRow[];
+  scores: StoredHoleScore[];
+  greenies: StoredGreenie[];
   yards: { hole: number; yards: number }[];
 };
 
@@ -93,14 +93,11 @@ export type RoundEvent =
   | Pick<CasualRound, "kind">;
 
 export type RoundHoleScore = Pick<
-  RoundScoreRow,
+  StoredHoleScore,
   "hole" | "par" | "strokes" | "putts"
 >;
 
-export type RoundHoleGreenie = Pick<
-  RoundGreenieRow,
-  "hole" | "feet" | "inches"
->;
+export type RoundHoleGreenie = Pick<StoredGreenie, "hole" | "feet" | "inches">;
 
 export type NetScoringRound = Pick<
   DisplayRound,

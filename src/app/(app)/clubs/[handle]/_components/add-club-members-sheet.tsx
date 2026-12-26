@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 
-import { PlayerCard } from "@/components/domain/player-card";
-import { SearchInput } from "@/components/shared/search-input";
+import { PlayerCard } from "@/components/features/players/player-card";
+import { SearchInput } from "@/components/generic/search-input";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,

@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/layout/page-heading";
 import { getCoursesWithTees } from "@/modules/courses/server";
 import { getAllMatches } from "@/modules/matches/server";
 import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
-import { AddMatchButton } from "./_components/add-match-button";
+import { AddMatchButton } from "@/components/features/matches/add-match-button";
 import { MatchesBrowser } from "./_components/matches-browser";
 
 export const dynamic = "force-dynamic";

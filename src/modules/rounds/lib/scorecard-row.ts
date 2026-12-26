@@ -1,0 +1,87 @@
+import { displayName, getInitials } from "@/modules/players";
+import type {
+  DisplayRound,
+  RoundHoleGreenie,
+  RoundHoleScore,
+} from "./display-round-reads";
+import { HOLE_NUMBERS } from "@/modules/courses";
+
+export type RoundScoresTableRound = Pick<
+  DisplayRound,
+  | "id"
+  | "firstName"
+  | "lastName"
+  | "username"
+  | "image"
+  | "recordedStrokesCount"
+  | "recordedPuttsCount"
+  | "totalStrokes"
+  | "totalPutts"
+  | "playingHandicap"
+  | "netStrokes"
+> & {
+  scores: RoundHoleScore[];
+  greenies: RoundHoleGreenie[];
+};
+
+export type ScoreMetric = "strokes" | "putts";
+
+type MetricValues = {
+  scores: (number | null)[];
+  out: number | null;
+  in: number | null;
+  total: number | null;
+};
+
+export type RoundScoreRow = {
+  round: RoundScoresTableRound;
+  playerName: string;
+  initials: string;
+  pars: (number | null)[];
+  metrics: Record<ScoreMetric, MetricValues>;
+};
+
+export function toRoundScoreRow(round: RoundScoresTableRound): RoundScoreRow {
+  const scoresByHole = new Map(
+    round.scores.map((score) => [score.hole, score]),
+  );
+
+  return {
+    round,
+    playerName: displayName(round),
+    initials: getInitials(round),
+    pars: HOLE_NUMBERS.map((hole) => scoresByHole.get(hole)?.par ?? null),
+    metrics: {
+      strokes: toMetricValues(
+        HOLE_NUMBERS.map((hole) => scoresByHole.get(hole)?.strokes ?? null),
+        toRecordedTotal(round.totalStrokes, round.recordedStrokesCount),
+      ),
+      putts: toMetricValues(
+        HOLE_NUMBERS.map((hole) => scoresByHole.get(hole)?.putts ?? null),
+        toRecordedTotal(round.totalPutts, round.recordedPuttsCount),
+      ),
+    },
+  };
+}
+
+function toMetricValues(
+  scores: (number | null)[],
+  total: number | null,
+): MetricValues {
+  return {
+    scores,
+    out: sumScores(scores.slice(0, 9)),
+    in: sumScores(scores.slice(9)),
+    total,
+  };
+}
+
+function sumScores(scores: (number | null)[]) {
+  const recordedScores = scores.filter((score) => score != null);
+  if (recordedScores.length === 0) return null;
+  return recordedScores.reduce((total, score) => total + score, 0);
+}
+
+function toRecordedTotal(total: number, recordedCount: number) {
+  return recordedCount === 0 ? null : total;
+}

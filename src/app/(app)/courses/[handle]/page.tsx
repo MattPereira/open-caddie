@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { CourseHero } from "@/components/domain/course-hero";
+import { CourseHero } from "@/components/features/courses/course-hero";
 import { CourseHolesTable } from "./_components/course-holes-table";
 import { CourseRecords } from "@/components/features/course-records/course-records";
 import { getCourseByHandle } from "@/modules/courses/server";

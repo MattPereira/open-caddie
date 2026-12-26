@@ -15,7 +15,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
-import { HoldToConfirmButton } from "@/components/shared/hold-to-confirm-button";
+import { HoldToConfirmButton } from "@/components/generic/hold-to-confirm-button";
 import {
   Field,
   FieldContent,

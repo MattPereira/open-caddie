@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CourseHero } from "@/components/domain/course-hero";
-import { PlayRoundButton } from "@/components/domain/play-round-button";
+import { CourseHero } from "@/components/features/courses/course-hero";
+import { PlayRoundButton } from "@/components/features/rounds/play-round-button";
 import { RoundsTabContent } from "@/components/features/scores/rounds-tab-content";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UrlTabs } from "@/components/shared/url-tabs";
+import { UrlTabs } from "@/components/generic/url-tabs";
 import { getCoursesWithTees } from "@/modules/courses/server";
 import { getMatchById } from "@/modules/matches/server";
 import { getEventRoundAccess } from "@/modules/rounds/server";
@@ -16,7 +16,7 @@ import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { PageContent } from "@/components/layout/page-content";
 import { UploadScorecardButton } from "@/components/features/scorecard-import/upload-scorecard-button";
 import { EditMatchButton } from "./_components/edit-match-button";
-import { MatchPlayTabContent } from "./_components/match-play-tab-content";
+import { MatchPlayTabContent } from "@/components/features/match-play/match-play-tab-content";
 import { SkinsTabContent } from "./_components/skins-tab-content";
 
 type MatchPageProps = {

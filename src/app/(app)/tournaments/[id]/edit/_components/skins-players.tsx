@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 
 import { Switch } from "@/components/ui/switch";
-import { PlayerCard } from "@/components/domain/player-card";
+import { PlayerCard } from "@/components/features/players/player-card";
 import { displayName } from "@/modules/players";
 import type { TournamentSkinsPlayer } from "@/modules/tournaments/server";
 import { choosePlaysTournamentSkins } from "../../../actions";

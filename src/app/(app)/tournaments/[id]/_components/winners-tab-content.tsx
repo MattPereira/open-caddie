@@ -1,6 +1,6 @@
 import { displayName, getInitials } from "@/modules/players";
-import { GreenieCard } from "@/components/domain/greenie-card";
-import { WinnerCard } from "@/components/domain/winner-card";
+import { GreenieCard } from "@/components/features/greenies/greenie-card";
+import { WinnerCard } from "@/components/features/players/winner-card";
 import { TabsContent } from "@/components/ui/tabs";
 import {
   greenieWinners,

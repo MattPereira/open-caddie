@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 
 import { lightBackground } from "@/app/theme-colors";
-import { siteDescription, siteName } from "@/app/metadata";
+import { siteDescription } from "@/app/metadata";
+import { siteName } from "@/lib/site";
 import { pwaIconVariants } from "@/app/pwa-icons/variants";
 
 export default function manifest(): MetadataRoute.Manifest {

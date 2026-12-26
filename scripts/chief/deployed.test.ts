@@ -106,7 +106,8 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
     return { status, stdout, stderr };
   }
 
-  const NO_COUNT = "Couldn't count the Remote AFK runs waiting for a Retro: .";
+  const NO_COUNT =
+    "Couldn't count the Remote AFK runs waiting for a Retro: No Retro pages at ";
 
   it("chief:deployed prints the deploy, then why there is no count", () => {
     const { status, stdout } = run("./deployed.ts", SHA);

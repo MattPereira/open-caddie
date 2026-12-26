@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { type PlayerCardPlayer } from "@/components/domain/player-card";
+import { type PlayerCardPlayer } from "@/components/features/players/player-card";
 import {
   Form,
   FormControl,
@@ -27,7 +27,7 @@ import {
   SheetDeleteConfirm,
   SheetDiscardConfirm,
   SheetFooterActions,
-} from "@/components/shared/sheet-actions";
+} from "@/components/generic/sheet-actions";
 import { matchFormatPolicy } from "@/modules/matches";
 import {
   createMatch,

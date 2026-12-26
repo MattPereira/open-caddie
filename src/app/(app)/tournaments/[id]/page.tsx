@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { ChampionIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import { CourseHero } from "@/components/domain/course-hero";
+import { CourseHero } from "@/components/features/courses/course-hero";
 import { GreeniesTabContent } from "./_components/greenies-tab-content";
-import { PlayRoundButton } from "@/components/domain/play-round-button";
+import { PlayRoundButton } from "@/components/features/rounds/play-round-button";
 import { CourseRecords } from "@/components/features/course-records/course-records";
 import { CourseRecordsDialog } from "@/components/features/course-records/course-records-dialog";
 import { RoundsTabContent } from "@/components/features/scores/rounds-tab-content";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UrlTabs } from "@/components/shared/url-tabs";
+import { UrlTabs } from "@/components/generic/url-tabs";
 import { findPlayerRound } from "@/modules/rounds";
 import {
   isTournamentJoinable,

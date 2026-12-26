@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { OfferRow } from "@/components/shared/offer-row";
+import { OfferRow } from "@/components/generic/offer-row";
 import { Button } from "@/components/ui/button";
 import {
   Popover,

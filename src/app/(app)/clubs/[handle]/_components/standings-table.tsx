@@ -3,7 +3,7 @@ import { formatStandingPosition } from "@/modules/seasons";
 import {
   ResponsiveTable,
   TableFrame,
-} from "@/components/shared/responsive-table";
+} from "@/components/generic/responsive-table";
 import { countedRoundsLine } from "@/modules/clubs";
 import {
   StandingsDesktopRowGroup,

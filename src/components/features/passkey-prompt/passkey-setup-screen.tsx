@@ -9,7 +9,7 @@ import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
-} from "@/components/shared/sign-in-scene";
+} from "@/components/features/sign-in/sign-in-scene";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

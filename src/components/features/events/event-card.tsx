@@ -1,4 +1,4 @@
-import { MediaCard } from "@/components/shared/media-card";
+import { MediaCard } from "@/components/generic/media-card";
 import { formatDate } from "@/lib/dates";
 
 export type EventCardEvent = {

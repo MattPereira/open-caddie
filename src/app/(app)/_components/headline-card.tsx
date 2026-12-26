@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GolfBatIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { CourseHero } from "@/components/domain/course-hero";
+import { CourseHero } from "@/components/features/courses/course-hero";
 import { HoleScore } from "@/components/features/scores/round-scores-card";
 import { appPageIcons } from "@/components/layout/app-nav-items";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

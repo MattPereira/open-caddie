@@ -8,8 +8,7 @@ const imports = (path: string) =>
 
 const FIXTURES = {
   "src/components/ui/button.tsx": LEAF,
-  "src/components/shared/tile.tsx": LEAF,
-  "src/components/domain/card.tsx": LEAF,
+  "src/components/generic/tile.tsx": LEAF,
   "src/components/features/scores/table.tsx": LEAF,
   "src/components/layout/sidebar.tsx": LEAF,
   "src/app/fonts.ts": LEAF,
@@ -23,14 +22,13 @@ const FIXTURES = {
   "src/app/(app)/clubs/[handle]/_components/row.tsx": LEAF,
   "src/app/login/_components/form.tsx": LEAF,
 
-  "src/components/ui/up.tsx": imports("components/shared/tile"),
-  "src/components/icons/up.tsx": imports("components/domain/card"),
-  "src/components/shared/up.tsx": imports("components/domain/card"),
-  "src/components/domain/up.tsx": imports("components/features/scores/table"),
+  "src/components/ui/up.tsx": imports("components/generic/tile"),
+  "src/components/icons/up.tsx": imports("components/generic/tile"),
+  "src/components/generic/up.tsx": imports("components/features/scores/table"),
   "src/components/features/up.tsx": imports("components/layout/sidebar"),
   "src/components/layout/down.tsx": imports("components/features/scores/table"),
-  "src/components/features/down.tsx": imports("components/domain/card"),
-  "src/components/domain/down.tsx": imports("components/ui/button"),
+  "src/components/features/down.tsx": imports("components/generic/tile"),
+  "src/components/generic/down.tsx": imports("components/ui/button"),
 
   "src/components/features/route-file.tsx": imports("app/fonts"),
   "src/components/features/route-component.tsx": imports(
@@ -38,8 +36,8 @@ const FIXTURES = {
   ),
   "src/components/features/action.tsx": imports("app/(app)/rounds/actions"),
   "src/components/layout/schema.tsx": imports("app/(app)/rounds/schema"),
-  "src/components/domain/action.tsx": imports("app/login/actions"),
-  "src/components/domain/route-file.tsx": imports(
+  "src/components/generic/action.tsx": imports("app/login/actions"),
+  "src/components/generic/route-file.tsx": imports(
     "app/(app)/rounds/transactions",
   ),
 
@@ -63,15 +61,50 @@ const FIXTURES = {
   "src/app/og.tsx": imports("app/(app)/_components/home"),
 };
 
+const FEATURES = "src/components/features";
+
+const SUBJECT_FIXTURES = {
+  [`${FEATURES}/players/card.tsx`]: LEAF,
+  [`${FEATURES}/matches/sheet.tsx`]: imports(
+    "components/features/players/card",
+  ),
+  [`${FEATURES}/tournaments/sheet.tsx`]: imports(
+    "components/features/players/card",
+  ),
+
+  [`${FEATURES}/events/card.tsx`]: imports("components/features/rounds/button"),
+  [`${FEATURES}/rounds/button.tsx`]: LEAF,
+  [`${FEATURES}/rounds/list.tsx`]: `import type { leaf } from "@/components/features/courses/parts/hero";\nexport type Leaf = typeof leaf;\n`,
+  [`${FEATURES}/courses/parts/hero.tsx`]: LEAF,
+  [`${FEATURES}/courses/parts/card.tsx`]: imports(
+    "components/features/events/card",
+  ),
+
+  [`${FEATURES}/scores/table.tsx`]: imports("app/(app)/rounds/actions"),
+  [`${FEATURES}/scores/row.tsx`]: imports("components/features/greenies/card"),
+  [`${FEATURES}/greenies/card.tsx`]: imports("app/(app)/rounds/actions"),
+  "src/app/(app)/rounds/actions.ts": LEAF,
+  "src/app/(app)/rounds/page.tsx": imports("components/features/scores/table"),
+};
+
 let violations: Violation[];
+let subjectViolations: Violation[];
 
 beforeAll(async () => {
-  violations = await cruiseFixtures({
-    config: ".dependency-cruiser.cjs",
-    configFiles: [],
-    fixtures: FIXTURES,
-    targets: ["src"],
-  });
+  [violations, subjectViolations] = await Promise.all([
+    cruiseFixtures({
+      config: ".dependency-cruiser.cjs",
+      configFiles: [],
+      fixtures: FIXTURES,
+      targets: ["src"],
+    }),
+    cruiseFixtures({
+      config: ".dependency-cruiser.features.cjs",
+      configFiles: [],
+      fixtures: SUBJECT_FIXTURES,
+      targets: [FEATURES],
+    }),
+  ]);
 }, 60_000);
 
 const rulesBrokenBy = (path: string) =>
@@ -81,16 +114,12 @@ describe("component boundaries", () => {
   it.each<[keyof typeof FIXTURES, string]>([
     ["src/components/ui/up.tsx", "components-import-downward-ui-icons"],
     ["src/components/icons/up.tsx", "components-import-downward-ui-icons"],
-    ["src/components/shared/up.tsx", "components-import-downward-shared"],
-    ["src/components/domain/up.tsx", "components-import-downward-domain"],
+    ["src/components/generic/up.tsx", "components-import-downward-generic"],
     ["src/components/features/up.tsx", "components-import-downward-features"],
     ["src/components/features/route-file.tsx", "components-below-routes"],
     ["src/components/features/route-component.tsx", "components-below-routes"],
-    ["src/components/domain/route-file.tsx", "components-below-routes"],
-    [
-      "src/components/domain/action.tsx",
-      "presentational-components-call-no-actions",
-    ],
+    ["src/components/generic/route-file.tsx", "components-below-routes"],
+    ["src/components/generic/action.tsx", "generic-components-call-no-actions"],
     ["src/app/(app)/rounds/page.tsx", "route-components-stay-in-section"],
     ["src/app/(app)/rounds/new/page.tsx", "route-components-stay-in-section"],
     ["src/app/login/other.tsx", "route-components-stay-in-section"],
@@ -105,7 +134,7 @@ describe("component boundaries", () => {
   it.each<keyof typeof FIXTURES>([
     "src/components/layout/down.tsx",
     "src/components/features/down.tsx",
-    "src/components/domain/down.tsx",
+    "src/components/generic/down.tsx",
     "src/components/features/action.tsx",
     "src/components/layout/schema.tsx",
     "src/app/(app)/clubs/[handle]/page.tsx",
@@ -115,5 +144,18 @@ describe("component boundaries", () => {
     "src/app/layout.tsx",
   ])("allows %s", (path) => {
     expect(rulesBrokenBy(path)).toEqual([]);
+  });
+});
+
+describe("feature-subjects-no-cycles", () => {
+  it("rejects only the subjects that import each other in a circle, through any files", () => {
+    const subjects = subjectViolations.map(
+      (v) => v.from.slice(FEATURES.length + 1).split("/")[0],
+    );
+    expect([...new Set(subjects)].sort()).toEqual([
+      "courses",
+      "events",
+      "rounds",
+    ]);
   });
 });

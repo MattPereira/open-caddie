@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import {
   ResponsiveTable,
   TableFrame,
-} from "@/components/shared/responsive-table";
+} from "@/components/generic/responsive-table";
 import {
   Select,
   SelectContent,

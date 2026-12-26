@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { GreenieCard } from "@/components/domain/greenie-card";
-import { WinnerCard } from "@/components/domain/winner-card";
+import { GreenieCard } from "@/components/features/greenies/greenie-card";
+import { WinnerCard } from "@/components/features/players/winner-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/dates";
 import {

@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { PlayCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { CourseHero } from "@/components/domain/course-hero";
-import { GreenieCard } from "@/components/domain/greenie-card";
+import { CourseHero } from "@/components/features/courses/course-hero";
+import { GreenieCard } from "@/components/features/greenies/greenie-card";
 import { displayName } from "@/modules/players";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { getCurrentPlayer } from "@/modules/players/server";
 import { formatDate } from "@/lib/dates";
 import { PageContent } from "@/components/layout/page-content";
 import { RoundActions } from "./_components/round-actions";
-import { StatTile } from "@/components/shared/stat-tile";
+import { StatTile } from "@/components/generic/stat-tile";
 import { RoundScoresCard } from "@/components/features/scores/round-scores-card";
 import { toRoundScoreRow } from "@/modules/rounds";
 

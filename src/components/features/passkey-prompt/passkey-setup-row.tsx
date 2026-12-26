@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { FingerPrintIcon } from "@hugeicons/core-free-icons";
 
-import { OfferRow } from "@/components/shared/offer-row";
+import { OfferRow } from "@/components/generic/offer-row";
 import { Button } from "@/components/ui/button";
 import { hasBuiltInAuthenticator } from "@/lib/auth/passkey-client";
 import { PasskeySetupScreen } from "./passkey-setup-screen";

@@ -5,7 +5,7 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { displayName, getInitials } from "@/modules/players";
-import { StatTile } from "@/components/shared/stat-tile";
+import { StatTile } from "@/components/generic/stat-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {

@@ -1,8 +1,8 @@
 import { displayName, getInitials } from "@/modules/players";
 import type { ReactNode } from "react";
-import { TableFrame } from "@/components/shared/responsive-table";
+import { TableFrame } from "@/components/generic/responsive-table";
 import type { NetScoringRound } from "@/modules/rounds/server";
-import { WinnerCard } from "@/components/domain/winner-card";
+import { WinnerCard } from "@/components/features/players/winner-card";
 import {
   Accordion,
   AccordionContent,

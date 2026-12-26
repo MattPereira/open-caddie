@@ -1,4 +1,4 @@
-import { EventCard } from "@/components/domain/event-card";
+import { EventCard } from "@/components/features/events/event-card";
 
 export type TournamentCardTournament = {
   clubName: string;

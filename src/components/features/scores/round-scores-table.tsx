@@ -22,7 +22,7 @@ import {
 import {
   ResponsiveTable,
   TableFrame,
-} from "@/components/shared/responsive-table";
+} from "@/components/generic/responsive-table";
 import { Button } from "@/components/ui/button";
 import {
   Table,

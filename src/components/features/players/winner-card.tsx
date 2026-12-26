@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CardDescription } from "@/components/ui/card";
-import { MediaCard } from "@/components/shared/media-card";
-import { GuestBadge } from "@/components/domain/guest-badge";
+import { MediaCard } from "@/components/generic/media-card";
+import { GuestBadge } from "@/components/features/players/guest-badge";
 import { cn } from "@/lib/utils";
 
 export function WinnerCard({

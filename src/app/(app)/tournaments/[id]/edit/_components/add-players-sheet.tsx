@@ -17,9 +17,9 @@ import {
 import {
   PlayerCard,
   type PlayerCardPlayer,
-} from "@/components/domain/player-card";
+} from "@/components/features/players/player-card";
 import { displayName } from "@/modules/players";
-import { SearchInput } from "@/components/shared/search-input";
+import { SearchInput } from "@/components/generic/search-input";
 import { addPlayersToTournament } from "../../../actions";
 
 export type AddablePlayer = PlayerCardPlayer & { id: string };

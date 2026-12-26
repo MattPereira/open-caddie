@@ -10,7 +10,7 @@ import {
 import {
   ResponsiveTable,
   TableFrame,
-} from "@/components/shared/responsive-table";
+} from "@/components/generic/responsive-table";
 import {
   Table,
   TableBody,

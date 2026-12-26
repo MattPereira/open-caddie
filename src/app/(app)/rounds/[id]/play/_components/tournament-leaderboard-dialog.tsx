@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { formatScore } from "@/components/features/scores/round-scores-card";
 import { toRoundScoreRow, type RoundScoresTableRound } from "@/modules/rounds";
-import { GuestBadge } from "@/components/domain/guest-badge";
+import { GuestBadge } from "@/components/features/players/guest-badge";
 
 export type TournamentLeaderboardRound = RoundScoresTableRound & {
   isGuest: boolean;

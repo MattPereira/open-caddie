@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 
-import { CardGrid } from "@/components/shared/card-grid";
+import { CardGrid } from "@/components/generic/card-grid";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { SearchInput } from "@/components/shared/search-input";
-import { TournamentCard } from "@/components/domain/tournament-card";
+import { SearchInput } from "@/components/generic/search-input";
+import { TournamentCard } from "@/components/features/tournaments/tournament-card";
 import { formatDate } from "@/lib/dates";
 
 type Tournament = {

@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { UserCircleIcon } from "@hugeicons/core-free-icons";
 
-import { CardGrid } from "@/components/shared/card-grid";
+import { CardGrid } from "@/components/generic/card-grid";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlayerCard } from "@/components/domain/player-card";
+import { PlayerCard } from "@/components/features/players/player-card";
 import { displayName } from "@/modules/players";
-import { SearchInput } from "@/components/shared/search-input";
+import { SearchInput } from "@/components/generic/search-input";
 
 type Player = {
   id: string;

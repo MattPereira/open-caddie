@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CourseHero } from "@/components/domain/course-hero";
-import { PlayRoundButton } from "@/components/domain/play-round-button";
+import { CourseHero } from "@/components/features/courses/course-hero";
+import { PlayRoundButton } from "@/components/features/rounds/play-round-button";
 import { RoundsTabContent } from "@/components/features/scores/rounds-tab-content";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UrlTabs } from "@/components/shared/url-tabs";
+import { UrlTabs } from "@/components/generic/url-tabs";
 import { getCoursesWithTees } from "@/modules/courses/server";
 import { getMatchById } from "@/modules/matches/server";
 import { getEventRoundAccess } from "@/modules/rounds/server";

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { displayName, getInitials } from "@/modules/players";
-import { StatTile } from "@/components/shared/stat-tile";
+import { StatTile } from "@/components/generic/stat-tile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getCurrentPlayer,

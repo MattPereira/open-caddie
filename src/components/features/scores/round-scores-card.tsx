@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { RoundScoreRow, ScoreMetric } from "@/modules/rounds";
 import { HOLE_NUMBERS } from "@/modules/courses";
 
-import { StatTile } from "@/components/shared/stat-tile";
+import { StatTile } from "@/components/generic/stat-tile";
 
 const frontNine = HOLE_NUMBERS.slice(0, 9);
 const backNine = HOLE_NUMBERS.slice(9);

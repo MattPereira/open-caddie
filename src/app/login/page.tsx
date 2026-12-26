@@ -11,7 +11,7 @@ import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
-} from "@/components/shared/sign-in-scene";
+} from "@/components/features/sign-in/sign-in-scene";
 import { LoginPageForm } from "./_components/login-page-form";
 import { returnPath } from "./return-path";
 import { describeSignInError } from "./sign-in-error";

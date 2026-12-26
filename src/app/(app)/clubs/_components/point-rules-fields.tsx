@@ -17,7 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { NumberInput } from "@/components/shared/number-input";
+import { NumberInput } from "@/components/generic/number-input";
 import { Switch } from "@/components/ui/switch";
 import type { ClubFormValues } from "../schema";
 

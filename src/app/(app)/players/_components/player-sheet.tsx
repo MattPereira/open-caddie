@@ -13,7 +13,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { ImageUploadField } from "@/components/shared/image-upload-field";
+import { ImageUploadField } from "@/components/generic/image-upload-field";
 import { getInitials } from "@/modules/players";
 import type { EditablePlayer } from "@/modules/players/server";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ import {
   SheetDeleteConfirm,
   SheetDiscardConfirm,
   SheetFooterActions,
-} from "@/components/shared/sheet-actions";
+} from "@/components/generic/sheet-actions";
 import { Switch } from "@/components/ui/switch";
 import { createPlayer, deletePlayer, updatePlayer } from "../actions";
 import { PlayerFormSchema, type PlayerFormValues } from "../schema";

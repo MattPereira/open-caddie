@@ -1,5 +1,5 @@
 import type { StrokeIndexHole, NetScoringRound } from "@/modules/rounds/server";
-import { TableFrame } from "@/components/shared/responsive-table";
+import { TableFrame } from "@/components/generic/responsive-table";
 import {
   Accordion,
   AccordionContent,
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { WinnerCard } from "@/components/domain/winner-card";
+import { WinnerCard } from "@/components/features/players/winner-card";
 import { cn } from "@/lib/utils";
 import {
   scoreMatchSkins,

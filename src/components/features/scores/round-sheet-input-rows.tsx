@@ -12,7 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { NumberInput } from "@/components/shared/number-input";
+import { NumberInput } from "@/components/generic/number-input";
 
 export function ScoreInputRow({
   control,

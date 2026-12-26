@@ -4,12 +4,12 @@ const MODULES_ROOT = "src/modules";
 const R = MODULES_ROOT;
 const MODULE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
 
-const COMPONENT_LAYERS = ["ui|icons", "shared", "domain", "features", "layout"];
+const COMPONENT_LAYERS = ["ui|icons", "generic", "features", "layout"];
 
 const componentLayerRules = COMPONENT_LAYERS.slice(0, -1).map((layer, i) => ({
   name: `components-import-downward-${layer.replace("|", "-")}`,
   comment:
-    "Component folders import one way: ui and icons <- shared <- domain <- features <- layout <- src/app (src/components/README.md). Move the importing file up to the folder that matches what it now needs, or move the piece it needs down.",
+    "Component folders import one way: ui and icons <- generic <- features <- layout <- src/app (src/components/README.md). Move the importing file up to the folder that matches what it now needs, or move the piece it needs down.",
   severity: /** @type {const} */ ("error"),
   from: { path: `^src/components/(${layer})/` },
   to: {
@@ -113,11 +113,11 @@ module.exports = {
       to: { path: "^src/app/", pathNot: "/(actions|schema)\\.ts$" },
     },
     {
-      name: "presentational-components-call-no-actions",
+      name: "generic-components-call-no-actions",
       comment:
-        "ui, icons, shared and domain components take data and callbacks as props. One that calls a Server Action or uses a route's schema belongs in src/components/features (src/components/README.md).",
+        "ui, icons and generic components would fit any app, so they take data and callbacks as props. One that calls a Server Action or uses a route's schema knows Open Caddie: move it to its subject's folder in src/components/features (src/components/README.md).",
       severity: "error",
-      from: { path: "^src/components/(ui|icons|shared|domain)/" },
+      from: { path: "^src/components/(ui|icons|generic)/" },
       to: {
         path: [
           "^src/app/(actions|schema)\\.ts$",

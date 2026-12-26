@@ -110,7 +110,7 @@ Then place each problem:
 - **Below the bar**: goes on the Retro page. If it was seen before, add how often and its total cost (`Seen 2 times, 70s in total.`), so later Retros can add to it.
 - **Clears the bar**: a new Finding.
 - **Already a Finding, open or fixed**: new evidence on its issue. Reopen a fixed one only if a sighting from after the fix was severe or itself changed an outcome. Otherwise it stays closed.
-- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
+- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it became severe, or it changed an outcome and hadn't before. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
 
 ## 4. File the Findings
 

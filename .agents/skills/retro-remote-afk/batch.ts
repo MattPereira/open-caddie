@@ -25,7 +25,6 @@ const RETRO_AT = 6;
 const CLEAN_SAMPLE_ONE_IN = 5;
 const MAX_CONTEXT = 150_000;
 const MAX_COST_OVER_MEDIAN = 2;
-const STUCK_LABELS = ["agent:blocked", "needs-a-human"];
 
 const groupByIssue = (
   runs: RemoteAfkRun[],
@@ -120,8 +119,12 @@ const pullsOfGroup = (
 };
 
 const outcomeReasons = (group: RetroGroup, facts: Facts): string[] => {
-  const since = new Date(group.runs[0].startedAt).getTime();
-  const isSince = (at: string) => new Date(at).getTime() >= since;
+  const isAfterStart = (at: string, run: RemoteAfkRun | undefined) =>
+    run !== undefined && new Date(at) >= new Date(run.startedAt);
+  const isSince = (at: string) => isAfterStart(at, group.runs[0]);
+  const firstBuildOrReview = group.runs.find(
+    (run) => run.workflow !== "explore",
+  );
   const pulls = pullsOfGroup(group, facts);
   const issues = group.runs.flatMap(
     (run) => facts.issuesOf.get(run.runId) ?? [],
@@ -129,7 +132,9 @@ const outcomeReasons = (group: RetroGroup, facts: Facts): string[] => {
   const labelled = [
     ...issues.flatMap((issue) => facts.labelsOf.get(issue) ?? []),
     ...pulls.flatMap((pull) => pull.labelled),
-  ].filter(({ at }) => isSince(at));
+  ];
+  const wasLabelled = (name: string, run: RemoteAfkRun | undefined) =>
+    labelled.some((label) => label.name === name && isAfterStart(label.at, run));
   return [
     ...pulls
       .filter((pull) => pull.personCommits.some(isSince))
@@ -137,9 +142,12 @@ const outcomeReasons = (group: RetroGroup, facts: Facts): string[] => {
     ...pulls
       .filter((pull) => pull.state === "CLOSED")
       .map((pull) => `PR #${pull.number} closed unmerged`),
-    ...STUCK_LABELS.filter((name) =>
-      labelled.some((label) => label.name === name),
-    ).map((name) => `labelled ${name}`),
+    ...(wasLabelled("agent:blocked", group.runs[0])
+      ? ["labelled agent:blocked"]
+      : []),
+    ...(wasLabelled("needs-a-human", firstBuildOrReview)
+      ? ["labelled needs-a-human"]
+      : []),
   ];
 };
 

@@ -271,9 +271,23 @@ describe("which groups a Retro reads", () => {
     expect(
       reasonsFor([clean("1", { workflow: "explore" })], {
         issuesOf: new Map([["1", [7, 8]]]),
-        labelsOf: new Map([[8, [{ name: "needs-a-human", at: AFTER }]]]),
+        labelsOf: new Map([[8, [{ name: "agent:blocked", at: AFTER }]]]),
       }),
-    ).toEqual([["labelled needs-a-human"]]);
+    ).toEqual([["labelled agent:blocked"]]);
+  });
+
+  it("counts needs-a-human only once a run other than explore has started", () => {
+    const explore = clean("1", { workflow: "explore" });
+    const implement = clean("2", { startedAt: "2026-12-10T11:00:00Z" });
+    const labelledAt = (at: string, runs: RemoteAfkRun[]) =>
+      reasonsFor(runs, {
+        labelsOf: new Map([[7, [{ name: "needs-a-human", at }]]]),
+      });
+    expect(labelledAt(AFTER, [explore])).toEqual([]);
+    expect(labelledAt(AFTER, [explore, implement])).toEqual([]);
+    expect(labelledAt("2026-12-10T11:30:00Z", [explore, implement])).toEqual([
+      ["labelled needs-a-human"],
+    ]);
   });
 
   it("reads a run whose context passed 150k", () => {

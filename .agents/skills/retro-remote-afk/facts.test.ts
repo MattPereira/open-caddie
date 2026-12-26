@@ -205,19 +205,19 @@ describe("loadFacts", () => {
   });
 
   it.each([
-    ["both axes passed", verdict("1", "PASS", "PASS", LEFT), false, false],
-    ["Standards failed", verdict("1", "CHANGES REQUESTED", "PASS"), true, false],
-    ["Spec failed", verdict("1", "PASS", "CHANGES REQUESTED"), true, false],
-    ["it pushed a fix", verdict("1", "PASS", "PASS", FIXED), false, true],
+    ["both axes passed", verdict("1", "PASS", "PASS", LEFT), false],
+    ["Standards failed", verdict("1", "CHANGES REQUESTED", "PASS"), true],
+    ["Spec failed", verdict("1", "PASS", "CHANGES REQUESTED"), true],
+    ["it passed with its own fixes", verdict("1", "PASS", "PASS", FIXED), false],
   ])(
     "reads the review's verdict when %s",
-    async (_, text, requestedChanges, pushedFixes) => {
+    async (_, text, requestedChanges) => {
       const { facts } = load(
         [{ issues: [], pull: 70, texts: ["Looks fine.", text] }],
         [run("1")],
       );
       expect((await facts).reviewOf).toEqual(
-        new Map([["1", { requestedChanges, pushedFixes }]]),
+        new Map([["1", { requestedChanges }]]),
       );
     },
   );

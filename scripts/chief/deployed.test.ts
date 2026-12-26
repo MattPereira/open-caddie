@@ -114,7 +114,7 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
     expect(status).toBe(0);
   });
 
-  it("the hook's count says why it has none, and succeeds", () => {
+  it("the count alone says why it has none, and succeeds", () => {
     const { status, stdout } = run("./retro-count.ts");
     expect(stdout).toMatch(new RegExp(`^${NO_COUNT}`));
     expect(status).toBe(0);

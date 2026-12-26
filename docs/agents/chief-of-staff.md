@@ -24,7 +24,7 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-**Start a Retro at 6 waiting runs.** `/chief-of-staff` and [`pnpm chief:deployed`](#merge-and-clean-up) each print how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. When you see that line, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
+**Start a Retro at 6 waiting runs.** After each merge, [`pnpm chief:deployed`](#merge-and-clean-up) prints how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. In a session with no merge yet, count when you recommend what's next, in the background, since it takes about 20 seconds: `node scripts/chief/retro-count.ts`. When you see `Start a Retro`, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
 
 ## Keep the queue filled
 

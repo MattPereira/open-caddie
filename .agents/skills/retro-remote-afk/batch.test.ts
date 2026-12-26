@@ -188,7 +188,7 @@ describe("which groups a Retro reads", () => {
       issuesOf: new Map([["1", [7]]]),
       pullsOf: new Map([["1", [pull()]]]),
       reviewOf: new Map([
-        ["1", { requestedChanges: false, pushedFixes: false }],
+        ["1", { requestedChanges: false }],
       ]),
       usageOf: new Map([["1/1", { context: 90_000, cost: 1 }]]),
     };
@@ -219,20 +219,10 @@ describe("which groups a Retro reads", () => {
     expect(
       reasonsFor([clean("1", { workflow: "review" })], {
         reviewOf: new Map([
-          ["1", { requestedChanges: true, pushedFixes: false }],
+          ["1", { requestedChanges: true }],
         ]),
       }),
     ).toEqual([["review requested changes"]]);
-  });
-
-  it("reads a review that pushed its own fixes", () => {
-    expect(
-      reasonsFor([clean("1", { workflow: "review" })], {
-        reviewOf: new Map([
-          ["1", { requestedChanges: false, pushedFixes: true }],
-        ]),
-      }),
-    ).toEqual([["review pushed fixes"]]);
   });
 
   it("reads a PR a person committed to after the agent, not before", () => {

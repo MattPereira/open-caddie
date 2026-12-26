@@ -106,7 +106,6 @@ const runReasons = (
       `${run.workflow} ended in ${run.conclusion}`,
     !run.id.endsWith("/1") && `${run.workflow} was rerun`,
     review?.requestedChanges && "review requested changes",
-    review?.pushedFixes && "review pushed fixes",
     facts.uploadFailed.has(run.id) && `${run.workflow} upload failed`,
     ...usageReasons(run, facts, medians),
   ].filter((reason) => typeof reason === "string");

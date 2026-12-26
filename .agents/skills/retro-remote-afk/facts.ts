@@ -10,7 +10,7 @@ export type PullFacts = {
   labelled: Labelled[];
 };
 
-export type Review = { requestedChanges: boolean; pushedFixes: boolean };
+export type Review = { requestedChanges: boolean };
 
 type Loaded = "issuesOf" | "pullsOf" | "labelsOf" | "reviewOf";
 
@@ -117,7 +117,6 @@ const pullNumbersByRunId = (
 
 const VERDICT = /^## (?:Standards|Spec): /m;
 const REQUESTED_CHANGES = /^## (?:Standards|Spec): CHANGES REQUESTED/m;
-const PUSHED_FIX = /^- \*\*.+\*\*, in [0-9a-f]{7,40}:/m;
 
 const reviewsByRunId = (mentions: RunMentions[]): Map<string, Review> =>
   new Map(
@@ -127,7 +126,6 @@ const reviewsByRunId = (mentions: RunMentions[]): Map<string, Review> =>
       .flatMap((text) => {
         const review = {
           requestedChanges: REQUESTED_CHANGES.test(text),
-          pushedFixes: PUSHED_FIX.test(text),
         };
         return linkedRuns(text)
           .slice(0, 1)

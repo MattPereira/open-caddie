@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ImageCropperDialog } from "@/components/generic/image-cropper-dialog";
 import {
-  imageCompressionOptions,
+  imageCompressionAttempts,
   type ImageUploadLimits,
 } from "@/lib/images/compression";
 import { cn } from "@/lib/utils";
@@ -44,16 +44,11 @@ function formatBytes(bytes: number) {
 }
 
 async function compressForUpload(file: File, limits: ImageUploadLimits) {
-  const compressed = await imageCompression(
-    file,
-    imageCompressionOptions(limits, "first"),
-  );
+  const [first, fallback] = imageCompressionAttempts(limits);
+  const compressed = await imageCompression(file, first);
   if (compressed.size <= limits.maxBytes) return compressed;
 
-  const smaller = await imageCompression(
-    file,
-    imageCompressionOptions(limits, "fallback"),
-  );
+  const smaller = await imageCompression(file, fallback);
   if (smaller.size <= limits.maxBytes) return smaller;
 
   throw new Error(

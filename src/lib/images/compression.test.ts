@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { imageCompressionOptions } from "./compression";
+import { imageCompressionAttempts } from "./compression";
 
 const limits = {
   maxBytes: 1_000_000,
@@ -9,7 +9,7 @@ const limits = {
 };
 
 it("compresses to the first limit as WebP at high quality", () => {
-  expect(imageCompressionOptions(limits, "first")).toEqual({
+  expect(imageCompressionAttempts(limits)[0]).toEqual({
     maxSizeMB: 0.9,
     maxWidthOrHeight: 2000,
     useWebWorker: true,
@@ -20,7 +20,7 @@ it("compresses to the first limit as WebP at high quality", () => {
 });
 
 it("retries to the fallback limit at lower quality with more iterations", () => {
-  expect(imageCompressionOptions(limits, "fallback")).toEqual({
+  expect(imageCompressionAttempts(limits)[1]).toEqual({
     maxSizeMB: 0.5,
     maxWidthOrHeight: 1200,
     useWebWorker: true,
@@ -28,4 +28,8 @@ it("retries to the fallback limit at lower quality with more iterations", () => 
     initialQuality: 0.75,
     maxIteration: 25,
   });
+});
+
+it("makes exactly two attempts", () => {
+  expect(imageCompressionAttempts(limits)).toHaveLength(2);
 });

@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Add01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 
 import { appPageIcons } from "@/components/layout/app-nav-items";
+import { ListPageHeading } from "@/components/layout/list-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
-import { Button } from "@/components/ui/button";
 import { getAllCourses } from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { CoursesBrowser } from "./_components/courses-browser";
@@ -25,28 +21,17 @@ export default async function CoursesPage() {
 
   return (
     <PageContent>
-      <div className="flex items-start gap-2">
-        <PageHeading
-          icon={appPageIcons.courses}
-          description="Select a course to see player records"
-        >
-          Courses
-        </PageHeading>
-        {currentPlayer?.platformAdmin ? (
-          <div className="ml-auto">
-            <Button
-              asChild
-              variant="ghost"
-              size="icon-xl"
-              aria-label="Add course"
-            >
-              <Link href="/courses/new">
-                <HugeiconsIcon icon={Add01Icon} aria-hidden />
-              </Link>
-            </Button>
-          </div>
-        ) : null}
-      </div>
+      <ListPageHeading
+        icon={appPageIcons.courses}
+        description="Select a course to see player records"
+        create={
+          currentPlayer?.platformAdmin
+            ? { label: "New Course", href: "/courses/new" }
+            : null
+        }
+      >
+        Courses
+      </ListPageHeading>
       <CoursesBrowser courses={courses} />
     </PageContent>
   );

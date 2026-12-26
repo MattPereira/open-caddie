@@ -1,16 +1,14 @@
 import { z } from "zod";
 
-function requiredId(message: string) {
-  return z
-    .union([z.number().int().positive(), z.literal("")])
-    .transform((value, ctx) => {
-      if (value === "") {
-        ctx.addIssue({ code: "custom", message });
-        return z.NEVER;
-      }
-      return value;
-    });
-}
+const requiredSeasonId = z
+  .union([z.number().int().positive(), z.literal("")])
+  .transform((value, ctx) => {
+    if (value === "") {
+      ctx.addIssue({ code: "custom", message: "Season is required" });
+      return z.NEVER;
+    }
+    return value;
+  });
 
 export const TournamentFormSchema = z.object({
   clubHandle: z.string().trim().min(1, "Club is required"),
@@ -18,12 +16,12 @@ export const TournamentFormSchema = z.object({
   seasonId: z.union([z.number().int().positive(), z.literal("")]),
   startNextSeason: z.boolean(),
   courseHandle: z.string().trim().min(1, "Course is required"),
-  teeId: requiredId("Tee is required"),
+  teeId: z.number().int().positive("Tee is required"),
 });
 
 export const TournamentUpdateSchema = TournamentFormSchema.extend({
   id: z.number().int().positive(),
-  seasonId: requiredId("Season is required"),
+  seasonId: requiredSeasonId,
 });
 
 export type TournamentFormValues = z.input<typeof TournamentFormSchema>;

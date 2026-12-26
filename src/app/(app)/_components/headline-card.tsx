@@ -115,7 +115,7 @@ export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
         </p>
       </div>
       <Button asChild size="2xl">
-        <Link href="/new">Set up a Match or Round</Link>
+        <Link href="/matches/new">New Match</Link>
       </Button>
     </section>
   );

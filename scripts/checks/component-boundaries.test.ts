@@ -16,6 +16,7 @@ const FIXTURES = {
   "src/app/login/actions.ts": LEAF,
   "src/app/(app)/rounds/actions.ts": LEAF,
   "src/app/(app)/rounds/schema.ts": LEAF,
+  "src/app/(app)/rounds/transactions.ts": LEAF,
   "src/app/_components/marker.tsx": LEAF,
   "src/app/(app)/_components/home.tsx": LEAF,
   "src/app/(app)/clubs/_components/form.tsx": LEAF,
@@ -38,6 +39,9 @@ const FIXTURES = {
   "src/components/features/action.tsx": imports("app/(app)/rounds/actions"),
   "src/components/layout/schema.tsx": imports("app/(app)/rounds/schema"),
   "src/components/domain/action.tsx": imports("app/login/actions"),
+  "src/components/domain/route-file.tsx": imports(
+    "app/(app)/rounds/transactions",
+  ),
 
   "src/app/(app)/clubs/[handle]/page.tsx": imports(
     "app/(app)/clubs/_components/form",
@@ -82,6 +86,7 @@ describe("component boundaries", () => {
     ["src/components/features/up.tsx", "components-import-downward-features"],
     ["src/components/features/route-file.tsx", "components-below-routes"],
     ["src/components/features/route-component.tsx", "components-below-routes"],
+    ["src/components/domain/route-file.tsx", "components-below-routes"],
     [
       "src/components/domain/action.tsx",
       "presentational-components-call-no-actions",

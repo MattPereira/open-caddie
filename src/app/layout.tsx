@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ClientErrorCapture } from "./_components/client-error-capture";
 import { HydrationMarker } from "./_components/hydration-marker";
 import { InstallPromptListener } from "@/components/features/install-app/install-prompt-listener";
-import { ThemeProvider } from "@/components/layout/theme-provider";
+import { ThemeProvider } from "./_components/theme-provider";
 import { brandFont } from "@/app/fonts";
 import { siteDescription } from "@/app/metadata";
 import { siteName } from "@/lib/site";

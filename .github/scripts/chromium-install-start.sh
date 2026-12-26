@@ -4,11 +4,14 @@
 # caching browsers, since restoring costs about as much as downloading.
 set -euo pipefail
 
+dir=${CHROMIUM_INSTALL_DIR:-/tmp}
+
 (
   status=0
   pnpm exec playwright install --with-deps --only-shell chromium \
-    > /tmp/chromium.log 2>&1 || status=$?
+    > "$dir/chromium.log" 2>&1 || status=$?
   # Written then moved, so the waiter never reads a half-written file.
-  echo "$status" > /tmp/chromium.tmp
-  mv /tmp/chromium.tmp /tmp/chromium.exit
+  echo "$status" > "$dir/chromium.tmp"
+  mv "$dir/chromium.tmp" "$dir/chromium.exit"
 ) &
+echo $! > "$dir/chromium.pid"

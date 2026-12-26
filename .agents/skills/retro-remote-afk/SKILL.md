@@ -11,10 +11,10 @@ Without run ids, run a Retro: steps 1 to 6, start to finish without waiting for 
 
 - **Remote AFK run**: one run of an agent workflow, written `<run-id>/<n>` (e.g. `48160188274/1`), covering every job in it. A re-run is another run: `48160188274/2`.
 - **Retro**: one pass over the Remote AFK runs that no earlier Retro covered, oldest issue first, until it has read 3 issues. It reads an issue's runs when something went wrong in one of them, and skips the rest as **clean**, apart from a sample of about one clean issue in five. Retros are numbered from 1. Each leaves one page in the private Chief of Staff wiki, `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
-- **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means the human rejected it.
+- **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 - **The bar**: a problem clears it in one of two ways.
   - **Severe**: it broke main, leaked a secret or player data, or ran up cost. Once is enough.
-  - **Recurring and costly**: it was seen twice or more, and it either **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in) or wasted **5 minutes or more in total** across every run known to have hit it. A wanted rule counts by what its absence cost.
+  - **Recurring, costly and fixable**: it was seen twice or more. It also either **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in) or wasted **30 minutes or more in total** across every run known to have hit it. And its fix **can fail**: a lint rule, a test, a script, a check or a changed workflow, not wording in a doc, skill or prompt. A wanted rule counts by what its absence cost.
 
 ## 1. List
 
@@ -95,9 +95,9 @@ Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
 ## 3. Rank
 
-Rank problems you saw and rules reviewers wanted together, on what happened and what it cost: a later session, started from the issue, reads the code and works out the cause and the fix. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1, and add up its sightings and cost across all of them.
+Rank problems you saw and rules reviewers wanted together, on what happened and what it cost: a later session, started from the issue, reads the code and works out the cause and the fix. Until then, judge from the problem alone whether its fix can fail or is only wording. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1, and add up its sightings and cost across all of them.
 
-When neither has it, and it changed an outcome or could plausibly reach 5 minutes if it recurs, search Langfuse's last 30 days for another sighting, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. Filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`), with `type: "TOOL"`. Only sessions named `run-...` are Remote AFK runs.
+When neither has it, and it changed an outcome or could plausibly reach 30 minutes if it recurs, search Langfuse's last 30 days for another sighting, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. Filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`), with `type: "TOOL"`. Only sessions named `run-...` are Remote AFK runs.
 
 Whole traces and PR threads would fill your context, so here and in step 4 open only what decides a Finding:
 
@@ -109,8 +109,8 @@ Then place each problem:
 
 - **Below the bar**: goes on the Retro page. If it was seen before, add how often and its total cost (`Seen 2 times, 70s in total.`), so later Retros can add to it.
 - **Clears the bar**: a new Finding.
-- **Already a Finding, open or fixed**: new evidence on its issue. If a run from after the fix hit it, the fix didn't hold, so reopen it.
-- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 5 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
+- **Already a Finding, open or fixed**: new evidence on its issue. Reopen a fixed one only if a sighting from after the fix was severe or itself changed an outcome, or if the sightings since the fix wasted 30 minutes in total. Otherwise it stays closed.
+- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 30 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
 
 ## 4. File the Findings
 
@@ -124,7 +124,7 @@ If a Finding no longer clears the bar after that, it goes on the page instead.
 
 Then file what's left:
 
-- **New**: an issue titled by the problem, labelled `retro-finding` and `agent:explore`, which starts a read-only run that comments with the cause, whether it's worth fixing, and a fix. Then it waits for the human's decision. Its body has enough context for an agent that has only the issue.
+- **New**: an issue titled by the problem, labelled `retro-finding` and `agent:explore`, which starts a read-only run that comments with the cause, whether it's worth fixing, and a fix. Its body has enough context for an agent that has only the issue.
 - **Reopened**: reopen the issue, comment with the evidence, then leave it only the two labels a new one gets, so explore reads that evidence too. For one rejected before, say what got worse.
 - **New evidence** on any other Finding: a comment on its issue.
 

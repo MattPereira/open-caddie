@@ -95,14 +95,11 @@ async function readTournament(
   const shared = sharedFields(tournament, viewer);
   const [winner] = tournamentRankingByStrokes(tournament.rounds);
   const isOver = shared.date < viewer.today;
-  const canJoin =
-    !tournament.rounds.some((round) => round.playerId === viewer.playerId) &&
-    !isOver &&
-    (await isTournamentJoinable(
-      viewer.playerId,
-      id,
-      parseDateOnly(viewer.today),
-    ));
+  const canJoin = await isTournamentJoinable(
+    viewer.playerId,
+    id,
+    parseDateOnly(viewer.today),
+  );
   const isInPlay =
     !isOver && tournament.rounds.some((round) => !round.isComplete);
   const leaderboard = tournamentLeaderboard(

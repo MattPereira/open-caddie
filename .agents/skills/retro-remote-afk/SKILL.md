@@ -14,7 +14,7 @@ Without run ids, run a Retro: steps 1 to 6, start to finish without waiting for 
 - **Finding**: a problem in how agents work, seen in any [Lane](../../../docs/agents/project-board.md#board-terms), that clears **the bar**. Once filed, it is one GitHub issue labelled `retro-finding`, which collects evidence as comments. Closed as completed means fixed; closed as not planned means rejected.
 - **The bar**: a problem clears it in one of two ways.
   - **Severe**: it broke main, leaked a secret or player data, or ran up cost. Once is enough.
-  - **Recurring, costly and fixable**: it was seen twice or more. It also either **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in) or wasted **30 minutes or more in total** across every run known to have hit it. And its fix **can fail**: a lint rule, a test, a script, a check or a changed workflow, not wording in a doc, skill or prompt. A wanted rule counts by what its absence cost.
+  - **Recurring, harmful and fixable**: it was seen twice or more, it **changed an outcome** (wrong or missing work reached a PR, a review misjudged, a run failed, the human had to step in), and its fix **can fail**: a lint rule, a test, a script, a check or a changed workflow, not wording in a doc, skill or prompt. Time lost alone never clears it. A wanted rule counts by what its absence caused.
 
 ## 1. List
 
@@ -97,7 +97,7 @@ Drop a wanted rule that exists by now in a standard, skill, lint rule or check.
 
 Rank problems you saw and rules reviewers wanted together, on what happened and what it cost: a later session, started from the issue, reads the code and works out the cause and the fix. Until then, judge from the problem alone whether its fix can fail or is only wording. Match them by meaning, not wording. Look for each problem first in the earlier Retro pages and Findings from step 1, and add up its sightings and cost across all of them.
 
-When neither has it, and it changed an outcome or could plausibly reach 30 minutes if it recurs, search Langfuse's last 30 days for another sighting, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. Filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`), with `type: "TOOL"`. Only sessions named `run-...` are Remote AFK runs.
+When neither has it, and it changed an outcome, search Langfuse's last 30 days for another sighting, since an earlier Retro may have missed it. `listObservations` takes at most 14 days per call. Filter on a phrase the problem leaves behind, `{"column":"output","operator":"matches","value":"GH_TOKEN","type":"string"}` (or `input`), with `type: "TOOL"`. Only sessions named `run-...` are Remote AFK runs.
 
 Whole traces and PR threads would fill your context, so here and in step 4 open only what decides a Finding:
 
@@ -109,8 +109,8 @@ Then place each problem:
 
 - **Below the bar**: goes on the Retro page. If it was seen before, add how often and its total cost (`Seen 2 times, 70s in total.`), so later Retros can add to it.
 - **Clears the bar**: a new Finding.
-- **Already a Finding, open or fixed**: new evidence on its issue. Reopen a fixed one only if a sighting from after the fix was severe or itself changed an outcome, or if the sightings since the fix wasted 30 minutes in total. Otherwise it stays closed.
-- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before, or its total wasted time has at least doubled and is over 30 minutes. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
+- **Already a Finding, open or fixed**: new evidence on its issue. Reopen a fixed one only if a sighting from after the fix was severe or itself changed an outcome. Otherwise it stays closed.
+- **Turned down before**, as a rejected Finding or marked `declined` on an older page: raise it again only if it has got worse since, by reopening the rejected Finding or filing the declined one as new. Worse means it changed an outcome and hadn't before. Otherwise a rejected Finding gets the new evidence and stays closed, and a declined one goes on the page like an item below the bar.
 
 ## 4. File the Findings
 
@@ -204,7 +204,7 @@ pnpm chief:tell --subject 'AFK Retro <n> <done or stopped>' --body '<page link a
 Your last message is this session's only report, so it always holds these, in this order:
 
 1. The page's table, with nothing above it. Under it, one line: how many runs were read and how many skipped, the total cost and how many runs wait.
-2. `## Findings`: a numbered list of the Findings you filed or reopened, each linked and marked new or reopened, or `None`. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or how much time it wasted in total. For one turned down before, say what got worse. Link each piece of evidence as its issue does.
+2. `## Findings`: a numbered list of the Findings you filed or reopened, each linked and marked new or reopened, or `None`. For each, say what happened in plain words for someone who hasn't read the runs, how many runs it hit and which outcome it changed or why it is severe. For one turned down before, say what got worse. Link each piece of evidence as its issue does.
 3. `## Subagents`: what each reader cost, from its subagent result. Its token count is already the reader's final context plus its last reply, not a sum over its calls: write it as Context in thousands, and bold a reader over 150k, as in step 5. The readers run at once, so the total time is the longest one's, and the Total row holds only Time. This table stays off the page:
 
    ```markdown

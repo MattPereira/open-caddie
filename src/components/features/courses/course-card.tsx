@@ -1,3 +1,5 @@
+import { GolfHoleIcon } from "@hugeicons/core-free-icons";
+
 import { CardDescription } from "@/components/ui/card";
 import { MediaCard } from "@/components/generic/media-card";
 
@@ -33,6 +35,7 @@ export function CourseCard({
 
   return (
     <MediaCard
+      fallbackIcon={GolfHoleIcon}
       imageUrl={course.imgUrl}
       imageAlt={course.name}
       header={course.name}

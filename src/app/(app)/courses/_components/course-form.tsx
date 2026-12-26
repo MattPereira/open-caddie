@@ -24,6 +24,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
+import {
+  IMAGE_UPLOAD_URL,
+  IMAGE_UPLOAD_LIMITS,
+  SCORECARD_IMAGE_UPLOAD_LIMITS,
+} from "@/lib/images/upload-limits";
 import { Input } from "@/components/ui/input";
 import {
   startExistingCourseScorecardImport,
@@ -194,6 +199,8 @@ export function CourseForm({ course }: CourseFormProps) {
                       value={field.value || null}
                       onChange={(url) => field.onChange(url ?? "")}
                       pathPrefix={`courses/${course.handle}`}
+                      uploadUrl={IMAGE_UPLOAD_URL}
+                      limits={IMAGE_UPLOAD_LIMITS}
                       aspectRatio={16 / 9}
                       variant="wide"
                       title="Course image"
@@ -216,6 +223,8 @@ export function CourseForm({ course }: CourseFormProps) {
                       value={field.value || null}
                       onChange={onScorecardImageChange}
                       pathPrefix={`courses/${course.handle}/scorecards`}
+                      uploadUrl={IMAGE_UPLOAD_URL}
+                      limits={SCORECARD_IMAGE_UPLOAD_LIMITS}
                       variant="freeform"
                       skipCrop
                       fallback="Upload a photo of the scorecard"

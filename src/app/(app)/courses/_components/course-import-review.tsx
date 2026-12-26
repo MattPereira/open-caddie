@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
+import {
+  IMAGE_UPLOAD_URL,
+  SCORECARD_IMAGE_UPLOAD_LIMITS,
+} from "@/lib/images/upload-limits";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -437,6 +441,8 @@ export function CourseImportReview({
             value={null}
             onChange={replaceScorecardImage}
             pathPrefix={`courses/${initialImport.target.handle}/scorecards`}
+            uploadUrl={IMAGE_UPLOAD_URL}
+            limits={SCORECARD_IMAGE_UPLOAD_LIMITS}
             variant="freeform"
             title="Replace scorecard image"
             disabled={isPending}

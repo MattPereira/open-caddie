@@ -1,3 +1,5 @@
+import { GolfHoleIcon } from "@hugeicons/core-free-icons";
+
 import { MediaCard } from "@/components/generic/media-card";
 import { formatDate } from "@/lib/dates";
 
@@ -24,6 +26,7 @@ export function EventCard({
 
   return (
     <MediaCard
+      fallbackIcon={GolfHoleIcon}
       imageUrl={event.courseImgUrl}
       imageAlt={courseName}
       header={title}

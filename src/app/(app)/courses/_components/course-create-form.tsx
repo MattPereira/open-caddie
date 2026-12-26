@@ -16,6 +16,11 @@ import {
 } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
+import {
+  IMAGE_UPLOAD_URL,
+  IMAGE_UPLOAD_LIMITS,
+  SCORECARD_IMAGE_UPLOAD_LIMITS,
+} from "@/lib/images/upload-limits";
 import { ParsingOverlay } from "@/components/generic/parsing-overlay";
 import { Input } from "@/components/ui/input";
 import { courseHandleFromName } from "@/modules/courses";
@@ -126,6 +131,8 @@ export function CourseCreateForm() {
                       field.onChange(url ?? "");
                     }}
                     pathPrefix={uploadPathPrefix}
+                    uploadUrl={IMAGE_UPLOAD_URL}
+                    limits={IMAGE_UPLOAD_LIMITS}
                     aspectRatio={16 / 9}
                     variant="wide"
                     title="Course image"
@@ -156,6 +163,8 @@ export function CourseCreateForm() {
                       field.onChange(url ?? "");
                     }}
                     pathPrefix={`${uploadPathPrefix}/scorecards`}
+                    uploadUrl={IMAGE_UPLOAD_URL}
+                    limits={SCORECARD_IMAGE_UPLOAD_LIMITS}
                     variant="freeform"
                     fallback="Upload a photo of blank scorecard"
                     title="Scorecard image"

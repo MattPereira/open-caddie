@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { GolfHoleIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { VariantProps } from "class-variance-authority";
 
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -15,10 +14,21 @@ type MediaCardBadge = {
   variant?: VariantProps<typeof badgeVariants>["variant"];
 };
 
-type MediaCardProps = {
-  imageUrl?: string | null;
-  imageAlt?: string;
-  media?: ReactNode;
+type MediaCardMedia =
+  | {
+      media: ReactNode;
+      imageUrl?: never;
+      imageAlt?: never;
+      fallbackIcon?: never;
+    }
+  | {
+      media?: never;
+      imageUrl?: string | null;
+      imageAlt?: string;
+      fallbackIcon: IconSvgElement;
+    };
+
+type MediaCardProps = MediaCardMedia & {
   header?: ReactNode;
   headerClassName?: string;
   children?: ReactNode;
@@ -31,6 +41,7 @@ type MediaCardProps = {
 export function MediaCard({
   imageUrl,
   imageAlt = "",
+  fallbackIcon,
   media,
   header,
   headerClassName,
@@ -40,12 +51,14 @@ export function MediaCard({
   href,
   onClick,
 }: MediaCardProps) {
-  const hasCustomMedia = media !== undefined;
-
-  const mediaSlot = hasCustomMedia ? (
-    media
+  const mediaSlot = fallbackIcon ? (
+    <MediaCardImage
+      src={imageUrl ?? null}
+      alt={imageAlt}
+      fallbackIcon={fallbackIcon}
+    />
   ) : (
-    <MediaCardImage src={imageUrl ?? null} alt={imageAlt} />
+    media
   );
 
   const content = (
@@ -108,7 +121,15 @@ export function MediaCard({
   );
 }
 
-function MediaCardImage({ src, alt }: { src: string | null; alt: string }) {
+function MediaCardImage({
+  src,
+  alt,
+  fallbackIcon,
+}: {
+  src: string | null;
+  alt: string;
+  fallbackIcon: IconSvgElement;
+}) {
   return (
     <div className={"w-2/5 shrink-0"}>
       <AspectRatio
@@ -125,7 +146,7 @@ function MediaCardImage({ src, alt }: { src: string | null; alt: string }) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <HugeiconsIcon icon={GolfHoleIcon} size={32} aria-hidden />
+            <HugeiconsIcon icon={fallbackIcon} size={32} aria-hidden />
           </div>
         )}
       </AspectRatio>

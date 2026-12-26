@@ -7,7 +7,7 @@ export const holes = Array.from({ length: 18 }, (_, index) => ({
 
 export function round(
   id: number,
-  playingHandicap: number | null,
+  playingHandicap: number,
   strokesByHole: Partial<Record<number, number | null>> = {},
 ): ScoringRound {
   const scores = holes.map(({ hole }) => ({

@@ -11,16 +11,14 @@ describe("Played Events", () => {
     const t = await fixtures.tournament();
     await fixtures.tournamentPlayer(t, creator);
     await fixtures.tournamentPlayer(await fixtures.tournament());
-    await fixtures.casualRound({ playerId: creator.id });
 
     const played = await getPlayedEventsForPlayer(creator.id);
 
-    expect(played).toHaveLength(3);
+    expect(played).toHaveLength(2);
     expect(played).toEqual(
       expect.arrayContaining([
         { tournamentId: null, matchId: match.id },
         { tournamentId: t.tournament.id, matchId: null },
-        { tournamentId: null, matchId: null },
       ]),
     );
   });

@@ -356,7 +356,6 @@ export function RoundScoresForm({
                 setRecordPuttsAction={setRecordPutts}
                 recordGreenies={recordGreenies}
                 setRecordGreeniesAction={setRecordGreenies}
-                fullWidth={serverRound.kind === "casual"}
               />
             ) : null}
             {serverRound.kind === "tournament" ? (
@@ -364,12 +363,12 @@ export function RoundScoresForm({
                 currentRoundId={round.id}
                 rounds={live.leaderboardRounds}
               />
-            ) : serverRound.kind === "match" ? (
+            ) : (
               <MatchScoreboardDialog
                 scoreboard={live.matchScoreboard}
                 holes={holes}
               />
-            ) : null}
+            )}
           </>
         )}
       </div>

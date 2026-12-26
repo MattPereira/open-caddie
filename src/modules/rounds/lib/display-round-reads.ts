@@ -12,6 +12,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 
+import { required } from "@/lib/required";
 import { db } from "@/db";
 import {
   clubs,
@@ -79,18 +80,11 @@ export type MatchRound = RoundBase & {
   playingHandicap: number;
 };
 
-type CasualRound = RoundBase & {
-  kind: "casual";
-  playingHandicap: null;
-  netStrokes: null;
-};
-
-export type DisplayRound = TournamentRound | MatchRound | CasualRound;
+export type DisplayRound = TournamentRound | MatchRound;
 
 export type RoundEvent =
   | Pick<TournamentRound, "kind" | "tournamentId">
-  | Pick<MatchRound, "kind" | "matchId">
-  | Pick<CasualRound, "kind">;
+  | Pick<MatchRound, "kind" | "matchId">;
 
 export type RoundHoleScore = Pick<
   StoredHoleScore,
@@ -428,24 +422,19 @@ async function readRounds({ by, id }: Scope) {
       };
     }
 
-    if (matchId != null) {
-      const override =
-        playerIndexOverride == null ? null : Number(playerIndexOverride);
-      const { round } = scoreDisplayRound(fields, scorecard, {
-        kind: "match",
-        playerIndexOverride: override,
-      });
-      return {
-        ...round,
-        kind: "match",
-        matchId,
-        playerIndexOverride: override,
-        yards,
-      };
-    }
-
-    const { round } = scoreDisplayRound(fields, scorecard, { kind: "casual" });
-    return { ...round, kind: "casual", yards };
+    const override =
+      playerIndexOverride == null ? null : Number(playerIndexOverride);
+    const { round } = scoreDisplayRound(fields, scorecard, {
+      kind: "match",
+      playerIndexOverride: override,
+    });
+    return {
+      ...round,
+      kind: "match",
+      matchId: required(matchId, "Round's Event"),
+      playerIndexOverride: override,
+      yards,
+    };
   });
 
   return {

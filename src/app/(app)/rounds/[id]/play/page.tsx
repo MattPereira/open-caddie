@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { CourseRecords } from "@/components/features/course-records/course-records";
+import { required } from "@/lib/required";
 import { getMatchById } from "@/modules/matches/server";
 import {
   getRoundAccess,
-  getRoundById,
   type AccessedRound,
   type DisplayRound,
 } from "@/modules/rounds/server";
@@ -33,32 +33,19 @@ async function readPlayEvent(round: AccessedRound) {
       }
     );
   }
-  if (round.matchId != null) {
-    const match = await getMatchById(round.matchId);
-    return (
-      match && {
-        courseId: match.courseId,
-        courseName: match.courseName,
-        course: match.course,
-        rounds: match.rounds,
-        leaderboardRounds: undefined,
-        matchScoreboard: {
-          format: match.format,
-          rounds: match.rounds,
-          teams: match.teams,
-        },
-      }
-    );
-  }
-  const casual = await getRoundById(round.id);
+  const match = await getMatchById(required(round.matchId, "Round's Event"));
   return (
-    casual && {
-      courseId: casual.courseId,
-      courseName: casual.courseName,
-      course: casual.course,
-      rounds: [casual],
+    match && {
+      courseId: match.courseId,
+      courseName: match.courseName,
+      course: match.course,
+      rounds: match.rounds,
       leaderboardRounds: undefined,
-      matchScoreboard: null,
+      matchScoreboard: {
+        format: match.format,
+        rounds: match.rounds,
+        teams: match.teams,
+      },
     }
   );
 }

@@ -25,7 +25,7 @@ describe("scoreRound — totals and completeness", () => {
         { hole: 3, strokes: null, putts: null },
       ],
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -42,7 +42,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: [],
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -59,7 +59,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: holes().slice(0, 17),
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result.isComplete).toBe(false);
@@ -70,7 +70,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores: holes(),
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result).toMatchObject({
@@ -91,7 +91,7 @@ describe("scoreRound — totals and completeness", () => {
     const result = scoreRound({
       scores,
       slope: 113,
-      source: { kind: "casual" },
+      source: { kind: "match", playerIndexOverride: null },
     });
 
     expect(result.isComplete).toBe(true);
@@ -261,22 +261,6 @@ describe("scoreRound — Match Round", () => {
     expect(result.playerIndex).toBe(11.3);
     expect(result.courseHandicap).toBeCloseTo((11.3 * 126) / 113, 10);
     expect(result.netStrokes).toBeNull();
-  });
-});
-
-describe("scoreRound — casual Round", () => {
-  it("has no Playing Handicap and no net", () => {
-    const result = scoreRound({
-      scores: holes(),
-      slope: 113,
-      source: { kind: "casual" },
-    });
-
-    expect(result.playerIndex).toBeNull();
-    expect(result.courseHandicap).toBeNull();
-    expect(result.playingHandicap).toBeNull();
-    expect(result.netStrokes).toBeNull();
-    expect(result.usedPriorRoundIds).toEqual([]);
   });
 });
 

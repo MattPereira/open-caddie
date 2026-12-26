@@ -33,22 +33,21 @@ describe("Player stats", () => {
 
   describe("getPlayerRoundsById", () => {
     it("lists the Player's Rounds newest first, with Course and Club", async () => {
-      const player = await fixtures.player();
-      const t = await fixtures.tournament();
+      const {
+        creator: player,
+        players: [{ round: matchRound }],
+      } = await fixtures.match(1);
+      const t = await fixtures.tournament({ date: "2025-12-01" });
       const { round: tournamentRound } = await fixtures.tournamentPlayer(
         t,
         player,
       );
-      const casual = await fixtures.casualRound({
-        playerId: player.id,
-        date: "2026-02-01",
-      });
       await card(tournamentRound.id, { strokes: 4, putts: 2 });
-      await fixtures.casualRound();
+      await fixtures.tournamentRound();
 
       expect(await players.getPlayerRoundsById(player.id)).toEqual([
         expect.objectContaining({
-          id: casual.id,
+          id: matchRound.id,
           tournamentId: null,
           tournamentSeason: null,
           clubName: null,

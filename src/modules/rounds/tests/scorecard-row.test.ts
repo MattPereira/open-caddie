@@ -16,7 +16,7 @@ function round(
     recordedPuttsCount: 18,
     totalStrokes: 81,
     totalPutts: 36,
-    playingHandicap: null,
+    playingHandicap: 0,
     netStrokes: null,
     scores: HOLE_NUMBERS.map((hole) => ({
       hole,

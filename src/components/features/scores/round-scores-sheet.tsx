@@ -66,10 +66,7 @@ export type EditableRound = Pick<
 > & {
   scores: RoundHoleScore[];
   greenies: RoundHoleGreenie[];
-} & (
-    | { kind: "tournament" | "casual" }
-    | Pick<MatchRound, "kind" | "playerIndexOverride">
-  );
+} & ({ kind: "tournament" } | Pick<MatchRound, "kind" | "playerIndexOverride">);
 
 export type EditableCourse = {
   holes: Pick<CourseHole, "hole" | "par">[];

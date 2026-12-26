@@ -42,11 +42,11 @@ _Avoid_: Scorecard upload
 ### Rounds
 
 **Event**:
-A Tournament or a Match: it fixes the course, date and starting Tee of the Rounds played in it. A Round with no Event is a casual Round.
+A Tournament or a Match: it fixes the course, date and starting Tee of the Rounds played in it.
 _Avoid_: game, outing
 
 **Round**:
-One Player's play of one Course from one Tee on one date, casual or within an Event.
+One Player's play of one Course from one Tee on one date, always within an Event.
 
 **Complete Round**:
 A Round with strokes recorded on all 18 holes. Only Complete Rounds count toward Player Indexes, Tournament Ranking and Tournament Skins.
@@ -161,5 +161,5 @@ _Avoid_: live net, projected net
 A Player Index scaled to one Course's slope.
 
 **Playing Handicap**:
-The strokes a Player receives in a Round, set by its Event: from the Player Index in a Tournament, from the Player Index Override in a Match, none in a casual Round.
+The strokes a Player receives in a Round, set by its Event: from the Player Index in a Tournament, or from the Player Index Override in a Match.
 _Avoid_: tournament handicap

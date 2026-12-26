@@ -11,22 +11,16 @@ describe("Active Round", () => {
   const fixtures = withRoundFixtures(createFixtures());
 
   it("is the player's latest-dated incomplete Round, with its Tournament's Season", async () => {
-    const { course, tee } = await fixtures.course();
     const player = await fixtures.player();
-    const casual = (date: string) =>
-      fixtures.casualRound({
-        playerId: player.id,
-        courseHandle: course.handle,
-        teeId: tee.id,
-        date,
-      });
-    await casual("2026-06-13");
+    const roundOn = (date: string) =>
+      fixtures.tournamentRound({ playerId: player.id, date });
+    await roundOn("2026-06-13");
     const t = await fixtures.tournament({ date: "2026-06-14" });
     const { round: tournamentRound } = await fixtures.tournamentPlayer(
       t,
       player,
     );
-    await fixtures.completeCard((await casual("2026-06-15")).id, 80);
+    await fixtures.completeCard((await roundOn("2026-06-15")).id, 80);
     await fixtures.tournamentPlayer(t);
 
     expect(await getActiveRoundForPlayer(player.id, today)).toMatchObject({
@@ -51,17 +45,11 @@ describe("Active Round", () => {
   });
 
   it("is today's Round, not an older one created after it", async () => {
-    const { course, tee } = await fixtures.course();
     const player = await fixtures.player();
-    const casual = (date: string) =>
-      fixtures.casualRound({
-        playerId: player.id,
-        courseHandle: course.handle,
-        teeId: tee.id,
-        date,
-      });
-    const round = await casual("2026-06-15");
-    await casual("2026-06-14");
+    const roundOn = (date: string) =>
+      fixtures.tournamentRound({ playerId: player.id, date });
+    const round = await roundOn("2026-06-15");
+    await roundOn("2026-06-14");
 
     expect(await getActiveRoundForPlayer(player.id, today)).toMatchObject({
       roundId: round.id,
@@ -73,7 +61,7 @@ describe("Active Round", () => {
     const player = await fixtures.player();
     const { round } = await fixtures.tournamentPlayer(t, player);
     await fixtures.scores(round.id, [{ hole: 1, strokes: 4 }]);
-    await fixtures.casualRound({ playerId: player.id, date: "2026-06-15" });
+    await fixtures.tournamentRound({ playerId: player.id, date: "2026-06-15" });
 
     expect(await getActiveRoundForPlayer(player.id, today)).toMatchObject({
       roundId: round.id,
@@ -89,8 +77,8 @@ describe("Active Round", () => {
   });
 
   it("can be from two days ago, but no older", async () => {
-    const twoDaysAgo = await fixtures.casualRound({ date: "2026-06-13" });
-    const threeDaysAgo = await fixtures.casualRound({ date: "2026-06-12" });
+    const twoDaysAgo = await fixtures.tournamentRound({ date: "2026-06-13" });
+    const threeDaysAgo = await fixtures.tournamentRound({ date: "2026-06-12" });
 
     expect(
       await getActiveRoundForPlayer(twoDaysAgo.playerId, today),
@@ -100,10 +88,12 @@ describe("Active Round", () => {
     ).toBeUndefined();
   });
 
-  it("can be a casual Round, with no Tournament or Season", async () => {
-    const round = await fixtures.casualRound({ date: "2026-06-15" });
+  it("can be a Match Round, with no Tournament or Season", async () => {
+    const {
+      players: [{ player, round }],
+    } = await fixtures.match(1, { date: "2026-06-15" });
 
-    expect(await getActiveRoundForPlayer(round.playerId, today)).toMatchObject({
+    expect(await getActiveRoundForPlayer(player.id, today)).toMatchObject({
       roundId: round.id,
       tournamentId: null,
       tournamentSeason: null,
@@ -112,7 +102,7 @@ describe("Active Round", () => {
   });
 
   it("is undefined when every Round of the player's is complete", async () => {
-    const round = await fixtures.casualRound({ date: "2026-06-15" });
+    const round = await fixtures.tournamentRound({ date: "2026-06-15" });
     await fixtures.completeCard(round.id, 80);
 
     expect(

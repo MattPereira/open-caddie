@@ -13,7 +13,7 @@ const holes = HOLE_NUMBERS.map((hole) => ({ hole, par: 4, strokeIndex: hole }));
 function serverRound(
   id: number,
   strokesByHole: (number | null)[],
-  playingHandicap: number | null = 10,
+  playingHandicap = 10,
   teeYards = 400,
 ) {
   const scores = strokesByHole.map((strokes, i) => ({
@@ -31,10 +31,7 @@ function serverRound(
     totalStrokes,
     totalPutts: recorded.length * 2,
     playingHandicap,
-    netStrokes:
-      recorded.length === 18 && playingHandicap != null
-        ? totalStrokes - playingHandicap
-        : null,
+    netStrokes: recorded.length === 18 ? totalStrokes - playingHandicap : null,
     scores,
     yards: HOLE_NUMBERS.map((hole) => ({ hole, yards: teeYards })),
   };
@@ -130,18 +127,17 @@ describe("projectLiveRounds", () => {
     expect(live.round.netStrokes).toBeNull();
   });
 
-  it("gives net only for a complete Round with a Playing Handicap", () => {
+  it("gives net only for a complete Round", () => {
     const partial = serverRound(1, [...allFives().slice(0, 17), null], 10);
     const complete = serverRound(2, allFives(), 10);
-    const noHandicap = serverRound(3, allFives(), null);
     const base = buildScoreBase(
-      { round: partial, scorableRounds: [complete, noHandicap] },
+      { round: partial, scorableRounds: [complete] },
       holes,
     );
 
     const live = projectLiveRounds({
       round: partial,
-      leaderboardRounds: [partial, complete, noHandicap],
+      leaderboardRounds: [partial, complete],
       matchScoreboard: null,
       scoresByRoundId: base,
     });
@@ -149,7 +145,6 @@ describe("projectLiveRounds", () => {
     const byId = new Map(live.leaderboardRounds?.map((r) => [r.id, r]));
     expect(byId.get(1)?.netStrokes).toBeNull();
     expect(byId.get(2)?.netStrokes).toBe(80);
-    expect(byId.get(3)?.netStrokes).toBeNull();
   });
 
   it("passes a Round this device cannot score through untouched", () => {

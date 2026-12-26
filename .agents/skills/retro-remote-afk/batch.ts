@@ -146,9 +146,9 @@ const outcomeReasons = (group: RetroGroup, facts: Facts): string[] => {
 const isSampled = ({ runs }: RetroGroup): boolean =>
   Number(runs[0].runId) % CLEAN_SAMPLE_ONE_IN === 0;
 
-type SortedGroup = ReadGroup & { isSettled: boolean };
+type ClassifiedGroup = ReadGroup & { isSettled: boolean };
 
-const sortGroups = (runs: RemoteAfkRun[], facts: Facts): SortedGroup[] => {
+const classifyGroups = (runs: RemoteAfkRun[], facts: Facts): ClassifiedGroup[] => {
   const medians = medianCosts(runs, facts);
   return groupByIssue(runs, facts.issuesOf).map((group) => {
     const matched = [
@@ -171,14 +171,14 @@ const sortGroups = (runs: RemoteAfkRun[], facts: Facts): SortedGroup[] => {
 const countRuns = (groups: RetroGroup[]): number =>
   groups.reduce((sum, group) => sum + group.runs.length, 0);
 
-const isRead = ({ reasons }: SortedGroup): boolean => reasons.length > 0;
+const isRead = ({ reasons }: ClassifiedGroup): boolean => reasons.length > 0;
 
 export const retroBatch = (runs: RemoteAfkRun[], facts: Facts): RetroBatch => {
   const batch: RetroBatch = { groups: [], skipped: [], waiting: 0, clean: 0 };
-  for (const sorted of sortGroups(runs, facts)) {
-    const { reasons, isSettled, ...group } = sorted;
+  for (const classified of classifyGroups(runs, facts)) {
+    const { reasons, isSettled, ...group } = classified;
     const isFull = batch.groups.length === MAX_BATCH_GROUPS;
-    if (isRead(sorted)) {
+    if (isRead(classified)) {
       if (isFull) batch.waiting += group.runs.length;
       else batch.groups.push({ ...group, reasons });
     } else if (isFull || !isSettled) batch.clean += group.runs.length;
@@ -188,7 +188,7 @@ export const retroBatch = (runs: RemoteAfkRun[], facts: Facts): RetroBatch => {
 };
 
 export const countLines = (runs: RemoteAfkRun[], facts: Facts): string[] => {
-  const toRead = countRuns(sortGroups(runs, facts).filter(isRead));
+  const toRead = countRuns(classifyGroups(runs, facts).filter(isRead));
   return [
     `${toRead} Remote AFK runs waiting for a Retro, ${runs.length - toRead} clean.`,
     ...(toRead >= RETRO_AT ? ["Start a Retro"] : []),

@@ -88,29 +88,15 @@ describe("Every Round has an Event", () => {
     expect(pgConstraint(refused)).toBe("rounds_has_event_check");
   });
 
-  it("adds the check over a Match Round", async () => {
-    const {
-      players: [{ round }],
-    } = await fixtures.match(1);
-
-    const { added, kept } = await rolledBack(async (tx) => {
-      await dropEventCheck(tx);
-      await tx.execute(await migration);
-      const kept = await tx
-        .select({ id: rounds.id })
-        .from(rounds)
-        .where(eq(rounds.id, round.id));
-      return { added: await hasEventCheck(tx), kept };
-    });
-
-    expect(added).toBe(true);
-    expect(kept).toEqual([{ id: round.id }]);
-  });
-
-  it("adds the check over a Tournament Round", async () => {
-    const { round } = await fixtures.tournamentPlayer(
-      await fixtures.tournament(),
-    );
+  it.each([
+    [
+      "Tournament",
+      async () =>
+        (await fixtures.tournamentPlayer(await fixtures.tournament())).round,
+    ],
+    ["Match", async () => (await fixtures.match(1)).players[0].round],
+  ])("adds the check over a %s Round", async (_, eventRound) => {
+    const round = await eventRound();
 
     const { before, after, kept } = await rolledBack(async (tx) => {
       await dropEventCheck(tx);

@@ -4,12 +4,12 @@ import { expect, expectHydrated, test } from "./fixtures";
 
 test.use({ role: "unattachedPlayer" });
 
-async function openNew(page: Page) {
-  await page.goto("/");
+async function openNewMatch(page: Page) {
+  await page.goto("/matches");
   await expectHydrated(page);
-  await page.getByRole("link", { name: "New", exact: true }).click();
+  await page.getByRole("link", { name: "New Match" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "New" }),
+    page.getByRole("heading", { level: 1, name: "New Match" }),
   ).toBeVisible();
 }
 
@@ -21,11 +21,18 @@ async function choosePebbleBeach(page: Page) {
     .selectOption("Blue, 6,801 yds");
 }
 
-test("a Player creates a Match from the header, already in it themselves", async ({
+async function createMatchWithJon(page: Page) {
+  await page.getByRole("button", { name: "Add Player" }).click();
+  await page.getByRole("combobox", { name: "Search Players" }).fill("jon ram");
+  await page.getByRole("option", { name: /Jon Ram/ }).click();
+  await page.getByRole("button", { name: "Create Match" }).click();
+  await expect(page).toHaveURL(/\/matches\/\d+(\?|$)/);
+}
+
+test("a Player creates a Match from the Matches list, already in it themselves", async ({
   page,
 }) => {
-  await openNew(page);
-  await expect(page.getByRole("radio", { name: "Match" })).toBeChecked();
+  await openNewMatch(page);
   await expect(
     page.getByRole("button", { name: /^Casey Divot/ }),
   ).toBeVisible();
@@ -36,24 +43,19 @@ test("a Player creates a Match from the header, already in it themselves", async
     page.getByText("Singles match play requires exactly 2 players."),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Add Player" }).click();
-  await page.getByRole("combobox", { name: "Search Players" }).fill("rory");
-  await page.getByRole("option", { name: /Rory McEagle/ }).click();
-  await page.getByRole("button", { name: "Create Match" }).click();
-
-  await expect(page).toHaveURL(/\/matches\/\d+(\?|$)/);
+  await createMatchWithJon(page);
   await expect(
     page.getByRole("heading", { level: 1, name: "Match Play" }),
   ).toBeVisible();
 });
 
-test("a Player starts a Round and a score they enter is there when the Round is opened again", async ({
+test("a score a Player enters is there when the Round is opened again", async ({
   page,
 }) => {
-  await openNew(page);
-  await page.getByRole("radio", { name: "Casual Round" }).click();
+  await openNewMatch(page);
   await choosePebbleBeach(page);
-  await page.getByRole("button", { name: "Start Round" }).click();
+  await createMatchWithJon(page);
+  await page.getByRole("link", { name: "Play round" }).click();
 
   await expect(page).toHaveURL(/\/rounds\/\d+\/play$/);
   await expectHydrated(page);

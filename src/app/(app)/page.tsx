@@ -6,11 +6,7 @@ import { PasskeySetupOffer } from "@/components/features/passkey-prompt/passkey-
 import { PageContent } from "@/components/layout/page-content";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
-import {
-  getAllClubsWithSeasons,
-  getClubsForPlayer,
-} from "@/modules/clubs/server";
-import { getCoursesWithTees } from "@/modules/courses/server";
+import { getClubsForPlayer } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { EventsSection } from "./_components/events-section";
 import {
@@ -22,7 +18,6 @@ import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
 import { getHomeEvents } from "./_lib/home-events";
 import { getHomeStandings } from "./_lib/home-standings";
-import { AddTournamentButton } from "@/components/features/tournaments/add-tournament-button";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Open Caddie",
@@ -44,11 +39,9 @@ export default async function Home() {
   }
   const today = toIsoDate(todayDate);
 
-  const [activeRound, playerClubs, courses, clubs] = await Promise.all([
+  const [activeRound, playerClubs] = await Promise.all([
     getHomeActiveRound(player.id, todayDate),
     getClubsForPlayer(player.id),
-    player.platformAdmin ? getCoursesWithTees() : [],
-    player.platformAdmin ? getAllClubsWithSeasons() : [],
   ]);
   const [events, standings] = await Promise.all([
     getHomeEvents({
@@ -92,15 +85,6 @@ export default async function Home() {
           events={events.tournaments}
           today={today}
           emptyMessage="No recent Tournaments."
-          action={
-            player.platformAdmin ? (
-              <AddTournamentButton
-                clubs={clubs}
-                courses={courses}
-                redirectOnCreate
-              />
-            ) : null
-          }
         />
         <EventsSection
           title="Matches"

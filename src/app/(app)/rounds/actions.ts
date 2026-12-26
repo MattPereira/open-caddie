@@ -1,11 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { getPlayerToday } from "@/lib/dates/server";
 import { authedAction } from "@/modules/players/server";
 import * as rounds from "@/modules/rounds/server";
 import {
-  CasualRoundSchema,
   RoundGreenieDeleteSchema,
   RoundGreenieSchema,
   RoundScorecardChangesSchema,
@@ -13,18 +11,6 @@ import {
   RoundSettingsSchema,
 } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
-
-export const createCasualRound = authedAction(
-  CasualRoundSchema,
-  async (actor, values) =>
-    refreshIfOk(
-      await rounds.createRound(
-        actor.id,
-        { ...values, tournamentId: null },
-        await getPlayerToday(),
-      ),
-    ),
-);
 
 export const deleteRound = authedAction(
   z.number().int().positive(),

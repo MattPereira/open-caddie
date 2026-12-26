@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { appPageIcons } from "@/components/layout/app-nav-items";
+import { ListPageHeading } from "@/components/layout/list-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
 import { getAllMatches } from "@/modules/matches/server";
 import { MatchesBrowser } from "./_components/matches-browser";
 
@@ -17,12 +17,13 @@ export default async function MatchesPage() {
 
   return (
     <PageContent>
-      <PageHeading
+      <ListPageHeading
         icon={appPageIcons.matches}
         description="Select a match to see the results"
+        create={{ label: "New Match", href: "/matches/new" }}
       >
         Matches
-      </PageHeading>
+      </ListPageHeading>
       <MatchesBrowser
         matches={matches.map(
           ({ id, format, date, courseName, courseImgUrl, playerCount }) => ({

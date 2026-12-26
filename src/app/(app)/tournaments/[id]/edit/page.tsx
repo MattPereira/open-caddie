@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UrlTabs } from "@/components/generic/url-tabs";
 import { PageContent } from "@/components/layout/page-content";
+import { courseChoices } from "@/components/features/courses/course-choices";
 import { CourseHero } from "@/components/features/courses/course-hero";
-import { TournamentForm } from "@/components/features/tournaments/tournament-form";
 import { getAllClubsWithSeasons } from "@/modules/clubs/server";
-import { getCoursesWithTees } from "@/modules/courses/server";
+import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
 import {
   getAddablePlayersForTournament,
   getPairingsForTournament,
@@ -19,6 +19,7 @@ import {
   getUnassignedRoundsForTournament,
 } from "@/modules/tournaments/server";
 import { getCurrentPlayer } from "@/modules/players/server";
+import { EditTournamentForm } from "./_components/edit-tournament-form";
 import { PairingBoard } from "./_components/pairing-board";
 import { SkinsPlayers } from "./_components/skins-players";
 
@@ -45,15 +46,23 @@ export default async function EditTournamentPage({
   if (!tournament) notFound();
   if (!currentPlayer?.platformAdmin) redirect(`/tournaments/${tournamentId}`);
 
-  const [addablePlayers, clubs, courses, pairings, unassigned, skinsPlayers] =
-    await Promise.all([
-      getAddablePlayersForTournament(tournamentId),
-      getAllClubsWithSeasons(),
-      getCoursesWithTees(),
-      getPairingsForTournament(tournamentId),
-      getUnassignedRoundsForTournament(tournamentId),
-      getTournamentSkinsPlayers(tournamentId),
-    ]);
+  const [
+    addablePlayers,
+    clubs,
+    courses,
+    coursesWithTees,
+    pairings,
+    unassigned,
+    skinsPlayers,
+  ] = await Promise.all([
+    getAddablePlayersForTournament(tournamentId),
+    getAllClubsWithSeasons(),
+    getAllCourses(),
+    getCoursesWithTees(),
+    getPairingsForTournament(tournamentId),
+    getUnassignedRoundsForTournament(tournamentId),
+    getTournamentSkinsPlayers(tournamentId),
+  ]);
 
   return (
     <PageContent className="max-w-3xl">
@@ -109,23 +118,17 @@ export default async function EditTournamentPage({
           forceMount
           className="data-[state=inactive]:hidden"
         >
-          <TournamentForm
-            surface="page"
-            mode="edit"
+          <EditTournamentForm
             tournament={{
               id: tournament.id,
               clubHandle: tournament.clubHandle,
-              clubName: tournament.clubName,
               date: tournament.date,
-              season: tournament.season,
               seasonId: tournament.seasonId,
               courseHandle: tournament.courseHandle,
-              courseName: tournament.courseName,
-              courseImgUrl: tournament.courseImgUrl,
               teeId: tournament.teeId,
             }}
             clubs={clubs}
-            courses={courses}
+            courses={courseChoices(courses, coursesWithTees)}
           />
         </TabsContent>
         <TabsContent value="skins">

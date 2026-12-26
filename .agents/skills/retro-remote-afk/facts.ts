@@ -31,6 +31,9 @@ export type RunMentions = {
   texts: string[];
 };
 
+const linkedRuns = (text: string): string[] =>
+  [...text.matchAll(RUN_LINK)].map(([, runId]) => runId);
+
 export type IssuesByRun = Map<string, number[]>;
 
 export const issuesByRunId = (
@@ -38,12 +41,10 @@ export const issuesByRunId = (
 ): IssuesByRun => {
   const found = new Map<string, Set<number>>();
   for (const { issues, texts } of mentions) {
-    for (const text of texts) {
-      for (const [, runId] of text.matchAll(RUN_LINK)) {
-        const runIssues = found.get(runId) ?? new Set<number>();
-        for (const issue of issues) runIssues.add(issue);
-        found.set(runId, runIssues);
-      }
+    for (const runId of texts.flatMap(linkedRuns)) {
+      const runIssues = found.get(runId) ?? new Set<number>();
+      for (const issue of issues) runIssues.add(issue);
+      found.set(runId, runIssues);
     }
   }
   return new Map(
@@ -98,9 +99,6 @@ export const listRunMentions = async (
     })),
   ];
 };
-
-const linkedRuns = (text: string): string[] =>
-  [...text.matchAll(RUN_LINK)].map(([, runId]) => runId);
 
 const pullNumbersByRunId = (
   mentions: RunMentions[],

@@ -68,7 +68,7 @@ export function EditTournamentForm({
         form.setError("root.server", { message: result.error });
         return;
       }
-      form.reset(form.getValues());
+      form.reset(values);
     });
   };
 

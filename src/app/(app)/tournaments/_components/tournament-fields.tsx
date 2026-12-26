@@ -33,7 +33,8 @@ export function TournamentFields({
   courses: CourseChoice[];
   seasonField: ReactNode;
 }) {
-  const { control, setValue } = useFormContext<TournamentFormValues>();
+  const { clearErrors, control, setValue } =
+    useFormContext<TournamentFormValues>();
 
   return (
     <>
@@ -56,6 +57,7 @@ export function TournamentFields({
                     shouldDirty: true,
                   });
                   setValue("startNextSeason", false);
+                  clearErrors("seasonId");
                 }}
               >
                 <option value="">Choose a Club</option>

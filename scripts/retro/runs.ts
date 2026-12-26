@@ -112,10 +112,7 @@ const TRACE_STEP = /^Trace the Remote (AFK|Agent) run in Langfuse$/i;
 const DAY_MS = 24 * 3_600_000;
 const LANGFUSE_WINDOW_MS = 30 * DAY_MS;
 
-const readFrom = (
-  listed: ListedRun,
-  now: Date,
-): ReadFrom => {
+const readFrom = (listed: ListedRun, now: Date): ReadFrom => {
   if (!listed.stepNames.some((name) => TRACE_STEP.test(name))) {
     return { readFrom: "artifact", why: "ran before tracing shipped" };
   }
@@ -153,7 +150,9 @@ export const runsToRetro = (
 export const parseRunsArgs = (args: string[]): { count: boolean } => {
   const unknown = args.filter((arg) => arg !== "--count");
   if (unknown.length > 0) {
-    throw new Error(`runs.ts takes only --count, not ${unknown.join(" ")}.`);
+    throw new Error(
+      `pnpm retro:runs takes only --count, not ${unknown.join(" ")}.`,
+    );
   }
   return { count: args.includes("--count") };
 };
@@ -166,10 +165,7 @@ export const listedSince = (now: Date): string =>
     .toISOString()
     .slice(0, 10);
 
-export const expiryWarnings = (
-  runs: RemoteAfkRun[],
-  now: Date,
-): string[] =>
+export const expiryWarnings = (runs: RemoteAfkRun[], now: Date): string[] =>
   runs
     .filter(
       (run) =>
@@ -189,9 +185,7 @@ const gh: Gh = (args) =>
     execFile("gh", args, { maxBuffer: 1 << 28 }, (error, stdout, stderr) => {
       if (error) {
         reject(
-          new Error(
-            `gh ${args.join(" ")} failed:\n${stderr || error.message}`,
-          ),
+          new Error(`gh ${args.join(" ")} failed:\n${stderr || error.message}`),
         );
       } else {
         resolve(stdout);
@@ -275,10 +269,8 @@ const lookUpAll = async <T, R>(
   return results;
 };
 
-export const listRuns = (
-  toCheck: RunToCheck[],
-  gh: Gh,
-): Promise<ListedRun[]> => lookUpAll(toCheck, (run) => listRun(run, gh));
+export const listRuns = (toCheck: RunToCheck[], gh: Gh): Promise<ListedRun[]> =>
+  lookUpAll(toCheck, (run) => listRun(run, gh));
 
 const runKey = ({ workflowRun, n }: RunToCheck): string =>
   `${workflowRun.id}/${n}`;
@@ -337,18 +329,21 @@ const listSuitesWithoutUpload = async (
   suiteIds: string[],
   gh: Gh,
 ): Promise<Set<string>> => {
-  const suites = await lookUpAll(chunks(suiteIds, CHECK_SUITES_PER_CALL), async (ids) => {
-    const response = JSON.parse(
-      await gh([
-        "api",
-        "graphql",
-        "-f",
-        `query=${CHECK_SUITES_QUERY}`,
-        ...ids.flatMap((id) => ["-f", `ids[]=${id}`]),
-      ]),
-    ) as { data: { nodes: (CheckSuite | null)[] } };
-    return response.data.nodes.filter((suite) => suite !== null);
-  });
+  const suites = await lookUpAll(
+    chunks(suiteIds, CHECK_SUITES_PER_CALL),
+    async (ids) => {
+      const response = JSON.parse(
+        await gh([
+          "api",
+          "graphql",
+          "-f",
+          `query=${CHECK_SUITES_QUERY}`,
+          ...ids.flatMap((id) => ["-f", `ids[]=${id}`]),
+        ]),
+      ) as { data: { nodes: (CheckSuite | null)[] } };
+      return response.data.nodes.filter((suite) => suite !== null);
+    },
+  );
   return new Set(
     suites
       .flat()

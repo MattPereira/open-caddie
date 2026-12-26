@@ -37,9 +37,7 @@ const linkedRuns = (text: string): string[] =>
 
 export type IssuesByRun = Map<string, number[]>;
 
-export const issuesByRunId = (
-  mentions: RunMentions[],
-): IssuesByRun => {
+export const issuesByRunId = (mentions: RunMentions[]): IssuesByRun => {
   const found = new Map<string, Set<number>>();
   for (const { issues, texts } of mentions) {
     for (const runId of texts.flatMap(linkedRuns)) {

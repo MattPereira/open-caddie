@@ -22,7 +22,7 @@ Ask for a `GENERATION`'s `output` only: its `input` repeats the whole conversati
 
 A large result is saved to a file instead: read all of that file. Steps come newest first, and `parentObservationId` says which agent or subagent took each one. `latency` is in seconds. `level: ERROR` misses a failure inside a chained command (`a; b`), so judge by the result's text. A result of exactly 20,000 characters was cut when the run was traced.
 
-**When Langfuse has no steps for a run**, or the Retro says to read its artifact: run `node .agents/skills/retro-remote-afk/pull.ts <run-id>` and read every transcript under the `sessions/` directory it prints, for attempt `<n>`. Its `timeline.txt` is shortened, so use it only to find your way. If `pull.ts` fails, say so in your report.
+**When Langfuse has no steps for a run**, or the Retro says to read its artifact: run `pnpm retro:pull <run-id>` and read every transcript under the `sessions/` directory it prints, for attempt `<n>`. Its `timeline.txt` is shortened, so use it only to find your way. If it fails, say so in your report.
 
 For a review run, also collect the rules its reviewer wanted and could not find, each under the URL of the review comment that lists it. The run's prompt names the PR. Keep only this run's comment, if the PR had several reviews:
 

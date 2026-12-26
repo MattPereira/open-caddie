@@ -53,9 +53,7 @@ describe("Counted Round limit", () => {
       best: DEFAULT_COUNTED_ROUND_LIMIT,
     });
   });
-});
 
-describe("countedRoundsLine", () => {
   it("names the limit when several Rounds count", () => {
     expect(countedRoundsLine(10)).toBe("Best 10 rounds count");
   });

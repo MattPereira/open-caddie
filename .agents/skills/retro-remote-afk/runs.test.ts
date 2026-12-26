@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   rmSync,
@@ -5,25 +6,20 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
-  type ListedRun,
-  type RemoteAfkRun,
   expiryWarnings,
-  issuesByRunId,
   listedSince,
   parseRunsArgs,
   readRetroPages,
-  retroBatch,
   retroedRuns,
   retrosDir,
   runsToCheck,
   runsToRetro,
-  summarizeBatch,
-  summarizeRun,
 } from "./runs";
-import { now, repoUrl, tracedSteps, workflowRun } from "./runs.fixtures";
+import { listed, now, repoUrl, tracedSteps, workflowRun } from "./runs.fixtures";
 
 const retroPage = (...runs: string[]) =>
   [
@@ -61,6 +57,15 @@ describe("retroedRuns", () => {
       retroedRuns("---\nruns:\n  - 5/1\nissues:\n  - 7/1\n---\n"),
     ).toEqual(["5/1"]);
   });
+
+  it("covers the runs a page skipped as clean too", () => {
+    expect(
+      retroedRuns("---\nruns:\n  - 5/1\nskipped:\n  - 7/1\n  - 8/2\n---\n"),
+    ).toEqual(["5/1", "7/1", "8/2"]);
+    expect(retroedRuns("---\nruns: []\nskipped: [7/1]\n---\n")).toEqual([
+      "7/1",
+    ]);
+  });
 });
 
 describe("runsToCheck", () => {
@@ -72,19 +77,6 @@ describe("runsToCheck", () => {
       ).map(({ workflowRun, n }) => `${workflowRun.id}/${n}`),
     ).toEqual(["5/2", "4/1"]);
   });
-});
-
-const listed = (
-  id: string,
-  startedAt: string,
-  stepNames = tracedSteps,
-  n = 1,
-): ListedRun => ({
-  workflowRun: workflowRun(id),
-  n,
-  startedAt,
-  conclusion: "success",
-  stepNames,
 });
 
 describe("runsToRetro", () => {
@@ -178,30 +170,6 @@ describe("runsToRetro", () => {
   });
 });
 
-describe("summarizeRun", () => {
-  it("says where to read a traced run", () => {
-    const [run] = runsToRetro(
-      [listed("5", "2026-12-16T10:00:00Z")],
-      repoUrl,
-      now,
-    );
-    expect(summarizeRun(run)).toBe(
-      `5/1 implement, Issue 5: success, 2026-12-16T10:00:00Z. ${repoUrl}/actions/runs/5/attempts/1\n  read from Langfuse, tag run:5/1`,
-    );
-  });
-
-  it("names the pull for a run read from its artifact", () => {
-    const [run] = runsToRetro(
-      [listed("5", "2026-12-10T10:00:00Z", ["Upload the Remote AFK run"], 2)],
-      repoUrl,
-      now,
-    );
-    expect(summarizeRun(run)).toMatch(
-      /\n {2}read from artifact \(ran before tracing shipped\): pull\.ts 5$/,
-    );
-  });
-});
-
 describe("listedSince", () => {
   it("goes back as far as artifacts are kept", () => {
     expect(listedSince(now)).toBe("2026-09-18");
@@ -259,192 +227,6 @@ describe("expiryWarnings", () => {
   });
 });
 
-const runLink = (text: string, runId: string) =>
-  `[${text}](${repoUrl}/actions/runs/${runId}/attempts/1)`;
-
-describe("issuesByRunId", () => {
-  it("finds a run's issue in its status comment, and through the PR it opened or reviewed", () => {
-    expect(
-      issuesByRunId([
-        {
-          issues: [571],
-          texts: [
-            `Implementer run **success** — [logs](${repoUrl}/actions/runs/1). <!-- factory:status -->`,
-          ],
-        },
-        {
-          issues: [571],
-          texts: [
-            `| Closes #571 | ${runLink("Remote AFK", "1")} |`,
-            `| ${runLink("Remote AFK", "2")} |`,
-          ],
-        },
-      ]),
-    ).toEqual(
-      new Map([
-        ["1", [571]],
-        ["2", [571]],
-      ]),
-    );
-  });
-
-  it("gives an explore run every issue of its batch", () => {
-    expect(
-      issuesByRunId([
-        { issues: [9], texts: [`_Ready._ [Logs](${repoUrl}/actions/runs/3)`] },
-        { issues: [4], texts: [`_Ready._ [Logs](${repoUrl}/actions/runs/3)`] },
-      ]).get("3"),
-    ).toEqual([4, 9]);
-  });
-
-  it("ignores a run cited as evidence rather than linked by the factory", () => {
-    expect(
-      issuesByRunId([
-        { issues: [700], texts: [`- ${runLink("3/1", "3")}, review of PR #5`] },
-      ]),
-    ).toEqual(new Map());
-  });
-
-  it("knows a run that a PR closing no issue links to, with no issue", () => {
-    expect(
-      issuesByRunId([{ issues: [], texts: [runLink("Remote AFK", "8")] }]),
-    ).toEqual(new Map([["8", []]]));
-  });
-});
-
-const waiting = (id: string, day: number, runId = id): RemoteAfkRun => ({
-  runId,
-  id,
-  workflow: "implement",
-  title: `Run ${id}`,
-  startedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00Z`,
-  conclusion: "success",
-  url: `${repoUrl}/actions/runs/${runId}/attempts/1`,
-  readFrom: "langfuse",
-});
-
-const ids = (batch: ReturnType<typeof retroBatch>) =>
-  batch.groups.map((group) => [group.issue, group.runs.map((run) => run.id)]);
-
-describe("retroBatch", () => {
-  it("takes the 3 oldest issues, each whole", () => {
-    const runs = Array.from({ length: 23 }, (_, i) =>
-      waiting(`${i + 1}/1`, i + 1, `${i + 1}`),
-    );
-    const issueOf = (runId: number) => 100 + Math.ceil(runId / 3);
-    const batch = retroBatch(
-      runs.toReversed(),
-      new Map(runs.map((run) => [run.runId, [issueOf(Number(run.runId))]])),
-    );
-    expect(ids(batch)).toEqual([
-      [101, ["1/1", "2/1", "3/1"]],
-      [102, ["4/1", "5/1", "6/1"]],
-      [103, ["7/1", "8/1", "9/1"]],
-    ]);
-    expect(batch.waiting).toBe(14);
-  });
-
-  it("places an issue by its oldest run, and takes its newer runs with it", () => {
-    const runs = [
-      waiting("1/1", 1, "1"),
-      waiting("2/1", 2, "2"),
-      waiting("3/1", 3, "3"),
-      waiting("4/1", 4, "4"),
-      waiting("5/1", 20, "5"),
-    ];
-    const batch = retroBatch(
-      runs,
-      new Map([
-        ["1", [7]],
-        ["2", [8]],
-        ["3", [9]],
-        ["4", [10]],
-        ["5", [7]],
-      ]),
-    );
-    expect(ids(batch)).toEqual([
-      [7, ["1/1", "5/1"]],
-      [8, ["2/1"]],
-      [9, ["3/1"]],
-    ]);
-    expect(batch.waiting).toBe(1);
-  });
-
-  it("caps issues, not runs", () => {
-    const runs = Array.from({ length: 12 }, (_, i) =>
-      waiting(`5/${i + 1}`, i + 1, "5"),
-    );
-    const batch = retroBatch(
-      [...runs, waiting("6/1", 13, "6")],
-      new Map([
-        ["5", [40]],
-        ["6", [41]],
-      ]),
-    );
-    expect(ids(batch)).toEqual([
-      [40, runs.map((run) => run.id)],
-      [41, ["6/1"]],
-    ]);
-    expect(batch.waiting).toBe(0);
-  });
-
-  it("makes a run with no issue, or several, a group of its own that counts toward the 3", () => {
-    const batch = retroBatch(
-      [
-        waiting("1/1", 1, "1"),
-        waiting("1/2", 2, "1"),
-        waiting("2/1", 3, "2"),
-        waiting("3/1", 4, "3"),
-        waiting("4/1", 5, "4"),
-      ],
-      new Map([
-        ["1", [4, 9]],
-        ["3", [4]],
-        ["4", [4]],
-      ]),
-    );
-    expect(ids(batch)).toEqual([
-      [undefined, ["1/1"]],
-      [undefined, ["1/2"]],
-      [undefined, ["2/1"]],
-    ]);
-    expect(batch.waiting).toBe(2);
-  });
-
-  it("takes nothing when nothing is waiting", () => {
-    expect(retroBatch([], new Map())).toEqual({ groups: [], waiting: 0 });
-  });
-});
-
-describe("summarizeBatch", () => {
-  it("prints the batch by issue, then how many runs wait", () => {
-    const [run] = runsToRetro(
-      [listed("5", "2026-12-16T10:00:00Z")],
-      repoUrl,
-      now,
-    );
-    expect(
-      summarizeBatch({
-        groups: [{ issue: 40, runs: [run] }, { runs: [run] }],
-        waiting: 3,
-      }),
-    ).toEqual([
-      "This Retro covers 2 Remote AFK run(s), oldest issue first:",
-      "Issue #40:",
-      summarizeRun(run),
-      "No single issue, a group of its own:",
-      summarizeRun(run),
-      "3 more waiting for the next Retro.",
-    ]);
-  });
-
-  it("says when no run is left over", () => {
-    expect(summarizeBatch({ groups: [], waiting: 0 }).at(-1)).toBe(
-      "No more runs waiting.",
-    );
-  });
-});
-
 describe("parseRunsArgs", () => {
   it("reads --count", () => {
     expect(parseRunsArgs([])).toEqual({ count: false });
@@ -453,5 +235,20 @@ describe("parseRunsArgs", () => {
 
   it("rejects anything else", () => {
     expect(() => parseRunsArgs(["--all"])).toThrow(/--count, not --all/);
+  });
+});
+
+describe("the command", () => {
+  it("fails with the reason alone on a machine without the wiki", () => {
+    const home = mkdtempSync(join(tmpdir(), "no-wiki-"));
+    onTestFinished(() => rmSync(home, { recursive: true }));
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("./runs.ts", import.meta.url)), "--count"],
+      { encoding: "utf8", env: { ...process.env, HOME: home } },
+    );
+    expect(stderr).toMatch(/^No Retro pages at .+\n$/);
+    expect(stdout).toBe("");
+    expect(status).toBe(1);
   });
 });

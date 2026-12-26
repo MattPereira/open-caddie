@@ -11,18 +11,17 @@ import {
   getClubsForPlayer,
 } from "@/modules/clubs/server";
 import { getCoursesWithTees } from "@/modules/courses/server";
-import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
+import { getCurrentPlayer } from "@/modules/players/server";
 import { EventsSection } from "./_components/events-section";
 import {
   ActiveRoundCard,
   EventHeadlineCard,
-  StartRoundCard,
+  NothingToLeadWithCard,
 } from "./_components/headline-card";
 import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
 import { getHomeEvents } from "./_lib/home-events";
 import { getHomeStandings } from "./_lib/home-standings";
-import { AddMatchButton } from "@/components/features/matches/add-match-button";
 import { AddTournamentButton } from "@/components/features/tournaments/add-tournament-button";
 
 export const metadata: Metadata = createPageMetadata({
@@ -39,21 +38,18 @@ export default async function Home() {
   if (!player) {
     return (
       <PageContent>
-        <StartRoundCard hasPlayed={false} />
+        <NothingToLeadWithCard hasPlayed={false} />
       </PageContent>
     );
   }
   const today = toIsoDate(todayDate);
 
-  const [activeRound, playerClubs, courses, players, clubs] = await Promise.all(
-    [
-      getHomeActiveRound(player.id, todayDate),
-      getClubsForPlayer(player.id),
-      getCoursesWithTees(),
-      getAllPlayers(),
-      player.platformAdmin ? getAllClubsWithSeasons() : [],
-    ],
-  );
+  const [activeRound, playerClubs, courses, clubs] = await Promise.all([
+    getHomeActiveRound(player.id, todayDate),
+    getClubsForPlayer(player.id),
+    player.platformAdmin ? getCoursesWithTees() : [],
+    player.platformAdmin ? getAllClubsWithSeasons() : [],
+  ]);
   const [events, standings] = await Promise.all([
     getHomeEvents({
       playerId: player.id,
@@ -80,7 +76,7 @@ export default async function Home() {
       ) : events.headline ? (
         <EventHeadlineCard event={events.headline} today={today} />
       ) : (
-        <StartRoundCard hasPlayed={events.hasPlayed} />
+        <NothingToLeadWithCard hasPlayed={events.hasPlayed} />
       )}
 
       {standings
@@ -112,13 +108,6 @@ export default async function Home() {
           events={events.matches}
           today={today}
           emptyMessage="No recent Matches."
-          action={
-            <AddMatchButton
-              courses={courses}
-              players={players}
-              redirectOnCreate
-            />
-          }
         />
       </div>
     </PageContent>

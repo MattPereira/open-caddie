@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import type { CourseOption } from "@/components/features/matches/course-option";
+import type { MatchPlayerOption } from "@/components/features/matches/match-players-field";
 import { Button } from "@/components/ui/button";
 import {
   MatchSheet,
-  type CourseOption,
-  type MatchPlayerOption,
   type MatchSheetMatch,
 } from "@/components/features/matches/match-sheet";
 
@@ -39,7 +39,6 @@ export function EditMatchButton({
       <MatchSheet
         open={open}
         onOpenChange={setOpen}
-        mode="edit"
         match={match}
         courses={courses}
         players={players}

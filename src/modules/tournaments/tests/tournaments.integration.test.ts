@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { parseDateOnly, startOfTodayIn, toIsoDate } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { getTournamentRounds } from "@/modules/rounds/server";
 import * as seasons from "@/modules/seasons/server";
@@ -251,14 +250,6 @@ describe("Tournaments", () => {
     });
   }
 
-  const TODAY = parseDateOnly("2030-06-15");
-
-  function isoDaysFromToday(days: number) {
-    const date = new Date(TODAY);
-    date.setUTCDate(date.getUTCDate() + days);
-    return toIsoDate(date);
-  }
-
   describe("by id", () => {
     it("is undefined for a missing Tournament", async () => {
       expect(
@@ -342,91 +333,6 @@ describe("Tournaments", () => {
         { id: otherClub.tournament.id, playerCount: 0 },
         { id: t.tournament.id, playerCount: 2 },
       ]);
-    });
-  });
-
-  describe("upcoming for a player", () => {
-    it("lists today's and later Tournaments of the player's Clubs, soonest first", async () => {
-      const t = await fixtures.tournament();
-      const player = await fixtures.player();
-      await fixtures.clubMember(t.club.id, player.id);
-      await sibling(t, isoDaysFromToday(-1));
-      const today = await sibling(t, isoDaysFromToday(0));
-      const soon = await sibling(t, isoDaysFromToday(7));
-      const elsewhere = await fixtures.tournament();
-      await sibling(elsewhere, isoDaysFromToday(3));
-
-      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
-        player.id,
-        TODAY,
-      );
-
-      expect(upcoming.map((row) => row.id)).toEqual([
-        today.tournament.id,
-        soon.tournament.id,
-      ]);
-    });
-
-    it("lists a Guest the upcoming Tournaments a Platform Admin added them to, and none of that Club's others", async () => {
-      const t = await fixtures.tournament({ date: isoDaysFromToday(7) });
-      const guest = await fixtures.player();
-      await fixtures.tournamentPlayer(t, guest);
-      const past = await sibling(t, isoDaysFromToday(-1));
-      await fixtures.tournamentPlayer(past, guest);
-      await sibling(t, isoDaysFromToday(3));
-
-      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
-        guest.id,
-        TODAY,
-      );
-
-      expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
-    });
-
-    it("lists a Club Member's Tournament once when they also have a Round in it", async () => {
-      const t = await fixtures.tournament({ date: isoDaysFromToday(7) });
-      const player = await fixtures.player();
-      await fixtures.clubMember(t.club.id, player.id);
-      await fixtures.tournamentPlayer(t, player);
-
-      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
-        player.id,
-        TODAY,
-      );
-
-      expect(upcoming.map((row) => row.id)).toEqual([t.tournament.id]);
-    });
-
-    async function upcomingIn(timeZone: string, now: string) {
-      const t = await fixtures.tournament({ date: "2030-06-15" });
-      const player = await fixtures.player();
-      await fixtures.clubMember(t.club.id, player.id);
-      const next = await sibling(t, "2030-06-16");
-
-      const upcoming = await tournaments.getUpcomingTournamentsForPlayer(
-        player.id,
-        startOfTodayIn(timeZone, new Date(now)),
-      );
-
-      return { t, next, ids: upcoming.map((row) => row.id) };
-    }
-
-    it("still lists today's Tournament to a Player west of UTC just before their midnight", async () => {
-      const { t, next, ids } = await upcomingIn(
-        "America/Los_Angeles",
-        "2030-06-16T06:30:00Z",
-      );
-
-      expect(ids).toEqual([t.tournament.id, next.tournament.id]);
-    });
-
-    it("no longer lists yesterday's Tournament to a Player east of UTC just after their midnight", async () => {
-      const { next, ids } = await upcomingIn(
-        "Australia/Sydney",
-        "2030-06-15T14:30:00Z",
-      );
-
-      expect(ids).toEqual([next.tournament.id]);
     });
   });
 

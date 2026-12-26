@@ -1,14 +1,11 @@
 import { z } from "zod";
 import { HOLE_COUNT } from "@/modules/courses";
 
-export const RoundConfigSchema = z.object({
+export const CasualRoundSchema = z.object({
   courseHandle: z.string().trim().min(1, "Course is required"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required"),
-  tournamentId: z.number().int().positive().nullable(),
-  teeId: z.number().int().positive().nullable(),
+  teeId: z.number().int().positive("Tee is required"),
 });
-
-export type RoundConfigValues = z.infer<typeof RoundConfigSchema>;
 
 const holeScoreChangeSchema = z.object({
   hole: z.number().int().min(1).max(HOLE_COUNT),

@@ -1,15 +1,5 @@
 import { cache } from "react";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  exists,
-  gte,
-  isNull,
-  or,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clubs,
@@ -21,7 +11,7 @@ import {
   seasons,
   tournaments,
 } from "@/db/schema";
-import { getClubMemberIds, isClubMember } from "@/modules/clubs/server";
+import { getClubMemberIds } from "@/modules/clubs/server";
 import { eventGreenies } from "@/modules/rounds";
 import { platformAdminSql } from "@/modules/players/server";
 import { getTournamentRounds } from "@/modules/rounds/server";
@@ -103,47 +93,6 @@ export const getTournamentById = cache(async (tournamentId: number) => {
     greenies: eventGreenies(tournamentRounds),
   };
 });
-
-export const getUpcomingTournamentsForPlayer = cache(
-  async (playerId: string, today: Date) => {
-    return db
-      .select({
-        id: tournaments.id,
-        date: tournaments.date,
-        season: seasons.number,
-        clubId: seasons.clubId,
-        clubName: clubs.name,
-        courseId: tournaments.courseId,
-        courseHandle: courses.handle,
-        courseName: courses.name,
-        courseImgUrl: courses.imgUrl,
-      })
-      .from(tournaments)
-      .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
-      .innerJoin(clubs, eq(seasons.clubId, clubs.id))
-      .innerJoin(courses, eq(tournaments.courseId, courses.id))
-      .where(
-        and(
-          gte(tournaments.date, today),
-          or(
-            isClubMember(playerId, seasons.clubId),
-            exists(
-              db
-                .select()
-                .from(rounds)
-                .where(
-                  and(
-                    eq(rounds.tournamentId, tournaments.id),
-                    eq(rounds.playerId, playerId),
-                  ),
-                ),
-            ),
-          ),
-        ),
-      )
-      .orderBy(asc(tournaments.date), asc(tournaments.id));
-  },
-);
 
 export const getAddablePlayersForTournament = cache(
   async (tournamentId: number) => {

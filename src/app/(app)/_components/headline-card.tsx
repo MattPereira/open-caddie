@@ -82,18 +82,15 @@ export function EventHeadlineCard({
             size="2xl"
           />
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button
-              asChild
-              size="2xl"
-              variant={isUpcoming ? "default" : "secondary"}
-            >
-              <Link href={event.href}>
-                {isUpcoming ? `See ${eventName(event)}` : "See results"}
-              </Link>
-            </Button>
-            <StartRoundButton variant={isUpcoming ? "secondary" : "default"} />
-          </div>
+          <Button
+            asChild
+            size="2xl"
+            variant={isUpcoming ? "default" : "secondary"}
+          >
+            <Link href={event.href}>
+              {isUpcoming ? `See ${eventName(event)}` : "See results"}
+            </Link>
+          </Button>
         )}
       </CardFooter>
     </CourseCard>
@@ -104,7 +101,7 @@ function eventName({ kind }: HomeEvent) {
   return kind === "tournament" ? "Tournament" : "Match";
 }
 
-export function StartRoundCard({ hasPlayed }: { hasPlayed: boolean }) {
+export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-col gap-1">
@@ -117,23 +114,10 @@ export function StartRoundCard({ hasPlayed }: { hasPlayed: boolean }) {
             : "Your scores, results and Standings will show up here."}
         </p>
       </div>
-      <StartRoundButton />
+      <Button asChild size="2xl">
+        <Link href="/new">Set up a Match or Round</Link>
+      </Button>
     </section>
-  );
-}
-
-function StartRoundButton({
-  variant = "default",
-}: {
-  variant?: "default" | "secondary";
-}) {
-  return (
-    <Button asChild size="2xl" variant={variant}>
-      <Link href="/rounds/new">
-        <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
-        Start a Round
-      </Link>
-    </Button>
   );
 }
 

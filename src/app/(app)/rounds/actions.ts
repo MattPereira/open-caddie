@@ -5,7 +5,7 @@ import { getPlayerToday } from "@/lib/dates/server";
 import { authedAction } from "@/modules/players/server";
 import * as rounds from "@/modules/rounds/server";
 import {
-  RoundConfigSchema,
+  CasualRoundSchema,
   RoundGreenieDeleteSchema,
   RoundGreenieSchema,
   RoundScorecardChangesSchema,
@@ -14,11 +14,15 @@ import {
 } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
-export const createRound = authedAction(
-  RoundConfigSchema,
+export const createCasualRound = authedAction(
+  CasualRoundSchema,
   async (actor, values) =>
     refreshIfOk(
-      await rounds.createRound(actor.id, values, await getPlayerToday()),
+      await rounds.createRound(
+        actor.id,
+        { ...values, tournamentId: null },
+        await getPlayerToday(),
+      ),
     ),
 );
 

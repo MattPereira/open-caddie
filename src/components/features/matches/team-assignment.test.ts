@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addToOpenTeam,
   assignToTeam,
-  removeFromTeams,
+  rosterFor,
+  rosterFromSides,
+  seatPlayer,
 } from "./team-assignment";
 
 describe("assignToTeam", () => {
@@ -44,38 +45,96 @@ describe("assignToTeam", () => {
   });
 });
 
-describe("addToOpenTeam", () => {
-  it("fills team one first", () => {
-    expect(addToOpenTeam({ one: ["a"], two: [] }, "b")).toEqual({
-      one: ["a", "b"],
-      two: [],
+describe("rosterFor", () => {
+  it("keeps the Players who still fit when the format gets smaller", () => {
+    expect(rosterFor("singles_match_play", ["a", "b", "c"])).toEqual({
+      playerIds: ["a", "b"],
+      teamOnePlayerIds: [],
+      teamTwoPlayerIds: [],
     });
   });
 
-  it("goes to team two once team one is full", () => {
-    expect(addToOpenTeam({ one: ["a", "b"], two: ["c"] }, "d")).toEqual({
-      one: ["a", "b"],
-      two: ["c", "d"],
+  it("puts the two Players of a Singles on opposite teams in a Four-Ball", () => {
+    expect(rosterFor("four_ball_match_play", ["a", "b"])).toEqual({
+      playerIds: ["a", "b"],
+      teamOnePlayerIds: ["a"],
+      teamTwoPlayerIds: ["b"],
     });
   });
 
-  it("leaves teams unchanged when both are full", () => {
-    expect(addToOpenTeam({ one: ["a", "b"], two: ["c", "d"] }, "e")).toEqual({
-      one: ["a", "b"],
-      two: ["c", "d"],
+  it("fills the emptier team around the Players already on one", () => {
+    expect(
+      rosterFor("four_ball_match_play", ["a", "b", "c"], {
+        one: ["b", "c"],
+        two: [],
+      }),
+    ).toEqual({
+      playerIds: ["b", "a", "c"],
+      teamOnePlayerIds: ["b", "c"],
+      teamTwoPlayerIds: ["a"],
+    });
+  });
+
+  it("leaves a Player on Team B there", () => {
+    expect(
+      rosterFor("four_ball_match_play", ["a", "b"], { one: [], two: ["a"] }),
+    ).toEqual({
+      playerIds: ["b", "a"],
+      teamOnePlayerIds: ["b"],
+      teamTwoPlayerIds: ["a"],
     });
   });
 });
 
-describe("removeFromTeams", () => {
-  it("takes the id off whichever team it is on", () => {
-    expect(removeFromTeams({ one: ["a", "b"], two: ["c"] }, "b")).toEqual({
-      one: ["a"],
-      two: ["c"],
-    });
-    expect(removeFromTeams({ one: ["a"], two: ["c", "d"] }, "c")).toEqual({
-      one: ["a"],
-      two: ["d"],
-    });
+describe("rosterFromSides", () => {
+  it("lists a Four-Ball's Players across the teams, so opponents stay opponents in a Singles", () => {
+    const { playerIds } = rosterFromSides([
+      ["a", "b"],
+      ["c", "d"],
+    ]);
+
+    expect(playerIds).toEqual(["a", "c", "b", "d"]);
+    expect(rosterFor("singles_match_play", playerIds).playerIds).toEqual([
+      "a",
+      "c",
+    ]);
+  });
+});
+
+describe("seatPlayer", () => {
+  it("fills an empty seat", () => {
+    expect(seatPlayer([["a"], []], 1, 0, "b")).toEqual([["a"], ["b"]]);
+  });
+
+  it("replaces the Player in a taken seat", () => {
+    expect(seatPlayer([["a", "b"]], 0, 0, "c")).toEqual([["c", "b"]]);
+  });
+
+  it("swaps two Players seated on different teams", () => {
+    expect(
+      seatPlayer(
+        [
+          ["a", "b"],
+          ["c", "d"],
+        ],
+        0,
+        1,
+        "c",
+      ),
+    ).toEqual([
+      ["a", "c"],
+      ["b", "d"],
+    ]);
+  });
+
+  it("moves a seated Player to an empty seat on the other team", () => {
+    expect(seatPlayer([["a", "b"], ["c"]], 1, 1, "a")).toEqual([
+      ["b"],
+      ["c", "a"],
+    ]);
+  });
+
+  it("changes nothing when the Player already has the seat", () => {
+    expect(seatPlayer([["a"], ["b"]], 0, 0, "a")).toEqual([["a"], ["b"]]);
   });
 });

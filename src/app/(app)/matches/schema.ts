@@ -85,4 +85,3 @@ export const MatchUpdateSchema = MatchBaseSchema.extend({
 
 export type MatchFormValues = z.infer<typeof MatchFormSchema>;
 export type MatchFormat = z.infer<typeof MatchFormatSchema>;
-export type MatchCreateValues = z.infer<typeof MatchCreateSchema>;

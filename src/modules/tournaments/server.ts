@@ -7,7 +7,6 @@ export {
   getTournamentById,
   getTournamentSkinsPlayers,
   getUnassignedRoundsForTournament,
-  getUpcomingTournamentsForPlayer,
   type TournamentPairing,
   type TournamentPairingMember,
   type TournamentSkinsPlayer,

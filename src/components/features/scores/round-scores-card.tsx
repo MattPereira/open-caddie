@@ -28,12 +28,14 @@ export const viewerRoundTint =
 export function RoundScoresCard({
   action,
   className,
+  footer,
   row,
   showMobileTotals,
   visibleNine = "both",
 }: {
   action?: ReactNode;
   className?: string;
+  footer?: ReactNode;
   row: RoundScoreRow;
   showMobileTotals: boolean;
   visibleNine?: "front" | "back" | "both";
@@ -104,6 +106,7 @@ export function RoundScoresCard({
             greenieHoles={greenieHoles}
           />
         ) : null}
+        {footer}
       </CardContent>
     </Card>
   );

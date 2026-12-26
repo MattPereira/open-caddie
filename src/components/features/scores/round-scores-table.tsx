@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -54,6 +54,7 @@ export type RoundsEditAccess = {
 export type EditableTableRound = RoundScoresTableRound & EditableRound;
 
 type RoundScoresTableProps = {
+  footer?: ReactNode;
   editAccess?: RoundsEditAccess | null;
   rounds: EditableTableRound[];
   course: EditableCourse;
@@ -62,6 +63,7 @@ type RoundScoresTableProps = {
 };
 
 export function RoundScoresTable({
+  footer,
   editAccess,
   rounds,
   course,
@@ -73,11 +75,16 @@ export function RoundScoresTable({
   return (
     <ResponsiveTable
       desktop={
-        <DesktopRoundScoresTable rows={rows} viewerRoundId={viewerRoundId} />
+        <DesktopRoundScoresTable
+          footer={footer}
+          rows={rows}
+          viewerRoundId={viewerRoundId}
+        />
       }
       mobile={
         <MobileRoundScoresCards
           editAccess={editAccess}
+          footer={footer}
           course={course}
           rows={rows}
           showMobileTotals={showMobileTotals}
@@ -89,9 +96,11 @@ export function RoundScoresTable({
 }
 
 function DesktopRoundScoresTable({
+  footer,
   rows,
   viewerRoundId,
 }: {
+  footer?: ReactNode;
   rows: RoundScoreRow[];
   viewerRoundId?: number;
 }) {
@@ -222,6 +231,7 @@ function DesktopRoundScoresTable({
             })}
           </TableBody>
         </Table>
+        {footer ? <div className="border-t bg-card p-3">{footer}</div> : null}
       </TableFrame>
     </div>
   );
@@ -229,12 +239,14 @@ function DesktopRoundScoresTable({
 
 function MobileRoundScoresCards({
   editAccess,
+  footer,
   course,
   rows,
   showMobileTotals,
   viewerRoundId,
 }: {
   editAccess?: RoundScoresTableProps["editAccess"];
+  footer?: ReactNode;
   course: EditableCourse;
   rows: (RoundScoreRow & { round: EditableTableRound })[];
   showMobileTotals: boolean;
@@ -242,7 +254,7 @@ function MobileRoundScoresCards({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const canEdit =
           editAccess?.scorableRoundIds.includes(row.round.id) ?? false;
         const canManage =
@@ -261,6 +273,7 @@ function MobileRoundScoresCards({
               ) : null
             }
             className={cn(row.round.id === viewerRoundId && viewerRoundTint)}
+            footer={index === rows.length - 1 ? footer : null}
             row={row}
             showMobileTotals={showMobileTotals}
           />

@@ -13,10 +13,9 @@ import {
   getAllTournaments,
   getTournamentById,
 } from "@/modules/tournaments/server";
-import { selectHomeEvents, type EventRef } from "./home-selection";
+import { selectHeadline, type EventRef } from "./home-selection";
+import { topRowsAndViewer } from "./home-text";
 import { summarizeMatch } from "./match-summary";
-
-const LEADER_LIMIT = 3;
 
 type HomePlayer = {
   playerId: string;
@@ -27,22 +26,19 @@ type HomePlayer = {
 };
 
 export type HomeLeader = HomePlayer & {
-  thru: number;
-  isComplete: boolean;
+  position: number;
+  tied: boolean;
+  progress: string | null;
   netToPar: number;
 };
 
 export type HomeEvent = {
-  key: string;
   kind: EventRef["kind"];
   href: string;
   date: string;
   title: string;
   courseName: string;
   courseImgUrl: string | null;
-  isLive: boolean;
-  isPlaying: boolean;
-  thru: number;
   detail: string;
   viewerStrokes: number | null;
   joinableTournamentId: number | null;
@@ -52,7 +48,7 @@ export type HomeEvent = {
 
 type Viewer = { playerId: string; today: string };
 
-export async function getHomeEvents({
+export async function getHomeHeadline({
   playerId,
   today,
   clubIds,
@@ -63,7 +59,7 @@ export async function getHomeEvents({
     getAllMatches(),
     getPlayedEventsForPlayer(playerId),
   ]);
-  const selected = selectHomeEvents({
+  const selected = selectHeadline({
     tournaments: tournaments.map((tournament) => ({
       ...tournament,
       date: toIsoDate(tournament.date),
@@ -74,27 +70,12 @@ export async function getHomeEvents({
     })),
     played,
     clubIds,
-    playerId,
     today,
-    activeEvent,
   });
 
-  const viewer = { playerId, today };
-  const readAll = async (refs: EventRef[]) =>
-    (await Promise.all(refs.map((ref) => readEvent(ref, viewer)))).filter(
-      (event) => event !== null,
-    );
-  const headlineRef = activeEvent ?? selected.headline;
-  const [headline, recentTournaments, recentMatches] = await Promise.all([
-    headlineRef ? readEvent(headlineRef, viewer) : null,
-    readAll(selected.tournaments),
-    readAll(selected.matches),
-  ]);
-
+  const ref = activeEvent ?? selected;
   return {
-    headline,
-    tournaments: recentTournaments,
-    matches: recentMatches,
+    event: ref ? await readEvent(ref, { playerId, today }) : null,
     hasPlayed: played.length > 0,
   };
 }
@@ -115,30 +96,31 @@ async function readTournament(
   const [winner] = tournamentRankingByStrokes(tournament.rounds);
   const isOver = shared.date < viewer.today;
   const canJoin =
-    !shared.isPlaying &&
+    !tournament.rounds.some((round) => round.playerId === viewer.playerId) &&
     !isOver &&
     (await isTournamentJoinable(
       viewer.playerId,
       id,
       parseDateOnly(viewer.today),
     ));
+  const isInPlay =
+    !isOver && tournament.rounds.some((round) => !round.isComplete);
+  const leaderboard = tournamentLeaderboard(
+    tournament.rounds.filter((round) => !isOver || round.isComplete),
+  ).map(({ round, thru, netToPar, position, tied }) => ({
+    ...homePlayer(round, viewer),
+    position,
+    tied,
+    progress: roundProgress({ round, thru, isInPlay, viewer }),
+    netToPar,
+  }));
   return {
     ...shared,
-    key: `tournament-${id}`,
     kind: "tournament",
     href: `/tournaments/${id}`,
     title: tournament.clubName,
     joinableTournamentId: canJoin ? id : null,
-    leaders: tournamentLeaderboard(
-      tournament.rounds.filter((round) => !isOver || round.isComplete),
-    )
-      .slice(0, LEADER_LIMIT)
-      .map(({ round, thru, netToPar }) => ({
-        ...homePlayer(round, viewer),
-        thru,
-        isComplete: round.isComplete,
-        netToPar,
-      })),
+    leaders: topRowsAndViewer(leaderboard),
     detail:
       isOver && winner?.netStrokes != null
         ? `${displayName(winner)} won, net ${winner.netStrokes.toFixed(1)}`
@@ -163,7 +145,6 @@ async function readMatch(
   });
   return {
     ...sharedFields(match, viewer),
-    key: `match-${id}`,
     kind: "match",
     href: `/matches/${id}`,
     title,
@@ -180,32 +161,38 @@ function sharedFields(
     courseImgUrl: string | null;
     rounds: (Parameters<typeof homePlayer>[0] & {
       isComplete: boolean;
-      recordedStrokesCount: number;
       totalStrokes: number;
     })[];
   },
   viewer: Viewer,
 ) {
-  const { playerId, today } = viewer;
-  const date = toIsoDate(event.date);
-  const viewerRound = event.rounds.find((round) => round.playerId === playerId);
-  const thru = Math.max(
-    0,
-    ...event.rounds.map((round) => round.recordedStrokesCount),
+  const viewerRound = event.rounds.find(
+    (round) => round.playerId === viewer.playerId,
   );
   return {
-    date,
+    date: toIsoDate(event.date),
     courseName: event.courseName,
     courseImgUrl: event.courseImgUrl,
-    isLive:
-      date === today &&
-      thru > 0 &&
-      event.rounds.some((round) => !round.isComplete),
     players: event.rounds.map((round) => homePlayer(round, viewer)),
-    isPlaying: viewerRound !== undefined,
-    thru,
     viewerStrokes: viewerRound?.isComplete ? viewerRound.totalStrokes : null,
   };
+}
+
+function roundProgress({
+  round,
+  thru,
+  isInPlay,
+  viewer,
+}: {
+  round: { playerId: string; isComplete: boolean; totalStrokes: number };
+  thru: number;
+  isInPlay: boolean;
+  viewer: Viewer;
+}) {
+  if (isInPlay) return round.isComplete ? "final" : `thru ${thru}`;
+  return round.playerId === viewer.playerId
+    ? `shot ${round.totalStrokes}`
+    : null;
 }
 
 function homePlayer(

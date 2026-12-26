@@ -315,14 +315,15 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 - **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
 - **Frame:** `HeroFrame` (`src/components/features/courses/hero-frame.tsx`) holds the frame and scrim.
 
-### Headline Card
+### Home Cards
 
-The first card on the home page: the Player's live Round, or else an Event of theirs or one they can join. Hairlines divide its parts, as in the Standings table below it.
+The home page stacks cards of one shape (`HomeCard`): a hero that links to the page behind it, rows, and one button. The first is the headline Event, then one Standings card per Club.
 
-- **Photo:** the Course Hero, square-cornered to fit the card, with the Course name and date on it.
-- **Heading:** one line: the sidebar's Tournament or Match icon, centered over the rows' position column, then the Club or the Match's sides. Photo and heading are one link to the Event.
-- **Field:** the top three of the Tournament Leaderboard, in Standings-style rows with holes played and Net to Par. Before anyone has scored, and for a Match, Player faces and one line of detail.
-- **Action:** the button for what to do next, then the Round's scores so far.
+- **Event hero:** the Course Hero, square-cornered to fit the card, with the Course name and date on it, and the Club's name at top-left for a Tournament.
+- **Standings hero:** the same frame on Clubhouse Ink: the Season at bottom-left, the Club's name at top-left and its logo, uncropped, on the right.
+- **Rows:** the top three, plus the Player's own highlighted row when they are below it. A Tournament shows Net to Par, with a line under the name for holes played while it is in play, and for the Player's own strokes after. Standings show points. Before anyone has scored, and for a Match, Player faces and a line of detail.
+- **Button:** what to do next, or a secondary button to the whole table.
+- **Live Round:** a Your Round section sits above the cards: the same scores table as an Event's Rounds tab, with the button to score the next hole inside its frame.
 
 ### Scorecard Table (signature)
 

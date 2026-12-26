@@ -1,5 +1,3 @@
-const LIST_LIMIT = 3;
-
 type DatedEvent = { id: number; date: string };
 
 type HeadlineCandidate = DatedEvent & { isPlaying: boolean };
@@ -8,23 +6,19 @@ export type EventRef = { kind: "tournament" | "match"; id: number };
 
 type SelectionInput = {
   tournaments: (DatedEvent & { clubId: number })[];
-  matches: (DatedEvent & { createdByPlayerId: string })[];
+  matches: DatedEvent[];
   played: { tournamentId: number | null; matchId: number | null }[];
   clubIds: number[];
-  playerId: string;
   today: string;
-  activeEvent: EventRef | null;
 };
 
-export function selectHomeEvents({
+export function selectHeadline({
   tournaments,
   matches,
   played,
   clubIds,
-  playerId,
   today,
-  activeEvent,
-}: SelectionInput) {
+}: SelectionInput): EventRef | null {
   const playedTournaments = new Set(played.map((round) => round.tournamentId));
   const playedMatches = new Set(played.map((round) => round.matchId));
 
@@ -53,39 +47,8 @@ export function selectHomeEvents({
     .at(0);
   const last = mine.sort(newestFirst).at(0);
 
-  const recent = <T extends DatedEvent>(
-    kind: EventRef["kind"],
-    events: T[],
-    isShown: (event: T) => boolean,
-  ): EventRef[] =>
-    events
-      .filter(({ date }) => date <= today)
-      .filter(
-        ({ id }) => !(activeEvent?.kind === kind && activeEvent.id === id),
-      )
-      .filter(isShown)
-      .sort(newestFirst)
-      .slice(0, LIST_LIMIT)
-      .map(({ id }) => ({ kind, id }));
-
-  return {
-    headline: toRef(soonest ?? last),
-    tournaments: recent(
-      "tournament",
-      tournaments,
-      ({ id, clubId }) => clubIds.includes(clubId) || playedTournaments.has(id),
-    ),
-    matches: recent(
-      "match",
-      matches,
-      ({ id, createdByPlayerId }) =>
-        createdByPlayerId === playerId || playedMatches.has(id),
-    ),
-  };
-}
-
-function toRef(event: EventRef | undefined): EventRef | null {
-  return event ? { kind: event.kind, id: event.id } : null;
+  const headline = soonest ?? last;
+  return headline ? { kind: headline.kind, id: headline.id } : null;
 }
 
 function soonestFirst(a: HeadlineCandidate, b: HeadlineCandidate) {

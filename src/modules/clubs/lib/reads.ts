@@ -79,7 +79,12 @@ export const getAllClubsFull = cache(async () => {
 
 export const getClubsForPlayer = cache(async (playerId: string) => {
   return db
-    .select({ id: clubs.id, handle: clubs.handle, name: clubs.name })
+    .select({
+      id: clubs.id,
+      handle: clubs.handle,
+      name: clubs.name,
+      logo: clubs.logo,
+    })
     .from(clubMembers)
     .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
     .where(eq(clubMembers.playerId, playerId))

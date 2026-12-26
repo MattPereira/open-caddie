@@ -11,6 +11,7 @@ export function pgCode(e: unknown): string | undefined {
   return field(e, "code");
 }
 
+/** @internal Integration tests read which constraint refused a write. */
 export function pgConstraint(e: unknown): string | undefined {
   return field(e, "constraint");
 }

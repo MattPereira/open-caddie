@@ -118,7 +118,12 @@ module.exports = {
         "ui, icons, shared and domain components take data and callbacks as props. One that calls a Server Action or uses a route's schema belongs in src/components/features (src/components/README.md).",
       severity: "error",
       from: { path: "^src/components/(ui|icons|shared|domain)/" },
-      to: { path: "^src/app/.*(actions|schema)\\.ts$" },
+      to: {
+        path: [
+          "^src/app/(actions|schema)\\.ts$",
+          "^src/app/.+/(actions|schema)\\.ts$",
+        ],
+      },
     },
     {
       name: "route-components-stay-in-section",

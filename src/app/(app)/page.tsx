@@ -60,7 +60,7 @@ export default async function Home() {
         <InstallAppBanner />
       </div>
 
-      {activeRound ? (
+      {activeRound && events.headline ? (
         <ActiveRoundCard
           round={activeRound}
           event={events.headline}

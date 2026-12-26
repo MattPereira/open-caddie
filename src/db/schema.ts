@@ -408,6 +408,10 @@ export const rounds = pgTable(
       "rounds_single_event_check",
       sql`not (${r.tournamentId} is not null and ${r.matchId} is not null)`,
     ),
+    check(
+      "rounds_has_event_check",
+      sql`${r.tournamentId} is not null or ${r.matchId} is not null`,
+    ),
   ],
 );
 

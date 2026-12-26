@@ -24,7 +24,7 @@ function readySkins() {
   return result;
 }
 
-describe("Skins view", () => {
+describe("Match Skins view", () => {
   it("names each scored Player and keeps the holes", () => {
     const result = readySkins();
     const view = toSkinsView(result, [bo, ada]);

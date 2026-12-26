@@ -12,4 +12,4 @@ export {
   type ScoredContest,
   type ScoringRound,
 } from "./lib/scoring";
-export { toSkinsView, type SkinPlayerView } from "./lib/skins-view";
+export { toSkinsView, type SkinPlayerView } from "./lib/match-skins-view";

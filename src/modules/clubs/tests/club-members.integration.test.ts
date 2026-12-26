@@ -191,7 +191,7 @@ describe("Club Members", () => {
   }
 
   async function round(playerId: string, { greenies = 0 } = {}) {
-    const { id: roundId } = await fixtures.casualRound({ playerId });
+    const { id: roundId } = await fixtures.tournamentRound({ playerId });
     const holes = PAR_THREE_HOLES.slice(0, greenies);
     if (holes.length > 0) {
       await fixtures.scores(

@@ -88,7 +88,6 @@ export function SettingsDialog({
   setRecordPuttsAction,
   recordGreenies,
   setRecordGreeniesAction,
-  fullWidth,
 }: {
   roundId: number;
   round: Pick<PlayRound, "id" | "teeId">;
@@ -100,7 +99,6 @@ export function SettingsDialog({
   setRecordPuttsAction: Dispatch<SetStateAction<boolean>>;
   recordGreenies: boolean;
   setRecordGreeniesAction: Dispatch<SetStateAction<boolean>>;
-  fullWidth: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -164,12 +162,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="secondary"
-          size="xl"
-          className={fullWidth ? "w-full" : "flex-1"}
-        >
+        <Button type="button" variant="secondary" size="xl" className="flex-1">
           Settings
         </Button>
       </DialogTrigger>

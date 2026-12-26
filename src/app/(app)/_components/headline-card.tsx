@@ -28,7 +28,7 @@ export function ActiveRoundCard({
   today,
 }: {
   round: ActiveRound;
-  event: HomeEvent | null;
+  event: HomeEvent;
   today: string;
 }) {
   return (
@@ -37,7 +37,7 @@ export function ActiveRoundCard({
       event={event}
       note={round.date === today ? null : "Unfinished"}
     >
-      {event ? <EventField event={event} /> : null}
+      <EventField event={event} />
       <CardFooter>
         <Button asChild size="2xl">
           <Link href={round.playHref}>
@@ -133,7 +133,7 @@ function CourseCard({
     courseImgUrl: string | null;
     date: string;
   };
-  event: HomeEvent | null;
+  event: HomeEvent;
   note: string | null;
   children: ReactNode;
 }) {
@@ -152,20 +152,14 @@ function CourseCard({
         <div className="flex min-h-14 items-center gap-3 px-3 py-2">
           <span className="flex w-8 shrink-0 justify-center">
             <HugeiconsIcon
-              icon={event ? EVENT_ICONS[event.kind] : GolfBatIcon}
+              icon={EVENT_ICONS[event.kind]}
               size={26}
               aria-hidden
             />
           </span>
           <h1 className="min-w-0 flex-1 text-xl font-semibold text-balance">
-            {event ? (
-              <>
-                <span className="sr-only">{eventName(event)}, </span>
-                {event.title}
-              </>
-            ) : (
-              "Round"
-            )}
+            <span className="sr-only">{eventName(event)}, </span>
+            {event.title}
           </h1>
           {note ? (
             <span className="shrink-0 text-sm text-muted-foreground tabular-nums">

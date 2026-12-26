@@ -21,18 +21,14 @@ export async function getHomeActiveRound(playerId: string, today: Date) {
   const parPlayed = holes
     .filter((hole) => hole.strokes != null)
     .reduce((total, hole) => total + hole.par, 0);
-  const event: EventRef | null =
+  const event: EventRef =
     round.kind === "tournament"
       ? { kind: "tournament", id: round.tournamentId }
-      : round.kind === "match"
-        ? { kind: "match", id: round.matchId }
-        : null;
+      : { kind: "match", id: round.matchId };
 
   return {
     event,
-    href: event
-      ? `/${event.kind === "tournament" ? "tournaments" : "matches"}/${event.id}`
-      : `/rounds/${active.roundId}`,
+    href: `/${event.kind === "tournament" ? "tournaments" : "matches"}/${event.id}`,
     playHref: `/rounds/${active.roundId}/play`,
     date: toIsoDate(active.date),
     courseName: active.courseName,

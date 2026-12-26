@@ -1,6 +1,5 @@
 import { beforeEach } from "vitest";
 
-import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
 import {
   addClubMember,
@@ -22,7 +21,6 @@ import {
   createPlayer,
 } from "@/modules/players/server";
 import {
-  createRound,
   deleteRound,
   getMatchRounds,
   getTournamentRounds,
@@ -339,22 +337,25 @@ export function createFixtures() {
 
   type Tournament = Awaited<ReturnType<typeof tournament>>;
 
-  async function tournamentPlayer(t: Tournament, entrant?: FixturePlayer) {
-    const tournamentEntrant = entrant ?? (await player());
+  async function enterTournament(t: Tournament, playerId: string) {
     ok(
       await addPlayersToTournament(await admin(), {
         tournamentId: t.tournament.id,
-        playerIds: [tournamentEntrant.id],
+        playerIds: [playerId],
       }),
       "tournamentPlayer",
     );
     const { rounds } = await getTournamentRounds(t.tournament.id);
-    const stored = required(
-      rounds.find((r) => r.playerId === tournamentEntrant.id),
+    return required(
+      rounds.find((r) => r.playerId === playerId),
       "tournament round",
-    );
+    ).id;
+  }
+
+  async function tournamentPlayer(t: Tournament, entrant?: FixturePlayer) {
+    const tournamentEntrant = entrant ?? (await player());
     const round: FixtureRound = {
-      id: stored.id,
+      id: await enterTournament(t, tournamentEntrant.id),
       playerId: tournamentEntrant.id,
       courseId: t.tournament.courseId,
       teeId: t.tournament.teeId,
@@ -365,39 +366,22 @@ export function createFixtures() {
     return { player: tournamentEntrant, round };
   }
 
-  async function casualRound({
+  async function tournamentRound({
     playerId,
     date = EVENT_DATE,
-    ...where
+    on,
   }: {
     playerId?: string;
     date?: string;
-  } & (
-    | { courseHandle: string; teeId: number }
-    | { courseHandle?: undefined; teeId?: undefined }
-  ) = {}) {
+    on?: { course: FixtureCourse; tee: FixtureTee };
+  } = {}) {
+    const t = await tournament({ date, on });
     const roundPlayerId = playerId ?? (await player()).id;
-    const { courseHandle, teeId } =
-      where.courseHandle === undefined
-        ? await course().then((c) => ({
-            courseHandle: c.course.handle,
-            teeId: c.tee.id,
-          }))
-        : where;
-    const created = ok(
-      await createRound(
-        roundPlayerId,
-        {
-          courseHandle,
-          date,
-          tournamentId: null,
-          teeId,
-        },
-        parseDateOnly(EVENT_DATE),
-      ),
-      "casualRound",
-    );
-    return { id: created.roundId, playerId: roundPlayerId };
+    return {
+      id: await enterTournament(t, roundPlayerId),
+      playerId: roundPlayerId,
+      tournament: t,
+    };
   }
 
   async function pairing(tournamentId: number, roundIds: number[]) {
@@ -419,14 +403,20 @@ export function createFixtures() {
       creatorPlays = true,
       format = smallestFormatFor(playerCount),
       teams = [[], []],
+      on,
+      creator: matchCreator,
+      date: matchDate = EVENT_DATE,
     }: {
       creatorPlays?: boolean;
       format?: MatchCreateInput["format"];
       teams?: [number[], number[]];
+      on?: { course: FixtureCourse; tee: FixtureTee };
+      creator?: FixturePlayer;
+      date?: string;
     } = {},
   ) {
-    const { course: matchCourse, tee: matchTee } = await course();
-    const creator = await player();
+    const { course: matchCourse, tee: matchTee } = on ?? (await course());
+    const creator = matchCreator ?? (await player());
     const matchPlayers: FixturePlayer[] = [];
     for (let i = 0; i < playerCount; i += 1) {
       matchPlayers.push(i === 0 && creatorPlays ? creator : await player());
@@ -446,7 +436,7 @@ export function createFixtures() {
         : teams;
     const created = ok(
       await createMatch(creator.id, {
-        date: EVENT_DATE,
+        date: matchDate,
         courseHandle: matchCourse.handle,
         format,
         teeId: matchTee.id,
@@ -464,7 +454,7 @@ export function createFixtures() {
       }
     }
     const { rounds } = await getMatchRounds(matchId);
-    const date = new Date(`${EVENT_DATE}T00:00:00.000Z`);
+    const date = new Date(`${matchDate}T00:00:00.000Z`);
     const players = matchPlayers.map((matchPlayer) => {
       const stored = required(
         rounds.find((r) => r.playerId === matchPlayer.id),
@@ -534,7 +524,7 @@ export function createFixtures() {
     clubMember,
     tournament,
     tournamentPlayer,
-    casualRound,
+    tournamentRound,
     pairing,
     match,
     scores,

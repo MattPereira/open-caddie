@@ -72,7 +72,7 @@ describe("the headline Event", () => {
     const { headline } = selectHomeEvents({
       ...base,
       tournaments: [tournament(1, "2026-06-10")],
-      played: [{ tournamentId: null, matchId: null }],
+      played: [],
     });
 
     expect(headline).toBeNull();

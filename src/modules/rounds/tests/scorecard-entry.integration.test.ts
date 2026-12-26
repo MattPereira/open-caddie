@@ -147,10 +147,7 @@ describe("Scorecard entry", () => {
           handicap: index + 1,
         })),
       });
-      const round = await fixtures.casualRound({
-        courseHandle: allFours.course.handle,
-        teeId: allFours.tee.id,
-      });
+      const round = await fixtures.tournamentRound({ on: allFours });
 
       expect(
         await rounds.recordScorecardChanges(round.playerId, {

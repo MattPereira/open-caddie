@@ -4,14 +4,13 @@ import { scoreMatchSkins } from "@/modules/matches";
 import { holes, round } from "./scoring-fixtures";
 
 describe("scoreMatchSkins", () => {
-  it("includes the full Match roster and excludes Tournament and casual Rounds", () => {
+  it("includes the full Match roster and excludes Tournament Rounds", () => {
     const result = scoreMatchSkins(
       [
         round(1, 0, { 1: 4 }),
         round(2, 0, { 1: 5 }),
         round(3, 0),
         { ...round(4, 0, { 1: 3 }), kind: "tournament" },
-        { ...round(5, 0, { 1: 3 }), kind: "casual" },
       ],
       holes,
     );

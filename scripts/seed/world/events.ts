@@ -1,12 +1,10 @@
 import { addDays, format } from "date-fns";
 
-import { startOfTodayIn } from "@/lib/dates";
 import { required } from "@/lib/required";
 import { matchFormatLabel } from "@/modules/matches";
 import { createMatch, type MatchCreateInput } from "@/modules/matches/server";
 import {
   changeRoundSettings,
-  createRound,
   getMatchRounds,
   getTournamentRounds,
 } from "@/modules/rounds/server";
@@ -212,39 +210,4 @@ export async function seedPlayedMatch(
     );
   }
   return seeded;
-}
-
-export async function seedCasualRound(
-  adminId: string,
-  ids: PlayerIds,
-  plan: {
-    player: PlayerKey;
-    course: SeededCourse;
-    tee: string;
-    date: string;
-    salt: number;
-  },
-): Promise<SeededRoute> {
-  const { roundId } = ok(
-    await createRound(
-      ids[plan.player],
-      {
-        courseHandle: plan.course.handle,
-        date: plan.date,
-        tournamentId: null,
-        teeId: plan.course.tee(plan.tee),
-      },
-      startOfTodayIn("UTC", new Date()),
-    ),
-    `${plan.player}'s casual round`,
-  );
-  await writeScores(
-    adminId,
-    roundId,
-    scorecard(plan.course.pars, PLAYERS[plan.player].skill, plan.salt),
-  );
-  return {
-    path: `/rounds/${roundId}`,
-    shows: `${PLAYERS[plan.player].firstName}'s casual Round at ${plan.course.name}, ${plan.date}, completed`,
-  };
 }

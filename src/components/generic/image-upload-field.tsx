@@ -15,15 +15,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ImageCropperDialog } from "@/components/generic/image-cropper-dialog";
 import {
-  IMAGE_UPLOAD_MAX_BYTES,
-  getImageUploadMaxBytes,
-} from "@/lib/images/upload-limits";
+  imageCompressionOptions,
+  type ImageUploadLimits,
+} from "@/lib/images/compression";
 import { cn } from "@/lib/utils";
 
 type ImageUploadFieldProps = {
   value: string | null;
   onChange: (url: string | null) => void | Promise<void>;
   pathPrefix: string;
+  uploadUrl: string;
+  limits: ImageUploadLimits;
   aspectRatio?: number;
   skipCrop?: boolean;
   fallback?: React.ReactNode;
@@ -41,37 +43,18 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function getCompressionOptions(maxUploadBytes: number, fallback = false) {
-  const isScorecardUpload = maxUploadBytes > IMAGE_UPLOAD_MAX_BYTES;
-
-  return {
-    maxSizeMB: fallback
-      ? isScorecardUpload
-        ? 1.5
-        : 0.75
-      : isScorecardUpload
-        ? 2
-        : 1,
-    maxWidthOrHeight: fallback ? 1800 : isScorecardUpload ? 3000 : 2400,
-    useWebWorker: true,
-    fileType: "image/webp" as const,
-    initialQuality: fallback ? 0.75 : 0.85,
-    maxIteration: fallback ? 25 : 20,
-  };
-}
-
-async function compressForUpload(file: File, maxUploadBytes: number) {
+async function compressForUpload(file: File, limits: ImageUploadLimits) {
   const compressed = await imageCompression(
     file,
-    getCompressionOptions(maxUploadBytes),
+    imageCompressionOptions(limits, "first"),
   );
-  if (compressed.size <= maxUploadBytes) return compressed;
+  if (compressed.size <= limits.maxBytes) return compressed;
 
   const smaller = await imageCompression(
     file,
-    getCompressionOptions(maxUploadBytes, true),
+    imageCompressionOptions(limits, "fallback"),
   );
-  if (smaller.size <= maxUploadBytes) return smaller;
+  if (smaller.size <= limits.maxBytes) return smaller;
 
   throw new Error(
     `Image is still too large after compression (${formatBytes(smaller.size)}). Try cropping tighter or choose a smaller image.`,
@@ -95,6 +78,8 @@ export function ImageUploadField({
   value,
   onChange,
   pathPrefix,
+  uploadUrl,
+  limits,
   aspectRatio,
   skipCrop = false,
   fallback,
@@ -107,7 +92,6 @@ export function ImageUploadField({
 }: ImageUploadFieldProps) {
   const effectiveAspectRatio =
     variant === "freeform" ? undefined : (aspectRatio ?? 1);
-  const maxUploadBytes = getImageUploadMaxBytes(pathPrefix);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +116,7 @@ export function ImageUploadField({
     setUploading(true);
     try {
       const file = new File([blob], sourceName, { type: blob.type });
-      const compressed = await compressForUpload(file, maxUploadBytes);
+      const compressed = await compressForUpload(file, limits);
       console.log(
         `[image-upload] ${sourceName}: ${formatBytes(sourceSize)} → ${formatBytes(compressed.size)} (${Math.round((compressed.size / sourceSize) * 100)}%)`,
       );
@@ -140,7 +124,7 @@ export function ImageUploadField({
 
       const result = await upload(filename, compressed, {
         access: "public",
-        handleUploadUrl: "/api/upload",
+        handleUploadUrl: uploadUrl,
         contentType: "image/webp",
       });
 

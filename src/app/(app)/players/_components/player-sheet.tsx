@@ -14,6 +14,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
+import {
+  IMAGE_UPLOAD_URL,
+  IMAGE_UPLOAD_LIMITS,
+} from "@/lib/images/upload-limits";
 import { getInitials } from "@/modules/players";
 import type { EditablePlayer } from "@/modules/players/server";
 import { Input } from "@/components/ui/input";
@@ -268,6 +272,8 @@ export function PlayerSheet({
                             value={field.value || null}
                             onChange={(url) => field.onChange(url ?? "")}
                             pathPrefix={`users/${playerImagePathSegment}`}
+                            uploadUrl={IMAGE_UPLOAD_URL}
+                            limits={IMAGE_UPLOAD_LIMITS}
                             fallback={getInitials(player)}
                             onUploadingChange={setIsUploading}
                           />

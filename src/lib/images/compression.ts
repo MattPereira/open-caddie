@@ -9,19 +9,22 @@ export type ImageUploadLimits = {
   fallbackCompression: ImageCompressionLimit;
 };
 
+const WEBP_IN_A_WORKER = {
+  useWebWorker: true,
+  fileType: "image/webp" as const,
+};
+
 export function imageCompressionAttempts(limits: ImageUploadLimits) {
   return [
     {
       ...limits.compression,
-      useWebWorker: true,
-      fileType: "image/webp" as const,
+      ...WEBP_IN_A_WORKER,
       initialQuality: 0.85,
       maxIteration: 20,
     },
     {
       ...limits.fallbackCompression,
-      useWebWorker: true,
-      fileType: "image/webp" as const,
+      ...WEBP_IN_A_WORKER,
       initialQuality: 0.75,
       maxIteration: 25,
     },

@@ -1,3 +1,4 @@
+import { chunks } from "./chunks.ts";
 import type { Gh, RemoteAfkRun } from "./runs.ts";
 import type { Usage } from "./usage.ts";
 
@@ -175,13 +176,8 @@ const queryNodes = async (
   selections: string[],
   gh: Gh,
 ): Promise<Record<string, LabelNodes | PullNode>> => {
-  const batches = Array.from(
-    { length: Math.ceil(selections.length / NODES_PER_QUERY) },
-    (_, i) =>
-      selections.slice(i * NODES_PER_QUERY, (i + 1) * NODES_PER_QUERY),
-  );
   const answers = await Promise.all(
-    batches.map(async (batch) => {
+    chunks(selections, NODES_PER_QUERY).map(async (batch) => {
       const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${batch.join(" ")} } }`;
       const answer = await gh([
         "api",

@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { countLines, retroBatch, summarizeBatch } from "./batch.ts";
+import { chunks } from "./chunks.ts";
 import { listRunMentions, loadFacts } from "./facts.ts";
 import { type Usage, langfuseServer, readUsage } from "./usage.ts";
 
@@ -336,12 +337,7 @@ const listSuitesWithoutUpload = async (
   suiteIds: string[],
   gh: Gh,
 ): Promise<Set<string>> => {
-  const batches = Array.from(
-    { length: Math.ceil(suiteIds.length / CHECK_SUITES_PER_CALL) },
-    (_, i) =>
-      suiteIds.slice(i * CHECK_SUITES_PER_CALL, (i + 1) * CHECK_SUITES_PER_CALL),
-  );
-  const suites = await lookUpAll(batches, async (ids) => {
+  const suites = await lookUpAll(chunks(suiteIds, CHECK_SUITES_PER_CALL), async (ids) => {
     const response = JSON.parse(
       await gh([
         "api",

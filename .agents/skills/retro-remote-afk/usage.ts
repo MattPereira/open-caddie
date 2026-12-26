@@ -1,3 +1,4 @@
+import { chunks } from "./chunks.ts";
 import type { RemoteAfkRun } from "./runs.ts";
 
 export type Usage = { context: number; cost: number };
@@ -98,12 +99,8 @@ export const readUsage = async (
   now: Date,
 ): Promise<Map<string, Usage>> => {
   const traced = runs.filter((run) => run.readFrom === "langfuse");
-  const batches = Array.from(
-    { length: Math.ceil(traced.length / RUNS_PER_QUERY) },
-    (_, i) => traced.slice(i * RUNS_PER_QUERY, (i + 1) * RUNS_PER_QUERY),
-  );
   const rows = await Promise.all(
-    batches.map((batch) => queryRows(batch, server, fetchLike, now)),
+    chunks(traced, RUNS_PER_QUERY).map((batch) => queryRows(batch, server, fetchLike, now)),
   );
   const usageOf = new Map<string, Usage>();
   for (const row of rows.flat()) {

@@ -5,6 +5,8 @@ One question places a component: **does it know Open Caddie?** It does when its 
 - **Yes:** `features/<subject>`, whether it only draws its props or holds state. `tournament-card.tsx` and `join-tournament-button.tsx` sit together in `features/tournaments`.
 - **No:** `generic`. It would fit any app as it is.
 
+A hard-coded app route (`/api/upload`) or a golf-specific icon counts as knowing Open Caddie too. A `generic` component that needs one takes it as a prop, as `image-upload-field.tsx` takes its upload URL and limits and `media-card.tsx` its fallback icon.
+
 A component imports only from its own folder or one below it:
 
 ```

@@ -18,6 +18,10 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
+import {
+  IMAGE_UPLOAD_URL,
+  SCORECARD_IMAGE_UPLOAD_LIMITS,
+} from "@/lib/images/upload-limits";
 import { ParsingOverlay } from "@/components/generic/parsing-overlay";
 import { PlayerCard } from "@/components/features/players/player-card";
 import type {
@@ -209,6 +213,8 @@ export function ScorecardUploadForm({
             setDraft({ ...draft, scorecardImgUrl })
           }
           pathPrefix={uploadPathPrefix}
+          uploadUrl={IMAGE_UPLOAD_URL}
+          limits={SCORECARD_IMAGE_UPLOAD_LIMITS}
           variant="freeform"
           fallback="Upload a photo of the scorecard"
           title="Scorecard photo"

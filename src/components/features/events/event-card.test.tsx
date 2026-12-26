@@ -1,18 +1,9 @@
-import { GolfHoleIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 
+import { mediaCardFallbackGolfHoleIcon } from "@/test/golf-hole-icon";
 import { EventCard } from "./event-card";
-
-const golfHoleIcon = renderToStaticMarkup(
-  createElement(HugeiconsIcon, {
-    icon: GolfHoleIcon,
-    size: 32,
-    "aria-hidden": true,
-  }),
-);
 
 it("shows the golf-hole icon when the course has no photo", () => {
   const html = renderToStaticMarkup(
@@ -25,6 +16,6 @@ it("shows the golf-hole icon when the course has no photo", () => {
     }),
   );
 
-  expect(html).toContain(golfHoleIcon);
+  expect(html).toContain(mediaCardFallbackGolfHoleIcon);
   expect(html).not.toContain("<img");
 });

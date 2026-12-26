@@ -5,6 +5,10 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import {
+  teeLabel,
+  type CourseOption,
+} from "@/components/features/courses/course-option";
 import { type PlayerCardPlayer } from "@/components/features/players/player-card";
 import {
   Form,
@@ -38,7 +42,6 @@ import {
   type MatchPlayerOption,
 } from "./match-players-field";
 import { selectClass } from "./select-class";
-import { teeLabel, type CourseOption } from "./course-option";
 import { assignToTeam, rosterFor } from "./team-assignment";
 import {
   MatchFormSchema,

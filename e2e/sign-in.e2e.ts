@@ -94,7 +94,7 @@ async function expectSignedInAtHome(page: Page, role: Role | undefined) {
   await expect(page).toHaveURL("/");
   await expectHydrated(page);
   await expect(
-    page.getByRole("link", { name: "New", exact: true }),
+    page.getByRole("button", { name: "Toggle theme" }),
   ).toBeVisible();
   await expectSignedInAs(page, role);
 }
@@ -124,13 +124,14 @@ test.describe("as a Player in a live Match", () => {
 test.describe("as a Platform Admin", () => {
   test.use({ role: "platformAdmin" });
 
-  test("lands on home signed in, able to add a Tournament", async ({
+  test("lands on home signed in, able to create a Tournament", async ({
     page,
     role,
   }) => {
     await expectSignedInAtHome(page, role);
+    await page.goto("/tournaments");
     await expect(
-      page.getByRole("button", { name: "Add tournament" }),
+      page.getByRole("link", { name: "New Tournament" }),
     ).toBeVisible();
   });
 });

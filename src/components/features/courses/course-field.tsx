@@ -3,11 +3,6 @@ import { useFormContext } from "react-hook-form";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import {
-  CourseCard,
-  type CourseCardCourse,
-} from "@/components/features/courses/course-card";
-import type { CourseOption } from "@/components/features/matches/course-option";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -30,12 +25,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import type { MatchFormValues } from "../../matches/schema";
+import { CourseCard, type CourseCardCourse } from "./course-card";
+import type { CourseOption } from "./course-option";
 
 export type CourseChoice = CourseOption & CourseCardCourse;
 
+export type CourseFieldValues = { courseHandle: string; teeId: number };
+
 export function CourseField({ courses }: { courses: CourseChoice[] }) {
-  const { control, setValue } = useFormContext<MatchFormValues>();
+  const { control, setValue } = useFormContext<CourseFieldValues>();
   const [open, setOpen] = useState(false);
 
   return (

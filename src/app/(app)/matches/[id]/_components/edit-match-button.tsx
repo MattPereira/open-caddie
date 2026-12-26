@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Edit03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import type { CourseOption } from "@/components/features/matches/course-option";
-import type { MatchPlayerOption } from "@/components/features/matches/match-players-field";
+import type { CourseOption } from "@/components/features/courses/course-option";
+import type { MatchPlayerOption } from "../../_components/match-players-field";
 import { Button } from "@/components/ui/button";
 import {
   MatchSheet,
   type MatchSheetMatch,
-} from "@/components/features/matches/match-sheet";
+} from "../../_components/match-sheet";
 
 type EditMatchButtonProps = {
   match: MatchSheetMatch;

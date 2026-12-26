@@ -18,7 +18,7 @@ export const TournamentFormSchema = z.object({
   seasonId: z.union([z.number().int().positive(), z.literal("")]),
   startNextSeason: z.boolean(),
   courseHandle: z.string().trim().min(1, "Course is required"),
-  teeId: requiredId("Tee is required"),
+  teeId: z.number().int().positive("Tee is required"),
 });
 
 export const TournamentUpdateSchema = TournamentFormSchema.extend({

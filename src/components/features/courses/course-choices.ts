@@ -2,7 +2,7 @@ import type {
   getAllCourses,
   getCoursesWithTees,
 } from "@/modules/courses/server";
-import type { CourseChoice } from "./course-field";
+import type { CourseChoice } from "./course-option";
 
 export function courseChoices(
   courses: Awaited<ReturnType<typeof getAllCourses>>,

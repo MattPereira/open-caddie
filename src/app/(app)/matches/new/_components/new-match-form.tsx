@@ -5,10 +5,8 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import {
-  CourseField,
-  type CourseChoice,
-} from "@/components/features/courses/course-field";
+import { CourseField } from "@/components/features/courses/course-field";
+import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
 import { FormPageActions } from "@/components/generic/form-page-actions";

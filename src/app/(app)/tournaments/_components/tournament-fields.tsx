@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 
-import {
-  CourseField,
-  type CourseChoice,
-} from "@/components/features/courses/course-field";
+import { CourseField } from "@/components/features/courses/course-field";
+import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
 import { NativeSelect } from "@/components/generic/native-select";

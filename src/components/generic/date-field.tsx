@@ -3,8 +3,8 @@ import { useFormContext } from "react-hook-form";
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { DateCalendar } from "@/components/generic/date-calendar";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   FormControl,
   FormField,
@@ -55,15 +55,12 @@ export function DateField() {
               </FormControl>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
+              <DateCalendar
                 selected={fromIsoDate(field.value)}
-                defaultMonth={fromIsoDate(field.value)}
                 onSelect={(date) => {
                   if (date) field.onChange(toIsoDate(date));
                   setOpen(false);
                 }}
-                captionLayout="dropdown"
               />
             </PopoverContent>
           </Popover>

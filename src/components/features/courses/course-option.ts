@@ -10,6 +10,12 @@ export type CourseOption = {
   tees: TeeOption[];
 };
 
+export type CourseChoice = CourseOption & {
+  rating: string;
+  slope: number;
+  imgUrl: string | null;
+};
+
 export function teeLabel({ name, totalYards }: TeeOption) {
   return totalYards == null
     ? name

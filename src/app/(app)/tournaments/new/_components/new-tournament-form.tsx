@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
-import type { CourseChoice } from "@/components/features/courses/course-field";
+import type { CourseChoice } from "@/components/features/courses/course-option";
 import { FormPageActions } from "@/components/generic/form-page-actions";
 import { FormServerError } from "@/components/generic/form-server-error";
 import { Form } from "@/components/ui/form";

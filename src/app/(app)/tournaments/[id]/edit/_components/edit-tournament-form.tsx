@@ -8,7 +8,7 @@ import type { z } from "zod";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import type { CourseChoice } from "@/components/features/courses/course-field";
+import type { CourseChoice } from "@/components/features/courses/course-option";
 import { FormServerError } from "@/components/generic/form-server-error";
 import { SheetDeleteConfirm } from "@/components/generic/sheet-actions";
 import { Button } from "@/components/ui/button";

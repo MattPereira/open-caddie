@@ -185,7 +185,13 @@ describe("Players", () => {
         taken,
         ...range(2, 10).map((n) => `${taken}-${n}`),
       ]) {
-        await players.createPlayer(admin.id, input({ username }));
+        expect(
+          (
+            await created(
+              await players.createPlayer(admin.id, input({ username })),
+            )
+          ).username,
+        ).toBe(username);
       }
       const values = input({ username: taken });
       expect(await players.createPlayer(admin.id, values)).toEqual({

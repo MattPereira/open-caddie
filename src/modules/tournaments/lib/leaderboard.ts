@@ -1,7 +1,7 @@
-import { HOLE_COUNT } from "@/modules/courses";
+import { handicapStrokesOnHole } from "@/modules/courses";
 import { comparePlayers, type SortablePlayer } from "@/modules/players";
 
-const ROUNDING = 1e6;
+const FLOAT_NOISE_SCALE = 1e6;
 
 type LeaderboardRound = SortablePlayer & {
   playingHandicap: number;
@@ -17,6 +17,8 @@ export type LeaderboardEntry<T extends LeaderboardRound> = {
   round: T;
   thru: number;
   netToPar: number;
+  position: number;
+  tied: boolean;
 };
 
 export function tournamentLeaderboard<T extends LeaderboardRound>(
@@ -31,7 +33,17 @@ export function tournamentLeaderboard<T extends LeaderboardRound>(
         b.thru - a.thru ||
         a.round.totalStrokes - b.round.totalStrokes ||
         comparePlayers(a.round, b.round),
-    );
+    )
+    .map((entry, _, entries) => {
+      const tiedWith = entries.filter(
+        ({ netToPar }) => netToPar === entry.netToPar,
+      );
+      return {
+        ...entry,
+        position: entries.indexOf(tiedWith[0]) + 1,
+        tied: tiedWith.length > 1,
+      };
+    });
 }
 
 export function formatNetToPar(netToPar: number) {
@@ -44,17 +56,11 @@ function scoreToPar({ playingHandicap, scores }: LeaderboardRound) {
   const holes = scores.flatMap(({ par, strokeIndex, strokes }) =>
     par == null || strokeIndex == null || strokes == null
       ? []
-      : [strokes - strokesReceived(playingHandicap, strokeIndex) - par],
+      : [strokes - handicapStrokesOnHole(playingHandicap, strokeIndex) - par],
   );
   const total = holes.reduce((sum, hole) => sum + hole, 0);
   return {
     thru: holes.length,
-    netToPar: Math.round(total * ROUNDING) / ROUNDING,
+    netToPar: Math.round(total * FLOAT_NOISE_SCALE) / FLOAT_NOISE_SCALE,
   };
-}
-
-function strokesReceived(playingHandicap: number, strokeIndex: number) {
-  const everyHole = Math.floor(playingHandicap / HOLE_COUNT);
-  const leftOver = playingHandicap - everyHole * HOLE_COUNT;
-  return everyHole + Math.min(1, Math.max(0, leftOver - (strokeIndex - 1)));
 }

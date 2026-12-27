@@ -32,7 +32,7 @@ export const ageIdentityPath = (
   env.REMOTE_AFK_RUNS_AGE_KEY ||
   join(home, ".config", "age", "remote-afk-runs.txt");
 
-const USAGE = `Usage: node .agents/skills/retro-remote-afk/pull.ts [run-id ...] [options]
+const USAGE = `Usage: pnpm retro:pull [run-id ...] [options]
 
   --last N           the N most recent Remote AFK runs (default 10; ignored
                      with run ids)
@@ -102,7 +102,9 @@ export type RemoteAfkRunArtifact = {
 export const parseArtifactName = (
   name: string,
 ): { workflow: string; job: string; n: number } | undefined => {
-  const match = /^remote-(?:afk|agent)-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(name);
+  const match = /^remote-(?:afk|agent)-run\.([^.]+)\.([^.]+)\.(\d+)$/.exec(
+    name,
+  );
   return match
     ? { workflow: match[1], job: match[2], n: Number(match[3]) }
     : undefined;
@@ -237,7 +239,7 @@ const gh = (args: string[]): string => {
 };
 
 const ARTIFACT_JQ =
-  '.artifacts[] | select(.expired | not) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at, expiresAt: .expires_at}';
+  ".artifacts[] | select(.expired | not) | {name, runId: (.workflow_run.id | tostring), createdAt: .created_at, expiresAt: .expires_at}";
 
 const listArtifacts = (): RemoteAfkRunArtifact[] =>
   remoteAfkRunArtifacts(

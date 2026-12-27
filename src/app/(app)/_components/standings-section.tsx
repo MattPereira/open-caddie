@@ -1,47 +1,71 @@
-import Link from "next/link";
+import Image from "next/image";
+import { HugeiconsIcon } from "@hugeicons/react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { appPageIcons } from "@/components/layout/app-nav-items";
 import type { HomeStandings } from "../_lib/home-standings";
-import { rowsAroundViewer, standingSummary } from "../_lib/home-text";
-import { HomeRows, HomeSection } from "./home-section";
+import { HomeCard } from "./home-card";
+import { HomeSection } from "./home-section";
+import { RankedRows } from "./ranked-rows";
 
 export function StandingsSection({ standings }: { standings: HomeStandings }) {
+  const label = `Season ${standings.season} Standings, ${standings.clubName}`;
   return (
     <HomeSection
-      title={standings.clubName}
-      description={standingSummary(standings.rows)}
-      href={standings.href}
+      title="Standings"
+      link={{
+        href: standings.href,
+        text: "See Standings",
+        label: `See Standings, ${label}`,
+      }}
     >
-      <HomeRows>
-        {rowsAroundViewer(standings.rows).map((row) => (
-          <Link
-            key={row.playerId}
-            href={`/players/${row.playerId}`}
-            className={cn(
-              "grid min-h-14 grid-cols-[2rem_2.5rem_1fr_auto] items-center gap-3 px-3 py-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-              row.isViewer &&
-                "bg-primary/10 font-semibold hover:bg-primary/15 dark:bg-primary/25 dark:hover:bg-primary/30",
-            )}
-          >
-            <span className="text-center tabular-nums">
-              {row.positionLabel}
-            </span>
-            <Avatar className="size-10">
-              {row.image ? <AvatarImage src={row.image} alt="" /> : null}
-              <AvatarFallback>{row.initials}</AvatarFallback>
-            </Avatar>
-            <span className="truncate">
-              {row.name}
-              {row.isViewer ? " (you)" : ""}
-            </span>
-            <span className="text-lg tabular-nums">
-              {row.points}
-              <span className="sr-only"> points</span>
-            </span>
-          </Link>
-        ))}
-      </HomeRows>
+      <HomeCard
+        href={standings.href}
+        hero={<StandingsTableHead standings={standings} />}
+      >
+        <RankedRows
+          label={label}
+          rows={standings.rows.map((row) => ({
+            ...row,
+            value: (
+              <>
+                {row.points}
+                <span className="sr-only"> points</span>
+              </>
+            ),
+          }))}
+        />
+      </HomeCard>
     </HomeSection>
+  );
+}
+
+function StandingsTableHead({
+  standings: { clubName, clubLogo, season },
+}: {
+  standings: HomeStandings;
+}) {
+  return (
+    <div className="grid grid-cols-[5.25rem_1fr_auto] items-center gap-3 bg-muted/50 p-3">
+      {clubLogo ? (
+        <Image
+          src={clubLogo}
+          alt=""
+          width={64}
+          height={64}
+          className="mx-auto size-16 object-contain"
+        />
+      ) : (
+        <div className="mx-auto flex size-16 items-center justify-center text-muted-foreground">
+          <HugeiconsIcon icon={appPageIcons.clubs} size={40} aria-hidden />
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="text-xl font-medium">Season {season}</p>
+        <p className="truncate text-sm text-muted-foreground">{clubName}</p>
+      </div>
+      <p aria-hidden className="self-end text-sm text-muted-foreground">
+        Points
+      </p>
+    </div>
   );
 }

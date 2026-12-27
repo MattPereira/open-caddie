@@ -116,7 +116,7 @@ test.describe("as a Player in a live Match", () => {
   }) => {
     await expectSignedInAtHome(page, role);
     await expect(
-      page.getByRole("link", { name: /^Score hole \d+$/ }),
+      page.getByRole("link", { name: "Finish your round" }),
     ).toBeVisible();
   });
 });

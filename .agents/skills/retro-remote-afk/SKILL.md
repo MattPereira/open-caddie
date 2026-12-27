@@ -20,20 +20,20 @@ Without run ids, run a Retro: steps 1 to 6, start to finish without waiting for 
 
 ```bash
 git -C ~/Code/home pull --rebase --autostash   # other sessions leave unsaved edits there
-node .agents/skills/retro-remote-afk/runs.ts
+pnpm retro:runs
 ```
 
-Run `runs.ts` in the background, since it takes about 20 seconds, and read what earlier Retros left (below) meanwhile.
+Run `pnpm retro:runs` in the background, since it takes about 20 seconds, and read what earlier Retros left (below) meanwhile.
 
 This Retro's number `<n>` is one more than the last page's in `~/Code/home/wiki/solo/open-caddie/retros/remote-afk/`.
 
-`runs.ts` prints this Retro's batch. Keep all of it for step 5:
+`pnpm retro:runs` prints this Retro's batch. Keep all of it for step 5:
 
 - **The runs to read**: each issue with why it is read, then each run's subject, status, URL and where to read it. A run with no issue, or an explore run carrying several, is a group of its own and counts as one of the 3 issues.
 - **`Skipped as clean`**: the runs this Retro marks covered without reading them.
 - **What waits for the next Retro**: runs to read, and runs that are clean so far. An issue whose PR is still open stays among the clean ones, since a person may yet repair or close it.
 
-`runs.ts` decides what is read, so read the whole batch and nothing it skipped. If it prints `Every Remote AFK run is retroed.` or `No Remote AFK run needs reading.`, tell the human and stop.
+`pnpm retro:runs` decides what is read, so read the whole batch and nothing it skipped. If it prints `Every Remote AFK run is retroed.` or `No Remote AFK run needs reading.`, tell the human and stop.
 
 If it warns that Langfuse can't be reached, it chose without context, cost or missing traces: fix that first with [KEY.md](KEY.md#the-langfuse-read-key), then run it again.
 
@@ -55,7 +55,7 @@ Runs: <run-id>/<n> <workflow>, started <time>; ...
 Read from: Langfuse | artifact (<why>)
 ```
 
-`runs.ts` says where to read each run from: Langfuse, or the artifact when the run ran before tracing shipped or is older than Langfuse Hobby's 30 days. If the Langfuse MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key) first.
+`pnpm retro:runs` says where to read each run from: Langfuse, or the artifact when the run ran before tracing shipped or is older than Langfuse Hobby's 30 days. If the Langfuse MCP isn't connected, see [KEY.md](KEY.md#the-langfuse-read-key) first.
 
 While they read, get each job's context and cost with one `mcp__langfuse__queryMetrics` call, `fromTimestamp` and `toTimestamp` spanning the batch:
 
@@ -146,7 +146,7 @@ Review slept 240s on a log that had finished, and wanted a rule on waiting for l
 - **Sources**: these three bullets for each run. With several runs, nest each run's Evidence and Remote AFK run under its Workflow bullet.
 - **Evidence**: every run with a trace links the exact Langfuse step that shows the problem (the `url` the MCP returns with each observation). Add the review comment when it wanted the rule or shows the problem too. Name each link for what it shows. A run read from its artifact has no step, so leave this bullet out: its run link is the evidence.
 
-Keep the run id as the run link's text: `runs.ts` reads a run link named `Run` or `logs` as the issue's own run.
+Keep the run id as the run link's text: `pnpm retro:runs` reads a run link named `Run` or `logs` as the issue's own run.
 
 Issues are public: paraphrase the transcripts, and keep out secrets and player data.
 
@@ -183,7 +183,7 @@ skipped:
 - [#452](https://github.com/MattPereira/open-caddie/issues/452): [implement](https://github.com/MattPereira/open-caddie/actions/runs/48161877020/attempts/1), [review](https://github.com/MattPereira/open-caddie/actions/runs/48162310456/attempts/1). not read: clean
 ```
 
-One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. Read because is the reason `runs.ts` printed for the issue, on that same first row. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds in a few words, linked to its issue.
+One row per run, grouped by issue, oldest issue first: Issue links the issue, or the PR for a run with no issue, on its first row only: leave it blank on the issue's other runs, so they read as a group. Read because is the reason `pnpm retro:runs` printed for the issue, on that same first row. What is the workflow, with `(artifact)` for a run read from its artifact. Run links the job's Langfuse session as `trace`, one link per job, or the GitHub Actions run as `run` when it has no trace. Context is the main agent's from step 2, in thousands (`132.5k`); the Total row's is `—`, since context sizes don't add. Cost and the Total row's cost come from step 2 too. Found holds one sentence per row: what the run did wrong or caught, then each rule it wanted as `Wanted: ...`. Give each extra sentence its own row with the other cells blank, and write `clean` when there is nothing. Name the Finding an item feeds in a few words, linked to its issue.
 
 A run over 150k, the [smart zone](../ask-matt/SKILL.md), has run long enough to lower the quality of its work. Bold its Context cell (`**162.0k**`) and give it a Found row of its own: whether its later work got worse, judged from its reader's report, which lists items in the order they happened, and whether its ticket should have been split. If nothing got worse, say so.
 
@@ -217,4 +217,4 @@ Your last message is this session's only report, so it always holds these, in th
 
 4. The page's link.
 
-The Retro is done when `runs.ts` no longer prints any run of its batch, read or skipped, every new or reopened Finding is an open issue, all new evidence is on its issue, and your last message holds all four parts, table first.
+The Retro is done when `pnpm retro:runs` no longer prints any run of its batch, read or skipped, every new or reopened Finding is an open issue, all new evidence is on its issue, and your last message holds all four parts, table first.

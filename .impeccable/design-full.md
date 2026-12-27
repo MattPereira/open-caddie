@@ -316,14 +316,15 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 - **No photo:** a Clubhouse Ink field (the `--hero` token, the same in both themes) with a muted golf-hole icon.
 - **Frame:** `HeroFrame` (`src/components/features/courses/hero-frame.tsx`) holds the frame and scrim.
 
-### Headline Card
+### Home Cards
 
-The first card on the home page: the Player's live Round, or else an Event of theirs or one they can join. Hairlines divide its parts, as in the Standings table below it.
+The home page is a few headed sections (`HomeSection`): Round in Progress during a live Round (Your Round until a score is in), then Tournament or Match, then one Standings section per Club. A small muted link across from the header opens the whole page. The cards share one shape (`HomeCard`): a top that links to the same page, then rows.
 
-- **Photo:** the Course Hero, square-cornered to fit the card, with the Course name and date on it.
-- **Heading:** one line: the sidebar's Tournament or Match icon, centered over the rows' position column, then the Club or the Match's sides. Photo and heading are one link to the Event.
-- **Field:** the top three of the Tournament Leaderboard, in Standings-style rows with holes played and Net to Par. Before anyone has scored, and for a Match, Player faces and one line of detail.
-- **Action:** the button for what to do next, then the Round's scores so far.
+- **Event hero:** the Course Hero, square-cornered to fit the card, with the Course name and date on it, and the Club's name at top-left for a Tournament.
+- **Standings top:** a table head, not a hero: a light muted fill, with the Club's logo, uncropped, over the position and face columns, the Season with the Club's name under it over the names, and "Points" over the points.
+- **Rows:** the top three, plus the Player's own highlighted row when they are below it. A Tournament shows Net to Par, with a line under the name for holes played while it is in play, and for the Player's own strokes after. Standings show points. Before anyone has scored, and for a Match, Player faces and a line of detail.
+- **Button:** only for an action, such as Join Tournament. It takes the header link's place.
+- **Live Round:** the Round comes first: the same scores table as an Event's Rounds tab, with the Finish your round button below it.
 
 ### Scorecard Table (signature)
 

@@ -8,7 +8,6 @@ import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
 import { getClubsForPlayer } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
-import { EventsSection } from "./_components/events-section";
 import {
   ActiveRoundCard,
   EventHeadlineCard,
@@ -16,7 +15,7 @@ import {
 } from "./_components/headline-card";
 import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
-import { getHomeEvents } from "./_lib/home-events";
+import { getHomeHeadline } from "./_lib/home-events";
 import { getHomeStandings } from "./_lib/home-standings";
 
 export const metadata: Metadata = createPageMetadata({
@@ -43,8 +42,8 @@ export default async function Home() {
     getHomeActiveRound(player.id, todayDate),
     getClubsForPlayer(player.id),
   ]);
-  const [events, standings] = await Promise.all([
-    getHomeEvents({
+  const [headline, standings] = await Promise.all([
+    getHomeHeadline({
       playerId: player.id,
       today,
       clubIds: playerClubs.map((club) => club.id),
@@ -53,47 +52,26 @@ export default async function Home() {
     Promise.all(playerClubs.map((club) => getHomeStandings(club, player.id))),
   ]);
 
+  const tables = standings.filter((table) => table !== null);
+
   return (
-    <PageContent>
+    <PageContent className={activeRound ? "max-w-5xl" : undefined}>
       <div className="flex flex-col gap-3 empty:hidden">
         <PasskeySetupOffer />
         <InstallAppBanner />
       </div>
 
-      {activeRound && events.headline ? (
-        <ActiveRoundCard
-          round={activeRound}
-          event={events.headline}
-          today={today}
-        />
-      ) : events.headline ? (
-        <EventHeadlineCard event={events.headline} today={today} />
+      {activeRound && headline.event ? (
+        <ActiveRoundCard round={activeRound} event={headline.event} />
+      ) : headline.event ? (
+        <EventHeadlineCard event={headline.event} today={today} />
       ) : (
-        <NothingToLeadWithCard hasPlayed={events.hasPlayed} />
+        <NothingToLeadWithCard hasPlayed={headline.hasPlayed} />
       )}
 
-      {standings
-        .filter((table) => table !== null)
-        .map((table) => (
-          <StandingsSection key={table.href} standings={table} />
-        ))}
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <EventsSection
-          title="Tournaments"
-          href="/tournaments"
-          events={events.tournaments}
-          today={today}
-          emptyMessage="No recent Tournaments."
-        />
-        <EventsSection
-          title="Matches"
-          href="/matches"
-          events={events.matches}
-          today={today}
-          emptyMessage="No recent Matches."
-        />
-      </div>
+      {tables.map((standings) => (
+        <StandingsSection key={standings.href} standings={standings} />
+      ))}
     </PageContent>
   );
 }

@@ -33,10 +33,9 @@ const holes = (count: number, strokes: number) =>
   Array.from({ length: count }, () => strokes);
 
 const standing = (rounds: ReturnType<typeof round>[]) =>
-  tournamentLeaderboard(rounds).map(({ round: { playerId }, ...entry }) => ({
-    playerId,
-    ...entry,
-  }));
+  tournamentLeaderboard(rounds).map(
+    ({ round: { playerId }, thru, netToPar }) => ({ playerId, thru, netToPar }),
+  );
 
 describe("tournamentLeaderboard", () => {
   it("compares Players on the holes each has played, after their strokes there", () => {
@@ -119,6 +118,28 @@ describe("tournamentLeaderboard", () => {
         round("high", 3, holes(3, 5)),
       ]).map(({ playerId }) => playerId),
     ).toEqual(["b", "z", "high", "early"]);
+  });
+
+  it("shares a position between equal Net to Par, whatever orders them", () => {
+    expect(
+      tournamentLeaderboard([
+        round("leader", 0, holes(3, 3)),
+        round("early", 0, holes(2, 4)),
+        round("even", 0, holes(3, 4)),
+        round("high", 3, holes(3, 5)),
+        round("last", 0, holes(3, 5)),
+      ]).map(({ round: { playerId }, position, tied }) => [
+        playerId,
+        position,
+        tied,
+      ]),
+    ).toEqual([
+      ["leader", 1, false],
+      ["even", 2, true],
+      ["high", 2, true],
+      ["early", 2, true],
+      ["last", 5, false],
+    ]);
   });
 
   it("ties net scores that differ only by decimal arithmetic", () => {

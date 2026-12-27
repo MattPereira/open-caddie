@@ -13,21 +13,20 @@ test.describe("as a Platform Admin", () => {
       page.getByRole("heading", { level: 1, name: "New Tournament" }),
     ).toBeVisible();
 
-    await page
-      .getByRole("combobox", { name: "Club" })
-      .selectOption("Mulligan Mafia");
+    await page.getByRole("combobox", { name: "Club" }).click();
+    await page.getByRole("option", { name: "Mulligan Mafia" }).click();
     const season = page.getByRole("combobox", { name: "Season" });
-    await expect(season.getByRole("option")).toHaveText([
+    await expect(season).toHaveText("Season 2 (Current)");
+    const note = page.getByText("Season 3 becomes the Current Season");
+    await season.click();
+    await expect(page.getByRole("option")).toHaveText([
       "Season 2 (Current)",
       "Start Season 3",
     ]);
-    await expect(season.locator("option:checked")).toHaveText(
-      "Season 2 (Current)",
-    );
-    const note = page.getByText("Season 3 becomes the Current Season");
-    await season.selectOption("Start Season 3");
+    await page.getByRole("option", { name: "Start Season 3" }).click();
     await expect(note).toBeVisible();
-    await season.selectOption("Season 2 (Current)");
+    await season.click();
+    await page.getByRole("option", { name: "Season 2 (Current)" }).click();
     await expect(note).toBeHidden();
 
     await page.getByRole("button", { name: "Create Tournament" }).click();
@@ -37,9 +36,8 @@ test.describe("as a Platform Admin", () => {
     await page.getByRole("button", { name: /^Today, / }).click();
     await page.getByRole("button", { name: "Course", exact: true }).click();
     await page.getByRole("option", { name: /Pebble Beach Golf Links/ }).click();
-    await page
-      .getByRole("combobox", { name: "Tees" })
-      .selectOption("Blue, 6,801 yds");
+    await page.getByRole("combobox", { name: "Tees" }).click();
+    await page.getByRole("option", { name: "Blue, 6,801 yds" }).click();
     await page.getByRole("button", { name: "Create Tournament" }).click();
 
     await expect(page).toHaveURL(/\/tournaments\/\d+(\?|$)/);

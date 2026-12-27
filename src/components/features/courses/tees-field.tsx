@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   FormControl,
   FormField,
@@ -42,21 +42,17 @@ export function TeesField({ courses }: { courses: CourseOption[] }) {
           </FormLabel>
           <div>
             <FormControl aria-invalid={!!course && fieldState.invalid}>
-              <NativeSelect
+              <OptionSelect
                 {...field}
-                disabled={!course || course.tees.length === 0}
-                className={
-                  field.value === 0 ? "text-muted-foreground" : undefined
-                }
-                onChange={(event) => field.onChange(Number(event.target.value))}
-              >
-                <option value={0}>{teePlaceholder(course)}</option>
-                {course?.tees.map((tee) => (
-                  <option key={tee.id} value={tee.id}>
-                    {teeLabel(tee)}
-                  </option>
-                ))}
-              </NativeSelect>
+                value={field.value === 0 ? "" : String(field.value)}
+                placeholder={teePlaceholder(course)}
+                disabled={!course?.tees.length}
+                options={(course?.tees ?? []).map((tee) => ({
+                  value: String(tee.id),
+                  label: teeLabel(tee),
+                }))}
+                onChange={(teeId) => field.onChange(Number(teeId))}
+              />
             </FormControl>
             <output className="block text-sm text-muted-foreground not-empty:pt-2">
               {wasCleared

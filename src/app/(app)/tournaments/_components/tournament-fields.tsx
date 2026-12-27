@@ -5,7 +5,7 @@ import { CourseField } from "@/components/features/courses/course-field";
 import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   FormControl,
   FormField,
@@ -43,13 +43,17 @@ export function TournamentFields({
           <FormItem>
             <FormLabel className="text-base">Club</FormLabel>
             <FormControl>
-              <NativeSelect
+              <OptionSelect
                 {...field}
-                className={field.value ? undefined : "text-muted-foreground"}
-                onChange={(event) => {
-                  field.onChange(event);
+                placeholder="Choose a Club"
+                options={clubs.map(({ handle, name }) => ({
+                  value: handle,
+                  label: name,
+                }))}
+                onChange={(clubHandle) => {
+                  field.onChange(clubHandle);
                   const club = clubs.find(
-                    ({ handle }) => handle === event.target.value,
+                    ({ handle }) => handle === clubHandle,
                   );
                   setValue("seasonId", club?.currentSeasonId ?? "", {
                     shouldDirty: true,
@@ -57,14 +61,7 @@ export function TournamentFields({
                   setValue("startNextSeason", false);
                   clearErrors("seasonId");
                 }}
-              >
-                <option value="">Choose a Club</option>
-                {clubs.map(({ handle, name }) => (
-                  <option key={handle} value={handle}>
-                    {name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             </FormControl>
             <FormMessage />
           </FormItem>

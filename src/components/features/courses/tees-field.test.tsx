@@ -62,7 +62,7 @@ function requireTee() {
 
 const status = () => document.querySelector("output")?.textContent;
 const isInvalid = () =>
-  document.querySelector("select")?.getAttribute("aria-invalid");
+  document.querySelector("[role=combobox]")?.getAttribute("aria-invalid");
 
 it("holds the missing-tee error until a Course is chosen", () => {
   render({ courseHandle: "", teeId: 0 });
@@ -95,7 +95,7 @@ it.each([
     "bare",
   ],
   [
-    "the Player puts the tees back to none",
+    "the Course is the one the tees came from",
     { courseHandle: "bethpage", teeId: 1 },
     "bethpage",
   ],

@@ -16,9 +16,8 @@ async function openNewMatch(page: Page) {
 async function choosePebbleBeach(page: Page) {
   await page.getByRole("button", { name: "Course", exact: true }).click();
   await page.getByRole("option", { name: /Pebble Beach Golf Links/ }).click();
-  await page
-    .getByRole("combobox", { name: "Tees" })
-    .selectOption("Blue, 6,801 yds");
+  await page.getByRole("combobox", { name: "Tees" }).click();
+  await page.getByRole("option", { name: "Blue, 6,801 yds" }).click();
 }
 
 async function createMatchWithJon(page: Page) {

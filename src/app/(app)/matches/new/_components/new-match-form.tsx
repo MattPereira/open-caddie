@@ -11,7 +11,7 @@ import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
 import { FormPageActions } from "@/components/generic/form-page-actions";
 import { FormServerError } from "@/components/generic/form-server-error";
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   Form,
   FormControl,
@@ -19,7 +19,7 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { MatchFormatOptions } from "../../_components/match-format-options";
+import { matchFormatOptions } from "../../_components/match-format-options";
 import {
   MatchPlayersField,
   type MatchPlayerOption,
@@ -101,14 +101,11 @@ export function NewMatchForm({
             <FormItem>
               <FormLabel className="text-base">Format</FormLabel>
               <FormControl>
-                <NativeSelect
+                <OptionSelect
                   {...field}
-                  onChange={(event) =>
-                    changeFormat(event.target.value as MatchFormat)
-                  }
-                >
-                  <MatchFormatOptions />
-                </NativeSelect>
+                  options={matchFormatOptions}
+                  onChange={changeFormat}
+                />
               </FormControl>
             </FormItem>
           )}

@@ -6,7 +6,7 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Let sessions reach you
 
-Sessions tell you their work is ready with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
 
 ## Who decides
 
@@ -31,6 +31,14 @@ For new work, take the top Ready card from `node .agents/skills/prioritize/board
 File issues with the [create-issue](../../.agents/skills/create-issue/SKILL.md) skill.
 
 When Triage builds up, offer to clear it by following the `prioritize` skill's `SKILL.md`; the human approves its tables.
+
+## Handle a trouble report
+
+A message titled `Trouble: ...` means the environment cost a session a retry or a workaround. The session has carried on, so it needs no reply.
+
+1. Add the report to `solo/open-caddie/environment-trouble.md` in the wiki, under its problem, matched by meaning: the date, the ticket or PR, the error, what the session did instead, and any outcome it changed.
+2. Check the problem, with all its sightings, against [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Below the bar, it stays on the page.
+3. Once it clears the bar, bring it to the human with its sightings and your recommendation. File an issue or build a fix only on their go.
 
 ## Route by what's left to decide
 

@@ -174,7 +174,7 @@ export function PlayerSheet({
       <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
         <SheetHeader>
           <SheetTitle>
-            {mode === "create" ? "Add player" : "Edit player"}
+            {mode === "create" ? "New Player" : "Edit player"}
           </SheetTitle>
           <SheetDescription>
             {mode === "create"

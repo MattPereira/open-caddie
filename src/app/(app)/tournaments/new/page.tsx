@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 
 import { courseChoices } from "@/components/features/courses/course-choices";
 import { EventNeeds } from "@/components/features/events/event-needs";
+import { CreatePageHeading } from "@/components/layout/create-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
 import { getAllClubsWithSeasons } from "@/modules/clubs/server";
 import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
@@ -24,7 +24,7 @@ export default async function NewTournamentPage() {
 
   return (
     <PageContent className="max-w-160">
-      <PageHeading>Create Tournament</PageHeading>
+      <CreatePageHeading noun="Tournament" />
       {courses.length === 0 ? (
         <EventNeeds event="Tournament" needs="Course" canCreate />
       ) : clubs.length === 0 ? (

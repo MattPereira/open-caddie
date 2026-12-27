@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 
 import { courseChoices } from "@/components/features/courses/course-choices";
 import { EventNeeds } from "@/components/features/events/event-needs";
+import { CreatePageHeading } from "@/components/layout/create-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
 import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
@@ -32,7 +32,7 @@ export default async function NewMatchPage() {
 
   return (
     <PageContent className="max-w-160">
-      <PageHeading>Create Match</PageHeading>
+      <CreatePageHeading noun="Match" />
       {courses.length === 0 ? (
         <EventNeeds
           event="Match"

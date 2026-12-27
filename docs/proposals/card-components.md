@@ -78,7 +78,7 @@ These look boxed but group something else, so the proposal leaves them alone: `S
 
 ## Screenshots
 
-From the seed at `c25a67f`, light theme, signed in as Pat Admin (home as Panther Woods). Phone is 390×844, desktop 1280×800.
+From the seed at `c25a67f`, light theme, signed in as Pat Admin (home as Panther Woods, and as Casey Divot for `NothingToLeadWithCard`). Phone is 390×844, desktop 1280×800.
 
 | Card                                                                | Phone                                                                                                              | Desktop                                                                                                                |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -102,6 +102,8 @@ From the seed at `c25a67f`, light theme, signed in as Pat Admin (home as Panther
 | `PointRulesSummary` and Standings rows (a Club)                     | <img src="card-components/standings-row-phone.webp" width="195" alt="Point rules and standings, phone">            | <img src="card-components/standings-row-desktop.webp" width="400" alt="Point rules and standings, desktop">            |
 | `HomeCard`, Tournament headline, with `RoundScoresCard` above it    | <img src="card-components/home-event-phone.webp" width="195" alt="Home event card, phone">                         | <img src="card-components/home-event-desktop.webp" width="400" alt="Home event card, desktop">                         |
 | `HomeCard`, Standings                                               | <img src="card-components/home-standings-phone.webp" width="195" alt="Home standings card, phone">                 | <img src="card-components/home-standings-desktop.webp" width="400" alt="Home standings card, desktop">                 |
+| Remove member confirmation (a Club's Members, after Remove)         | <img src="card-components/remove-member-phone.webp" width="195" alt="Remove member confirmation, phone">           | <img src="card-components/remove-member-desktop.webp" width="400" alt="Remove member confirmation, desktop">           |
+| `NothingToLeadWithCard` (home, as Casey Divot)                      | <img src="card-components/nothing-to-lead-phone.webp" width="195" alt="Nothing to lead with card, phone">          | <img src="card-components/nothing-to-lead-desktop.webp" width="400" alt="Nothing to lead with card, desktop">          |
 | Complete your profile (`/onboarding`)                               | <img src="card-components/onboarding-phone.webp" width="195" alt="Onboarding card, phone">                         | <img src="card-components/onboarding-desktop.webp" width="400" alt="Onboarding card, desktop">                         |
 | `TeeEditCard`, not a card (a Course's edit page)                    | <img src="card-components/tee-edit-phone.webp" width="195" alt="Tee edit card, phone">                             | <img src="card-components/tee-edit-desktop.webp" width="400" alt="Tee edit card, desktop">                             |
 

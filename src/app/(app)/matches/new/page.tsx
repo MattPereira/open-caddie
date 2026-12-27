@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { courseChoices } from "@/components/features/courses/course-choices";
 import { EventNeeds } from "@/components/features/events/event-needs";
-import { appPageIcons } from "@/components/layout/app-nav-items";
 import { PageContent } from "@/components/layout/page-content";
 import { PageHeading } from "@/components/layout/page-heading";
 import { toIsoDate } from "@/lib/dates";
@@ -32,8 +31,8 @@ export default async function NewMatchPage() {
     ]);
 
   return (
-    <PageContent>
-      <PageHeading icon={appPageIcons.matches}>Create Match</PageHeading>
+    <PageContent className="max-w-160">
+      <PageHeading>Create Match</PageHeading>
       {courses.length === 0 ? (
         <EventNeeds
           event="Match"

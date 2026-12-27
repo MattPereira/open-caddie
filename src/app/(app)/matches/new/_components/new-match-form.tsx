@@ -92,7 +92,7 @@ export function NewMatchForm({
       <form
         noValidate
         onSubmit={form.handleSubmit(submit)}
-        className="flex w-full max-w-xl flex-col gap-5"
+        className="flex w-full flex-col gap-5"
       >
         <FormField
           control={form.control}

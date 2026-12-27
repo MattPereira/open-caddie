@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 
 type PageHeadingProps = {
   children: ReactNode;
-  icon: IconSvgElement;
+  icon?: IconSvgElement;
   description?: string;
   count?: number;
   action?: ReactNode;
@@ -23,7 +23,7 @@ export function PageHeading({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-normal">
-            <HugeiconsIcon icon={icon} size={26} aria-hidden />
+            {icon ? <HugeiconsIcon icon={icon} size={26} aria-hidden /> : null}
             <span>{children}</span>
           </h1>
           {count ? <Badge variant="secondary">{count}</Badge> : null}

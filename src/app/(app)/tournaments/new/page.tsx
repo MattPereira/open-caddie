@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { courseChoices } from "@/components/features/courses/course-choices";
 import { EventNeeds } from "@/components/features/events/event-needs";
-import { appPageIcons } from "@/components/layout/app-nav-items";
 import { PageContent } from "@/components/layout/page-content";
 import { PageHeading } from "@/components/layout/page-heading";
 import { getAllClubsWithSeasons } from "@/modules/clubs/server";
@@ -24,10 +23,8 @@ export default async function NewTournamentPage() {
   ]);
 
   return (
-    <PageContent>
-      <PageHeading icon={appPageIcons.tournaments}>
-        Create Tournament
-      </PageHeading>
+    <PageContent className="max-w-160">
+      <PageHeading>Create Tournament</PageHeading>
       {courses.length === 0 ? (
         <EventNeeds event="Tournament" needs="Course" canCreate />
       ) : clubs.length === 0 ? (

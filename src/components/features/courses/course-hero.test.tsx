@@ -52,6 +52,18 @@ describe("CourseHero overline", () => {
     );
   });
 
+  it("shows the overline on an undated hero", () => {
+    const html = renderToStaticMarkup(
+      createElement(CourseHero, {
+        courseName: "Bethpage Black",
+        courseImgUrl: null,
+        overline: "Mulligan Mafia",
+      }),
+    );
+
+    expect(html).toContain(">Mulligan Mafia</p>");
+  });
+
   it("keeps the date to the right without an overline", () => {
     expect(render()).toMatch(
       /<p class="[^"]*\bml-auto\b[^"]*">12\/27\/26<\/p>/,

@@ -22,7 +22,7 @@ export function CourseHero({
   showLabel?: boolean;
   className?: string;
 }) {
-  const showText = showLabel || date != null;
+  const showText = showLabel || date != null || overline != null;
   const formattedDate = date ? formatDate(date, "shorter") : null;
 
   return (

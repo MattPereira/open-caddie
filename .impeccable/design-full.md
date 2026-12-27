@@ -323,7 +323,7 @@ The home page is a few headed sections (`HomeSection`): Round in Progress during
 - **Standings top:** a table head, not a hero: a light muted fill, with the Club's logo, uncropped, over the position and face columns, the Season with the Club's name under it over the names, and "Points" over the points.
 - **Rows:** the top three, plus the Player's own highlighted row when they are below it. A Tournament shows Net to Par, with a line under the name for holes played while it is in play, and for the Player's own strokes after. Standings show points. Before anyone has scored, and for a Match, Player faces and a line of detail.
 - **Button:** only for an action, such as Join Tournament. It takes the header link's place.
-- **Live Round:** the Round comes first: the same scores table as an Event's Rounds tab, with the Finish your round button inside its frame.
+- **Live Round:** the Round comes first: the same scores table as an Event's Rounds tab, with the Finish your round button below it.
 
 ### Scorecard Table (signature)
 

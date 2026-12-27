@@ -37,6 +37,7 @@ export type PlayerUpdateInput = PlayerCreateInput & { id: string };
 
 const IN_USE = "Email or username already in use.";
 const RESERVED_USERNAME = "That username is reserved.";
+const USERNAME_TAKEN = "That username is already in use.";
 
 export async function createPlayer(
   actingPlayerId: string,
@@ -52,11 +53,8 @@ export async function createPlayer(
   }
 
   const fields = normalize(values);
-  const refused = await refuseIfTaken({ ...fields, username: null });
+  const refused = await refuseIfTaken(fields, { numberTakenUsername: true });
   if (refused) return refused;
-  if (isDraftUploadFolderName(fields.username)) {
-    return { ok: false, error: RESERVED_USERNAME };
-  }
   const username = await firstFreeUsername(fields.username);
   if (!username.ok) return username;
 
@@ -247,11 +245,18 @@ function emptyToNull(s: string) {
   return t.length > 0 ? t : null;
 }
 
-async function isUsernameTaken(username: string): Promise<boolean> {
+async function isUsernameTaken(
+  username: string,
+  excludeId?: string,
+): Promise<boolean> {
   const [taken] = await db
     .select({ id: players.id })
     .from(players)
-    .where(eq(players.username, username))
+    .where(
+      excludeId
+        ? and(eq(players.username, username), ne(players.id, excludeId))
+        : eq(players.username, username),
+    )
     .limit(1);
   return taken !== undefined;
 }
@@ -265,7 +270,7 @@ async function firstFreeUsername(
     if (!(await isUsernameTaken(username)))
       return { ok: true, value: username };
   }
-  return { ok: false, error: "That username is already in use." };
+  return { ok: false, error: USERNAME_TAKEN };
 }
 
 async function refuseIfTaken(
@@ -273,7 +278,12 @@ async function refuseIfTaken(
   {
     excludeId,
     checkEmail = true,
-  }: { excludeId?: string; checkEmail?: boolean } = {},
+    numberTakenUsername = false,
+  }: {
+    excludeId?: string;
+    checkEmail?: boolean;
+    numberTakenUsername?: boolean;
+  } = {},
 ): Promise<{ ok: false; error: string } | null> {
   if (checkEmail) {
     const [taken] = await db
@@ -288,20 +298,12 @@ async function refuseIfTaken(
     return { ok: false, error: RESERVED_USERNAME };
   }
 
-  if (fields.username) {
-    const [taken] = await db
-      .select({ id: players.id })
-      .from(players)
-      .where(
-        excludeId
-          ? and(
-              eq(players.username, fields.username),
-              ne(players.id, excludeId),
-            )
-          : eq(players.username, fields.username),
-      )
-      .limit(1);
-    if (taken) return { ok: false, error: "That username is already in use." };
+  if (
+    !numberTakenUsername &&
+    fields.username &&
+    (await isUsernameTaken(fields.username, excludeId))
+  ) {
+    return { ok: false, error: USERNAME_TAKEN };
   }
 
   return null;

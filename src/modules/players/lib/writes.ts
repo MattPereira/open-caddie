@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { players, rounds } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
+import { SIGNED_OUT_ERROR } from "./authed-action";
 import { normalizeEmail } from "./email";
 import {
   canEditPlayer,
@@ -44,7 +45,7 @@ export async function createPlayer(
   values: PlayerCreateInput,
 ): Promise<PlayerCreateResult> {
   const actor = await getPlayerById(actingPlayerId);
-  if (!actor) return { ok: false, error: "You must be signed in." };
+  if (!actor) return { ok: false, error: SIGNED_OUT_ERROR };
   if (values.platformAdmin && !actor.platformAdmin) {
     return {
       ok: false,

@@ -17,7 +17,7 @@ export type AuthedActionOptions<Refused> = {
   requireStoredPlayer?: boolean;
 };
 
-const SIGNED_OUT_ERROR = "You must be signed in.";
+export const SIGNED_OUT_ERROR = "You must be signed in.";
 
 const refuseAsNotOk = ({ error }: AuthedActionRefusal): ActionRefusal => ({
   ok: false,

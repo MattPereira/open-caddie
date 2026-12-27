@@ -1,8 +1,10 @@
-import { currentCheckout, loadDatabaseUrl } from "@/db/env";
+import { currentCheckout } from "@/db/env";
 import { ensureWorktreeDatabase } from "@/db/local-databases";
 
+import { currentE2eServers } from "../dev/e2e-servers";
+
 await ensureWorktreeDatabase(
-  loadDatabaseUrl(),
+  currentE2eServers().databaseUrl,
   currentCheckout().path,
   process.env,
 );

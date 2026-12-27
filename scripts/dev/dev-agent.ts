@@ -52,6 +52,7 @@ async function start(database: AgentServerDatabase) {
         `This checkout's agent server already runs on the ${running.database} database, at ${running.url}. Run \`pnpm dev:agent stop\` first.`,
       );
     }
+    if (database === "prod") await prodEnv();
     return report(await waitUntilReady(), idleMs);
   }
 

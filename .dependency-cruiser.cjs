@@ -80,7 +80,7 @@ module.exports = {
     {
       name: "e2e-is-a-black-box",
       comment:
-        "E2e tests drive the app through URLs and the DOM only, so they survive refactors. Setup that needs app code shells out to a pnpm script.",
+        "E2e tests drive the app through URLs and the DOM only, so they survive refactors. Setup that needs app code shells out to a pnpm script. The servers' ports and database name, which aren't app code, come from scripts/dev/e2e-servers.ts.",
       severity: "error",
       from: { path: "^e2e/" },
       to: { path: "^src/" },

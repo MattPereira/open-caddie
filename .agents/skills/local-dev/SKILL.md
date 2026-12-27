@@ -22,7 +22,7 @@ The seed is `open_caddie` in the main checkout. A linked worktree (an Orca works
 2. **Fill its database**, using the one case below that matches:
    - Seed, linked worktree: `pnpm dev:agent` fills it, so skip this step. `pnpm db:reset` starts it over, and is the fix when `dev:agent` says the migrations don't match (a rebase rewrote them).
    - Seed, main checkout: `pnpm db:reset` when it's empty, or when pages fail on a missing column or table (another branch migrated it).
-   - Copy: `pnpm db:copy-prod`, unless this branch made the current copy. Every checkout shares it, and it carries the migrations of whichever branch copied it last.
+   - Copy: skip this step. The server and sign-in commands stop and name the fix when the copy's migrations don't match this branch's. `pnpm db:copy-prod` also fetches newer data, and replaces the copy for every checkout.
 3. **Start the server** with the row's command, in the foreground, and read the address it prints. It returns once the server is ready, so it needs no `nohup` or `&`; run it again to get the address back. It runs in a memory-capped scope on a port of its own per worktree, and stops itself after 10 idle minutes. Its log is `.dev-agent/server.log`. Each route compiles cold on its first visit after a start, because the dev cache is off on disk: a stale one made pages reload in a loop (#723). Switching between seed and copy means `pnpm dev:agent stop` first. `Another next dev server is already running` is the human's `pnpm dev`: ask them about it.
 4. **Sign in.** Mint the link with the row's command. It picks up the address of the running `dev:agent` server:
 

@@ -52,13 +52,13 @@ describe("e2eServers", () => {
     ).toEqual([]);
   });
 
-  it("keeps worktrees in 4200-4999, clear of the ports Chromium blocks", () => {
+  it("keeps worktrees in 4200-4982, clear of the ports Chromium blocks and db:studio's 4983", () => {
     const ports = paths.flatMap((path) => {
       const { port, unreachablePort } = e2eServers(linked(path), {});
       return [port, unreachablePort];
     });
     expect(Math.min(...ports)).toBeGreaterThanOrEqual(4200);
-    expect(Math.max(...ports)).toBeLessThanOrEqual(4999);
+    expect(Math.max(...ports)).toBeLessThanOrEqual(4982);
     expect(new Set(ports).size).toBeGreaterThan(700);
   });
 

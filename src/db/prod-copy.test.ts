@@ -40,7 +40,15 @@ describe("prodCopyMismatch", () => {
         second,
       ]),
     ).toBe(
-      "The local copy of prod and this branch have different migrations: the copy ran another version of 0001_second. Rebase onto origin/main, then run `pnpm db:copy-prod`, which replaces the copy for every checkout on this machine.",
+      "The local copy of prod and this branch have different migrations: the copy ran another version of 0001_second. Rebase onto origin/main, then run `pnpm db:copy-prod`, which replaces the copy for every checkout on this machine. If it still ran another version of 0001_second, prod has run that migration: restore the file and put the change in a new one (`pnpm db:generate`).",
+    );
+  });
+
+  it("says how to fix a migration that no refresh will run, because prod's newest is newer", () => {
+    expect(
+      prodCopyMismatch(applied(first, third), [first, second, third]),
+    ).toBe(
+      "The local copy of prod is behind this branch: it lacks 0001_second. Run `pnpm db:copy-prod`, which replaces the copy for every checkout on this machine. If it still lacks 0001_second, that migration is older than prod's newest, so it never runs: delete it and run `pnpm db:generate` again.",
     );
   });
 

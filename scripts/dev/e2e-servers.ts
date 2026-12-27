@@ -12,7 +12,7 @@ const MAIN_CHECKOUT = {
   seedRoutesName: "open-caddie-e2e-seed-routes.txt",
 };
 const PORT_BASE = 4200;
-const PORT_PAIRS = 400;
+const PORT_PAIRS = 390;
 
 export function e2eServers(
   checkout: Checkout,

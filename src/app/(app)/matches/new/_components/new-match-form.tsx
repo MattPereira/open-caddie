@@ -1,7 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -9,11 +8,10 @@ import { CourseField } from "@/components/features/courses/course-field";
 import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
+import { FormPage } from "@/components/generic/form-page";
+import { useFormSubmission } from "@/components/generic/use-form-submission";
 import { OptionSelect } from "@/components/generic/option-select";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -44,7 +42,6 @@ export function NewMatchForm({
   courses: CourseChoice[];
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const form = useForm<MatchFormValues>({
     resolver: zodResolver(MatchCreateSchema),
     defaultValues: {
@@ -67,60 +64,46 @@ export function NewMatchForm({
     form.setValue("teamTwoPlayerIds", roster.teamTwoPlayerIds);
   };
 
-  const submit = (values: MatchFormValues) => {
-    startTransition(async () => {
-      try {
-        const result = await createMatch(values);
-        if (result.ok) {
-          router.replace(
-            result.id == null ? "/matches" : `/matches/${result.id}`,
-          );
-          return;
-        }
-        form.setError("root.server", { message: result.error });
-      } catch (thrown) {
-        unstable_rethrow(thrown);
-        form.setError("root.server", {
-          message: "We couldn't create your Match. Please try again.",
-        });
-      }
+  const { isPending, run } = useFormSubmission(
+    form,
+    "We couldn't create your Match. Please try again.",
+  );
+
+  const submit = (values: MatchFormValues) =>
+    run(async () => {
+      const result = await createMatch(values);
+      if (!result.ok) return result;
+      router.replace(result.id == null ? "/matches" : `/matches/${result.id}`);
     });
-  };
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex w-full flex-col gap-5"
-      >
-        <FormField
-          control={form.control}
-          name="format"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-base">Format</FormLabel>
-              <FormControl>
-                <OptionSelect
-                  {...field}
-                  options={matchFormatOptions}
-                  onChange={changeFormat}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        <DateField />
-        <CourseField courses={courses} />
-        <TeesField courses={courses} />
-        <MatchPlayersField players={players} legendClassName="text-base!" />
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Create"
-          cancelHref="/matches"
-          isPending={isPending}
-        />
-      </form>
-    </Form>
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Create"
+      cancelHref="/matches"
+      isPending={isPending}
+    >
+      <FormField
+        control={form.control}
+        name="format"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-base">Format</FormLabel>
+            <FormControl>
+              <OptionSelect
+                {...field}
+                options={matchFormatOptions}
+                onChange={changeFormat}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <DateField />
+      <CourseField courses={courses} />
+      <TeesField courses={courses} />
+      <MatchPlayersField players={players} legendClassName="text-base!" />
+    </FormPage>
   );
 }

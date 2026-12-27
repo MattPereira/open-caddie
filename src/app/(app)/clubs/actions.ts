@@ -1,12 +1,24 @@
 "use server";
 
+import { handleFromName } from "@/lib/handle";
 import * as clubs from "@/modules/clubs/server";
 import { authedAction } from "@/modules/players/server";
-import { ClubMembershipSchema, ClubWriteSchema } from "./schema";
+import {
+  ClubCreateSchema,
+  ClubMembershipSchema,
+  ClubWriteSchema,
+} from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
 
-export const createClub = authedAction(ClubWriteSchema, async (actor, values) =>
-  refreshIfOk(await clubs.createClub(actor.id, values)),
+export const createClub = authedAction(
+  ClubCreateSchema,
+  async (actor, values) =>
+    refreshIfOk(
+      await clubs.createClub(actor.id, {
+        ...values,
+        handle: handleFromName(values.name),
+      }),
+    ),
 );
 
 export const updateClub = authedAction(ClubWriteSchema, async (actor, values) =>

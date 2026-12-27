@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { courseScorecardImports, courses } from "@/db/schema";
-import { courseHandleFromName } from "../handle";
+import { handleFromName } from "@/lib/handle";
 import { hasPlatformAdminRole } from "@/modules/players/server";
 import { createContinueImport } from "./continue";
 import {
@@ -61,7 +61,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
           : (targetCourse?.name ?? "");
       const handle =
         input.target.kind === "new"
-          ? courseHandleFromName(name)
+          ? handleFromName(name)
           : (targetCourse?.handle ?? "");
       if (!name || !handle)
         return {

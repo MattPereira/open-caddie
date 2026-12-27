@@ -102,8 +102,8 @@ export const CourseUpdateSchema = z.intersection(
 
 export const CourseCreateInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
-  imgUrl: z.url("Course image is required").max(2048),
-  scorecardImgUrl: z.url("Scorecard image is required").max(2048),
+  imgUrl: z.url("Course photo is required").max(2048),
+  scorecardImgUrl: z.url("Scorecard photo is required").max(2048),
 });
 
 export type CourseFormValues = z.input<typeof CourseFormSchema>;

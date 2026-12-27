@@ -1,4 +1,4 @@
-export function courseHandleFromName(name: string): string {
+export function handleFromName(name: string): string {
   return name
     .toLowerCase()
     .normalize("NFKD")

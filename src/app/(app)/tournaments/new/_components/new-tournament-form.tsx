@@ -1,15 +1,13 @@
 "use client";
 
-import { useTransition } from "react";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
 import type { CourseChoice } from "@/components/features/courses/course-option";
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
-import { Form } from "@/components/ui/form";
+import { FormPage } from "@/components/generic/form-page";
+import { useFormSubmission } from "@/components/generic/use-form-submission";
 import {
   TournamentFields,
   type ClubOption,
@@ -26,7 +24,6 @@ export function NewTournamentForm({
   courses: CourseChoice[];
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const onlyClub = clubs.length === 1 ? clubs[0] : undefined;
   const form = useForm<
     TournamentFormValues,
@@ -44,45 +41,33 @@ export function NewTournamentForm({
     },
   });
 
-  const submit = (values: z.output<typeof TournamentFormSchema>) => {
-    startTransition(async () => {
-      try {
-        const result = await createTournament(values);
-        if (result.ok) {
-          router.replace(
-            result.id == null ? "/tournaments" : `/tournaments/${result.id}`,
-          );
-          return;
-        }
-        form.setError("root.server", { message: result.error });
-      } catch (thrown) {
-        unstable_rethrow(thrown);
-        form.setError("root.server", {
-          message: "We couldn't create your Tournament. Please try again.",
-        });
-      }
+  const { isPending, run } = useFormSubmission(
+    form,
+    "We couldn't create your Tournament. Please try again.",
+  );
+
+  const submit = (values: z.output<typeof TournamentFormSchema>) =>
+    run(async () => {
+      const result = await createTournament(values);
+      if (!result.ok) return result;
+      router.replace(
+        result.id == null ? "/tournaments" : `/tournaments/${result.id}`,
+      );
     });
-  };
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex w-full flex-col gap-5"
-      >
-        <TournamentFields
-          clubs={clubs}
-          courses={courses}
-          seasonField={<NewSeasonField clubs={clubs} />}
-        />
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Create"
-          cancelHref="/tournaments"
-          isPending={isPending}
-        />
-      </form>
-    </Form>
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Create"
+      cancelHref="/tournaments"
+      isPending={isPending}
+    >
+      <TournamentFields
+        clubs={clubs}
+        courses={courses}
+        seasonField={<NewSeasonField clubs={clubs} />}
+      />
+    </FormPage>
   );
 }

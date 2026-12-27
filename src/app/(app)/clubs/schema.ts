@@ -1,4 +1,6 @@
 import { z } from "zod";
+
+import { handleFromName } from "@/lib/handle";
 import {
   CountedRoundLimitFieldsSchema,
   CountedRoundLimitSchema,
@@ -7,17 +9,21 @@ import {
 } from "@/modules/clubs";
 
 export const ClubFormSchema = z.object({
-  handle: z
-    .string()
-    .trim()
-    .min(1, "Handle is required")
-    .max(50)
-    .regex(/^[a-z0-9-]+$/, "Lowercase letters, numbers, and hyphens only"),
+  handle: z.string().min(1),
   name: z.string().trim().min(1, "Name is required").max(100),
   logo: z.union([z.url("Must be a valid URL").max(2048), z.literal("")]),
   pointRules: PointRulesSchema,
   countedRoundLimit: CountedRoundLimitFieldsSchema,
 });
+
+export const ClubCreateSchema = ClubFormSchema.pick({ logo: true }).extend({
+  name: ClubFormSchema.shape.name.refine(
+    (name) => handleFromName(name) !== "",
+    "Name needs a letter or number",
+  ),
+});
+
+export type ClubCreateValues = z.infer<typeof ClubCreateSchema>;
 
 export type ClubFormValues = z.infer<typeof ClubFormSchema>;
 

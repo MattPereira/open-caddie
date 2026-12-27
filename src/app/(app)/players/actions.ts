@@ -17,14 +17,24 @@ export const createPlayer = players.authedAction(
     const result = await players.createPlayer(actor.id, values);
     if (!result.ok) return result;
 
-    await sendSignInLink(result.email, {
+    const emailed = await emailSignInLink(result.email);
+    refresh();
+    return { ok: true as const, id: result.id, emailed };
+  },
+);
+
+async function emailSignInLink(email: string) {
+  try {
+    const sent = await sendSignInLink(email, {
       returnTo: "/",
       onFailure: "/login",
     });
-    refresh();
-    return { ok: true as const };
-  },
-);
+    return sent.ok;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
 
 export const updatePlayer = players.authedAction(
   PlayerUpdateSchema,

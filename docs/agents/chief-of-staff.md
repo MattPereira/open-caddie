@@ -24,7 +24,7 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
 
-**Start a Retro at 6 waiting runs.** After each merge, [`pnpm chief:deployed`](#merge-and-clean-up) prints how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. In a session with no merge yet, count when you recommend what's next, in the background, since it takes about 20 seconds: `node scripts/chief/retro-count.ts`. When you see `Start a Retro`, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
+**Start a Retro at 6 waiting runs.** After each merge, [`pnpm chief:deployed`](#merge-and-clean-up) prints how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. In a session with no merge yet, count when you recommend what's next, in the background, since it takes about 20 seconds: `pnpm retro:count`. When you see `Start a Retro`, start a [Retro](#retro) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
 
 ## Keep the queue filled
 
@@ -88,7 +88,7 @@ It [tells you](#let-sessions-reach-you) when its page is pushed or it can't fini
 
 1. Show the human the page's run table. Each new or reopened Finding goes to explore, then waits in Needs Human with explore's comment. Once all have one, check each comment's claims against the code, and close as not planned, with the reason, each Finding that fails [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Bring the human the rest in one message, each with its issue link and your recommendation. To fix one, comment with what they decided and swap `needs-a-human` for `agent:implement`, or start an Orca worker if it needs something [a Remote AFK run can't do](remote-afk-limits.md). To turn one down, close it as not planned.
 2. Once its session is idle, since it writes its last message after telling you, remove its worktree and local branch, as in [Merge and clean up](#merge-and-clean-up).
-3. Count again with `node scripts/chief/retro-count.ts`, and start the next Retro if it says so.
+3. Count again with `pnpm retro:count`, and start the next Retro if it says so.
 
 ### Remote AFK
 

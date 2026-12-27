@@ -107,7 +107,9 @@ export const readUsage = async (
 ): Promise<Map<string, Usage>> => {
   const traced = runs.filter((run) => run.readFrom === "langfuse");
   const rows = await Promise.all(
-    chunks(traced, RUNS_PER_QUERY).map((batch) => queryRows(batch, server, fetchLike, now)),
+    chunks(traced, RUNS_PER_QUERY).map((batch) =>
+      queryRows(batch, server, fetchLike, now),
+    ),
   );
   const usageOf = new Map<string, Usage>();
   for (const row of rows.flat()) {

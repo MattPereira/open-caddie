@@ -6,16 +6,16 @@ import { langfuseServer, readUsage } from "./usage";
 
 const run = (id: string, over: Partial<RemoteAfkRun> = {}): RemoteAfkRun =>
   ({
-  runId: id.split("/")[0],
-  id,
-  workflow: "implement",
-  title: "",
-  startedAt: "2026-12-16T10:00:00Z",
-  conclusion: "success",
-  url: "",
-  readFrom: "langfuse",
-  ...over,
-}) as RemoteAfkRun;
+    runId: id.split("/")[0],
+    id,
+    workflow: "implement",
+    title: "",
+    startedAt: "2026-12-16T10:00:00Z",
+    conclusion: "success",
+    url: "",
+    readFrom: "langfuse",
+    ...over,
+  }) as RemoteAfkRun;
 
 const server = {
   url: "https://langfuse.test/mcp",
@@ -62,7 +62,12 @@ describe("readUsage", () => {
       ),
     );
     expect(
-      await readUsage([run("5/1"), run("5/2"), run("6/1")], server, fetchLike, now),
+      await readUsage(
+        [run("5/1"), run("5/2"), run("6/1")],
+        server,
+        fetchLike,
+        now,
+      ),
     ).toEqual(
       new Map([
         ["5/1", { context: 90_000, cost: 2 }],

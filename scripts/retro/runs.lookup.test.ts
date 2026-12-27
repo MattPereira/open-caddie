@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  type ListedRun,
-  listAgentRuns,
-  listRuns,
-  runsToCheck,
-} from "./runs";
+import { type ListedRun, listAgentRuns, listRuns, runsToCheck } from "./runs";
 import { tracedSteps, workflowRun } from "./runs.fixtures";
 
 const runPath = (id: string, n: number) =>
@@ -29,9 +24,7 @@ describe("listRuns", () => {
         stepNames: ["Run the agent", "Upload the Remote AFK run"],
       },
     ]);
-    expect(calls).toEqual([
-      expect.stringContaining(`${runPath("5", 1)}/jobs`),
-    ]);
+    expect(calls).toEqual([expect.stringContaining(`${runPath("5", 1)}/jobs`)]);
   });
 
   it("gives each run of a re-run workflow its own start time and conclusion", async () => {
@@ -188,7 +181,10 @@ describe("listAgentRuns", () => {
       ],
       stepsOf: { "5/1": tracedSteps, "3/1": tracedSteps },
     });
-    const toCheck = runsToCheck(["6", "5", "4", "3"].map((id) => workflowRun(id)), []);
+    const toCheck = runsToCheck(
+      ["6", "5", "4", "3"].map((id) => workflowRun(id)),
+      [],
+    );
     const { listed, withoutArtifact } = await listAgentRuns(toCheck, gh);
     expect(lookedUp).toEqual(["5/1", "3/1"]);
     expect(idsOf(listed)).toEqual(["5/1", "3/1"]);
@@ -201,7 +197,10 @@ describe("listAgentRuns", () => {
       suites: { "4": { steps: tracedSteps } },
       stepsOf: { "5/1": tracedSteps, "4/1": tracedSteps },
     });
-    const toCheck = runsToCheck(["6", "5", "4"].map((id) => workflowRun(id)), []);
+    const toCheck = runsToCheck(
+      ["6", "5", "4"].map((id) => workflowRun(id)),
+      [],
+    );
     const { listed, withoutArtifact } = await listAgentRuns(toCheck, gh);
     expect(lookedUp).toEqual(["5/1", "4/1"]);
     expect(idsOf(listed)).toEqual(["5/1", "4/1"]);
@@ -226,7 +225,10 @@ describe("listAgentRuns", () => {
     const { gh, lookedUp } = fakeGh({
       suites: { "5": { steps: noAgentSteps, cutShort: true }, "4": null },
     });
-    const toCheck = runsToCheck(["6", "5", "4"].map((id) => workflowRun(id)), []);
+    const toCheck = runsToCheck(
+      ["6", "5", "4"].map((id) => workflowRun(id)),
+      [],
+    );
     await listAgentRuns(toCheck, gh);
     expect(lookedUp).toEqual(["5/1", "4/1"]);
   });
@@ -234,7 +236,13 @@ describe("listAgentRuns", () => {
   it("asks about runs without an artifact 25 at a time", async () => {
     const { gh, lookedUp, suitesPerCall } = fakeGh({});
     const ids = Array.from({ length: 60 }, (_, i) => `${i + 1}`);
-    await listAgentRuns(runsToCheck(ids.map((id) => workflowRun(id)), []), gh);
+    await listAgentRuns(
+      runsToCheck(
+        ids.map((id) => workflowRun(id)),
+        [],
+      ),
+      gh,
+    );
     expect(suitesPerCall).toEqual([25, 25, 10]);
     expect(lookedUp).toEqual([]);
   });

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 
-import { requireCurrentProdCopy } from "@/db/prod-copy";
+import { exitUnlessProdCopyIsCurrent } from "@/db/prod-copy";
 
 import { requireProdCopyUrl } from "./local";
 import { PROD_COPY_DATABASE } from "./prod-copy-url";
@@ -27,10 +27,10 @@ serverUrl.pathname = "/postgres";
 const [command, ...rest] = process.argv.slice(2);
 if (command === "copy") await copy();
 else if (command === "dev") {
-  await requireCurrentProdCopy(copyUrl);
+  await exitUnlessProdCopyIsCurrent(copyUrl);
   await run("next", ["dev"], copyUrl).catch(ignoreInterrupt);
 } else if (command === "sign-in") {
-  await requireCurrentProdCopy(copyUrl);
+  await exitUnlessProdCopyIsCurrent(copyUrl);
   await run("pnpm", ["-s", "db:sign-in", ...rest], copyUrl);
 } else
   throw new Error(

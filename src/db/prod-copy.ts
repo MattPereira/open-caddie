@@ -11,23 +11,23 @@ const UNDEFINED_DATABASE = "3D000";
 const REFRESH =
   "`pnpm db:copy-prod`, which replaces the copy for every checkout on this machine.";
 
-export async function requireCurrentProdCopy(copyUrl: string) {
-  const mismatch = prodCopyMismatch(
-    await readProdCopy(copyUrl),
-    readRepoMigrations(),
-  );
-  if (mismatch) throw new Error(mismatch);
+export async function exitUnlessProdCopyIsCurrent(copyUrl: string) {
+  const problem = await prodCopyProblem(copyUrl);
+  if (!problem) return;
+  console.error(problem);
+  process.exit(1);
 }
 
-async function readProdCopy(copyUrl: string) {
+/** @internal Integration tests read a real copy through it. */
+export async function prodCopyProblem(copyUrl: string) {
   try {
-    return await readAppliedMigrations(copyUrl);
+    return prodCopyMismatch(
+      await readAppliedMigrations(copyUrl),
+      readRepoMigrations(),
+    );
   } catch (error) {
     if (pgCode(error) !== UNDEFINED_DATABASE) throw error;
-    throw new Error(
-      "There is no local copy of prod yet. Run `pnpm db:copy-prod`.",
-      { cause: error },
-    );
+    return "There is no local copy of prod yet. Run `pnpm db:copy-prod`.";
   }
 }
 

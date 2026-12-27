@@ -3,14 +3,15 @@ import { realpathSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
 
 import {
   dropWorktreeDatabase,
   ensureWorktreeDatabase,
 } from "./local-databases";
-import { requireCurrentProdCopy } from "./prod-copy";
+import { exitUnlessProdCopyIsCurrent, prodCopyProblem } from "./prod-copy";
 
+const NO_COPY = "There is no local copy of prod yet. Run `pnpm db:copy-prod`.";
 const parsed = new URL(process.env.TEST_DATABASE_URL ?? "");
 parsed.pathname = `/oc_dev_${randomBytes(8).toString("hex")}`;
 const copyUrl = parsed.toString();
@@ -28,9 +29,7 @@ const onCopy = async (run: (client: Client) => Promise<unknown>) => {
 afterAll(() => dropWorktreeDatabase(copyUrl, process.env), 60_000);
 
 it("accepts only a copy with the branch's migrations, and changes nothing in it", async () => {
-  await expect(requireCurrentProdCopy(copyUrl)).rejects.toThrow(
-    "There is no local copy of prod yet. Run `pnpm db:copy-prod`.",
-  );
+  expect(await prodCopyProblem(copyUrl)).toBe(NO_COPY);
 
   await ensureWorktreeDatabase(
     copyUrl,
@@ -40,7 +39,8 @@ it("accepts only a copy with the branch's migrations, and changes nothing in it"
   await onCopy((client) =>
     migrate(drizzle({ client }), { migrationsFolder: "src/db/migrations" }),
   );
-  await expect(requireCurrentProdCopy(copyUrl)).resolves.toBeUndefined();
+  expect(await prodCopyProblem(copyUrl)).toBeUndefined();
+  await expect(exitUnlessProdCopyIsCurrent(copyUrl)).resolves.toBeUndefined();
 
   await onCopy((client) =>
     client.query(
@@ -48,13 +48,27 @@ it("accepts only a copy with the branch's migrations, and changes nothing in it"
     ),
   );
   const isBehind = "The local copy of prod is behind this branch";
-  await expect(requireCurrentProdCopy(copyUrl)).rejects.toThrow(isBehind);
-  await expect(requireCurrentProdCopy(copyUrl)).rejects.toThrow(isBehind);
+  expect(await prodCopyProblem(copyUrl)).toContain(isBehind);
+  expect(await prodCopyProblem(copyUrl)).toContain(isBehind);
 }, 60_000);
 
-it("reports a server it can't reach as that, not as a missing copy", async () => {
+it("prints the message alone and exits 1, so a command shows no stack trace", async () => {
+  const printed = vi.spyOn(console, "error").mockReturnValue();
+  vi.spyOn(process, "exit").mockImplementation((code) => {
+    throw new Error(`exited ${code}`);
+  });
+  const missing = new URL(copyUrl);
+  missing.pathname = `/oc_dev_${randomBytes(8).toString("hex")}`;
+
+  await expect(exitUnlessProdCopyIsCurrent(missing.toString())).rejects.toThrow(
+    "exited 1",
+  );
+  expect(printed.mock.calls).toEqual([[NO_COPY]]);
+});
+
+it("lets a failure that isn't a mismatch keep its stack trace", async () => {
   await expect(
-    requireCurrentProdCopy(
+    exitUnlessProdCopyIsCurrent(
       "postgresql://postgres@127.0.0.1:1/open_caddie_prod",
     ),
   ).rejects.toThrow("ECONNREFUSED");

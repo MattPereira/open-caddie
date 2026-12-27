@@ -25,7 +25,7 @@ import {
   stateFile,
 } from "./dev-agent-server";
 import { currentCheckout } from "@/db/env";
-import { requireCurrentProdCopy } from "@/db/prod-copy";
+import { exitUnlessProdCopyIsCurrent } from "@/db/prod-copy";
 
 import {
   ensureWorktreeSeed,
@@ -79,7 +79,7 @@ async function start(database: AgentServerDatabase) {
 
 async function prodEnv() {
   const copyUrl = requireProdCopyUrl();
-  await requireCurrentProdCopy(copyUrl);
+  await exitUnlessProdCopyIsCurrent(copyUrl);
   return { ...process.env, DATABASE_URL: copyUrl };
 }
 

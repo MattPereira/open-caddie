@@ -15,7 +15,6 @@ const config = {
   mutate: [],
   ignorePatterns: [
     ".claude/**",
-    ".agents/**",
     "coverage/**",
     ".vercel/**",
     ".next/**",

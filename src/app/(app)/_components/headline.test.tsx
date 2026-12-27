@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ActiveRound } from "../_lib/active-round";
 import type { HomeEvent } from "../_lib/home-events";
-import { ActiveRoundSections, EventHeadlineCard } from "./headline-card";
+import { ActiveRoundSections, EventHeadlineCard } from "./headline";
 
 vi.mock("@/components/features/scores/round-scores-table", () => ({
   RoundScoresTable: () => null,

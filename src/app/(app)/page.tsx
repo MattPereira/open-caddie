@@ -12,7 +12,7 @@ import {
   ActiveRoundSections,
   EventHeadlineCard,
   NothingToLeadWithCard,
-} from "./_components/headline-card";
+} from "./_components/headline";
 import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
 import { getHomeHeadline } from "./_lib/home-events";

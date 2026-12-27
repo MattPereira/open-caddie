@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 import { describe, expect, it } from "vitest";
 
+import { mediaCardFallbackGolfHoleIcon } from "@/test/golf-hole-icon";
+
 import { MediaCard } from "./media-card";
 
 function render(props: Parameters<typeof MediaCard>[0]) {
@@ -49,6 +51,16 @@ describe("MediaCard", () => {
 
     expect(html).toContain('alt="Bethpage Black"');
     expect(html).not.toContain("<svg");
+  });
+
+  it("shows the fallback icon when it has no photo", () => {
+    const html = render({
+      fallbackIcon: GolfHoleIcon,
+      header: "Bethpage Black",
+    });
+
+    expect(html).toContain(mediaCardFallbackGolfHoleIcon);
+    expect(html).not.toContain("<img");
   });
 
   it("gives a photo with no alt text an empty alt", () => {

@@ -116,7 +116,7 @@ From the seed at `c25a67f`, light theme, signed in as Pat Admin (home as Panther
 
 **Different without a reason**, which keeping today's look preserves and Matt may want to settle:
 
-- `WinnerCard` sets its value in tabular figures and `GreenieCard` doesn't, though DESIGN.md's Lined-Up Numbers Rule asks for them.
+- `WinnerCard` sets its value in tabular figures and `GreenieCard` doesn't, though DESIGN.md's Lined-Up Numbers Rule asks for tabular figures in any column of numbers, and stacked Greenie cards make one.
 - `FourBallTeamCard`'s title and value are `text-base`; `WinnerCard`'s are `text-lg`.
 - A `ClubCard` with no logo shows an empty square; home's Standings head shows the Clubs icon.
 - Averages and Passkeys set `py-3` and `px-3` by hand on a default `Card`. `size="sm"` gives the same padding, but its gap is 12px against their 8px.
@@ -158,7 +158,7 @@ What that buys:
 
 **Delete the noun cards and have callers render `MediaCard` directly**, with a `toMediaCardProps(row)` per noun beside its module. The card set would shrink to `MediaCard`, `EmptyCard` and the compact row.
 
-It lost because the mapping would move into the callers. `PlayerCard` has nine call sites and `WinnerCard` six: each would import a generic component and a mapper and join them, which is today's noun card written out at every site. The domain wording would sit in a `.ts` mapper that tests can call, but nothing would stop a caller from building `MediaCard` props by hand and drifting. And modules hold no JSX ([src/modules/README.md](../../src/modules/README.md)), so a mapper couldn't return the avatar or Guest badge it needs.
+It lost because the mapping would move into the callers. `PlayerCard` has nine call sites and `WinnerCard` six: each would import a generic component and a mapper and join them, which is today's noun card written out at every site. The domain wording would sit in a `.ts` mapper that tests can call, but nothing would stop a caller from building `MediaCard` props by hand and drifting. And modules hold pure logic and data, not components ([src/modules/README.md](../../src/modules/README.md)), so a mapper couldn't return the avatar or Guest badge it needs.
 
 A second alternative, **one `EntityCard` in `features` that switches on `kind: "course" | "player" | …`**, lost sooner: one union of every noun's props, one file every card change touches, and the subject folders [src/components/README.md](../../src/components/README.md) sets up would collapse into one.
 

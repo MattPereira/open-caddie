@@ -9,10 +9,10 @@ import { getPlayerToday } from "@/lib/dates/server";
 import { getClubsForPlayer } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import {
-  ActiveRoundCard,
+  ActiveRoundSections,
   EventHeadlineCard,
   NothingToLeadWithCard,
-} from "./_components/headline-card";
+} from "./_components/headline";
 import { StandingsSection } from "./_components/standings-section";
 import { getHomeActiveRound } from "./_lib/active-round";
 import { getHomeHeadline } from "./_lib/home-events";
@@ -62,7 +62,7 @@ export default async function Home() {
       </div>
 
       {activeRound && headline.event ? (
-        <ActiveRoundCard round={activeRound} event={headline.event} />
+        <ActiveRoundSections activeRound={activeRound} event={headline.event} />
       ) : headline.event ? (
         <EventHeadlineCard event={headline.event} today={today} />
       ) : (

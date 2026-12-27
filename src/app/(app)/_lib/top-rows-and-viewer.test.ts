@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { topRowsAndViewer } from "./home-text";
+import { topRowsAndViewer } from "./top-rows-and-viewer";
 
 describe("topRowsAndViewer", () => {
   const places = (viewer: number, count = 5) =>

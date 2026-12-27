@@ -18,7 +18,7 @@ Proposal for [#850](https://github.com/MattPereira/open-caddie/issues/850), read
 
 ### Row cards built on `MediaCard`
 
-`src/components/generic/media-card.tsx` (134 lines) wraps `ui/card` around a row: picture, then a column of title, children and badges, then an optional end slot. Its props are `imageUrl`, `imageAlt` and `fallbackIcon` (a 16:9 photo with an icon when there is no photo), _or_ `media` (any node); and `header`, `headerClassName`, `children`, `badges`, `endSlot`, `href`, `onClick`.
+`src/components/generic/media-card.tsx` (155 lines) wraps `ui/card` around a row: picture, then a column of title, children and badges, then an optional end slot. Its props are `imageUrl`, `imageAlt` and `fallbackIcon` (a 16:9 photo with an icon when there is no photo), _or_ `media` (any node); and `header`, `headerClassName`, `children`, `badges`, `endSlot`, `href`, `onClick`.
 
 | Card             | File                                                | Renders on                                                               | Props                                                                                                                                               | Picture                                                      | Title                | Lines                                           | End                        |
 | ---------------- | --------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------- | ----------------------------------------------- | -------------------------- |
@@ -35,10 +35,10 @@ Proposal for [#850](https://github.com/MattPereira/open-caddie/issues/850), read
 
 ### Row cards built by hand
 
-| Card                                         | File                                           | Renders on                                                                                                    | Props                    | Shape                                                                                                                                                                                                     |
-| -------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CompactPlayerCard` (`PlayerCard size="sm"`) | `features/players/player-card.tsx`             | Pairings board, Tournament Skins players, Add players sheet, Add Club Members sheet, a Match's existing teams | as `PlayerCard`          | `ui/card`; a small round avatar, the name, Admin and Guest badges inline, the caller's end slot (drag handle, remove button). No meta line.                                                               |
-| `FourBallTeamCard`                           | `features/match-play/four-ball-match-play.tsx` | a Four-Ball Match's Match tab                                                                                 | `MatchPlaySideCardProps` | `ui/card`; two square avatars side by side, "Team A", "9 holes won", value over label. `WinnerCard`'s shape with a different picture, its title and value `text-base` where `WinnerCard`'s are `text-lg`. |
+| Card                                         | File                                           | Renders on                                                                          | Props                    | Shape                                                                                                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CompactPlayerCard` (`PlayerCard size="sm"`) | `features/players/player-card.tsx`             | Pairings board, Tournament Skins players, Add players sheet, Add Club Members sheet | as `PlayerCard`          | `ui/card`; a small round avatar, the name, Admin and Guest badges inline, the caller's end slot (drag handle, remove button). No meta line.                                                               |
+| `FourBallTeamCard`                           | `features/match-play/four-ball-match-play.tsx` | a Four-Ball Match's Match tab                                                       | `MatchPlaySideCardProps` | `ui/card`; two square avatars side by side, "Team A", "9 holes won", value over label. `WinnerCard`'s shape with a different picture, its title and value `text-base` where `WinnerCard`'s are `text-lg`. |
 
 ### Panels: `ui/card` with a header and content
 
@@ -158,7 +158,7 @@ What that buys:
 
 **Delete the noun cards and have callers render `MediaCard` directly**, with a `toMediaCardProps(row)` per noun beside its module. The card set would shrink to `MediaCard`, `EmptyCard` and the compact row.
 
-It lost because the mapping would move into the callers. `PlayerCard` has eleven call sites and `WinnerCard` six: each would import a generic component and a mapper and join them, which is today's noun card written out at every site. The domain wording would sit in a `.ts` mapper that tests can call, but nothing would stop a caller from building `MediaCard` props by hand and drifting. And modules hold no JSX ([src/modules/README.md](../../src/modules/README.md)), so a mapper couldn't return the avatar or Guest badge it needs.
+It lost because the mapping would move into the callers. `PlayerCard` has nine call sites and `WinnerCard` six: each would import a generic component and a mapper and join them, which is today's noun card written out at every site. The domain wording would sit in a `.ts` mapper that tests can call, but nothing would stop a caller from building `MediaCard` props by hand and drifting. And modules hold no JSX ([src/modules/README.md](../../src/modules/README.md)), so a mapper couldn't return the avatar or Guest badge it needs.
 
 A second alternative, **one `EntityCard` in `features` that switches on `kind: "course" | "player" | …`**, lost sooner: one union of every noun's props, one file every card change touches, and the subject folders [src/components/README.md](../../src/components/README.md) sets up would collapse into one.
 
@@ -170,7 +170,7 @@ Each ticket keeps every card looking as it does at `c25a67f`, ships with a test,
 2. **Add `EmptyCard` and move the list pages onto it**: the icon variant in `tournaments-browser`, `matches-browser`, `courses-browser`, `players-browser`, `player-rounds-browser` and `records-browser`.
 3. **Move the remaining empty states onto `EmptyCard`**, after 2: the text-only ones and `image-upload-field`'s.
 4. **Fold `TournamentCard` into `EventCard`.** `tournaments-browser` passes `title: tournament.clubName`; delete `tournament-card.tsx`.
-5. **Split `CompactPlayerCard` out of `PlayerCard`.** The seven `size="sm"` call sites switch to it, and `PlayerCard` loses `size`.
+5. **Split `CompactPlayerCard` out of `PlayerCard`.** The five `size="sm"` call sites switch to it, and `PlayerCard` loses `size`.
 6. **Give `MediaCard` an `avatar` picture and move `PlayerCard` onto it**, after 1.
 7. **Give `MediaCard` a `stat` end and move `WinnerCard` and `GreenieCard` onto it**, after 6. `GreenieCard` keeps its non-tabular value until Matt says otherwise.
 8. **Give `MediaCard` a `logo` picture and move `ClubCard` onto it**, keeping the empty square when there is no logo, after 6.

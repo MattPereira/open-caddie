@@ -231,7 +231,7 @@ If the deploy fails or production breaks because of the PR, tell the human right
 
 Before merging, check the issues the PR mentions but doesn't close, and trim any it partly finishes. Then `gh pr merge <n> --squash`.
 
-After every merge, yours or the human's, watch its deploy in the background. It takes the full sha, prints `deploy <sha> success`, `failure` or `error`, or gives up after 10 minutes, then prints the [Retro count](#recommend-one-next-step):
+After every merge, yours or the human's, watch its deploy in the background. It takes the full sha, prints `deploy <sha> success`, `failure` or `error`, or gives up after 10 minutes, then prints the [Retro count](#recommend-one-next-step), then a `Remove worktree <path>: PR #<n> merged` (or `closed`) line for each worktree whose PR is done:
 
 ```bash
 pnpm chief:deployed "$(gh pr view <n> --json mergeCommit --jq .mergeCommit.oid)"
@@ -239,7 +239,7 @@ pnpm chief:deployed "$(gh pr view <n> --json mergeCommit --jq .mergeCommit.oid)"
 
 Once it's merged:
 
-1. Remove the PR's worktree with `orca worktree rm`, after checking it has no uncommitted or unpushed work, then its local branch. GitHub deletes the remote one.
+1. Remove the PR's worktree with `orca worktree rm`, and every other worktree `chief:deployed` lists, including the human's own sessions, after checking each has no uncommitted or unpushed work, then its local branch. GitHub deletes the remote one.
 2. Remove `local-afk` from the issue if it's still there.
 3. Bring the human's main checkout up to date with `git pull --ff-only`.
 4. Rebase your workers' open PRs that now conflict.

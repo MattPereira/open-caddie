@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { retroCount, watchDeploy } from "./deployed";
+import { retroCount, watchDeploy, worktreesToRemove } from "./deployed";
+
+const REAL_GIT = spawnSync("sh", ["-c", "command -v git"], {
+  encoding: "utf8",
+}).stdout.trim();
 
 const SHA = "0d9ec7d0000000000000000000000000000000aa";
 
@@ -138,6 +142,106 @@ describe("retroCount", () => {
   });
 });
 
+const MAIN = "worktree /repo\nHEAD aaa\nbranch refs/heads/main\n";
+
+function worktree(path: string, branch: string) {
+  return `worktree ${path}\nHEAD bbb\nbranch refs/heads/${branch}\n`;
+}
+
+function listing(...entries: string[]) {
+  return async () => [MAIN, ...entries].join("\n");
+}
+
+describe("worktreesToRemove", () => {
+  it.each([
+    ["MERGED", "merged"],
+    ["CLOSED", "closed"],
+  ])("lists a worktree whose PR is %s", async (state, said) => {
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing(worktree("/repo-916", "916-create-forms")),
+        pullRequests: async (branch) =>
+          branch === "916-create-forms" ? [{ number: 920, state }] : [],
+      }),
+    ).toEqual([`Remove worktree /repo-916: PR #920 ${said}`]);
+  });
+
+  it("leaves out a worktree whose PR is open, or that has none", async () => {
+    const asked: string[] = [];
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing(
+          worktree("/repo-open", "open-branch"),
+          worktree("/repo-none", "no-pr"),
+          worktree("/repo-done", "done"),
+        ),
+        pullRequests: async (branch) => {
+          asked.push(branch);
+          if (branch === "open-branch") return [{ number: 1, state: "OPEN" }];
+          if (branch === "done") return [{ number: 2, state: "MERGED" }];
+          return [];
+        },
+      }),
+    ).toEqual(["Remove worktree /repo-done: PR #2 merged"]);
+    expect(asked.sort()).toEqual(["done", "no-pr", "open-branch"]);
+  });
+
+  it("judges a branch by its newest PR", async () => {
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing(worktree("/repo-again", "again")),
+        pullRequests: async () => [
+          { number: 5, state: "OPEN" },
+          { number: 4, state: "CLOSED" },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("skips the main checkout and a detached HEAD", async () => {
+    const asked: string[] = [];
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing("worktree /repo-detached\nHEAD ccc\ndetached\n"),
+        pullRequests: async (branch) => {
+          asked.push(branch);
+          return [{ number: 3, state: "MERGED" }];
+        },
+      }),
+    ).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it("says why when gh fails", async () => {
+    const failed = Object.assign(new Error("Command failed: gh pr list"), {
+      stderr: "gh: command not found\n",
+    });
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing(worktree("/repo-916", "916-create-forms")),
+        pullRequests: () => Promise.reject(failed),
+      }),
+    ).toEqual([
+      "Couldn't check for worktrees to remove: gh: command not found",
+    ]);
+  });
+
+  it("says so when gh takes too long", async () => {
+    const killed = Object.assign(new Error("Command failed: gh pr list"), {
+      killed: true,
+      stderr: "",
+    });
+    expect(
+      await worktreesToRemove({
+        listWorktrees: listing(worktree("/repo-916", "916-create-forms")),
+        pullRequests: () => Promise.reject(killed),
+      }),
+    ).toEqual([
+      "Couldn't check for worktrees to remove: it took over 30 seconds",
+    ]);
+  });
+});
+
 describe("the commands, on a machine without the wiki", () => {
   let home: string;
   beforeEach(() => {
@@ -149,7 +253,24 @@ describe("the commands, on a machine without the wiki", () => {
 const call = process.argv.slice(2).join(" ");
 if (call.includes("/statuses")) console.log("success");
 else if (call.includes("sha=${SHA}")) console.log("42");
+else if (call.startsWith("pr list") && process.env.PR_LIST_FAILS) { console.error("HTTP 502"); process.exitCode = 1; }
+else if (call.includes("--head merged-branch")) console.log(JSON.stringify([{ number: 7, state: "MERGED" }]));
+else if (call.startsWith("pr list")) console.log("[]");
 else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
+`,
+      { mode: 0o755 },
+    );
+    writeFileSync(
+      join(home, "bin", "git"),
+      `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args.join(" ") !== "worktree list --porcelain") {
+  const { status } = require("node:child_process").spawnSync(${JSON.stringify(REAL_GIT)}, args, { stdio: "inherit" });
+  process.exit(status ?? 1);
+}
+console.log("worktree /repo\\nHEAD aaa\\nbranch refs/heads/main\\n");
+console.log("worktree /repo-merged\\nHEAD bbb\\nbranch refs/heads/merged-branch\\n");
+console.log("worktree /repo-open\\nHEAD ccc\\nbranch refs/heads/open-branch");
 `,
       { mode: 0o755 },
     );
@@ -157,6 +278,14 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
   afterEach(() => rmSync(home, { recursive: true }));
 
   function run(script: string, ...args: string[]) {
+    return runWith({}, script, ...args);
+  }
+
+  function runWith(
+    extraEnv: Record<string, string>,
+    script: string,
+    ...args: string[]
+  ) {
     const { status, stdout, stderr } = spawnSync(
       process.execPath,
       [fileURLToPath(new URL(script, import.meta.url)), ...args],
@@ -164,6 +293,7 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
         encoding: "utf8",
         env: {
           ...process.env,
+          ...extraEnv,
           HOME: home,
           PATH: [join(home, "bin"), process.env.PATH].join(delimiter),
         },
@@ -175,9 +305,27 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
   const NO_COUNT =
     "Couldn't count the Remote AFK runs waiting for a Retro: No Retro pages at ";
 
-  it("chief:deployed prints the deploy, then why there is no count", () => {
+  it("chief:deployed prints the deploy, then why there is no count, then the worktrees to remove", () => {
     const { status, stdout } = run("./deployed.ts", SHA);
-    expect(stdout).toMatch(new RegExp(`^deploy ${SHA} success\\n${NO_COUNT}`));
+    expect(stdout).toMatch(
+      new RegExp(
+        `^deploy ${SHA} success\\n${NO_COUNT}.*\\nRemove worktree /repo-merged: PR #7 merged\\n$`,
+      ),
+    );
+    expect(status).toBe(0);
+  });
+
+  it("chief:deployed keeps the deploy line and exit code when the worktree check fails", () => {
+    const { status, stdout } = runWith(
+      { PR_LIST_FAILS: "1" },
+      "./deployed.ts",
+      SHA,
+    );
+    expect(stdout).toMatch(
+      new RegExp(
+        `^deploy ${SHA} success\\n${NO_COUNT}.*\\nCouldn't check for worktrees to remove: HTTP 502\\n$`,
+      ),
+    );
     expect(status).toBe(0);
   });
 

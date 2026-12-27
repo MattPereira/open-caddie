@@ -23,11 +23,7 @@ export default async function PlayersPage() {
       <ListPageHeading
         icon={appPageIcons.players}
         count={players.length}
-        create={
-          currentPlayer?.platformAdmin
-            ? { noun: "Player", href: "/players/new" }
-            : null
-        }
+        create={currentPlayer ? { noun: "Player", href: "/players/new" } : null}
       >
         Players
       </ListPageHeading>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { storeUsernameUnchecked } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
@@ -141,5 +142,55 @@ describe("Image upload permission", () => {
         "invalid-path",
       );
     }
+  });
+
+  it("lets any stored Player upload to a new Player's draft folder", async () => {
+    const player = await fixtures.player();
+    expect(
+      await players.getImageUploadPermission(
+        player.id,
+        `users/draft-${crypto.randomUUID()}/a.png`,
+      ),
+    ).toBe("allowed");
+  });
+
+  it("forbids a draft folder to a Player the store no longer has", async () => {
+    expect(
+      await players.getImageUploadPermission(
+        crypto.randomUUID(),
+        `users/draft-${crypto.randomUUID()}/a.png`,
+      ),
+    ).toBe("forbidden");
+  });
+
+  it("forbids a folder that only looks like a draft", async () => {
+    const player = await fixtures.player();
+    for (const folder of ["draft-x", `draft-${crypto.randomUUID()}-1`]) {
+      expect(
+        await players.getImageUploadPermission(
+          player.id,
+          `users/${folder}/a.png`,
+        ),
+      ).toBe("forbidden");
+    }
+  });
+
+  it("treats a draft-shaped folder another Player's username names as theirs", async () => {
+    const draftName = `draft-${crypto.randomUUID()}`;
+    const owner = await fixtures.player();
+    await storeUsernameUnchecked(owner.id, draftName);
+    const player = await fixtures.player();
+    expect(
+      await players.getImageUploadPermission(
+        player.id,
+        `users/${draftName}/a.png`,
+      ),
+    ).toBe("forbidden");
+    expect(
+      await players.getImageUploadPermission(
+        owner.id,
+        `users/${draftName}/a.png`,
+      ),
+    ).toBe("allowed");
   });
 });

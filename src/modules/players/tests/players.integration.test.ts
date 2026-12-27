@@ -17,6 +17,9 @@ type Editable = {
   platformAdmin: boolean;
 };
 
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
 describe("Players", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
@@ -122,13 +125,31 @@ describe("Players", () => {
       });
     });
 
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const values = input();
+    it("lets an ordinary Player create an ordinary Player", async () => {
+      const values = input({ username: `ann-${crypto.randomUUID()}` });
+      const result = await players.createPlayer(player.id, values);
+      expect(await created(result)).toMatchObject({
+        email: values.email,
+        username: values.username,
+        platformAdmin: false,
+        role: "user",
+      });
+    });
+
+    it("refuses an ordinary Player creating a Platform Admin", async () => {
+      const values = input({ platformAdmin: true });
       const result = await players.createPlayer(player.id, values);
       expect(result).toEqual({
         ok: false,
-        error: "Only Platform Admins can add Players.",
+        error: "Only Platform Admins can add Platform Admins.",
       });
+      expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
+    });
+
+    it("refuses a Player the store no longer has", async () => {
+      const values = input();
+      const result = await players.createPlayer(crypto.randomUUID(), values);
+      expect(result).toEqual({ ok: false, error: "You must be signed in." });
       expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
     });
 
@@ -143,17 +164,49 @@ describe("Players", () => {
       });
     });
 
-    it("refuses a username already in use", async () => {
-      const taken = `taken-${crypto.randomUUID()}`;
+    it("numbers a username already in use", async () => {
+      const taken = `t-${crypto.randomUUID().slice(0, 8)}`;
       await setUsername(player, taken);
-      const result = await players.createPlayer(
-        admin.id,
-        input({ username: taken }),
+      const second = await created(
+        await players.createPlayer(admin.id, input({ username: taken })),
       );
-      expect(result).toEqual({
+      const third = await created(
+        await players.createPlayer(admin.id, input({ username: taken })),
+      );
+      expect([second.username, third.username]).toEqual([
+        `${taken}-2`,
+        `${taken}-3`,
+      ]);
+    });
+
+    it("refuses a username once its first ten numbers are in use", async () => {
+      const taken = `t-${crypto.randomUUID().slice(0, 8)}`;
+      for (const username of [
+        taken,
+        ...range(2, 10).map((n) => `${taken}-${n}`),
+      ]) {
+        await players.createPlayer(admin.id, input({ username }));
+      }
+      const values = input({ username: taken });
+      expect(await players.createPlayer(admin.id, values)).toEqual({
         ok: false,
         error: "That username is already in use.",
       });
+      expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
+    });
+
+    it("refuses a username shaped like a draft photo folder", async () => {
+      const values = input({ username: `draft-${crypto.randomUUID()}` });
+      expect(await players.createPlayer(admin.id, values)).toEqual({
+        ok: false,
+        error: "That username is reserved.",
+      });
+      expect(
+        await players.updatePlayer(
+          player.id,
+          editOf(player, { username: `draft-${crypto.randomUUID()}` }),
+        ),
+      ).toEqual({ ok: false, error: "That username is reserved." });
     });
   });
 

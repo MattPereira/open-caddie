@@ -1,10 +1,18 @@
+import { eq, or } from "drizzle-orm";
+
+import { db } from "@/db";
+import { players } from "@/db/schema";
 import { getPlayerById } from "./reads";
+import { isDraftUploadFolderName } from "./username";
 
 type ImageUploadPermission = "allowed" | "forbidden" | "invalid-path";
 
 type Uploader = { id: string; storedUsername: string | null | undefined };
 
-type UploadFolder = { isOwnedBy: (uploader: Uploader) => boolean };
+type UploadFolder = {
+  isOwnedBy: (uploader: Uploader) => boolean;
+  draftName?: string;
+};
 
 function uploadFolderOf(pathname: string): UploadFolder | null {
   if (/^courses\/[^/]+\//.test(pathname)) return { isOwnedBy: () => false };
@@ -15,6 +23,9 @@ function uploadFolderOf(pathname: string): UploadFolder | null {
     return {
       isOwnedBy: ({ id, storedUsername }) =>
         playerIdOrUsername === id || playerIdOrUsername === storedUsername,
+      draftName: isDraftUploadFolderName(playerIdOrUsername)
+        ? playerIdOrUsername
+        : undefined,
     };
   }
 
@@ -29,6 +40,15 @@ function uploadFolderOf(pathname: string): UploadFolder | null {
   return null;
 }
 
+async function belongsToAPlayer(folderName: string): Promise<boolean> {
+  const [owner] = await db
+    .select({ id: players.id })
+    .from(players)
+    .where(or(eq(players.id, folderName), eq(players.username, folderName)))
+    .limit(1);
+  return owner !== undefined;
+}
+
 export async function getImageUploadPermission(
   actorId: string,
   pathname: string,
@@ -39,10 +59,12 @@ export async function getImageUploadPermission(
   const storedActor = await getPlayerById(actorId);
   if (storedActor?.platformAdmin) return "allowed";
 
-  return folder.isOwnedBy({
-    id: actorId,
-    storedUsername: storedActor?.username,
-  })
+  if (folder.isOwnedBy({ id: actorId, storedUsername: storedActor?.username }))
+    return "allowed";
+
+  return storedActor &&
+    folder.draftName &&
+    !(await belongsToAPlayer(folder.draftName))
     ? "allowed"
     : "forbidden";
 }

@@ -28,7 +28,11 @@ import { PlatformAdminField } from "../../_components/platform-admin-field";
 import { createPlayer } from "../../actions";
 import { PlayerFormSchema, type PlayerFormValues } from "../../schema";
 
-export function NewPlayerForm() {
+export function NewPlayerForm({
+  canAddPlatformAdmins,
+}: {
+  canAddPlatformAdmins: boolean;
+}) {
   const router = useRouter();
   const [notEmailedId, setNotEmailedId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -72,7 +76,10 @@ export function NewPlayerForm() {
       <div className="flex flex-col gap-5">
         <p role="alert">
           {firstName} {lastName} was created, but the sign-in email wasn&apos;t
-          sent. You can create a sign-in link for them on their page.
+          sent.{" "}
+          {canAddPlatformAdmins
+            ? "You can create a sign-in link for them on their page."
+            : "They can get one by entering their email on the sign-in page."}
         </p>
         <Button size="xl" asChild>
           <Link href={`/players/${notEmailedId}`} replace>
@@ -139,7 +146,9 @@ export function NewPlayerForm() {
           </FormItem>
         )}
       />
-      <PlatformAdminField labelClassName="text-base" />
+      {canAddPlatformAdmins && (
+        <PlatformAdminField labelClassName="text-base" />
+      )}
     </FormPage>
   );
 }

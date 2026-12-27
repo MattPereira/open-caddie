@@ -12,7 +12,7 @@ interface Deploy {
 
 const GIVE_UP_AFTER_MINUTES = 10;
 const POLL_SECONDS = 10;
-const GH_TIMEOUT_MS = 30_000;
+const COMMAND_TIMEOUT_MS = 30_000;
 const FINAL_STATES = ["success", "failure", "error"];
 const COUNT_TIMEOUT_SECONDS = 45;
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -116,7 +116,7 @@ export async function worktreesToRemove({
     return lines.flat();
   } catch (error) {
     return [
-      `Couldn't check for worktrees to remove: ${whyItFailed(error, GH_TIMEOUT_MS / 1000)}`,
+      `Couldn't check for worktrees to remove: ${whyItFailed(error, COMMAND_TIMEOUT_MS / 1000)}`,
     ];
   }
 }
@@ -124,7 +124,7 @@ export async function worktreesToRemove({
 async function listWorktrees(): Promise<string> {
   const { stdout } = await exec("git", ["worktree", "list", "--porcelain"], {
     cwd: REPO_ROOT,
-    timeout: GH_TIMEOUT_MS,
+    timeout: COMMAND_TIMEOUT_MS,
   });
   return stdout;
 }
@@ -142,14 +142,14 @@ async function pullRequests(branch: string): Promise<PullRequest[]> {
       "--json",
       "number,state",
     ],
-    { cwd: REPO_ROOT, timeout: GH_TIMEOUT_MS },
+    { cwd: REPO_ROOT, timeout: COMMAND_TIMEOUT_MS },
   );
   return JSON.parse(stdout) as PullRequest[];
 }
 
 async function ghLines(path: string, jq: string): Promise<string[]> {
   const { stdout } = await exec("gh", ["api", path, "--jq", jq], {
-    timeout: GH_TIMEOUT_MS,
+    timeout: COMMAND_TIMEOUT_MS,
   });
   return stdout.split("\n").filter(Boolean);
 }

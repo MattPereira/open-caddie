@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { handicapStrokesOnHole } from "../index";
 
-describe("handicapStrokesOnHole", () => {
+describe("Stroke Index", () => {
   it("gives one stroke to each hole up to the Stroke Index of the total", () => {
     expect(handicapStrokesOnHole(10, 10)).toBe(1);
     expect(handicapStrokesOnHole(10, 11)).toBe(0);

@@ -11,14 +11,13 @@ import {
 } from "@/components/ui/form";
 import { NumberInput } from "@/components/generic/number-input";
 import { Switch } from "@/components/ui/switch";
-import type { ClubFormValues } from "../schema";
+import type { ClubFormValues } from "../../../schema";
 
-type Props = {
+export function CountedRoundsFields({
+  control,
+}: {
   control: Control<ClubFormValues>;
-  showRescoringNote: boolean;
-};
-
-export function CountedRoundsFields({ control, showRescoringNote }: Props) {
+}) {
   const everyRoundCounts = useWatch({
     control,
     name: "countedRoundLimit.everyRoundCounts",
@@ -27,7 +26,7 @@ export function CountedRoundsFields({ control, showRescoringNote }: Props) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-h-9 items-center">
-        <h3 className="text-sm font-semibold">Counted Rounds</h3>
+        <h3 className="text-base font-semibold">Counted Rounds</h3>
       </div>
       <div className="flex flex-col gap-4 rounded-md border p-4">
         <FormField
@@ -41,7 +40,9 @@ export function CountedRoundsFields({ control, showRescoringNote }: Props) {
                   onCheckedChange={field.onChange}
                 />
               </FormControl>
-              <FormLabel className="font-normal">Every Round counts</FormLabel>
+              <FormLabel className="text-base font-normal">
+                Every Round counts
+              </FormLabel>
             </FormItem>
           )}
         />
@@ -50,11 +51,12 @@ export function CountedRoundsFields({ control, showRescoringNote }: Props) {
           name="countedRoundLimit.best"
           render={({ field }) => (
             <FormItem>
-              <div className="flex items-center gap-2 text-sm">
-                <FormLabel className="font-normal">Best</FormLabel>
+              <div className="flex items-center gap-2 text-base">
+                <FormLabel className="text-base font-normal">Best</FormLabel>
                 <FormControl>
                   <NumberInput
                     {...field}
+                    size="xl"
                     className="w-20"
                     inputMode="numeric"
                     disabled={everyRoundCounts}
@@ -68,11 +70,9 @@ export function CountedRoundsFields({ control, showRescoringNote }: Props) {
             </FormItem>
           )}
         />
-        {showRescoringNote ? (
-          <p className="text-xs text-muted-foreground">
-            Changing this rescores every Season, including past ones.
-          </p>
-        ) : null}
+        <p className="text-sm text-muted-foreground">
+          Changing this rescores every Season, including past ones.
+        </p>
       </div>
     </section>
   );

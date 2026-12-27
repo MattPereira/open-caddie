@@ -10,7 +10,7 @@ export const ClubFormSchema = z.object({
   handle: z
     .string()
     .trim()
-    .min(1, "Handle is required")
+    .min(1, "Web address is required")
     .max(50)
     .regex(/^[a-z0-9-]+$/, "Lowercase letters, numbers, and hyphens only"),
   name: z.string().trim().min(1, "Name is required").max(100),
@@ -18,6 +18,14 @@ export const ClubFormSchema = z.object({
   pointRules: PointRulesSchema,
   countedRoundLimit: CountedRoundLimitFieldsSchema,
 });
+
+export const ClubCreateSchema = ClubFormSchema.pick({
+  handle: true,
+  name: true,
+  logo: true,
+});
+
+export type ClubCreateValues = z.infer<typeof ClubCreateSchema>;
 
 export type ClubFormValues = z.infer<typeof ClubFormSchema>;
 

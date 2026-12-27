@@ -9,10 +9,12 @@ export function FormPageActions({
   submitLabel,
   cancelHref,
   isPending,
+  submitDisabled = false,
 }: {
   submitLabel: string;
   cancelHref: string;
   isPending: boolean;
+  submitDisabled?: boolean;
 }) {
   const router = useRouter();
 
@@ -32,7 +34,7 @@ export function FormPageActions({
       >
         Cancel
       </Button>
-      <Button type="submit" size="xl" disabled={isPending}>
+      <Button type="submit" size="xl" disabled={isPending || submitDisabled}>
         {isPending ? <Spinner data-icon="inline-start" /> : null}
         {submitLabel}
       </Button>

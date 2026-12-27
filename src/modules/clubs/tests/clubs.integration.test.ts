@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { getSeasonStandings, startNextSeason } from "@/modules/seasons/server";
 import { required } from "@/lib/required";
+import { PointRulesSchema } from "../index";
 import { pgCode } from "@/lib/pg-errors";
 import { withTransaction } from "@/test/db/connections";
 import { createFixtures } from "@/test/fixtures";
@@ -64,6 +65,25 @@ describe("Clubs", () => {
       });
     });
 
+    it("starts a Club without Point Rules on 0 points, best 10 Rounds", async () => {
+      const { handle, name } = input();
+      await clubs.createClub(admin.id, { handle, name, logo: "" });
+
+      const club = required(await clubs.getClubByHandle(handle), "Club");
+      expect(club.countedRoundLimit).toBe(10);
+      expect(club.pointRules).toEqual({
+        participation: 0,
+        pars: 0,
+        birdies: 0,
+        eagles: 0,
+        aces: 0,
+        strokes: { positions: [0] },
+        putts: { positions: [0] },
+        greenies: { tiers: [{ maxFt: null, pts: 0 }] },
+      });
+      expect(PointRulesSchema.safeParse(club.pointRules).success).toBe(true);
+    });
+
     it("refuses a Player who isn't a Platform Admin", async () => {
       const values = input();
       const result = await clubs.createClub(player.id, values);
@@ -89,7 +109,7 @@ describe("Clubs", () => {
       });
       expect(result).toEqual({
         ok: false,
-        error: "A club with that handle already exists.",
+        error: "A Club with that web address already exists.",
       });
       expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
         values.name,

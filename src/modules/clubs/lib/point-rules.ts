@@ -30,3 +30,14 @@ export const PointRulesSchema = z.object({
 });
 
 export type PointRules = z.infer<typeof PointRulesSchema>;
+
+export const NO_POINTS: PointRules = {
+  participation: 0,
+  pars: 0,
+  birdies: 0,
+  eagles: 0,
+  aces: 0,
+  strokes: { positions: [0] },
+  putts: { positions: [0] },
+  greenies: { tiers: [{ maxFt: null, pts: 0 }] },
+};

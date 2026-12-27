@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { CreatePageHeading } from "@/components/layout/create-page-heading";
 import { PageContent } from "@/components/layout/page-content";
 import { getCurrentPlayer } from "@/modules/players/server";
-import { CourseCreateForm } from "../_components/course-create-form";
+import { NewCourseForm } from "./_components/new-course-form";
 
 export const metadata: Metadata = {
   title: "Create Course",
@@ -19,9 +19,9 @@ export default async function NewCoursePage() {
   }
 
   return (
-    <PageContent>
+    <PageContent className="max-w-160">
       <CreatePageHeading noun="Course" />
-      <CourseCreateForm />
+      <NewCourseForm />
     </PageContent>
   );
 }

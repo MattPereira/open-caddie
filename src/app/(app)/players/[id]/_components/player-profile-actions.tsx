@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
 import type { EditablePlayer } from "@/modules/players/server";
-import { PlayerSheet } from "../../_components/player-sheet";
+import { EditPlayerSheet } from "./edit-player-sheet";
 import { SignInLinkButton } from "./sign-in-link-button";
 import { ViewAsPlayerButton } from "./view-as-player-button";
 
@@ -34,10 +34,9 @@ export function PlayerProfileActions({
       </Button>
       {canManagePlayers ? <SignInLinkButton playerId={player.id} /> : null}
       {canViewAsPlayer ? <ViewAsPlayerButton playerId={player.id} /> : null}
-      <PlayerSheet
+      <EditPlayerSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        mode="edit"
         player={player}
         canManagePlayers={canManagePlayers}
       />

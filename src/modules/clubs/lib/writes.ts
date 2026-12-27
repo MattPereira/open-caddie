@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { clubMembers, clubs } from "@/db/schema";
 import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
-import type { PointRules } from "./point-rules";
+import { NO_POINTS, type PointRules } from "./point-rules";
 
 type ClubMembership = { clubId: number; playerId: string };
 
@@ -22,9 +22,13 @@ export type ClubWriteInput = {
   countedRoundLimit?: number | null;
 };
 
+export type ClubCreateInput = Omit<ClubWriteInput, "pointRules"> & {
+  pointRules?: PointRules;
+};
+
 export async function createClub(
   actingPlayerId: string,
-  values: ClubWriteInput,
+  values: ClubCreateInput,
 ): Promise<ClubCreateResult> {
   const admin = await requirePlatformAdmin(
     actingPlayerId,
@@ -36,11 +40,14 @@ export async function createClub(
   try {
     [{ id }] = await db
       .insert(clubs)
-      .values(normalize(values))
+      .values(normalize({ pointRules: NO_POINTS, ...values }))
       .returning({ id: clubs.id });
   } catch (e) {
     if (pgCode(e) === "23505") {
-      return { ok: false, error: "A club with that handle already exists." };
+      return {
+        ok: false,
+        error: "A Club with that web address already exists.",
+      };
     }
     throw e;
   }

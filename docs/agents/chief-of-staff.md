@@ -6,7 +6,9 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Let sessions reach you
 
-Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which [local-session.md](local-session.md) and the Retro skill have them run, so no prompt needs your handle. A `SessionStart` hook prints that page into each Claude Code or Codex session in an Orca terminal. Codex skips the hook until the human trusts it with `/hooks`, and again after each change to it, and always reads it from the main checkout's `.codex/hooks.json`, even in a worktree. `pnpm chief:tell` mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which [local-session.md](local-session.md) and the Retro skill have them run, so no prompt needs your handle. A `SessionStart` hook prints that page into each Claude Code or Codex session in an Orca terminal. `pnpm chief:tell` mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+
+Codex reads its hooks from the main checkout's `.codex/hooks.json`, even in a worktree, and skips a new or changed one until the human trusts it. After a merge that changes that file, pull main there, then ask the human to run `/hooks` in Codex.
 
 ## Who decides
 

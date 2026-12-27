@@ -117,20 +117,20 @@ export function cliGitHub(repo: string): GitHub {
   };
 }
 
-export function closingPulls(
-  repo: string,
-  issue: number,
-): { number: number; merged: boolean; mergeCommit: { oid: string } | null }[] {
+interface ClosingPull {
+  number: number;
+  state: "OPEN" | "CLOSED" | "MERGED";
+  merged: boolean;
+  mergeCommit: { oid: string } | null;
+}
+
+export function closingPulls(repo: string, issue: number): ClosingPull[] {
   const [owner, name] = repo.split("/");
   const data = graphql<{
     repository: {
       issue: {
         closedByPullRequestsReferences: {
-          nodes: {
-            number: number;
-            merged: boolean;
-            mergeCommit: { oid: string } | null;
-          }[];
+          nodes: ClosingPull[];
         };
       };
     };
@@ -142,6 +142,7 @@ export function closingPulls(
             closedByPullRequestsReferences(first: 20, includeClosedPrs: true) {
               nodes {
                 number
+                state
                 merged
                 mergeCommit {
                   oid

@@ -21,8 +21,12 @@ name: Agent — Implement A Ticket
 #
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing
-#   is there to reject the push and no run's work is lost. Two runs on one
-#   ticket means two pull requests; close the one you do not want.
+#   is there to reject the push and no run's work is lost.
+#
+#   A ticket that an open pull request already closes is not built again:
+#   .github/scripts/implement-guard.ts comments with that pull request and the
+#   run ends green. To have it rebuilt, close the pull request, then add the
+#   label.
 #
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
@@ -101,8 +105,9 @@ permissions:
   issues: write # the status labels
   actions: write # gh workflow run agent-review.yml and board-sync.yml
 
-# One run per ticket. A second run on the same issue waits for the first to
-# finish rather than building the same ticket twice at once. Only a real
+# One run per ticket at a time. A second run on the same issue waits for the
+# first to finish, so the guard step can see the pull request the first one
+# opened. This alone does not stop a second build; the guard does. Only a real
 # start joins the group: a person's other labels would queue behind it and
 # could bump a real retry out of the queue. Every other label gets a
 # throwaway group.
@@ -166,7 +171,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Set up Node for the guard
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Skip a ticket that already has an open pull request
+        id: guard
+        # When it skips, every later step but the label cleanup is off.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: node .github/scripts/implement-guard.ts
+
       - name: Restore Bug Reports' snapshots
+        if: steps.guard.outputs.open-pulls == ''
         id: restore-bug-report-snapshots
         # From main, never the checkout: see the action.
         uses: MattPereira/open-caddie/.github/actions/restore-bug-report-snapshots@main
@@ -178,6 +196,7 @@ jobs:
           prod-database-url: ${{ secrets.PROD_READONLY_DATABASE_URL }}
 
       - name: Fetch the ticket and its linked issues
+        if: steps.guard.outputs.open-pulls == ''
         # From main, never the checkout: see the action.
         uses: MattPereira/open-caddie/.github/actions/fetch-linked-issues@main
         with:
@@ -186,12 +205,14 @@ jobs:
           github-token: ${{ secrets.FACTORY_PAT }}
 
       - name: Set up the agent run
+        if: steps.guard.outputs.open-pulls == ''
         uses: ./.github/actions/setup-agent
         with:
           server-mode: dev
           bug-reports: ${{ steps.restore-bug-report-snapshots.outputs.bug-reports }}
 
       - name: Open the branch
+        if: steps.guard.outputs.open-pulls == ''
         id: branch
         run: |
           set -euo pipefail
@@ -209,11 +230,13 @@ jobs:
           fi
 
       - name: Build the ticket
+        if: steps.guard.outputs.open-pulls == ''
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: pnpm exec tsx .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed
+        if: steps.guard.outputs.open-pulls == ''
         # The agent owns the commits now, so this step owns the question of
         # whether there are any. No commit means no pull request, and the run
         # goes red rather than green-and-empty.
@@ -235,6 +258,7 @@ jobs:
           git log --oneline "$BASE..HEAD"
 
       - name: Push
+        if: steps.guard.outputs.open-pulls == ''
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -247,6 +271,7 @@ jobs:
             push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
 
       - name: Write the provenance block
+        if: steps.guard.outputs.open-pulls == ''
         id: provenance
         continue-on-error: true
         uses: MattPereira/open-caddie/.github/actions/provenance-block@main
@@ -256,6 +281,7 @@ jobs:
           langfuse-project-id: ${{ vars.LANGFUSE_PROJECT_ID }}
 
       - name: Open the draft pull request
+        if: steps.guard.outputs.open-pulls == ''
         id: pr
         env:
           # The one hop that never had a choice: by default the built-in
@@ -298,6 +324,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Hand the pull request to the reviewer
+        if: steps.guard.outputs.open-pulls == ''
         id: handoff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -318,7 +345,7 @@ jobs:
           gh workflow run board-sync.yml -f "issue=$ISSUE_NUMBER" || true
 
       - name: Report back on the ticket
-        if: always()
+        if: always() && steps.guard.outputs.open-pulls == ''
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
@@ -329,8 +356,8 @@ jobs:
           retry=""
           if [ "$JOB_STATUS" = "failure" ]; then
             if [ -n "$PR_URL" ]; then
-              # The pull request exists. Only the hand-off failed, so a new
-              # implement run would build a second pull request.
+              # The pull request exists. Only the hand-off failed, and the
+              # guard would skip a new implement run.
               retry=" The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."
             else
               retry=" Re-add \`agent:implement\` to retry."
@@ -349,7 +376,7 @@ jobs:
           gh workflow run board-sync.yml -f "issue=$ISSUE_NUMBER" || true
 
       - name: Upload the Remote AFK run
-        if: always()
+        if: always() && steps.guard.outputs.open-pulls == ''
         continue-on-error: true
         uses: MattPereira/open-caddie/.github/actions/upload-remote-afk-run@main
         with:
@@ -357,7 +384,7 @@ jobs:
           status: ${{ job.status }}
 
       - name: Trace the Remote AFK run in Langfuse
-        if: always()
+        if: always() && steps.guard.outputs.open-pulls == ''
         continue-on-error: true
         uses: MattPereira/open-caddie/.github/actions/trace-remote-afk-run@main
         with:

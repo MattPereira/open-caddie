@@ -215,13 +215,13 @@ Judge by the diff, not by the PR's own description:
 1. **Reviewed by an agent that didn't build it.** The latest `agent-review.yml` verdict passes both axes, leaves no finding open, and covers every commit except merges from main. An Orca worker's PR has no such review yet: add `agent:review` to it.
 2. **Matches its ticket.** You read the diff yourself and found each "Done when" met.
 3. **Looks right.** For a visible UI change, you compared its before and after screenshots with the settled design. Without screenshots, the merge is the human's.
-4. **Green on current main.** The branch contains the latest `origin/main` (`gh pr update-branch <n>` if not) and `Merge gate` passed on that commit.
+4. **Green, and current where it overlaps.** `Merge gate` passed on the PR's head. Bring the branch up to date first (`gh pr update-branch <n>`), and wait for `Merge gate` on that commit, only when the PR overlaps with what main changed since it branched (`git diff --name-only <pr_head>...origin/main`). They overlap when main changed a file the PR changes or code the PR's code calls, or when both changed migrations, the lockfile or config.
 
 A PR that misses the bar goes back to an agent to fix, or to the human when the fix needs their decision.
 
 ### After your own merge
 
-A merge to main deploys to production, so merge one PR at a time and [wait for its deploy](#merge-and-clean-up) to succeed before the next.
+A merge to main deploys to production. Merge PRs that don't overlap with each other back to back, then [wait for the last one's deploy](#merge-and-clean-up) to succeed. A PR with a migration merges alone: wait for its deploy before the next.
 
 Then tell the human in one line what shipped, with the PR link, and its after screenshot for a UI change.
 

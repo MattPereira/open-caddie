@@ -14,6 +14,7 @@ export function passkeyOffer(
   method: SignInMethod | null,
   now: Date,
 ): PasskeyOffer | null {
+  if (process.env.NODE_ENV === "development") return null;
   if (!signedIn || signedIn.session.impersonatedBy) return null;
   if (method === null || method === "passkey") return null;
   const { id: signInId, createdAt } = signedIn.session;

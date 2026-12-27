@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 
-import { appPageIcons } from "@/components/layout/app-nav-items";
+import { CreatePageHeading } from "@/components/layout/create-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { PageHeading } from "@/components/layout/page-heading";
 import { ClubForm } from "../_components/club-form";
 
-export const metadata: Metadata = { title: "New Club" };
+export const metadata: Metadata = { title: "Create Club" };
 
 export default function NewClubPage() {
   return (
     <PageContent>
-      <PageHeading icon={appPageIcons.clubs}>New Club</PageHeading>
+      <CreatePageHeading noun="Club" />
       <ClubForm mode="create" />
     </PageContent>
   );

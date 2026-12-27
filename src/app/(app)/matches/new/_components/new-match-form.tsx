@@ -5,15 +5,13 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import {
-  CourseField,
-  type CourseChoice,
-} from "@/components/features/courses/course-field";
+import { CourseField } from "@/components/features/courses/course-field";
+import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
 import { FormPageActions } from "@/components/generic/form-page-actions";
 import { FormServerError } from "@/components/generic/form-server-error";
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   Form,
   FormControl,
@@ -21,7 +19,7 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { MatchFormatOptions } from "../../_components/match-format-options";
+import { matchFormatOptions } from "../../_components/match-format-options";
 import {
   MatchPlayersField,
   type MatchPlayerOption,
@@ -94,7 +92,7 @@ export function NewMatchForm({
       <form
         noValidate
         onSubmit={form.handleSubmit(submit)}
-        className="flex w-full max-w-xl flex-col gap-5"
+        className="flex w-full flex-col gap-5"
       >
         <FormField
           control={form.control}
@@ -103,14 +101,11 @@ export function NewMatchForm({
             <FormItem>
               <FormLabel className="text-base">Format</FormLabel>
               <FormControl>
-                <NativeSelect
+                <OptionSelect
                   {...field}
-                  onChange={(event) =>
-                    changeFormat(event.target.value as MatchFormat)
-                  }
-                >
-                  <MatchFormatOptions />
-                </NativeSelect>
+                  options={matchFormatOptions}
+                  onChange={changeFormat}
+                />
               </FormControl>
             </FormItem>
           )}
@@ -121,7 +116,7 @@ export function NewMatchForm({
         <MatchPlayersField players={players} legendClassName="text-base!" />
         <FormServerError />
         <FormPageActions
-          submitLabel="Create Match"
+          submitLabel="Create"
           cancelHref="/matches"
           isPending={isPending}
         />

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { passkeyOffer } from "./passkey-offer";
 
@@ -15,6 +15,10 @@ function sessionOf({ impersonatedBy }: { impersonatedBy?: string | null }) {
 const OWN_SESSION = sessionOf({ impersonatedBy: null });
 
 describe("passkeyOffer", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each(["google", "email"] as const)(
     "offers a passkey after signing in with %s",
     (method) => {
@@ -51,4 +55,22 @@ describe("passkeyOffer", () => {
       passkeyOffer(OWN_SESSION, "email", new Date("2026-12-24T13:00:00Z")),
     ).toBeNull();
   });
+
+  it("offers nothing on a local dev server", () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    expect(passkeyOffer(OWN_SESSION, "email", JUST_AFTER)).toBeNull();
+  });
+
+  it.each(["production", undefined])(
+    "offers a passkey when NODE_ENV is %s",
+    (nodeEnv) => {
+      vi.stubEnv("NODE_ENV", nodeEnv);
+
+      expect(passkeyOffer(OWN_SESSION, "email", JUST_AFTER)).toEqual({
+        playerId: "pat",
+        signInId: "session-1",
+      });
+    },
+  );
 });

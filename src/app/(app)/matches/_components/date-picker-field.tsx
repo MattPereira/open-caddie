@@ -1,8 +1,8 @@
 import { Calendar01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { DateCalendar } from "@/components/generic/date-calendar";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
@@ -47,14 +47,15 @@ export function DatePickerField({
           {selected ? formatDate(selected, "standard") : "Pick a date"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
+      <PopoverContent
+        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-0"
+        align="start"
+      >
+        <DateCalendar
           selected={selected}
           onSelect={(d) => {
             if (d) onChange(toIsoDate(d));
           }}
-          captionLayout="dropdown"
         />
       </PopoverContent>
     </Popover>

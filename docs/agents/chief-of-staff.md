@@ -136,6 +136,20 @@ Then end your turn: Orca wakes you when the worker has mail, and the guide cover
 - **worker_done**: `gh issue edit <n> --remove-label local-afk`. Then [decide who merges the PR](#decide-who-merges), and tell the human the outcome, the PR link and any open blockers.
 - **escalation**: follow the guide's recovery for its stop reason, and tell the human.
 
+**More work for a running worker.** Read how full its context is first, from the last line of:
+
+```bash
+orca terminal read --terminal <worker_handle> --json | jq -r '.. | strings' | grep -oE '\([0-9.]+%\)'
+```
+
+Over 50%, compact it before you send the work, so it keeps what it knows and has room for the rest:
+
+```bash
+orca terminal wait --terminal <worker_handle> --for tui-idle --timeout-ms 600000
+orca terminal send --terminal <worker_handle> --text "/compact keep <what the next work needs>"
+orca terminal wait --terminal <worker_handle> --for tui-idle --timeout-ms 600000
+```
+
 ### Split a spec
 
 You and the human split each spec in your session, because the cut decides how much runs in parallel and you are who later sees how it went. A HITL session that writes a spec stops at the spec: say so in its prompt.

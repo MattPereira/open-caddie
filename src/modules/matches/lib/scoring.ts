@@ -434,14 +434,18 @@ function getSideHoleResult(
   const playerResults = side.players.map((player) => {
     const score = player.scores.find((candidate) => candidate.hole === hole);
     const grossScore = score?.strokes ?? null;
-    const receivedStrokes = getReceivedStrokesOnHole({
-      totalReceivedStrokes: playerAllowances.get(player.id) ?? 0,
-      strokeIndex: score?.strokeIndex ?? null,
-    });
+    const strokeIndex = score?.strokeIndex ?? null;
+    const receivedStrokes =
+      strokeIndex == null
+        ? 0
+        : handicapStrokesOnHole(
+            playerAllowances.get(player.id) ?? 0,
+            strokeIndex,
+          );
 
     return {
       playerId: player.id,
-      strokeIndex: score?.strokeIndex ?? null,
+      strokeIndex,
       grossScore,
       receivedStrokes,
       netScore: grossScore == null ? null : grossScore - receivedStrokes,
@@ -474,18 +478,6 @@ function getSideHoleResult(
       }),
     ),
   };
-}
-
-function getReceivedStrokesOnHole({
-  totalReceivedStrokes,
-  strokeIndex,
-}: {
-  totalReceivedStrokes: number;
-  strokeIndex: number | null;
-}) {
-  if (strokeIndex == null) return 0;
-
-  return handicapStrokesOnHole(totalReceivedStrokes, strokeIndex);
 }
 
 function getWinningSideId(results: MatchPlaySideHoleResult[]) {

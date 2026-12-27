@@ -78,7 +78,7 @@ export function NewTournamentForm({
         />
         <FormServerError />
         <FormPageActions
-          submitLabel="Create Tournament"
+          submitLabel="Create"
           cancelHref="/tournaments"
           isPending={isPending}
         />

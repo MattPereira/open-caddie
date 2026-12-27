@@ -206,7 +206,7 @@ export function CourseCreateForm() {
                 Submitting…
               </>
             ) : (
-              "Create Course"
+              "Create"
             )}
           </Button>
         </div>

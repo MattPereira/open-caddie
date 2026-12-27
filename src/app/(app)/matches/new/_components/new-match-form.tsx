@@ -116,7 +116,7 @@ export function NewMatchForm({
         <MatchPlayersField players={players} legendClassName="text-base!" />
         <FormServerError />
         <FormPageActions
-          submitLabel="Create Match"
+          submitLabel="Create"
           cancelHref="/matches"
           isPending={isPending}
         />

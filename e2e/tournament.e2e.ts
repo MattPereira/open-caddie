@@ -29,7 +29,7 @@ test.describe("as a Platform Admin", () => {
     await page.getByRole("option", { name: "Season 2 (Current)" }).click();
     await expect(note).toBeHidden();
 
-    await page.getByRole("button", { name: "Create Tournament" }).click();
+    await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Date is required")).toBeVisible();
 
     await page.getByRole("button", { name: "Date", exact: true }).click();
@@ -38,7 +38,7 @@ test.describe("as a Platform Admin", () => {
     await page.getByRole("option", { name: /Pebble Beach Golf Links/ }).click();
     await page.getByRole("combobox", { name: "Tees" }).click();
     await page.getByRole("option", { name: "Blue, 6,801 yds" }).click();
-    await page.getByRole("button", { name: "Create Tournament" }).click();
+    await page.getByRole("button", { name: "Create", exact: true }).click();
 
     await expect(page).toHaveURL(/\/tournaments\/\d+(\?|$)/);
     await expect(page.getByText("Mulligan Mafia · Season 2")).toBeVisible();

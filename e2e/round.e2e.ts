@@ -24,7 +24,7 @@ async function createMatchWithJon(page: Page) {
   await page.getByRole("button", { name: "Add Player" }).click();
   await page.getByRole("combobox", { name: "Search Players" }).fill("jon ram");
   await page.getByRole("option", { name: /Jon Ram/ }).click();
-  await page.getByRole("button", { name: "Create Match" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page).toHaveURL(/\/matches\/\d+(\?|$)/);
 }
 
@@ -37,7 +37,7 @@ test("a Player creates a Match from the Matches list, already in it themselves",
   ).toBeVisible();
 
   await choosePebbleBeach(page);
-  await page.getByRole("button", { name: "Create Match" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
     page.getByText("Singles match play requires exactly 2 players."),
   ).toBeVisible();

@@ -42,25 +42,17 @@ function YourRound({
   activeRound: ActiveRound;
 }) {
   const isStarted = round.recordedStrokesCount > 0;
-  const playButton = (
-    <Button asChild size="2xl" className="w-full">
-      <Link href={playHref}>
-        <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
-        {isStarted ? "Finish your round" : "Play round"}
-      </Link>
-    </Button>
-  );
   return (
     <HomeSection title={isStarted ? "Round in Progress" : "Your Round"}>
       {isStarted ? (
-        <RoundScoresTable
-          rounds={[round]}
-          course={round.course}
-          footer={playButton}
-        />
-      ) : (
-        playButton
-      )}
+        <RoundScoresTable rounds={[round]} course={round.course} />
+      ) : null}
+      <Button asChild size="2xl" className="w-full">
+        <Link href={playHref}>
+          <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
+          {isStarted ? "Finish your round" : "Play round"}
+        </Link>
+      </Button>
     </HomeSection>
   );
 }

@@ -146,7 +146,7 @@ Over 50%, compact it before you send the work, so it keeps what it knows and has
 
 ```bash
 orca terminal wait --terminal <worker_handle> --for tui-idle --timeout-ms 600000
-orca terminal send --terminal <worker_handle> --text "/compact keep <what the next work needs>"
+orca terminal send --terminal <worker_handle> --text "/compact keep <what the next work needs>" --enter
 orca terminal wait --terminal <worker_handle> --for tui-idle --timeout-ms 600000
 ```
 

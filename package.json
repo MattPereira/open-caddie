@@ -49,6 +49,9 @@
     "chief:here": "node scripts/chief/address.ts here",
     "chief:tell": "node scripts/chief/address.ts tell",
     "chief:deployed": "node scripts/chief/deployed.ts",
+    "retro:runs": "node scripts/retro/runs.ts",
+    "retro:count": "node scripts/retro/runs.ts --count",
+    "retro:pull": "node scripts/retro/pull.ts",
     "prepare": "husky",
     "seed:images": "tsx scripts/seed/images/build.ts",
     "icons": "tsx scripts/icons/generate.ts"

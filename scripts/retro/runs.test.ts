@@ -1,9 +1,5 @@
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +15,13 @@ import {
   runsToCheck,
   runsToRetro,
 } from "./runs";
-import { listed, now, repoUrl, tracedSteps, workflowRun } from "./runs.fixtures";
+import {
+  listed,
+  now,
+  repoUrl,
+  tracedSteps,
+  workflowRun,
+} from "./runs.fixtures";
 
 const retroPage = (...runs: string[]) =>
   [
@@ -53,9 +55,9 @@ describe("retroedRuns", () => {
   });
 
   it("stops at the next key", () => {
-    expect(
-      retroedRuns("---\nruns:\n  - 5/1\nissues:\n  - 7/1\n---\n"),
-    ).toEqual(["5/1"]);
+    expect(retroedRuns("---\nruns:\n  - 5/1\nissues:\n  - 7/1\n---\n")).toEqual(
+      ["5/1"],
+    );
   });
 
   it("covers the runs a page skipped as clean too", () => {
@@ -108,11 +110,7 @@ describe("runsToRetro", () => {
   it("reads a run from before tracing shipped from its artifact", () => {
     expect(
       runsToRetro(
-        [
-          listed("3", "2026-12-10T10:00:00Z", [
-            "Upload the Remote Agent Run",
-          ]),
-        ],
+        [listed("3", "2026-12-10T10:00:00Z", ["Upload the Remote Agent Run"])],
         repoUrl,
         now,
       ),
@@ -234,7 +232,9 @@ describe("parseRunsArgs", () => {
   });
 
   it("rejects anything else", () => {
-    expect(() => parseRunsArgs(["--all"])).toThrow(/--count, not --all/);
+    expect(() => parseRunsArgs(["--all"])).toThrow(
+      "pnpm retro:runs takes only --count, not --all.",
+    );
   });
 });
 

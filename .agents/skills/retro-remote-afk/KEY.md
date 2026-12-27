@@ -28,7 +28,7 @@ A Retro reads traces through the [Langfuse MCP](https://langfuse.com/docs/api-an
      --header "Authorization: Bearer <secret key, sk-lf-...>"
    ```
 
-3. `runs.ts` reads the same URL and key from `~/.claude.json`, to weigh each run's context and cost. It looks under the main checkout first (`--scope local`, added there), then under the user.
+3. `pnpm retro:runs` reads the same URL and key from `~/.claude.json`, to weigh each run's context and cost. It looks under the main checkout first (`--scope local`, added there), then under the user.
 4. Check it: ask Claude Code for the traces tagged `run:<run-id>/<n>` of a recent Remote AFK run.
 
 If the key leaks, delete it in Langfuse and make another. It can read every trace, so treat it like the age key.

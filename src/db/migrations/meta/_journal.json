@@ -309,6 +309,13 @@
       "when": 1798325987120,
       "tag": "0043_delete_empty_rounds_without_an_event",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798327982547,
+      "tag": "0044_rounds_have_an_event",
+      "breakpoints": true
     }
   ]
 }

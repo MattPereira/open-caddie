@@ -1,16 +1,10 @@
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { watchDeploy } from "./deployed";
+import { retroCount, watchDeploy } from "./deployed";
 
 const SHA = "0d9ec7d0000000000000000000000000000000aa";
 
@@ -92,9 +86,57 @@ describe("watchDeploy", () => {
   });
 });
 
-const STRYKER_LEFT_OUT_AGENTS = !existsSync(
-  new URL("../../.agents", import.meta.url),
-);
+describe("retroCount", () => {
+  it("passes on the count, and what it left out", async () => {
+    expect(
+      await retroCount(async () => ({
+        stdout:
+          "7 Remote AFK runs waiting for a Retro, 2 clean.\nStart a Retro\n",
+        stderr: "Warning: Langfuse can't be reached (Langfuse answered 503).\n",
+      })),
+    ).toBe(
+      "7 Remote AFK runs waiting for a Retro, 2 clean.\nStart a Retro\nWarning: Langfuse can't be reached (Langfuse answered 503).",
+    );
+  });
+
+  it("says why when the count fails", async () => {
+    const failed = Object.assign(
+      new Error("Command failed: pnpm retro:count"),
+      {
+        stderr: "gh api failed:\nHTTP 502\n",
+      },
+    );
+    expect(await retroCount(() => Promise.reject(failed))).toBe(
+      "Couldn't count the Remote AFK runs waiting for a Retro: gh api failed:\nHTTP 502",
+    );
+  });
+
+  it.each([
+    ["printed nothing", { stderr: " \n" }],
+    ["never started", {}],
+  ])(
+    "falls back on the error's message when the count %s",
+    async (_, extra) => {
+      const failed = Object.assign(new Error("spawn pnpm ENOENT"), extra);
+      expect(await retroCount(() => Promise.reject(failed))).toBe(
+        "Couldn't count the Remote AFK runs waiting for a Retro: spawn pnpm ENOENT",
+      );
+    },
+  );
+
+  it("says so when the count takes too long", async () => {
+    const killed = Object.assign(
+      new Error("Command failed: pnpm retro:count"),
+      {
+        killed: true,
+        stderr: "",
+      },
+    );
+    expect(await retroCount(() => Promise.reject(killed))).toBe(
+      "Couldn't count the Remote AFK runs waiting for a Retro: it took over 45 seconds",
+    );
+  });
+});
 
 describe("the commands, on a machine without the wiki", () => {
   let home: string;
@@ -133,25 +175,11 @@ else { console.error("Unexpected gh call: " + call); process.exitCode = 1; }
   const NO_COUNT =
     "Couldn't count the Remote AFK runs waiting for a Retro: No Retro pages at ";
 
-  it.skipIf(STRYKER_LEFT_OUT_AGENTS)(
-    "chief:deployed prints the deploy, then why there is no count",
-    () => {
-      const { status, stdout } = run("./deployed.ts", SHA);
-      expect(stdout).toMatch(
-        new RegExp(`^deploy ${SHA} success\\n${NO_COUNT}`),
-      );
-      expect(status).toBe(0);
-    },
-  );
-
-  it.skipIf(STRYKER_LEFT_OUT_AGENTS)(
-    "the count alone says why it has none, and succeeds",
-    () => {
-      const { status, stdout } = run("./retro-count.ts");
-      expect(stdout).toMatch(new RegExp(`^${NO_COUNT}`));
-      expect(status).toBe(0);
-    },
-  );
+  it("chief:deployed prints the deploy, then why there is no count", () => {
+    const { status, stdout } = run("./deployed.ts", SHA);
+    expect(stdout).toMatch(new RegExp(`^deploy ${SHA} success\\n${NO_COUNT}`));
+    expect(status).toBe(0);
+  });
 
   it.each([[[]], [["0d9ec7d"]], [[SHA, SHA]]])(
     "chief:deployed refuses %j, since GitHub matches only a full sha",

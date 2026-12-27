@@ -78,22 +78,29 @@ describe("home heading order", () => {
 });
 
 describe("home Event hero", () => {
-  it("shows a Tournament's Club across from its date", () => {
-    const html = renderToStaticMarkup(
-      createElement(EventHeadlineCard, { event, today: "2026-12-27" }),
-    );
-
-    expect(html).toContain(`truncate">Mulligan Mafia</p>`);
-  });
-
-  it("shows no Club on a Match", () => {
-    const html = renderToStaticMarkup(
+  function renderHeadline(headlineEvent: HomeEvent) {
+    return renderToStaticMarkup(
       createElement(EventHeadlineCard, {
-        event: { ...event, kind: "match", title: "Four-Ball" },
+        event: headlineEvent,
         today: "2026-12-27",
       }),
     );
+  }
 
-    expect(html).not.toContain("truncate");
+  it("shows a Tournament's Club across from its date", () => {
+    expect(renderHeadline(event)).toMatch(
+      /<p[^>]*>Mulligan Mafia<\/p><p[^>]*>12\/27\/26<\/p>/,
+    );
+  });
+
+  it("shows no Club on a Match", () => {
+    const html = renderHeadline({
+      ...event,
+      kind: "match",
+      title: "Four-Ball",
+    });
+
+    expect(html).not.toMatch(/Four-Ball<\/p><p[^>]*>12\/27\/26<\/p>/);
+    expect(html).toContain("12/27/26");
   });
 });

@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Cancel01Icon, GolfHoleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -12,6 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { cn } from "@/lib/utils";
 import type { CourseChoice } from "./course-option";
 
@@ -19,17 +21,23 @@ export function CourseOptions({
   courses,
   value,
   onSelect,
+  canCreate,
   className,
   listClassName,
 }: {
   courses: CourseChoice[];
   value: string;
   onSelect: (course: CourseChoice) => void;
+  canCreate: boolean;
   className?: string;
   listClassName?: string;
 }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const clearSearch = () => {
+    setQuery("");
+    inputRef.current?.focus();
+  };
 
   return (
     <Command
@@ -57,17 +65,20 @@ export function CourseOptions({
             aria-label="Clear search"
             className="absolute right-1 bottom-0 text-muted-foreground"
             onKeyDown={keepEnterFromChoosingACourse}
-            onClick={() => {
-              setQuery("");
-              inputRef.current?.focus();
-            }}
+            onClick={clearSearch}
           >
             <HugeiconsIcon icon={Cancel01Icon} />
           </Button>
         ) : null}
       </div>
       <CommandList className={cn("mt-1 min-h-0", listClassName)}>
-        <CommandEmpty>No Courses match your search.</CommandEmpty>
+        <CommandEmpty>
+          <NoMatches
+            query={query}
+            canCreate={canCreate}
+            onClear={clearSearch}
+          />
+        </CommandEmpty>
         <CommandGroup>
           {courses.map((course) => (
             <CommandItem
@@ -95,6 +106,50 @@ export function CourseOptions({
         </CommandGroup>
       </CommandList>
     </Command>
+  );
+}
+
+function NoMatches({
+  query,
+  canCreate,
+  onClear,
+}: {
+  query: string;
+  canCreate: boolean;
+  onClear: () => void;
+}) {
+  const refreshOnReturn = useRefreshOnReturn();
+
+  return (
+    <div className="flex flex-col items-center gap-4 px-4">
+      <p className="max-w-full text-base wrap-anywhere text-muted-foreground">
+        No Courses match &ldquo;{query}&rdquo;.
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="xl"
+          onKeyDown={keepEnterFromChoosingACourse}
+          onClick={onClear}
+        >
+          Clear search
+        </Button>
+        {canCreate ? (
+          <Button asChild size="xl">
+            <Link
+              href="/courses/new"
+              target="_blank"
+              rel="noopener"
+              onKeyDown={keepEnterFromChoosingACourse}
+              onClick={refreshOnReturn}
+            >
+              New Course
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

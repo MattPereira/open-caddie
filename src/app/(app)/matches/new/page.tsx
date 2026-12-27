@@ -47,6 +47,7 @@ export default async function NewMatchPage() {
           }
           players={players}
           courses={courseChoices(courses, coursesWithTees)}
+          canCreateCourse={currentPlayer?.platformAdmin ?? false}
         />
       )}
     </PageContent>

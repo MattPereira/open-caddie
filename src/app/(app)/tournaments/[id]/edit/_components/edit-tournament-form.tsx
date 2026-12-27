@@ -31,6 +31,7 @@ export function EditTournamentForm({
   tournament,
   clubs,
   courses,
+  canCreateCourse,
 }: {
   tournament: {
     id: number;
@@ -42,6 +43,7 @@ export function EditTournamentForm({
   };
   clubs: ClubOption[];
   courses: CourseChoice[];
+  canCreateCourse: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<
@@ -83,6 +85,7 @@ export function EditTournamentForm({
           <TournamentFields
             clubs={clubs}
             courses={courses}
+            canCreateCourse={canCreateCourse}
             seasonField={<SeasonField clubs={clubs} />}
           />
           <FormServerError />

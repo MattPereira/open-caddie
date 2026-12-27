@@ -33,6 +33,7 @@ export default async function NewTournamentPage() {
         <NewTournamentForm
           clubs={clubs}
           courses={courseChoices(courses, coursesWithTees)}
+          canCreateCourse={player.platformAdmin}
         />
       )}
     </PageContent>

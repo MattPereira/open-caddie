@@ -10,12 +10,14 @@ export function CourseHero({
   courseName,
   courseImgUrl,
   date,
+  clubName,
   showLabel = false,
   className,
 }: {
   courseName: string | null;
   courseImgUrl: string | null;
   date?: Date | string | null;
+  clubName?: string;
   showLabel?: boolean;
   className?: string;
 }) {
@@ -47,6 +49,11 @@ export function CourseHero({
           {courseName ? (
             <p className="absolute bottom-0 left-0 p-4 text-xl font-medium text-white text-shadow-lg sm:p-5 sm:text-4xl">
               {courseName}
+            </p>
+          ) : null}
+          {clubName ? (
+            <p className="absolute top-0 left-0 max-w-3/4 truncate p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base">
+              {clubName}
             </p>
           ) : null}
           {formattedDate ? (

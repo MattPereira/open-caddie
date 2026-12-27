@@ -9,12 +9,7 @@ import {
 } from "@/modules/clubs";
 
 export const ClubFormSchema = z.object({
-  handle: z
-    .string()
-    .trim()
-    .min(1, "Web address is required")
-    .max(50)
-    .regex(/^[a-z0-9-]+$/, "Lowercase letters, numbers, and hyphens only"),
+  handle: z.string().min(1),
   name: z.string().trim().min(1, "Name is required").max(100),
   logo: z.union([z.url("Must be a valid URL").max(2048), z.literal("")]),
   pointRules: PointRulesSchema,

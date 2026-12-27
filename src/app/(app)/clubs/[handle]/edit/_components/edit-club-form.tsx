@@ -59,14 +59,8 @@ export function EditClubForm({ club }: { club: EditableClub }) {
         onSubmit={form.handleSubmit(submit)}
         className="flex flex-col gap-5"
       >
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <TextField<ClubFormValues> name="name" label="Name" maxLength={100} />
-          <TextField<ClubFormValues>
-            name="handle"
-            label="Web address"
-            readOnly
-            description="This can't be changed."
-          />
           <TextField<ClubFormValues>
             name="logo"
             label="Logo URL (optional)"

@@ -5,7 +5,7 @@ export const summarizeRun = (run: RemoteAfkRun): string => {
   const read =
     run.readFrom === "langfuse"
       ? `Langfuse, tag run:${run.id}`
-      : `artifact (${run.why}): pull.ts ${run.runId}`;
+      : `artifact (${run.why}): pnpm retro:pull ${run.runId}`;
   return `${run.id} ${run.workflow}, ${run.title}: ${run.conclusion}, ${run.startedAt}. ${run.url}\n  read from ${read}`;
 };
 
@@ -134,7 +134,9 @@ const outcomeReasons = (group: RetroGroup, facts: Facts): string[] => {
     ...pulls.flatMap((pull) => pull.labelled),
   ];
   const wasLabelled = (name: string, run: RemoteAfkRun | undefined) =>
-    labelled.some((label) => label.name === name && isAfterStart(label.at, run));
+    labelled.some(
+      (label) => label.name === name && isAfterStart(label.at, run),
+    );
   return [
     ...pulls
       .filter((pull) => pull.personCommits.some(isSince))
@@ -156,7 +158,10 @@ const isSampled = ({ runs }: RetroGroup): boolean =>
 
 type ClassifiedGroup = ReadGroup & { isSettled: boolean };
 
-const classifyGroups = (runs: RemoteAfkRun[], facts: Facts): ClassifiedGroup[] => {
+const classifyGroups = (
+  runs: RemoteAfkRun[],
+  facts: Facts,
+): ClassifiedGroup[] => {
   const medians = medianCosts(runs, facts);
   return groupByIssue(runs, facts.issuesOf).map((group) => {
     const matched = [

@@ -24,7 +24,7 @@ describe("summarizeRun", () => {
       now,
     );
     expect(summarizeRun(run)).toMatch(
-      /\n {2}read from artifact \(ran before tracing shipped\): pull\.ts 5$/,
+      /\n {2}read from artifact \(ran before tracing shipped\): pnpm retro:pull 5$/,
     );
   });
 });
@@ -61,7 +61,11 @@ describe("retroBatch", () => {
     const issueOf = (runId: number) => 100 + Math.ceil(runId / 3);
     const batch = retroBatch(
       runs.toReversed(),
-      facts({ issuesOf: new Map(runs.map((run) => [run.runId, [issueOf(Number(run.runId))]])) }),
+      facts({
+        issuesOf: new Map(
+          runs.map((run) => [run.runId, [issueOf(Number(run.runId))]]),
+        ),
+      }),
     );
     expect(ids(batch)).toEqual([
       [101, ["1/1", "2/1", "3/1"]],
@@ -154,10 +158,7 @@ describe("retroBatch", () => {
   });
 });
 
-const clean = (
-  runId: string,
-  over: Partial<RemoteAfkRun> = {},
-): RemoteAfkRun =>
+const clean = (runId: string, over: Partial<RemoteAfkRun> = {}): RemoteAfkRun =>
   ({
     ...waiting(`${runId}/1`, 10, runId),
     conclusion: "success",
@@ -187,9 +188,7 @@ describe("which groups a Retro reads", () => {
     const known = {
       issuesOf: new Map([["1", [7]]]),
       pullsOf: new Map([["1", [pull()]]]),
-      reviewOf: new Map([
-        ["1", { requestedChanges: false }],
-      ]),
+      reviewOf: new Map([["1", { requestedChanges: false }]]),
       usageOf: new Map([["1/1", { context: 90_000, cost: 1 }]]),
     };
     expect(retroBatch([run], facts(known))).toEqual({
@@ -218,9 +217,7 @@ describe("which groups a Retro reads", () => {
   it("reads a review that requested changes", () => {
     expect(
       reasonsFor([clean("1", { workflow: "review" })], {
-        reviewOf: new Map([
-          ["1", { requestedChanges: true }],
-        ]),
+        reviewOf: new Map([["1", { requestedChanges: true }]]),
       }),
     ).toEqual([["review requested changes"]]);
   });
@@ -253,7 +250,9 @@ describe("which groups a Retro reads", () => {
       expect(onIssue(BEFORE)).toEqual([]);
       expect(
         reasonsFor([clean("1")], {
-          pullsOf: new Map([["1", [pull({ labelled: [{ name, at: AFTER }] })]]]),
+          pullsOf: new Map([
+            ["1", [pull({ labelled: [{ name, at: AFTER }] })]],
+          ]),
         }),
       ).toEqual([[`labelled ${name}`]]);
     },
@@ -382,14 +381,18 @@ describe("which groups a Retro reads", () => {
   it("samples one clean group in five, the same on every call", () => {
     const runs = Array.from({ length: 10 }, (_, i) => clean(`${101 + i}`));
     const batch = retroBatch(runs, facts());
-    expect(batch.groups.map((group) => [group.runs[0].id, group.reasons])).toEqual(
-      [
-        ["105/1", ["clean sample"]],
-        ["110/1", ["clean sample"]],
-      ],
-    );
+    expect(
+      batch.groups.map((group) => [group.runs[0].id, group.reasons]),
+    ).toEqual([
+      ["105/1", ["clean sample"]],
+      ["110/1", ["clean sample"]],
+    ]);
     expect(batch.skipped).toHaveLength(8);
-    expect(retroBatch(runs.toReversed(), facts()).groups.map((g) => g.runs[0].id).toSorted()).toEqual(["105/1", "110/1"]);
+    expect(
+      retroBatch(runs.toReversed(), facts())
+        .groups.map((g) => g.runs[0].id)
+        .toSorted(),
+    ).toEqual(["105/1", "110/1"]);
   });
 
   it("leaves a clean group waiting while its PR is open", () => {
@@ -443,7 +446,11 @@ describe("summarizeBatch", () => {
     expect(
       summarizeBatch({
         groups: [
-          { issue: 40, runs: [run], reasons: ["review requested changes", "PR #70 closed unmerged"] },
+          {
+            issue: 40,
+            runs: [run],
+            reasons: ["review requested changes", "PR #70 closed unmerged"],
+          },
           { runs: [run], reasons: ["clean sample"] },
         ],
         skipped: [

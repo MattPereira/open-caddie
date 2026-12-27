@@ -30,7 +30,7 @@
     // later `shadcn add` diff stays small.
     "src/components/ui/**": ["exports", "types"],
   },
-  // Installed outside package.json: the Vercel CLI globally, systemd-run by
-  // the OS.
-  "ignoreBinaries": ["vercel", "systemd-run"],
+  // Installed outside package.json: the Vercel CLI and age globally,
+  // systemd-run by the OS.
+  "ignoreBinaries": ["vercel", "age", "systemd-run"],
 }

@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -317,10 +319,7 @@ describe("runSummary", () => {
       sessions: ["abc"],
     };
     expect(
-      runSummary(
-        "/archive/4/remote-afk-run.implement.implement.1",
-        manifest,
-      ),
+      runSummary("/archive/4/remote-afk-run.implement.implement.1", manifest),
     ).toBe(
       "/archive/4/remote-afk-run.implement.implement.1\n  Agent — Implement A Ticket / implement, issue 176: failure, 2026-11-28T10:00:00Z. https://github.com/o/r/actions/runs/4",
     );
@@ -409,5 +408,18 @@ describe("timeline", () => {
         ),
       ),
     ).toEqual(["21:04:23 result: Screenshot: [image]"]);
+  });
+});
+
+describe("the command", () => {
+  it("runs under plain node, and refuses an unknown option with its usage", () => {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("./pull.ts", import.meta.url)), "--bogus"],
+      { encoding: "utf8" },
+    );
+    expect(stderr).toMatch(/'--bogus'[^]*\n\nUsage: pnpm retro:pull \[run-id/);
+    expect(stdout).toBe("");
+    expect(status).toBe(1);
   });
 });

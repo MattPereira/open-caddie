@@ -11,16 +11,6 @@ const SCRIPTS_WITH_USAGE_ERROR_ARGS: Array<
     ["a", "b"],
     "Expected at most one date\n\nUsage: node .agents/skills/retro-human/conversations.ts",
   ],
-  [
-    "retro-remote-afk/pull.ts",
-    ["--help"],
-    "Usage: node .agents/skills/retro-remote-afk/pull.ts",
-  ],
-  [
-    "retro-remote-afk/runs.ts",
-    ["--bogus"],
-    "runs.ts takes only --count, not --bogus.",
-  ],
 ];
 
 describe("skill scripts run under plain node, so they use only erasable TypeScript and import no other .ts file", () => {

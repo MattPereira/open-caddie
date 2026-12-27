@@ -159,9 +159,7 @@ describe("loadFacts", () => {
               number: 70,
               state: "CLOSED",
               personCommits: ["2026-12-16T10:02:00Z"],
-              labelled: [
-                { name: "agent:blocked", at: "2026-12-16T10:04:00Z" },
-              ],
+              labelled: [{ name: "agent:blocked", at: "2026-12-16T10:04:00Z" }],
             },
           ],
         ],
@@ -208,7 +206,11 @@ describe("loadFacts", () => {
     ["both axes passed", verdict("1", "PASS", "PASS", LEFT), false],
     ["Standards failed", verdict("1", "CHANGES REQUESTED", "PASS"), true],
     ["Spec failed", verdict("1", "PASS", "CHANGES REQUESTED"), true],
-    ["it passed with its own fixes", verdict("1", "PASS", "PASS", FIXED), false],
+    [
+      "it passed with its own fixes",
+      verdict("1", "PASS", "PASS", FIXED),
+      false,
+    ],
   ])(
     "reads the review's verdict when %s",
     async (_, text, requestedChanges) => {

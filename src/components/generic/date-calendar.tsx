@@ -19,6 +19,7 @@ export function DateCalendar({
       onSelect={onSelect}
       captionLayout="dropdown"
       endMonth={endMonth}
+      className="[--cell-size:min(--spacing(11),12vw)] md:[--cell-size:--spacing(7)]"
     />
   );
 }

@@ -136,10 +136,13 @@ it("names the chosen Course on the field", () => {
   openPicker({ isMobile: true });
   const field = document.querySelector("button");
   expect(field?.textContent).toBe("Choose a Course");
+  expect(field?.getAttribute("aria-label")).toBeNull();
 
   act(() => option("Pebble Beach").click());
 
-  expect(document.querySelector("button")?.textContent).toBe("Pebble Beach");
+  const chosen = document.querySelector("button");
+  expect(chosen?.textContent).toBe("Pebble Beach");
+  expect(chosen?.getAttribute("aria-label")).toBe("Course, Pebble Beach");
   expect(byTestId("tee-dirty")?.textContent).toBe("true");
 });
 

@@ -57,6 +57,7 @@ export function CourseField({ courses }: { courses: CourseChoice[] }) {
           <FormControl>
             <Button
               ref={field.ref}
+              aria-label={selected ? `Course, ${selected.name}` : undefined}
               type="button"
               variant="outline"
               size="xl"

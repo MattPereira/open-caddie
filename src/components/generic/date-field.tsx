@@ -36,6 +36,11 @@ export function DateField() {
               <FormControl>
                 <Button
                   ref={field.ref}
+                  aria-label={
+                    field.value
+                      ? `Date, ${formatDate(field.value, "standard")}`
+                      : undefined
+                  }
                   type="button"
                   variant="outline"
                   size="xl"
@@ -54,7 +59,10 @@ export function DateField() {
                 </Button>
               </FormControl>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent
+              className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-0"
+              align="start"
+            >
               <DateCalendar
                 selected={fromIsoDate(field.value)}
                 onSelect={(date) => {

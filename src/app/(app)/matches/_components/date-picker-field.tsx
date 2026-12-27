@@ -47,7 +47,10 @@ export function DatePickerField({
           {selected ? formatDate(selected, "standard") : "Pick a date"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent
+        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-0"
+        align="start"
+      >
         <DateCalendar
           selected={selected}
           onSelect={(d) => {

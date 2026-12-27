@@ -6,14 +6,12 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
+import { FormPage } from "@/components/generic/form-page";
 import { ImageUploadField } from "@/components/generic/image-upload-field";
 import { TextField } from "@/components/generic/text-field";
 import { useFormSubmission } from "@/components/generic/use-form-submission";
 import { Button } from "@/components/ui/button";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -86,68 +84,62 @@ export function NewPlayerForm() {
   }
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex w-full flex-col gap-5"
-      >
-        <TextField<PlayerFormValues>
-          name="email"
-          label="Email"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          maxLength={254}
-          description="We'll email them a sign-in link."
-        />
-        <TextField<PlayerFormValues>
-          name="firstName"
-          label="First name"
-          autoComplete="off"
-          maxLength={50}
-        />
-        <TextField<PlayerFormValues>
-          name="lastName"
-          label="Last name"
-          autoComplete="off"
-          maxLength={50}
-        />
-        <FormField
-          control={form.control}
-          name="image"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-base">Photo (optional)</FormLabel>
-              <FormControl>
-                <ImageUploadField
-                  value={field.value || null}
-                  onChange={(url) => field.onChange(url ?? "")}
-                  pathPrefix={uploadFolder}
-                  uploadUrl={IMAGE_UPLOAD_URL}
-                  limits={IMAGE_UPLOAD_LIMITS}
-                  fallback={getInitials({
-                    firstName,
-                    lastName,
-                    username: null,
-                  })}
-                  disabled={isPending}
-                  onUploadingChange={setIsUploading}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <PlatformAdminField labelClassName="text-base" />
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Create"
-          cancelHref="/players"
-          isPending={isPending}
-          submitDisabled={isUploading}
-        />
-      </form>
-    </Form>
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Create"
+      cancelHref="/players"
+      isPending={isPending}
+      submitDisabled={isUploading}
+    >
+      <TextField<PlayerFormValues>
+        name="email"
+        label="Email"
+        type="email"
+        inputMode="email"
+        autoComplete="off"
+        maxLength={254}
+        description="We'll email them a sign-in link."
+      />
+      <TextField<PlayerFormValues>
+        name="firstName"
+        label="First name"
+        autoComplete="off"
+        maxLength={50}
+      />
+      <TextField<PlayerFormValues>
+        name="lastName"
+        label="Last name"
+        autoComplete="off"
+        maxLength={50}
+      />
+      <FormField
+        control={form.control}
+        name="image"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-base">Photo (optional)</FormLabel>
+            <FormControl>
+              <ImageUploadField
+                value={field.value || null}
+                onChange={(url) => field.onChange(url ?? "")}
+                pathPrefix={uploadFolder}
+                uploadUrl={IMAGE_UPLOAD_URL}
+                limits={IMAGE_UPLOAD_LIMITS}
+                fallback={getInitials({
+                  firstName,
+                  lastName,
+                  username: null,
+                })}
+                disabled={isPending}
+                onUploadingChange={setIsUploading}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <PlatformAdminField labelClassName="text-base" />
+    </FormPage>
   );
 }

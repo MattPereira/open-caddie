@@ -4,11 +4,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
+import { FormPage } from "@/components/generic/form-page";
 import { TextField } from "@/components/generic/text-field";
 import { useFormSubmission } from "@/components/generic/use-form-submission";
-import { Form } from "@/components/ui/form";
 import { countedRoundLimitFields } from "@/modules/clubs";
 import { updateClub } from "../../../actions";
 import {
@@ -53,33 +51,26 @@ export function EditClubForm({ club }: { club: EditableClub }) {
     });
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex flex-col gap-5"
-      >
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <TextField<ClubFormValues> name="name" label="Name" maxLength={100} />
-          <TextField<ClubFormValues>
-            name="logo"
-            label="Logo URL (optional)"
-            type="url"
-            inputMode="url"
-            placeholder="https://…"
-          />
-        </div>
-
-        <CountedRoundsFields control={form.control} />
-        <PointRulesFields control={form.control} />
-
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Save"
-          cancelHref={clubHref}
-          isPending={isPending}
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Save"
+      cancelHref={clubHref}
+      isPending={isPending}
+    >
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <TextField<ClubFormValues> name="name" label="Name" maxLength={100} />
+        <TextField<ClubFormValues>
+          name="logo"
+          label="Logo URL (optional)"
+          type="url"
+          inputMode="url"
+          placeholder="https://…"
         />
-      </form>
-    </Form>
+      </div>
+
+      <CountedRoundsFields control={form.control} />
+      <PointRulesFields control={form.control} />
+    </FormPage>
   );
 }

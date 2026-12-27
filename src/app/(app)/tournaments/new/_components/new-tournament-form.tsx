@@ -6,10 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
 import type { CourseChoice } from "@/components/features/courses/course-option";
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
+import { FormPage } from "@/components/generic/form-page";
 import { useFormSubmission } from "@/components/generic/use-form-submission";
-import { Form } from "@/components/ui/form";
 import {
   TournamentFields,
   type ClubOption,
@@ -58,24 +56,18 @@ export function NewTournamentForm({
     });
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex w-full flex-col gap-5"
-      >
-        <TournamentFields
-          clubs={clubs}
-          courses={courses}
-          seasonField={<NewSeasonField clubs={clubs} />}
-        />
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Create"
-          cancelHref="/tournaments"
-          isPending={isPending}
-        />
-      </form>
-    </Form>
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Create"
+      cancelHref="/tournaments"
+      isPending={isPending}
+    >
+      <TournamentFields
+        clubs={clubs}
+        courses={courses}
+        seasonField={<NewSeasonField clubs={clubs} />}
+      />
+    </FormPage>
   );
 }

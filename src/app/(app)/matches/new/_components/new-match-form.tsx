@@ -8,12 +8,10 @@ import { CourseField } from "@/components/features/courses/course-field";
 import type { CourseChoice } from "@/components/features/courses/course-option";
 import { TeesField } from "@/components/features/courses/tees-field";
 import { DateField } from "@/components/generic/date-field";
-import { FormPageActions } from "@/components/generic/form-page-actions";
-import { FormServerError } from "@/components/generic/form-server-error";
+import { FormPage } from "@/components/generic/form-page";
 import { useFormSubmission } from "@/components/generic/use-form-submission";
 import { OptionSelect } from "@/components/generic/option-select";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -79,39 +77,33 @@ export function NewMatchForm({
     });
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(submit)}
-        className="flex w-full flex-col gap-5"
-      >
-        <FormField
-          control={form.control}
-          name="format"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-base">Format</FormLabel>
-              <FormControl>
-                <OptionSelect
-                  {...field}
-                  options={matchFormatOptions}
-                  onChange={changeFormat}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        <DateField />
-        <CourseField courses={courses} />
-        <TeesField courses={courses} />
-        <MatchPlayersField players={players} legendClassName="text-base!" />
-        <FormServerError />
-        <FormPageActions
-          submitLabel="Create"
-          cancelHref="/matches"
-          isPending={isPending}
-        />
-      </form>
-    </Form>
+    <FormPage
+      form={form}
+      onSubmit={submit}
+      submitLabel="Create"
+      cancelHref="/matches"
+      isPending={isPending}
+    >
+      <FormField
+        control={form.control}
+        name="format"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-base">Format</FormLabel>
+            <FormControl>
+              <OptionSelect
+                {...field}
+                options={matchFormatOptions}
+                onChange={changeFormat}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <DateField />
+      <CourseField courses={courses} />
+      <TeesField courses={courses} />
+      <MatchPlayersField players={players} legendClassName="text-base!" />
+    </FormPage>
   );
 }

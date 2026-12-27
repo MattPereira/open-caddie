@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
 import { assertLocalConnection, type ConnectionEnv } from "./connection";
-import { WORKTREE_DATABASE_PREFIX } from "./env";
+import { WORKTREE_DATABASE_PREFIX, WORKTREE_E2E_DATABASE_PREFIX } from "./env";
 
 export type LocalDatabase = {
   name: string;
@@ -14,7 +14,9 @@ export type Owner = { pid: number; start?: string };
 
 type Stamp = { checkout?: string; owner?: Owner };
 
-const WORKTREE_DATABASE = new RegExp(`^${WORKTREE_DATABASE_PREFIX}[a-f0-9]+$`);
+const WORKTREE_DATABASE = new RegExp(
+  `^(${WORKTREE_DATABASE_PREFIX}|${WORKTREE_E2E_DATABASE_PREFIX})[a-f0-9]+$`,
+);
 const OWNED_DATABASE = /^oc_test_[a-f0-9]+_(template|w\d+)$/;
 const RUN_WORKER = /^(oc_test_[a-f0-9]+)_w\d+$/;
 

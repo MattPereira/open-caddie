@@ -38,7 +38,7 @@ Done when the server answers at its address and the human has a fresh link minte
 
 ## Cleanup
 
-Orca's archive hook (`orca.yaml`) drops a worktree's seed when Orca deletes the worktree. `pnpm db:prune` drops the rest: seeds whose worktree is gone, and test databases whose run was killed. Orca's setup hook runs it for every new worktree. It drops only databases named `oc_*`, and none with a connection. It judges staleness by the `COMMENT ON DATABASE` stamped on each database the tooling creates, naming what keeps it alive: a worktree's checkout path, or the process that created it.
+Orca's archive hook (`orca.yaml`) drops a worktree's seed and E2E database (`oc_e2e_<hash of its path>`) when Orca deletes the worktree. `pnpm db:prune` drops the rest: those whose worktree is gone, and test databases whose run was killed. Orca's setup hook runs it for every new worktree. It drops only databases named `oc_*`, and none with a connection. It judges staleness by the `COMMENT ON DATABASE` stamped on each database the tooling creates, naming what keeps it alive: a worktree's checkout path, or the process that created it.
 
 ## Setup, once per machine
 

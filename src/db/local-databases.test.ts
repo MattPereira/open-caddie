@@ -33,6 +33,17 @@ describe("staleDatabases", () => {
     ).toEqual(["oc_dev_aaa"]);
   });
 
+  it("drops a worktree's E2E database once the worktree is gone", () => {
+    expect(
+      stale([
+        database("oc_e2e_aaa", checkoutComment("/work/open-caddie/gone")),
+        database("oc_e2e_bbb", checkoutComment("/work/open-caddie/kept")),
+        database("oc_e2e_ccc", null),
+        database("open_caddie_e2e", checkoutComment("/work/open-caddie/gone")),
+      ]),
+    ).toEqual(["oc_e2e_aaa"]);
+  });
+
   it("drops a test run's databases once the process that made them is gone", () => {
     expect(
       stale([

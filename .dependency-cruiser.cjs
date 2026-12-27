@@ -69,12 +69,12 @@ module.exports = {
     {
       name: "seed-through-entrypoints",
       comment:
-        "The seed (scripts/seed/) builds its data through module entry points, like tests, so a storage change breaks only the module that owns it. It may read src/db/connection.ts, which holds the local-only database guard, src/db/env.ts, which loads the CLI env files, and src/db/local-databases.ts, which creates and drops whole local databases; none is storage.",
+        "The seed (scripts/seed/) builds its data through module entry points, like tests, so a storage change breaks only the module that owns it. It may read src/db/connection.ts, which holds the local-only database guard, src/db/env.ts, which loads the CLI env files, src/db/local-databases.ts, which creates and drops whole local databases, and src/db/prod-copy.ts, which checks the local copy of prod's migrations; none is storage.",
       severity: "error",
       from: { path: "^scripts/seed/" },
       to: {
         path: "^src/db/",
-        pathNot: "^src/db/(connection|env|local-databases)\\.ts$",
+        pathNot: "^src/db/(connection|env|local-databases|prod-copy)\\.ts$",
       },
     },
     {

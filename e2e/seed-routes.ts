@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const seedRoutesFile = join(tmpdir(), "open-caddie-e2e-seed-routes.txt");
+import { currentE2eServers } from "../scripts/dev/e2e-servers";
+
+export const seedRoutesFile = join(
+  tmpdir(),
+  currentE2eServers().seedRoutesName,
+);
 
 export function seededPath(title: string) {
   const paths = readFileSync(seedRoutesFile, "utf8")

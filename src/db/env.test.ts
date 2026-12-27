@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { worktreeDatabaseUrl } from "./env";
+import { worktreeDatabaseUrl, worktreeE2eDatabaseName } from "./env";
 
 const SEED = "postgresql:///open_caddie?host=/var/run/postgresql";
 const worktree = { path: "/work/orca/open-caddie/fix-login", linked: true };
@@ -52,5 +52,16 @@ describe("worktreeDatabaseUrl", () => {
   it("is idempotent, so child commands that reload the env keep the name", () => {
     const once = worktreeDatabaseUrl(SEED, worktree);
     expect(worktreeDatabaseUrl(once, worktree)).toBe(once);
+  });
+});
+
+describe("worktreeE2eDatabaseName", () => {
+  it("gives each worktree an E2E database of its own, apart from its seed", () => {
+    const names = [
+      worktreeE2eDatabaseName("/work/a"),
+      worktreeE2eDatabaseName("/work/b"),
+    ];
+    expect(names[0]).toMatch(/^oc_e2e_[a-f0-9]{16}$/);
+    expect(names[1]).not.toBe(names[0]);
   });
 });

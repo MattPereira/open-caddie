@@ -5,44 +5,36 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 export function HomeSection({
   title,
-  description,
-  href,
+  headingLevel: Heading = "h2",
+  link,
   children,
 }: {
   title: string;
-  description?: string;
-  href: string;
+  headingLevel?: "h1" | "h2";
+  link?: { href: string; text: string; label?: string };
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0">
-      <div className="flex h-11 items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-lg font-semibold">{title}</h2>
-        <div className="flex shrink-0 items-center">
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <Heading className="text-lg font-semibold">{title}</Heading>
+        {link ? (
           <Link
-            href={href}
-            aria-label={`See all, ${title}`}
-            className="flex h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            href={link.href}
+            aria-label={link.label}
+            className="relative flex shrink-0 items-center gap-0.5 rounded-sm text-sm text-muted-foreground transition-colors outline-none after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            See all
-            <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
+            {link.text}
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={16}
+              className="-mr-1"
+              aria-hidden
+            />
           </Link>
-        </div>
+        ) : null}
       </div>
-      {description ? (
-        <p className="-mt-1.5 mb-3 text-sm text-muted-foreground">
-          {description}
-        </p>
-      ) : null}
       {children}
     </section>
-  );
-}
-
-export function HomeRows({ children }: { children: ReactNode }) {
-  return (
-    <div className="divide-y overflow-hidden rounded-xl border bg-card">
-      {children}
-    </div>
   );
 }

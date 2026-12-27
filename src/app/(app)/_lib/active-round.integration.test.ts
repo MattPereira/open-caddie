@@ -67,62 +67,28 @@ describe("Home's active Round", () => {
     });
   });
 
-  it("shows an unstarted Round from the first hole", async () => {
+  it("carries an unstarted Round with nothing recorded", async () => {
     const {
-      players: [{ player }],
+      players: [{ player, round }],
     } = await fixtures.match(1, { date: TODAY });
 
     expect(await activeFor(player.id)).toMatchObject({
-      strokes: 0,
-      toPar: 0,
-      thru: 0,
-      nextHole: 1,
+      round: { id: round.id, recordedStrokesCount: 0 },
     });
   });
 
-  it("totals the holes scored so far against their par, and names the next hole", async () => {
+  it("carries the scores recorded so far, whichever holes they are on", async () => {
     const {
       players: [{ player, round }],
     } = await fixtures.match(1, { date: TODAY });
     await fixtures.scores(round.id, [
       { hole: 1, strokes: 5 },
       { hole: 2, strokes: 4 },
-      { hole: 3, strokes: 4 },
       { hole: 5, strokes: 3 },
     ]);
 
-    const active = await activeFor(player.id);
-
-    expect(active).toMatchObject({
-      strokes: 16,
-      toPar: 1,
-      thru: 4,
-      nextHole: 4,
-    });
-    expect(active?.holes.slice(0, 5).map((hole) => hole.strokes)).toEqual([
-      5,
-      4,
-      4,
-      null,
-      3,
-    ]);
-  });
-
-  it("names the first unscored hole next, even with later holes scored", async () => {
-    const {
-      players: [{ player, round }],
-    } = await fixtures.match(1, { date: TODAY });
-    await fixtures.scores(
-      round.id,
-      Array.from({ length: 17 }, (_, index) => ({
-        hole: index + 2,
-        strokes: 4,
-      })),
-    );
-
     expect(await activeFor(player.id)).toMatchObject({
-      thru: 17,
-      nextHole: 1,
+      round: { id: round.id, recordedStrokesCount: 3, totalStrokes: 12 },
     });
   });
 });

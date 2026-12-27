@@ -17,6 +17,8 @@ export type LeaderboardEntry<T extends LeaderboardRound> = {
   round: T;
   thru: number;
   netToPar: number;
+  position: number;
+  tied: boolean;
 };
 
 export function tournamentLeaderboard<T extends LeaderboardRound>(
@@ -31,7 +33,17 @@ export function tournamentLeaderboard<T extends LeaderboardRound>(
         b.thru - a.thru ||
         a.round.totalStrokes - b.round.totalStrokes ||
         comparePlayers(a.round, b.round),
-    );
+    )
+    .map((entry, _, entries) => {
+      const tiedWith = entries.filter(
+        ({ netToPar }) => netToPar === entry.netToPar,
+      );
+      return {
+        ...entry,
+        position: entries.indexOf(tiedWith[0]) + 1,
+        tied: tiedWith.length > 1,
+      };
+    });
 }
 
 export function formatNetToPar(netToPar: number) {

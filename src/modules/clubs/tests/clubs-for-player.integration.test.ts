@@ -13,7 +13,12 @@ describe("A Player's Clubs", () => {
     await fixtures.tournamentPlayer(await fixtures.tournament(), player);
 
     expect(await getClubsForPlayer(player.id)).toEqual([
-      { id: club.id, handle: club.handle, name: club.name },
+      {
+        id: club.id,
+        handle: club.handle,
+        name: club.name,
+        logo: null,
+      },
     ]);
   });
 });

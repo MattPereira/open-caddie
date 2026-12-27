@@ -7,6 +7,7 @@ import { type ConnectionEnv, isLocalConnection } from "./connection";
 
 const SEED_DATABASE = "open_caddie";
 export const WORKTREE_DATABASE_PREFIX = "oc_dev_";
+export const WORKTREE_E2E_DATABASE_PREFIX = "oc_e2e_";
 
 export type Checkout = { path: string; linked: boolean };
 
@@ -43,8 +44,15 @@ export function worktreeDatabaseUrl(
 }
 
 export function worktreeDatabaseName(checkoutPath: string) {
-  const hash = createHash("sha256").update(checkoutPath).digest("hex");
-  return `${WORKTREE_DATABASE_PREFIX}${hash.slice(0, 16)}`;
+  return `${WORKTREE_DATABASE_PREFIX}${checkoutHash(checkoutPath)}`;
+}
+
+export function worktreeE2eDatabaseName(checkoutPath: string) {
+  return `${WORKTREE_E2E_DATABASE_PREFIX}${checkoutHash(checkoutPath)}`;
+}
+
+function checkoutHash(checkoutPath: string) {
+  return createHash("sha256").update(checkoutPath).digest("hex").slice(0, 16);
 }
 
 export function currentCheckout(root = process.cwd()): Checkout {

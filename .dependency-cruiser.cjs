@@ -69,18 +69,18 @@ module.exports = {
     {
       name: "seed-through-entrypoints",
       comment:
-        "The seed (scripts/seed/) builds its data through module entry points, like tests, so a storage change breaks only the module that owns it. It may read src/db/connection.ts, which holds the local-only database guard, src/db/env.ts, which loads the CLI env files, and src/db/local-databases.ts, which creates and drops whole local databases; none is storage.",
+        "The seed (scripts/seed/) builds its data through module entry points, like tests, so a storage change breaks only the module that owns it. It may read src/db/connection.ts, which holds the local-only database guard, src/db/env.ts, which loads the CLI env files, src/db/local-databases.ts, which creates and drops whole local databases, and src/db/prod-copy.ts, which checks the local copy of prod's migrations; none is storage.",
       severity: "error",
       from: { path: "^scripts/seed/" },
       to: {
         path: "^src/db/",
-        pathNot: "^src/db/(connection|env|local-databases)\\.ts$",
+        pathNot: "^src/db/(connection|env|local-databases|prod-copy)\\.ts$",
       },
     },
     {
       name: "e2e-is-a-black-box",
       comment:
-        "E2e tests drive the app through URLs and the DOM only, so they survive refactors. Setup that needs app code shells out to a pnpm script.",
+        "E2e tests drive the app through URLs and the DOM only, so they survive refactors. Setup that needs app code shells out to a pnpm script. The servers' ports and database name, which aren't app code, come from scripts/dev/e2e-servers.ts.",
       severity: "error",
       from: { path: "^e2e/" },
       to: { path: "^src/" },

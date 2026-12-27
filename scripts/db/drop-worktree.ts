@@ -2,6 +2,7 @@ import {
   currentCheckout,
   loadDatabaseUrl,
   worktreeDatabaseName,
+  worktreeE2eDatabaseName,
 } from "@/db/env";
 import { dropWorktreeDatabase } from "@/db/local-databases";
 
@@ -14,6 +15,11 @@ if (!checkout.linked) {
   process.exit(0);
 }
 const url = new URL(loadDatabaseUrl());
-url.pathname = `/${worktreeDatabaseName(checkout.path)}`;
-await dropWorktreeDatabase(url.toString(), process.env);
-console.log(`Dropped ${url.pathname.slice(1)} (${checkout.path}).`);
+for (const name of [
+  worktreeDatabaseName(checkout.path),
+  worktreeE2eDatabaseName(checkout.path),
+]) {
+  url.pathname = `/${name}`;
+  await dropWorktreeDatabase(url.toString(), process.env);
+  console.log(`Dropped ${name} (${checkout.path}).`);
+}

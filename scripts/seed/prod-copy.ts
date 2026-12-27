@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 
+import { exitUnlessProdCopyIsCurrent } from "@/db/prod-copy";
+
 import { requireProdCopyUrl } from "./local";
 import { PROD_COPY_DATABASE } from "./prod-copy-url";
 
@@ -24,11 +26,13 @@ serverUrl.pathname = "/postgres";
 
 const [command, ...rest] = process.argv.slice(2);
 if (command === "copy") await copy();
-else if (command === "dev")
+else if (command === "dev") {
+  await exitUnlessProdCopyIsCurrent(copyUrl);
   await run("next", ["dev"], copyUrl).catch(ignoreInterrupt);
-else if (command === "sign-in")
+} else if (command === "sign-in") {
+  await exitUnlessProdCopyIsCurrent(copyUrl);
   await run("pnpm", ["-s", "db:sign-in", ...rest], copyUrl);
-else
+} else
   throw new Error(
     "Usage: tsx scripts/seed/prod-copy.ts <copy | dev | sign-in>",
   );

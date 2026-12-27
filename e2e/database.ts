@@ -1,16 +1,19 @@
 import { execFileSync } from "node:child_process";
 
+import { currentE2eServers } from "../scripts/dev/e2e-servers";
+
+const { port, unreachablePort, databaseUrl } = currentE2eServers();
+
 export const e2eDatabaseEnv = {
-  DATABASE_URL:
-    process.env.E2E_DATABASE_URL ??
-    "postgresql:///open_caddie_e2e?host=/var/run/postgresql",
+  DATABASE_URL: databaseUrl,
   DATABASE_DRIVER: "node-postgres",
   DATABASE_LOCAL_SOCKET: "",
 };
 
 export const E2E_GOOGLE_CLIENT_ID = "e2e-google-client";
 
-export const unreachableDatabaseOrigin = "http://localhost:3101";
+export const e2eOrigin = `http://localhost:${port}`;
+export const unreachableDatabaseOrigin = `http://localhost:${unreachablePort}`;
 
 export const unreachableDatabaseEnv = {
   ...e2eDatabaseEnv,

@@ -2,12 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 
 import {
   E2E_GOOGLE_CLIENT_ID,
+  e2eOrigin,
   e2eDatabaseEnv,
   unreachableDatabaseEnv,
   unreachableDatabaseOrigin,
 } from "./e2e/database";
 
-const PORT = 3100;
+const PORT = new URL(e2eOrigin).port;
 const CI = !!process.env.CI;
 const phone = devices["Pixel 7"];
 
@@ -17,7 +18,7 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   reporter: CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: e2eOrigin,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: {
@@ -42,7 +43,7 @@ export default defineConfig({
   webServer: [
     {
       command: `rm -rf .next/cache/fetch-cache && next start --port ${PORT}`,
-      url: `http://localhost:${PORT}/robots.txt`,
+      url: `${e2eOrigin}/robots.txt`,
       env: { ...e2eDatabaseEnv, AUTH_GOOGLE_ID: E2E_GOOGLE_CLIENT_ID },
     },
     {

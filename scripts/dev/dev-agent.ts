@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  AGENT_PORT_TRIES,
   AGENT_SERVER_DIR,
   type AgentServerDatabase,
   type AgentServerState,
@@ -24,6 +25,7 @@ import {
   stateFile,
 } from "./dev-agent-server";
 import { currentCheckout } from "@/db/env";
+import { exitUnlessProdCopyIsCurrent } from "@/db/prod-copy";
 
 import {
   ensureWorktreeSeed,
@@ -50,13 +52,11 @@ async function start(database: AgentServerDatabase) {
         `This checkout's agent server already runs on the ${running.database} database, at ${running.url}. Run \`pnpm dev:agent stop\` first.`,
       );
     }
+    if (database === "prod") await prodEnv();
     return report(await waitUntilReady(), idleMs);
   }
 
-  const env =
-    database === "prod"
-      ? { ...process.env, DATABASE_URL: requireProdCopyUrl() }
-      : await seedEnv();
+  const env = database === "prod" ? await prodEnv() : await seedEnv();
   const port = await freePort(agentServerPort(realpathSync(root)));
   mkdirSync(join(root, AGENT_SERVER_DIR), { recursive: true });
   const log = openSync(logFile(root), "w");
@@ -75,6 +75,12 @@ async function start(database: AgentServerDatabase) {
   let exited = false;
   supervisor.on("exit", () => (exited = true));
   report(await waitUntilReady(() => exited), idleMs);
+}
+
+async function prodEnv() {
+  const copyUrl = requireProdCopyUrl();
+  await exitUnlessProdCopyIsCurrent(copyUrl);
+  return { ...process.env, DATABASE_URL: copyUrl };
 }
 
 async function seedEnv() {
@@ -266,10 +272,12 @@ function resetUnit(unit: string) {
 }
 
 async function freePort(preferred: number) {
-  for (let port = preferred; port < preferred + 50; port++) {
+  for (let port = preferred; port < preferred + AGENT_PORT_TRIES; port++) {
     if (await canListen(port)) return port;
   }
-  throw new Error(`No free port in ${preferred}-${preferred + 49}`);
+  throw new Error(
+    `No free port in ${preferred}-${preferred + AGENT_PORT_TRIES - 1}`,
+  );
 }
 
 function canListen(port: number) {

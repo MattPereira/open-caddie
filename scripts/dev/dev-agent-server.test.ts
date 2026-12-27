@@ -23,13 +23,13 @@ describe("agentServerPort", () => {
     expect(agentServerPort(a)).not.toBe(agentServerPort(b));
   });
 
-  it("stays in 3100-3999, clear of 3000 and the Bug Report ports", () => {
+  it("stays in 3200-3999, clear of 3000 and the main checkout's E2E ports", () => {
     const ports = Array.from({ length: 2000 }, (_, i) =>
       agentServerPort(`/checkout-${i}`),
     );
-    expect(Math.min(...ports)).toBeGreaterThanOrEqual(3100);
+    expect(Math.min(...ports)).toBeGreaterThanOrEqual(3200);
     expect(Math.max(...ports)).toBeLessThanOrEqual(3999);
-    expect(new Set(ports).size).toBeGreaterThan(800);
+    expect(new Set(ports).size).toBeGreaterThan(700);
   });
 });
 

@@ -20,8 +20,9 @@ export const stateFile = (root: string) =>
 export const logFile = (root: string) =>
   join(root, AGENT_SERVER_DIR, "server.log");
 
-const PORT_BASE = 3100;
-const PORT_RANGE = 900;
+const PORT_BASE = 3200;
+const PORT_RANGE = 800;
+export const AGENT_PORT_TRIES = 50;
 
 export function agentServerPort(checkoutPath: string) {
   const hash = createHash("sha256").update(checkoutPath).digest();

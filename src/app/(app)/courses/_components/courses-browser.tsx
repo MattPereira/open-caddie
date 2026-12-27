@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 
 import { CardGrid } from "@/components/generic/card-grid";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CourseCard } from "@/components/features/courses/course-card";
 import { SearchInput } from "@/components/generic/search-input";
@@ -41,27 +40,18 @@ export function CoursesBrowser({ courses }: { courses: Course[] }) {
 
       {courses.length === 0 ? (
         <EmptyCoursesState message="No courses are available yet." />
+      ) : filtered.length === 0 ? (
+        <EmptyCoursesState message="No courses match your search." />
       ) : (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-normal">Courses</h2>
-            <Badge variant="secondary">{courses.length}</Badge>
-          </div>
-
-          {filtered.length === 0 ? (
-            <EmptyCoursesState message="No courses match your search." />
-          ) : (
-            <CardGrid>
-              {filtered.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  href={`/courses/${encodeURIComponent(course.handle)}`}
-                />
-              ))}
-            </CardGrid>
-          )}
-        </section>
+        <CardGrid>
+          {filtered.map((course) => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              href={`/courses/${encodeURIComponent(course.handle)}`}
+            />
+          ))}
+        </CardGrid>
       )}
     </div>
   );

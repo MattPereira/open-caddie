@@ -7,7 +7,7 @@ test.use({ role: "unattachedPlayer" });
 async function openNewMatch(page: Page) {
   await page.goto("/matches");
   await expectHydrated(page);
-  await page.getByRole("link", { name: "New Match" }).click();
+  await page.getByRole("link", { name: "Create Match" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "New Match" }),
   ).toBeVisible();

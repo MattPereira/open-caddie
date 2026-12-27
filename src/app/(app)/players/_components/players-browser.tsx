@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { UserCircleIcon } from "@hugeicons/core-free-icons";
 
 import { CardGrid } from "@/components/generic/card-grid";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerCard } from "@/components/features/players/player-card";
 import { displayName } from "@/modules/players";
@@ -40,27 +39,18 @@ export function PlayersBrowser({ players }: { players: Player[] }) {
 
       {players.length === 0 ? (
         <EmptyPlayersState message="No players are available yet." />
+      ) : filtered.length === 0 ? (
+        <EmptyPlayersState message="No players match your search." />
       ) : (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-normal">Players</h2>
-            <Badge variant="secondary">{players.length}</Badge>
-          </div>
-
-          {filtered.length === 0 ? (
-            <EmptyPlayersState message="No players match your search." />
-          ) : (
-            <CardGrid>
-              {filtered.map((player) => (
-                <PlayerCard
-                  key={player.id}
-                  player={player}
-                  href={`/players/${encodeURIComponent(player.id)}`}
-                />
-              ))}
-            </CardGrid>
-          )}
-        </section>
+        <CardGrid>
+          {filtered.map((player) => (
+            <PlayerCard
+              key={player.id}
+              player={player}
+              href={`/players/${encodeURIComponent(player.id)}`}
+            />
+          ))}
+        </CardGrid>
       )}
     </div>
   );

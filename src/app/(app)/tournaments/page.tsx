@@ -23,10 +23,9 @@ export default async function TournamentsPage() {
     <PageContent>
       <ListPageHeading
         icon={appPageIcons.tournaments}
-        description="Select a tournament to see the winners"
         create={
           currentPlayer?.platformAdmin
-            ? { label: "New Tournament", href: "/tournaments/new" }
+            ? { noun: "Tournament", href: "/tournaments/new" }
             : null
         }
       >

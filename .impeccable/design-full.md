@@ -267,6 +267,7 @@ Quiet and compact; the press is felt as a 1px drop.
 - **Primary:**
   - Fairway Green fill with Fairway Green Ink text, 14px medium, 32px tall, 10px horizontal padding, 16px icons.
   - `xl` (48px) and `2xl` (56px) sizes are for prominent on-course actions such as "Play round".
+  - `lg` (36px) is for the create button beside a list page heading. It reads "Create", and its accessible name adds the noun ("Create Match").
 - **Outline:** white with a Card Line Taupe border; hover fills Caddie Bag Taupe. In dark mode it is white at 30%.
 - **Ghost:** transparent; hover fills Caddie Bag Taupe.
 - **Destructive:** Hazard Red text on a 10% red tint, never a solid red fill.
@@ -291,7 +292,7 @@ Quiet and compact; the press is felt as a 1px drop.
 
 ### Inputs / Fields
 
-- **Style:** a 1px Card Line Taupe stroke on a transparent fill, 10px radius, 32px tall. Text is 16px on mobile, to prevent iOS zoom, and 14px from `md`.
+- **Style:** a 1px Card Line Taupe stroke on a transparent fill, 10px radius, 32px tall (search: 36px, matching the `lg` create button in a list page heading). Text is 16px on mobile, to prevent iOS zoom, and 14px from `md`.
 - **Focus:** the border turns Focus Taupe, with a 3px ring at 50%.
 - **Error / Disabled:** errors get a Hazard Red border and a 20% red ring. Disabled fields drop to 50% opacity on a muted fill.
 

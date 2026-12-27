@@ -4,7 +4,7 @@ import { appPageIcons } from "@/components/layout/app-nav-items";
 import { PageContent } from "@/components/layout/page-content";
 import { PageHeading } from "@/components/layout/page-heading";
 import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
-import { AddPlayerButton } from "./_components/add-player-button";
+import { CreatePlayerButton } from "./_components/create-player-button";
 import { PlayersBrowser } from "./_components/players-browser";
 
 export const metadata: Metadata = {
@@ -21,19 +21,13 @@ export default async function PlayersPage() {
 
   return (
     <PageContent>
-      <div className="flex items-start gap-2">
-        <PageHeading
-          icon={appPageIcons.players}
-          description="Select a player to view their round history"
-        >
-          Players
-        </PageHeading>
-        {currentPlayer?.platformAdmin ? (
-          <div className="ml-auto">
-            <AddPlayerButton />
-          </div>
-        ) : null}
-      </div>
+      <PageHeading
+        icon={appPageIcons.players}
+        count={players.length}
+        action={currentPlayer?.platformAdmin ? <CreatePlayerButton /> : null}
+      >
+        Players
+      </PageHeading>
       <PlayersBrowser players={players} />
     </PageContent>
   );

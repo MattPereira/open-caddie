@@ -19,8 +19,7 @@ export default async function MatchesPage() {
     <PageContent>
       <ListPageHeading
         icon={appPageIcons.matches}
-        description="Select a match to see the results"
-        create={{ label: "New Match", href: "/matches/new" }}
+        create={{ noun: "Match", href: "/matches/new" }}
       >
         Matches
       </ListPageHeading>

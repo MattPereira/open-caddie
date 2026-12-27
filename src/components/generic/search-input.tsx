@@ -27,6 +27,7 @@ export function SearchInput({
         <HugeiconsIcon icon={Search01Icon} size={16} aria-hidden />
       </span>
       <Input
+        size="lg"
         {...props}
         type="search"
         onChange={(event) => onValueChange(event.target.value)}

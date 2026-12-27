@@ -16,7 +16,7 @@ import {
 } from "@/modules/players/server";
 import { NewMatchForm } from "./_components/new-match-form";
 
-export const metadata: Metadata = { title: "New Match" };
+export const metadata: Metadata = { title: "Create Match" };
 
 export default async function NewMatchPage() {
   const signedInPlayer = await getSignedInPlayer();
@@ -33,7 +33,7 @@ export default async function NewMatchPage() {
 
   return (
     <PageContent>
-      <PageHeading icon={appPageIcons.matches}>New Match</PageHeading>
+      <PageHeading icon={appPageIcons.matches}>Create Match</PageHeading>
       {courses.length === 0 ? (
         <EventNeeds
           event="Match"

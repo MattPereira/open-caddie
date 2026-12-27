@@ -10,7 +10,7 @@ test.describe("as a Platform Admin", () => {
     await expectHydrated(page);
     await page.getByRole("link", { name: "Create Tournament" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "New Tournament" }),
+      page.getByRole("heading", { level: 1, name: "Create Tournament" }),
     ).toBeVisible();
 
     await page.getByRole("combobox", { name: "Club" }).click();

@@ -9,7 +9,7 @@ async function openNewMatch(page: Page) {
   await expectHydrated(page);
   await page.getByRole("link", { name: "Create Match" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "New Match" }),
+    page.getByRole("heading", { level: 1, name: "Create Match" }),
   ).toBeVisible();
 }
 

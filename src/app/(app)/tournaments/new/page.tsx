@@ -11,7 +11,7 @@ import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { NewTournamentForm } from "./_components/new-tournament-form";
 
-export const metadata: Metadata = { title: "New Tournament" };
+export const metadata: Metadata = { title: "Create Tournament" };
 
 export default async function NewTournamentPage() {
   const player = await getCurrentPlayer();
@@ -25,7 +25,9 @@ export default async function NewTournamentPage() {
 
   return (
     <PageContent>
-      <PageHeading icon={appPageIcons.tournaments}>New Tournament</PageHeading>
+      <PageHeading icon={appPageIcons.tournaments}>
+        Create Tournament
+      </PageHeading>
       {courses.length === 0 ? (
         <EventNeeds event="Tournament" needs="Course" canCreate />
       ) : clubs.length === 0 ? (

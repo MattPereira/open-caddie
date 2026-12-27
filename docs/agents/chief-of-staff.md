@@ -34,11 +34,11 @@ When Triage builds up, offer to clear it by following the `prioritize` skill's `
 
 ## Handle a trouble report
 
-A message titled `Trouble: ...` means the environment cost a session a retry or a workaround. The session has carried on, so it needs no reply.
+A message titled `Trouble: ...` needs no reply: the session has carried on.
 
 1. Add the report to `solo/open-caddie/environment-trouble.md` in the wiki, under its problem, matched by meaning: the date, the ticket or PR, the error, what the session did instead, and any outcome it changed.
-2. Check the problem, with all its sightings, against [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Below the bar, it stays on the page.
-3. Once it clears the bar, bring it to the human with its sightings and your recommendation. File an issue or build a fix only on their go.
+2. Check the problem, counting its sightings in Retro pages and `retro-finding` issues too, against [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Below the bar, it stays on the page.
+3. Once it clears the bar, bring it to the human with its sightings and your recommendation. Only on their go, file it as a Finding, labelled `retro-finding`, or build a fix.
 
 ## Route by what's left to decide
 

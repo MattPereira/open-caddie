@@ -23,10 +23,10 @@ export default async function CoursesPage() {
     <PageContent>
       <ListPageHeading
         icon={appPageIcons.courses}
-        description="Select a course to see player records"
+        count={courses.length}
         create={
           currentPlayer?.platformAdmin
-            ? { label: "New Course", href: "/courses/new" }
+            ? { noun: "Course", href: "/courses/new" }
             : null
         }
       >

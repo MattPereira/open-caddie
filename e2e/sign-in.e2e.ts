@@ -131,7 +131,7 @@ test.describe("as a Platform Admin", () => {
     await expectSignedInAtHome(page, role);
     await page.goto("/tournaments");
     await expect(
-      page.getByRole("link", { name: "New Tournament" }),
+      page.getByRole("link", { name: "Create Tournament" }),
     ).toBeVisible();
   });
 });

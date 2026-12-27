@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 
 import { CardGrid } from "@/components/generic/card-grid";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ClubCard, type ClubCardClub } from "./club-card";
 import { SearchInput } from "@/components/generic/search-input";
@@ -34,31 +33,22 @@ export function ClubsBrowser({ clubs }: { clubs: ClubCardClub[] }) {
             No clubs yet.
           </CardContent>
         </Card>
+      ) : filtered.length === 0 ? (
+        <Card className="border-dashed">
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            No clubs match your search.
+          </CardContent>
+        </Card>
       ) : (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-normal">Clubs</h2>
-            <Badge variant="secondary">{clubs.length}</Badge>
-          </div>
-
-          {filtered.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No clubs match your search.
-              </CardContent>
-            </Card>
-          ) : (
-            <CardGrid>
-              {filtered.map((club) => (
-                <ClubCard
-                  key={club.handle}
-                  club={club}
-                  href={`/clubs/${encodeURIComponent(club.handle)}`}
-                />
-              ))}
-            </CardGrid>
-          )}
-        </section>
+        <CardGrid>
+          {filtered.map((club) => (
+            <ClubCard
+              key={club.handle}
+              club={club}
+              href={`/clubs/${encodeURIComponent(club.handle)}`}
+            />
+          ))}
+        </CardGrid>
       )}
     </div>
   );

@@ -23,10 +23,10 @@ export default async function ClubsPage() {
     <PageContent>
       <ListPageHeading
         icon={appPageIcons.clubs}
-        description="Select a club to see season long standings"
+        count={clubs.length}
         create={
           currentPlayer?.platformAdmin
-            ? { label: "New Club", href: "/clubs/new" }
+            ? { noun: "Club", href: "/clubs/new" }
             : null
         }
       >

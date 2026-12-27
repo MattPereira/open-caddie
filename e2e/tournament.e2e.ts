@@ -8,7 +8,7 @@ test.describe("as a Platform Admin", () => {
   }) => {
     await page.goto("/tournaments");
     await expectHydrated(page);
-    await page.getByRole("link", { name: "New Tournament" }).click();
+    await page.getByRole("link", { name: "Create Tournament" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "New Tournament" }),
     ).toBeVisible();
@@ -59,7 +59,7 @@ test.describe("as any other Player", () => {
       page.getByRole("heading", { level: 1, name: "Tournaments" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "New Tournament" }),
+      page.getByRole("link", { name: "Create Tournament" }),
     ).toBeHidden();
   });
 });

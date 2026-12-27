@@ -45,7 +45,7 @@ export const environmentRules = (): string => {
 };
 
 export const claudeAgent = () => {
-  const agent = sandcastle.claudeCode("claude-opus-5-5", {
+  const agent = sandcastle.claudeCode("claude-opus-5-6", {
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
     },

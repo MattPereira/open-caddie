@@ -21,7 +21,7 @@ export const PointRulesSchema = z.object({
     tiers: z
       .array(
         z.object({
-          maxFt: z.number().int().nonnegative().nullable(),
+          maxFt: intNonNeg.nullable(),
           pts: intNonNeg,
         }),
       )

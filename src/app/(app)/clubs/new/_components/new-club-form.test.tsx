@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
+import { typeInto } from "@/test/type-into";
 import { NewClubForm } from "./new-club-form";
 
 const { createClub, replace } = vi.hoisted(() => ({
@@ -43,16 +44,7 @@ const field = (name: string) =>
     name,
   );
 
-async function type(name: string, value: string) {
-  const setValue = required(
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set,
-    "value setter",
-  );
-  await act(async () => {
-    setValue.call(field(name), value);
-    field(name).dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
+const type = (name: string, value: string) => typeInto(field(name), value);
 
 async function submit() {
   await act(async () => {
@@ -61,23 +53,23 @@ async function submit() {
 }
 
 it("fills the web address from the name and shows the link it makes", async () => {
-  await type("name", "Contra Costa Golf Club");
+  type("name", "Contra Costa Golf Club");
 
   expect(field("handle").value).toBe("contra-costa-golf-club");
   expect(document.body.textContent).toContain("/clubs/contra-costa-golf-club");
 });
 
 it("leaves a web address typed by hand alone when the name changes", async () => {
-  await type("name", "Contra Costa");
-  await type("handle", "ccgc");
-  await type("name", "Contra Costa Golf Club");
+  type("name", "Contra Costa");
+  type("handle", "ccgc");
+  type("name", "Contra Costa Golf Club");
 
   expect(field("handle").value).toBe("ccgc");
 });
 
 it("creates the Club without a logo and opens its page", async () => {
   createClub.mockResolvedValue({ ok: true, id: 1 });
-  await type("name", "Mulligan Mafia");
+  type("name", "Mulligan Mafia");
   await submit();
 
   expect(createClub).toHaveBeenCalledWith({
@@ -90,7 +82,7 @@ it("creates the Club without a logo and opens its page", async () => {
 
 it("shows why the server refused and stays on the page", async () => {
   createClub.mockResolvedValue({ ok: false, error: "Address taken." });
-  await type("name", "Mulligan Mafia");
+  type("name", "Mulligan Mafia");
   await submit();
 
   expect(document.querySelector("[role=alert]")?.textContent).toBe(
@@ -101,7 +93,7 @@ it("shows why the server refused and stays on the page", async () => {
 
 it("says to try again when the request fails", async () => {
   createClub.mockRejectedValue(new Error("offline"));
-  await type("name", "Mulligan Mafia");
+  type("name", "Mulligan Mafia");
   await submit();
 
   expect(document.querySelector("[role=alert]")?.textContent).toBe(

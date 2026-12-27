@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
+import { typeInto } from "@/test/type-into";
 import { NewPlayerForm } from "./new-player-form";
 
 const { createPlayer, replace } = vi.hoisted(() => ({
@@ -45,25 +46,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function type(name: string, value: string) {
-  const input = required(
+const field = (name: string) =>
+  required(
     document.querySelector<HTMLInputElement>(`input[name=${name}]`),
     name,
   );
-  const setValue = required(
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set,
-    "value setter",
-  );
-  await act(async () => {
-    setValue.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
 
-async function createAda() {
-  await type("email", "ada@example.com");
-  await type("firstName", "Ada");
-  await type("lastName", "Van Dyke");
+const type = (name: string, value: string) => typeInto(field(name), value);
+
+async function create(firstName: string, lastName: string) {
+  type("email", "ada@example.com");
+  type("firstName", firstName);
+  type("lastName", lastName);
   await act(async () => {
     required(document.querySelector("form"), "form").requestSubmit();
   });
@@ -71,7 +65,7 @@ async function createAda() {
 
 it("creates a Player without a photo and opens their page", async () => {
   createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: true });
-  await createAda();
+  await create("Ada", "Van Dyke");
 
   expect(createPlayer).toHaveBeenCalledWith({
     email: "ada@example.com",
@@ -84,9 +78,32 @@ it("creates a Player without a photo and opens their page", async () => {
   expect(replace).toHaveBeenCalledWith("/players/player-1");
 });
 
+it("makes a username the server accepts from accents and apostrophes", async () => {
+  createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: true });
+  await create("José", "O'Brien");
+
+  expect(createPlayer).toHaveBeenCalledWith(
+    expect.objectContaining({
+      firstName: "José",
+      lastName: "O'Brien",
+      username: "jose-o-brien",
+    }),
+  );
+});
+
+it("shows why the server refused and stays on the page", async () => {
+  createPlayer.mockResolvedValue({ ok: false, error: "Email in use." });
+  await create("Ada", "Van Dyke");
+
+  expect(document.querySelector("[role=alert]")?.textContent).toBe(
+    "Email in use.",
+  );
+  expect(replace).not.toHaveBeenCalled();
+});
+
 it("says the Player was created when only the sign-in email failed", async () => {
   createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: false });
-  await createAda();
+  await create("Ada", "Van Dyke");
 
   expect(document.querySelector("[role=alert]")?.textContent).toContain(
     "Ada Van Dyke was created, but the sign-in email wasn't sent.",

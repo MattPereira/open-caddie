@@ -20,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { handleFromName } from "@/lib/handle";
 import {
   IMAGE_UPLOAD_LIMITS,
   IMAGE_UPLOAD_URL,
@@ -58,7 +59,7 @@ export function NewPlayerForm() {
     run(async () => {
       const result = await createPlayer({
         ...values,
-        username: inferUsername(values.firstName, values.lastName),
+        username: handleFromName(`${values.firstName} ${values.lastName}`),
       });
       if (!result.ok) return result;
       if (!result.emailed) {
@@ -149,11 +150,4 @@ export function NewPlayerForm() {
       </form>
     </Form>
   );
-}
-
-function inferUsername(firstName: string, lastName: string) {
-  return [firstName, lastName]
-    .map((part) => part.trim().toLowerCase().replace(/\s+/g, "-"))
-    .filter(Boolean)
-    .join("-");
 }

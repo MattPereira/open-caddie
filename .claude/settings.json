@@ -71,7 +71,7 @@
           },
           {
             "type": "command",
-            "command": "[ -z \"${ORCA_CLI_COMMAND}\" ] || cat \"${CLAUDE_PROJECT_DIR}/docs/agents/local-session.md\"",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/scripts/chief/local-session.sh\"",
             "timeout": 5
           }
         ]

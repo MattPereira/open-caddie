@@ -178,7 +178,7 @@ export function ClubForm(props: ClubFormProps) {
             {isPending
               ? "Saving…"
               : props.mode === "create"
-                ? "Create club"
+                ? "Create"
                 : "Save changes"}
           </Button>
         </div>

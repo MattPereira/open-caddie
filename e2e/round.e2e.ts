@@ -9,23 +9,22 @@ async function openNewMatch(page: Page) {
   await expectHydrated(page);
   await page.getByRole("link", { name: "Create Match" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "New Match" }),
+    page.getByRole("heading", { level: 1, name: "Create Match" }),
   ).toBeVisible();
 }
 
 async function choosePebbleBeach(page: Page) {
   await page.getByRole("button", { name: "Course", exact: true }).click();
   await page.getByRole("option", { name: /Pebble Beach Golf Links/ }).click();
-  await page
-    .getByRole("combobox", { name: "Tees" })
-    .selectOption("Blue, 6,801 yds");
+  await page.getByRole("combobox", { name: "Tees" }).click();
+  await page.getByRole("option", { name: "Blue, 6,801 yds" }).click();
 }
 
 async function createMatchWithJon(page: Page) {
   await page.getByRole("button", { name: "Add Player" }).click();
   await page.getByRole("combobox", { name: "Search Players" }).fill("jon ram");
   await page.getByRole("option", { name: /Jon Ram/ }).click();
-  await page.getByRole("button", { name: "Create Match" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page).toHaveURL(/\/matches\/\d+(\?|$)/);
 }
 
@@ -38,7 +37,7 @@ test("a Player creates a Match from the Matches list, already in it themselves",
   ).toBeVisible();
 
   await choosePebbleBeach(page);
-  await page.getByRole("button", { name: "Create Match" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
     page.getByText("Singles match play requires exactly 2 players."),
   ).toBeVisible();

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { CreatePageHeading } from "@/components/layout/create-page-heading";
 import { PageContent } from "@/components/layout/page-content";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { CourseCreateForm } from "../_components/course-create-form";
 
 export const metadata: Metadata = {
-  title: "New Course",
+  title: "Create Course",
 };
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,7 @@ export default async function NewCoursePage() {
 
   return (
     <PageContent>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-normal">New Course</h1>
-      </div>
+      <CreatePageHeading noun="Course" />
       <CourseCreateForm />
     </PageContent>
   );

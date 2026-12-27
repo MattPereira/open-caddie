@@ -1,6 +1,6 @@
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   FormControl,
   FormDescription,
@@ -27,25 +27,24 @@ export function NewSeasonField({ clubs }: { clubs: ClubOption[] }) {
         <FormItem>
           <FormLabel className="text-base">Season</FormLabel>
           <FormControl>
-            <NativeSelect
+            <OptionSelect
               {...field}
               disabled={!club}
-              value={value ? "next" : "current"}
-              onChange={(event) => onChange(event.target.value === "next")}
-            >
-              {!club ? (
-                <option value="current">Choose a Club first</option>
-              ) : current ? (
-                <>
-                  <option value="current">
-                    Season {current.number} (Current)
-                  </option>
-                  <option value="next">Start Season {nextNumber}</option>
-                </>
-              ) : (
-                <option value="current">Start Season {nextNumber}</option>
-              )}
-            </NativeSelect>
+              placeholder="Choose a Club first"
+              value={!club ? "" : value || !current ? "next" : "current"}
+              onChange={(season) => onChange(season === "next")}
+              options={[
+                ...(current
+                  ? [
+                      {
+                        value: "current" as const,
+                        label: `Season ${current.number} (Current)`,
+                      },
+                    ]
+                  : []),
+                { value: "next", label: `Start Season ${nextNumber}` },
+              ]}
+            />
           </FormControl>
           {club && (value || !current) ? (
             <FormDescription>

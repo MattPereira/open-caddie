@@ -1,6 +1,6 @@
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { NativeSelect } from "@/components/generic/native-select";
+import { OptionSelect } from "@/components/generic/option-select";
 import {
   FormControl,
   FormField,
@@ -24,29 +24,28 @@ export function SeasonField({ clubs }: { clubs: ClubOption[] }) {
         <FormItem>
           <FormLabel className="text-base">Season</FormLabel>
           <FormControl>
-            <NativeSelect
+            <OptionSelect
               {...field}
-              disabled={!club || club.seasons.length === 0}
-              onChange={(event) => field.onChange(Number(event.target.value))}
-            >
-              {club?.seasons.length ? null : (
-                <option value="">
-                  {club
-                    ? "This Club has no Seasons yet"
-                    : "Choose a Club first"}
-                </option>
-              )}
-              {club?.seasons.map(({ id, number }) => (
-                <option key={id} value={id}>
-                  Season {number}
-                  {id === club.currentSeasonId ? " (Current)" : ""}
-                </option>
-              ))}
-            </NativeSelect>
+              value={String(field.value)}
+              placeholder={seasonPlaceholder(club)}
+              disabled={!club?.seasons.length}
+              options={(club?.seasons ?? []).map(({ id, number }) => ({
+                value: String(id),
+                label: `Season ${number}${id === club?.currentSeasonId ? " (Current)" : ""}`,
+              }))}
+              onChange={(seasonId) => field.onChange(Number(seasonId))}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
       )}
     />
   );
+}
+
+function seasonPlaceholder(club: ClubOption | undefined) {
+  if (!club) return "Choose a Club first";
+  return club.seasons.length === 0
+    ? "This Club has no Seasons yet"
+    : "Choose a Season";
 }

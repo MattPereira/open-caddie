@@ -36,7 +36,7 @@ import { matchFormatPolicy } from "@/modules/matches";
 import { deleteMatch, updateMatch } from "@/app/(app)/matches/actions";
 import { DatePickerField, toIsoDate } from "./date-picker-field";
 import { MatchExistingTeams } from "./match-existing-teams";
-import { MatchFormatOptions } from "./match-format-options";
+import { matchFormatOptions } from "./match-format-options";
 import {
   MatchPlayersField,
   type MatchPlayerOption,
@@ -316,7 +316,11 @@ export function MatchSheet({
                             setFormat(e.target.value as MatchFormat)
                           }
                         >
-                          <MatchFormatOptions />
+                          {matchFormatOptions.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
                         </select>
                       </FormControl>
                       {formatLocked ? (

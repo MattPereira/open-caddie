@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { FormPageActions } from "@/components/generic/form-page-actions";
@@ -18,27 +18,18 @@ export function NewClubForm() {
   const router = useRouter();
   const form = useForm<ClubCreateValues>({
     resolver: zodResolver(ClubCreateSchema),
-    defaultValues: { name: "", handle: "", logo: "" },
+    defaultValues: { name: "", logo: "" },
   });
-  const { dirtyFields, isSubmitted } = form.formState;
-  const handle = useWatch({ control: form.control, name: "handle" });
   const { isPending, run } = useFormSubmission(
     form,
     "We couldn't create your Club. Please try again.",
   );
 
-  const fillHandleFrom = (name: string) => {
-    if (dirtyFields.handle) return;
-    form.setValue("handle", handleFromName(name), {
-      shouldValidate: isSubmitted,
-    });
-  };
-
   const submit = (values: ClubCreateValues) =>
     run(async () => {
       const result = await createClub(values);
       if (!result.ok) return result;
-      router.replace(`/clubs/${values.handle}`);
+      router.replace(`/clubs/${handleFromName(values.name)}`);
     });
 
   return (
@@ -48,31 +39,7 @@ export function NewClubForm() {
         onSubmit={form.handleSubmit(submit)}
         className="flex w-full flex-col gap-5"
       >
-        <TextField<ClubCreateValues>
-          name="name"
-          label="Name"
-          maxLength={100}
-          onValueChange={fillHandleFrom}
-        />
-        <TextField<ClubCreateValues>
-          name="handle"
-          label="Web address"
-          maxLength={50}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          description={
-            <>
-              {handle ? (
-                <>
-                  The Club&apos;s page will be{" "}
-                  <span className="break-all">/clubs/{handle}</span>.{" "}
-                </>
-              ) : null}
-              You can&apos;t change this later.
-            </>
-          }
-        />
+        <TextField<ClubCreateValues> name="name" label="Name" maxLength={100} />
         <TextField<ClubCreateValues>
           name="logo"
           label="Logo URL (optional)"

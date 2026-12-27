@@ -1,4 +1,6 @@
 import { z } from "zod";
+
+import { handleFromName } from "@/lib/handle";
 import {
   CountedRoundLimitFieldsSchema,
   CountedRoundLimitSchema,
@@ -19,10 +21,11 @@ export const ClubFormSchema = z.object({
   countedRoundLimit: CountedRoundLimitFieldsSchema,
 });
 
-export const ClubCreateSchema = ClubFormSchema.pick({
-  handle: true,
-  name: true,
-  logo: true,
+export const ClubCreateSchema = ClubFormSchema.pick({ logo: true }).extend({
+  name: ClubFormSchema.shape.name.refine(
+    (name) => handleFromName(name) !== "",
+    "Name needs a letter or number",
+  ),
 });
 
 export type ClubCreateValues = z.infer<typeof ClubCreateSchema>;

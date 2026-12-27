@@ -19,7 +19,6 @@ export function TextField<Values extends FieldValues>({
   name,
   label,
   description,
-  onValueChange,
   ...input
 }: Omit<
   ComponentProps<typeof Input>,
@@ -28,7 +27,6 @@ export function TextField<Values extends FieldValues>({
   name: FieldPath<Values>;
   label: string;
   description?: ReactNode;
-  onValueChange?: (value: string) => void;
 }) {
   const { control } = useFormContext<Values>();
 
@@ -40,15 +38,7 @@ export function TextField<Values extends FieldValues>({
         <FormItem>
           <FormLabel className="text-base">{label}</FormLabel>
           <FormControl>
-            <Input
-              {...input}
-              {...field}
-              size="xl"
-              onChange={(event) => {
-                field.onChange(event);
-                onValueChange?.(event.target.value);
-              }}
-            />
+            <Input {...input} {...field} size="xl" />
           </FormControl>
           {description ? (
             <FormDescription>{description}</FormDescription>

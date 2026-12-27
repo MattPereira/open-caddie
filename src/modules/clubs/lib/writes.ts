@@ -46,7 +46,7 @@ export async function createClub(
     if (pgCode(e) === "23505") {
       return {
         ok: false,
-        error: "A Club with that web address already exists.",
+        error: "A Club with that name already exists. Try a different name.",
       };
     }
     throw e;

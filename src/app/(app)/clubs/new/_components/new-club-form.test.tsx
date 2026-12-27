@@ -52,19 +52,19 @@ async function submit() {
   });
 }
 
-it("fills the web address from the name and shows the link it makes", async () => {
-  type("name", "Contra Costa Golf Club");
+it("asks for a name the Club's link can be made from", async () => {
+  type("name", "!!!");
+  await submit();
 
-  expect(field("handle").value).toBe("contra-costa-golf-club");
-  expect(document.body.textContent).toContain("/clubs/contra-costa-golf-club");
+  expect(document.body.textContent).toContain("Name needs a letter or number");
+  expect(createClub).not.toHaveBeenCalled();
 });
 
-it("leaves a web address typed by hand alone when the name changes", async () => {
-  type("name", "Contra Costa");
-  type("handle", "ccgc");
-  type("name", "Contra Costa Golf Club");
+it("says only that the name is required when it is blank", async () => {
+  await submit();
 
-  expect(field("handle").value).toBe("ccgc");
+  expect(document.body.textContent).toContain("Name is required");
+  expect(document.body.textContent).not.toContain("letter or number");
 });
 
 it("creates the Club without a logo and opens its page", async () => {
@@ -74,19 +74,18 @@ it("creates the Club without a logo and opens its page", async () => {
 
   expect(createClub).toHaveBeenCalledWith({
     name: "Mulligan Mafia",
-    handle: "mulligan-mafia",
     logo: "",
   });
   expect(replace).toHaveBeenCalledWith("/clubs/mulligan-mafia");
 });
 
 it("shows why the server refused and stays on the page", async () => {
-  createClub.mockResolvedValue({ ok: false, error: "Address taken." });
+  createClub.mockResolvedValue({ ok: false, error: "Name taken." });
   type("name", "Mulligan Mafia");
   await submit();
 
   expect(document.querySelector("[role=alert]")?.textContent).toBe(
-    "Address taken.",
+    "Name taken.",
   );
   expect(replace).not.toHaveBeenCalled();
 });

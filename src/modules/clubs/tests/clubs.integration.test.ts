@@ -109,7 +109,7 @@ describe("Clubs", () => {
       });
       expect(result).toEqual({
         ok: false,
-        error: "A Club with that web address already exists.",
+        error: "A Club with that name already exists. Try a different name.",
       });
       expect((await clubs.getClubByHandle(values.handle))?.name).toBe(
         values.name,

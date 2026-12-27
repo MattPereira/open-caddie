@@ -15,3 +15,7 @@ In any local session but the Chief of Staff's own, when the environment costs yo
 ```bash
 pnpm chief:tell --subject 'Trouble: <what failed>' --body '<ticket or PR, the error, and what you did instead>'
 ```
+
+## Upload a PR's screenshots
+
+In any local session that opens or edits a PR with screenshots, upload them yourself, since only a Remote AFK run has a workflow that does. Give `gh pr create` or `gh pr edit` one `--attach /tmp/evidence/<file>.png` per image: it swaps that path in the PR body for the image's URL.

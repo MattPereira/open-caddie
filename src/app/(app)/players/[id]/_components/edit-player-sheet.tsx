@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -34,30 +33,18 @@ import {
   SheetDiscardConfirm,
   SheetFooterActions,
 } from "@/components/generic/sheet-actions";
-import { Switch } from "@/components/ui/switch";
-import { createPlayer, deletePlayer, updatePlayer } from "../actions";
-import { PlayerFormSchema, type PlayerFormValues } from "../schema";
+import { PlatformAdminField } from "../../_components/platform-admin-field";
+import { deletePlayer, updatePlayer } from "../../actions";
+import { PlayerFormSchema, type PlayerFormValues } from "../../schema";
 
-type PlayerSheetProps = (
-  | { mode: "create"; player?: never }
-  | { mode: "edit"; player: EditablePlayer }
-) & {
+type EditPlayerSheetProps = {
+  player: EditablePlayer;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  canManagePlayers?: boolean;
+  canManagePlayers: boolean;
 };
 
-const emptyDefaults: PlayerFormValues = {
-  email: "",
-  firstName: "",
-  lastName: "",
-  username: "",
-  image: "",
-  platformAdmin: false,
-};
-
-function toFormValues(player?: EditablePlayer): PlayerFormValues {
-  if (!player) return emptyDefaults;
+function toFormValues(player: EditablePlayer): PlayerFormValues {
   return {
     email: player.email ?? "",
     firstName: player.firstName ?? "",
@@ -68,20 +55,12 @@ function toFormValues(player?: EditablePlayer): PlayerFormValues {
   };
 }
 
-function inferUsername(firstName: string, lastName: string) {
-  return [firstName, lastName]
-    .map((part) => part.trim().toLowerCase().replace(/\s+/g, "-"))
-    .filter(Boolean)
-    .join("-");
-}
-
-export function PlayerSheet({
+export function EditPlayerSheet({
   open,
   onOpenChange,
-  mode,
   player,
-  canManagePlayers = true,
-}: PlayerSheetProps) {
+  canManagePlayers,
+}: EditPlayerSheetProps) {
   const [isPending, startTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -95,9 +74,7 @@ export function PlayerSheet({
   });
   const serverError = form.formState.errors.root?.server?.message;
   const isDirty = form.formState.isDirty;
-  const showPlatformAdminControls = mode === "create" || canManagePlayers;
-  const showDelete = mode === "edit" && canManagePlayers;
-  const playerImagePathSegment = player?.username?.trim() || player?.id;
+  const playerImagePathSegment = player.username?.trim() || player.id;
 
   useEffect(() => {
     if (open) {
@@ -130,7 +107,6 @@ export function PlayerSheet({
   };
 
   const onDelete = () => {
-    if (mode !== "edit") return;
     setDeleteError(null);
     startDeleteTransition(async () => {
       const result = await deletePlayer(player.id);
@@ -146,17 +122,7 @@ export function PlayerSheet({
   const onSubmit = (values: PlayerFormValues) => {
     form.clearErrors("root.server");
     startTransition(async () => {
-      const submitValues =
-        mode === "create"
-          ? {
-              ...values,
-              username: inferUsername(values.firstName, values.lastName),
-            }
-          : values;
-      const result =
-        mode === "edit"
-          ? await updatePlayer({ ...submitValues, id: player.id })
-          : await createPlayer(submitValues);
+      const result = await updatePlayer({ ...values, id: player.id });
 
       if (!result.ok) {
         form.setError("root.server", {
@@ -173,13 +139,9 @@ export function PlayerSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>
-            {mode === "create" ? "New Player" : "Edit player"}
-          </SheetTitle>
+          <SheetTitle>Edit Player</SheetTitle>
           <SheetDescription>
-            {mode === "create"
-              ? "Create a new player. A magic-link sign-in email will be sent to them."
-              : "Update this player's account details."}
+            Update this Player&apos;s account details.
           </SheetDescription>
         </SheetHeader>
 
@@ -244,73 +206,43 @@ export function PlayerSheet({
                   )}
                 />
 
-                {mode === "edit" ? (
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Username</FormLabel>
-                        <FormControl>
-                          <Input type="text" maxLength={50} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ) : null}
+                <FormField
+                  control={form.control}
+                  name="username"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input type="text" maxLength={50} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                {mode === "edit" ? (
-                  <FormField
-                    control={form.control}
-                    name="image"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Profile image</FormLabel>
-                        <FormControl>
-                          <ImageUploadField
-                            value={field.value || null}
-                            onChange={(url) => field.onChange(url ?? "")}
-                            pathPrefix={`users/${playerImagePathSegment}`}
-                            uploadUrl={IMAGE_UPLOAD_URL}
-                            limits={IMAGE_UPLOAD_LIMITS}
-                            fallback={getInitials(player)}
-                            onUploadingChange={setIsUploading}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ) : (
-                  <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                    You can upload a profile picture after the account is
-                    created.
-                  </p>
-                )}
+                <FormField
+                  control={form.control}
+                  name="image"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Profile image</FormLabel>
+                      <FormControl>
+                        <ImageUploadField
+                          value={field.value || null}
+                          onChange={(url) => field.onChange(url ?? "")}
+                          pathPrefix={`users/${playerImagePathSegment}`}
+                          uploadUrl={IMAGE_UPLOAD_URL}
+                          limits={IMAGE_UPLOAD_LIMITS}
+                          fallback={getInitials(player)}
+                          onUploadingChange={setIsUploading}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                {showPlatformAdminControls ? (
-                  <FormField
-                    control={form.control}
-                    name="platformAdmin"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-md border p-3">
-                        <div className="space-y-0.5">
-                          <FormLabel>Admin</FormLabel>
-                          <FormDescription>
-                            Access to admin console
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                ) : null}
+                {canManagePlayers ? <PlatformAdminField /> : null}
               </div>
             </div>
 
@@ -324,7 +256,7 @@ export function PlayerSheet({
                     closeSheet();
                   }}
                 />
-              ) : confirmingDelete && showDelete ? (
+              ) : confirmingDelete && canManagePlayers ? (
                 <SheetDeleteConfirm
                   title="Delete this player?"
                   description="This permanently deletes the player."
@@ -341,10 +273,10 @@ export function PlayerSheet({
                 <SheetFooterActions
                   isPending={isPending}
                   saveDisabled={isUploading}
-                  saveLabel={mode === "create" ? "Create" : "Save"}
+                  saveLabel="Save"
                   savingLabel="Saving…"
                   onDeleteAction={
-                    showDelete
+                    canManagePlayers
                       ? () => {
                           setDeleteError(null);
                           setConfirmingDelete(true);

@@ -25,6 +25,13 @@ function errors(input: unknown) {
 }
 
 describe("PointRulesSchema", () => {
+  it("asks for a number when a tier's max feet is cleared", () => {
+    const greenies = { tiers: [{ maxFt: "", pts: 2 }] };
+    expect(errors({ ...RULES, greenies })).toEqual([
+      ["greenies.tiers.0.maxFt", "Must be a number"],
+    ]);
+  });
+
   it("accepts Point Rules with several positions and tiers", () => {
     expect(PointRulesSchema.parse(RULES)).toEqual(RULES);
   });

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/form";
 import { NumberInput } from "@/components/generic/number-input";
 import { Switch } from "@/components/ui/switch";
-import type { ClubFormValues } from "../schema";
+import type { ClubFormValues } from "../../../schema";
 
 type Props = {
   control: Control<ClubFormValues>;
@@ -29,6 +29,7 @@ const numberInputProps = {
   inputMode: "numeric" as const,
   step: 1,
   min: 0,
+  size: "xl" as const,
 };
 
 function NumberField({
@@ -51,7 +52,7 @@ function NumberField({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <FormLabel className="text-base">{label}</FormLabel>
           <FormControl>
             <NumberInput {...numberInputProps} {...field} />
           </FormControl>
@@ -82,7 +83,7 @@ function PositionsSection({
       action={
         <Button
           type="button"
-          size="sm"
+          size="lg"
           variant="outline"
           onClick={() => append(0 as never)}
         >
@@ -95,7 +96,7 @@ function PositionsSection({
         <div className="flex flex-col gap-2">
           {fields.map((field, index) => (
             <div key={field.id} className="flex items-center gap-2">
-              <span className="w-8 shrink-0 text-xs text-muted-foreground">
+              <span className="w-8 shrink-0 text-sm text-muted-foreground">
                 #{index + 1}
               </span>
               <FormField
@@ -143,7 +144,7 @@ function GreeniesSection({ control }: Props) {
       action={
         <Button
           type="button"
-          size="sm"
+          size="lg"
           variant="outline"
           onClick={() => append({ maxFt: 0, pts: 0 })}
         >
@@ -154,9 +155,10 @@ function GreeniesSection({ control }: Props) {
     >
       <RulesCard>
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-muted-foreground">
-            Each tier awards <em>pts</em> when a greenie is within{" "}
-            <em>maxFt</em>. Toggle &quot;No max&quot; for the open-ended tier.
+          <p className="text-sm text-muted-foreground">
+            Each tier gives its points to a Greenie no farther from the hole
+            than its max feet. Turn on &quot;No max&quot; for a tier that takes
+            any distance.
           </p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {fields.map((field, index) => (
@@ -165,7 +167,7 @@ function GreeniesSection({ control }: Props) {
                 className="flex flex-col gap-2 rounded-md border p-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Tier {index + 1}
                   </span>
                   <Button
@@ -185,7 +187,7 @@ function GreeniesSection({ control }: Props) {
                     const noMax = f.value === null;
                     return (
                       <FormItem>
-                        <FormLabel>Max feet</FormLabel>
+                        <FormLabel className="text-base">Max feet</FormLabel>
                         <div className="flex items-center gap-3">
                           <FormControl>
                             <NumberInput
@@ -195,7 +197,7 @@ function GreeniesSection({ control }: Props) {
                               onChange={f.onChange}
                             />
                           </FormControl>
-                          <label className="flex shrink-0 items-center gap-2 text-sm">
+                          <label className="flex shrink-0 items-center gap-2 text-base">
                             <Switch
                               checked={noMax}
                               onCheckedChange={(checked) =>
@@ -215,7 +217,7 @@ function GreeniesSection({ control }: Props) {
                   name={`pointRules.greenies.tiers.${index}.pts`}
                   render={({ field: f }) => (
                     <FormItem>
-                      <FormLabel>Points</FormLabel>
+                      <FormLabel className="text-base">Points</FormLabel>
                       <FormControl>
                         <NumberInput {...numberInputProps} {...f} />
                       </FormControl>
@@ -244,7 +246,7 @@ function RulesSection({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-h-9 items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="text-base font-semibold">{title}</h3>
         {action}
       </div>
       {children}

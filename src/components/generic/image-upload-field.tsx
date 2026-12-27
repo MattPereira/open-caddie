@@ -35,6 +35,7 @@ type ImageUploadFieldProps = {
   variant?: "avatar" | "wide" | "freeform";
   title?: React.ReactNode;
   description?: React.ReactNode;
+  compact?: boolean;
 };
 
 function formatBytes(bytes: number) {
@@ -84,6 +85,7 @@ export function ImageUploadField({
   variant = "avatar",
   title,
   description,
+  compact = false,
 }: ImageUploadFieldProps) {
   const effectiveAspectRatio =
     variant === "freeform" ? undefined : (aspectRatio ?? 1);
@@ -266,6 +268,17 @@ export function ImageUploadField({
             </Button>
           </div>
         </div>
+      ) : compact ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-24 w-full flex-col gap-2 border-dashed text-base font-normal whitespace-normal"
+          onClick={handlePick}
+          disabled={disabled || isUploading}
+        >
+          <HugeiconsIcon icon={ImageUpload01Icon} className="size-6" />
+          {isUploading ? "Uploading…" : (fallback ?? "Choose image")}
+        </Button>
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">

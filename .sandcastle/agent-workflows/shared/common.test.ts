@@ -1,13 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { claudeAgent } from "./common";
 
 describe("claudeAgent", () => {
-  const original = process.env.CLAUDE_CODE_OAUTH_TOKEN;
   beforeEach(() => {
-    process.env.CLAUDE_CODE_OAUTH_TOKEN = "test-token";
+    vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "test-token");
   });
   afterEach(() => {
-    process.env.CLAUDE_CODE_OAUTH_TOKEN = original;
+    vi.unstubAllEnvs();
   });
 
   const printCommand = () =>

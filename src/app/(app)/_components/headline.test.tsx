@@ -9,6 +9,9 @@ import { ActiveRoundSections, EventHeadlineCard } from "./headline";
 vi.mock("@/components/features/scores/round-scores-table", () => ({
   RoundScoresTable: () => null,
 }));
+vi.mock("@/app/(app)/tournaments/actions", () => ({
+  joinTournament: vi.fn(),
+}));
 
 const event: HomeEvent = {
   kind: "tournament",

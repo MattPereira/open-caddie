@@ -1,6 +1,6 @@
 import { displayName, getInitials } from "@/modules/players";
 import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
-import { topRowsAndViewer } from "./home-text";
+import { topRowsAndViewer } from "./top-rows-and-viewer";
 
 export type HomeStandings = NonNullable<
   Awaited<ReturnType<typeof getHomeStandings>>

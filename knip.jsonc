@@ -29,6 +29,9 @@
     // shadcn components are vendored whole; their unused parts stay so a
     // later `shadcn add` diff stays small.
     "src/components/ui/**": ["exports", "types"],
+    // Seasons' index.ts holds only computeSeasonStandings, the pure core
+    // its unit tests reach (tagged @internal), so no production file imports it.
+    "src/modules/seasons/index.ts": ["files"],
   },
   // Installed outside package.json: the Vercel CLI and age globally,
   // systemd-run by the OS.

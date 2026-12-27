@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-import { formatStandingPosition } from "@/modules/seasons";
+import { formatPosition } from "@/lib/position";
 import { PlayerFace } from "./player-face";
 
 type RankedRow = {
@@ -37,7 +37,7 @@ export function RankedRows({
             )}
           >
             <span className="text-center tabular-nums">
-              {formatStandingPosition(row)}
+              {formatPosition(row)}
             </span>
             <PlayerFace player={row} />
             <span className="flex min-w-0 flex-col">

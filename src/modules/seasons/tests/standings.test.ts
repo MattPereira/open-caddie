@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { PointRules } from "@/modules/clubs";
 import {
   computeSeasonStandings,
-  formatStandingPosition,
   type SeasonStandingsRoundInput,
   type SeasonStandingsTournamentInput,
 } from "../index";
@@ -484,11 +483,6 @@ describe("computeSeasonStandings", () => {
       [4, true, "a"],
       [4, true, "b"],
     ]);
-  });
-
-  it("formats a shared position with a T", () => {
-    expect(formatStandingPosition({ position: 3, tied: true })).toBe("T3");
-    expect(formatStandingPosition({ position: 5, tied: false })).toBe("5");
   });
 
   it("returns empty Standings for an empty Season", () => {

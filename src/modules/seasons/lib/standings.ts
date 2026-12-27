@@ -235,13 +235,6 @@ function compareStandingRank(a: RankedStanding, b: RankedStanding) {
   return comparePointTotals(a, b) || b.countedRounds - a.countedRounds;
 }
 
-export function formatStandingPosition({
-  position,
-  tied,
-}: Pick<PlayerStanding, "position" | "tied">) {
-  return tied ? `T${position}` : String(position);
-}
-
 function emptyPointTotals() {
   return Object.fromEntries(
     pointCategories.map((category) => [category, 0]),

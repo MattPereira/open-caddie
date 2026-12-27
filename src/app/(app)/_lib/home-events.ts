@@ -14,7 +14,7 @@ import {
   getTournamentById,
 } from "@/modules/tournaments/server";
 import { selectHeadline, type EventRef } from "./home-selection";
-import { topRowsAndViewer } from "./home-text";
+import { topRowsAndViewer } from "./top-rows-and-viewer";
 import { summarizeMatch } from "./match-summary";
 
 type HomePlayer = {

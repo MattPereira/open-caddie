@@ -17,20 +17,22 @@ import { RankedRows } from "./ranked-rows";
 
 const FACE_LIMIT = 5;
 
-export function ActiveRoundCard({
-  round,
+export function ActiveRoundSections({
+  activeRound,
   event,
 }: {
-  round: ActiveRound;
+  activeRound: ActiveRound;
   event: HomeEvent;
 }) {
   return (
     <>
-      <YourRound activeRound={round} />
+      <YourRound activeRound={activeRound} />
       <EventCard
-        course={round}
+        href={activeRound.href}
+        hero={activeRound}
         event={event}
-        link={{ href: round.href, text: `See ${eventName(event)}` }}
+        headingLevel="h2"
+        link={{ href: activeRound.href, text: `See ${eventName(event)}` }}
       />
     </>
   );
@@ -43,7 +45,10 @@ function YourRound({
 }) {
   const isStarted = round.recordedStrokesCount > 0;
   return (
-    <HomeSection title={isStarted ? "Round in Progress" : "Your Round"}>
+    <HomeSection
+      title={isStarted ? "Round in Progress" : "Your Round"}
+      headingLevel="h1"
+    >
       {isStarted ? (
         <RoundScoresTable rounds={[round]} course={round.course} />
       ) : null}
@@ -67,8 +72,10 @@ export function EventHeadlineCard({
   const isUpcoming = event.date > today;
   return (
     <EventCard
-      course={event}
+      href={event.href}
+      hero={event}
       event={event}
+      headingLevel="h1"
       action={
         event.joinableTournamentId != null ? (
           <JoinTournamentButton
@@ -114,31 +121,34 @@ export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
 }
 
 function EventCard({
-  course,
+  href,
+  hero,
   event,
+  headingLevel,
   link,
   action,
 }: {
-  course: {
-    href: string;
-    courseName: string;
-    courseImgUrl: string | null;
-    date: string;
-  };
+  href: string;
+  hero: { courseName: string; courseImgUrl: string | null; date: string };
   event: HomeEvent;
+  headingLevel: "h1" | "h2";
   link?: { href: string; text: string };
   action?: ReactNode;
 }) {
   return (
-    <HomeSection title={eventName(event)} headingLevel="h1" link={link}>
+    <HomeSection
+      title={eventName(event)}
+      headingLevel={headingLevel}
+      link={link}
+    >
       <HomeCard
-        href={course.href}
+        href={href}
         hero={
           <CourseHero
-            courseName={course.courseName}
-            courseImgUrl={course.courseImgUrl}
-            date={course.date}
-            clubName={event.kind === "tournament" ? event.title : undefined}
+            courseName={hero.courseName}
+            courseImgUrl={hero.courseImgUrl}
+            date={hero.date}
+            overline={event.kind === "tournament" ? event.title : undefined}
             className="rounded-none"
           />
         }

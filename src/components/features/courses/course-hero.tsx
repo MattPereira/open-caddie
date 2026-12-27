@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { GolfHoleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -10,14 +11,14 @@ export function CourseHero({
   courseName,
   courseImgUrl,
   date,
-  clubName,
+  overline,
   showLabel = false,
   className,
 }: {
   courseName: string | null;
   courseImgUrl: string | null;
   date?: Date | string | null;
-  clubName?: string;
+  overline?: ReactNode;
   showLabel?: boolean;
   className?: string;
 }) {
@@ -45,23 +46,19 @@ export function CourseHero({
       }
     >
       {showText ? (
-        <>
+        <div className="absolute inset-0 flex flex-col justify-between gap-2 p-4 font-medium text-white text-shadow-lg sm:p-5">
+          <div className="flex items-baseline gap-4 text-sm sm:text-base">
+            {overline ? (
+              <p className="min-w-0 flex-1 truncate">{overline}</p>
+            ) : null}
+            {formattedDate ? (
+              <p className="ml-auto shrink-0">{formattedDate}</p>
+            ) : null}
+          </div>
           {courseName ? (
-            <p className="absolute bottom-0 left-0 p-4 text-xl font-medium text-white text-shadow-lg sm:p-5 sm:text-4xl">
-              {courseName}
-            </p>
+            <p className="line-clamp-2 text-xl sm:text-4xl">{courseName}</p>
           ) : null}
-          {clubName ? (
-            <p className="absolute top-0 left-0 max-w-3/4 truncate p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base">
-              {clubName}
-            </p>
-          ) : null}
-          {formattedDate ? (
-            <p className="absolute top-0 right-0 p-4 text-sm font-medium text-white text-shadow-lg sm:p-5 sm:text-base">
-              {formattedDate}
-            </p>
-          ) : null}
-        </>
+        </div>
       ) : null}
     </HeroFrame>
   );

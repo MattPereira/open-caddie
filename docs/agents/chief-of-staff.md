@@ -6,7 +6,9 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Let sessions reach you
 
-Sessions tell you their work is ready with `pnpm chief:tell`, which AGENTS.md and the Retro skill have them run, so no prompt needs your handle. It mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which [local-session.md](local-session.md) and the Retro skill have them run, so no prompt needs your handle. A `SessionStart` hook prints that page into each Claude Code or Codex session in an Orca terminal. `pnpm chief:tell` mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+
+Codex reads its hooks from the main checkout's `.codex/hooks.json`, even in a worktree, and skips a new or changed one until the human trusts it. After a merge that changes that file, pull main there, then ask the human to run `/hooks` in Codex.
 
 ## Who decides
 
@@ -31,6 +33,14 @@ For new work, take the top Ready card from `node .agents/skills/prioritize/board
 File issues with the [create-issue](../../.agents/skills/create-issue/SKILL.md) skill.
 
 When Triage builds up, offer to clear it by following the `prioritize` skill's `SKILL.md`; the human approves its tables.
+
+## Handle a trouble report
+
+A message titled `Trouble: ...` needs no reply: the session has carried on.
+
+1. Add the report to `solo/open-caddie/environment-trouble.md` in the wiki, under its problem, matched by meaning: the date, the ticket or PR, the error, what the session did instead, and any outcome it changed.
+2. Check the problem, counting its sightings in Retro pages and `retro-finding` issues too, against [the bar for a Finding](../../.agents/skills/retro-remote-afk/SKILL.md#terms). Below the bar, it stays on the page.
+3. Once it clears the bar, bring it to the human with its sightings and your recommendation. Only on their go, file it as a Finding, labelled `retro-finding`, or build a fix.
 
 ## Route by what's left to decide
 

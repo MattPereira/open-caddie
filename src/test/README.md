@@ -60,10 +60,19 @@ unless resolved with Next's `react-server` condition, which vitest doesn't
 set. The Next build and the depcruise `index-runs-anywhere` rule own the
 client/server boundary, so tests don't check it.
 
-## AUTH_URL
+## Variables the agent workflows set
 
-`src/test/unset-auth-url.ts` deletes `AUTH_URL` before each integration file.
-The agent workflows' setup action exports it for the seed server, and with it
-set Better Auth has a fixed base URL, so a direct `auth.api` call that forgets
-its request's headers passes there and fails on CI. Without it, that call fails
-everywhere.
+The agent workflows set auth and database variables for the running app that
+CI's test jobs don't, so a test that needs one would pass there and fail on
+CI. Setup files delete them, so it fails everywhere:
+
+- **`src/test/unset-auth-env.ts`**, in every test, deletes `AUTH_URL` and
+  `AUTH_SECRET`. With `AUTH_URL` set, Better Auth has a fixed base URL, which
+  hides a direct `auth.api` call that forgets its request's headers.
+- **`src/test/unset-database-env.ts`**, in unit tests only, deletes
+  `DATABASE_URL`, `TEST_DATABASE_URL` and `DATABASE_DRIVER`. Integration tests
+  need them to reach their per-worker databases.
+
+A test that needs one of these sets its own value, e.g. with `vi.stubEnv`.
+When a workflow adds a variable the tests could come to depend on, delete it
+here too.

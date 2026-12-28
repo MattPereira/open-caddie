@@ -127,6 +127,16 @@ describe("Image upload permission", () => {
     ).toBe("allowed");
   });
 
+  it("lets any stored Player upload to a new Course's draft folder", async () => {
+    const player = await fixtures.player();
+    expect(
+      await permissionFor(
+        player.id,
+        `courses/draft-${crypto.randomUUID()}/a.png`,
+      ),
+    ).toBe("allowed");
+  });
+
   it("forbids a draft folder to a Player the store no longer has", async () => {
     expect(
       await permissionFor(

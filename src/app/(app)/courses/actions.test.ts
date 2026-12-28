@@ -6,21 +6,23 @@ import {
   startCourseScorecardImport,
 } from "./actions";
 
-const { start, getSignedInPlayer, getCurrentPlayer } = vi.hoisted(() => ({
+const { start, getSession, storedPlayers } = vi.hoisted(() => ({
   start: vi.fn(),
-  getSignedInPlayer: vi.fn(),
-  getCurrentPlayer: vi.fn(),
+  getSession: vi.fn(),
+  storedPlayers: vi.fn(),
 }));
 vi.mock("@/modules/courses/server", () => ({
   courseScorecardImporter: { start },
 }));
-vi.mock("@/db", () => ({ db: {} }));
-vi.mock("@/auth", () => ({}));
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
-vi.mock("@/modules/players/lib/reads", () => ({
-  getSignedInPlayer,
-  getCurrentPlayer,
+vi.mock("@/db", () => ({
+  db: {
+    select: () => ({
+      from: () => ({ where: () => ({ limit: storedPlayers }) }),
+    }),
+  },
 }));
+vi.mock("@/auth", () => ({ getSession }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 const values = {
   name: "Pebble Beach",
@@ -33,8 +35,9 @@ const INVALID_DETAILS =
 
 beforeEach(() => {
   vi.resetAllMocks();
-  getSignedInPlayer.mockResolvedValue({ id: "p1" });
-  getCurrentPlayer.mockResolvedValue({ id: "p1" });
+  // oxlint-disable-next-line local/player-domain-term -- Better Auth session shape
+  getSession.mockResolvedValue({ user: { id: "p1" } });
+  storedPlayers.mockResolvedValue([{ id: "p1" }]);
 });
 
 it.each([
@@ -88,7 +91,7 @@ it("explains a yardage that isn't a number in a sentence", async () => {
 });
 
 it("asks a signed-out Player to sign in", async () => {
-  getSignedInPlayer.mockResolvedValue(null);
+  getSession.mockResolvedValue(null);
 
   expect(await startCourseScorecardImport(values)).toEqual({
     outcome: "rejected",

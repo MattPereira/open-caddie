@@ -62,9 +62,10 @@ client/server boundary, so tests don't check it.
 
 ## Variables the agent workflows set
 
-The agent workflows set auth and database variables for the running app that
-CI's test jobs don't, so a test that needs one would pass there and fail on
-CI. Setup files delete them, so it fails everywhere:
+The agent workflows set auth and database variables for the running app. CI's
+Unit job sets none of them and its Integration job only `TEST_DATABASE_URL`, so
+a test that needs a missing one would pass in an agent run and fail on CI.
+Setup files delete them, so it fails everywhere:
 
 - **`src/test/unset-auth-env.ts`**, in every test, deletes `AUTH_URL` and
   `AUTH_SECRET`. With `AUTH_URL` set, Better Auth has a fixed base URL, which
@@ -74,5 +75,5 @@ CI. Setup files delete them, so it fails everywhere:
   need them to reach their per-worker databases.
 
 A test that needs one of these sets its own value, e.g. with `vi.stubEnv`.
-When a workflow adds a variable the tests could come to depend on, delete it
-here too.
+When a workflow adds a variable the tests could come to depend on, delete it in
+one of these files and add it to `src/test/unset-env.test.ts`.

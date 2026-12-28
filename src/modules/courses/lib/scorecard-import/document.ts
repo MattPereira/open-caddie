@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { required } from "@/lib/required";
 import type { Scorecard, ScorecardWarning } from "./parser";
+import type { ImportRefusalReason } from "./refusals";
 import { HOLE_COUNT } from "../holes";
 import { TEE_RATING_MIN, TEE_SLOPE_MIN, TEE_SLOPE_MAX } from "../tee-limits";
 import type {
@@ -122,7 +123,11 @@ export type ImportOutcome =
   | { outcome: "paused"; import: CourseScorecardImportView }
   | { outcome: "stale"; import: CourseScorecardImportView }
   | { outcome: "cancelled"; import: CourseScorecardImportView }
-  | { outcome: "rejected"; reason: string; import?: CourseScorecardImportView };
+  | {
+      outcome: "rejected";
+      reason: ImportRefusalReason;
+      import?: CourseScorecardImportView;
+    };
 
 export type StartCourseScorecardImportInput = {
   actorId: string;

@@ -3,9 +3,13 @@ import type { Metadata } from "next";
 import { appPageIcons } from "@/components/layout/app-nav-items";
 import { ListPageHeading } from "@/components/layout/list-page-heading";
 import { PageContent } from "@/components/layout/page-content";
-import { getAllCourses } from "@/modules/courses/server";
+import {
+  courseScorecardImporter,
+  getAllCourses,
+} from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { CoursesBrowser } from "./_components/courses-browser";
+import { PausedImports } from "./_components/paused-imports";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +18,12 @@ export const metadata: Metadata = {
 };
 
 export default async function CoursesPage() {
-  const [courses, currentPlayer] = await Promise.all([
+  const currentPlayer = await getCurrentPlayer();
+  const [courses, pausedImports] = await Promise.all([
     getAllCourses(),
-    getCurrentPlayer(),
+    currentPlayer
+      ? courseScorecardImporter.getPausedImports(currentPlayer.id)
+      : [],
   ]);
 
   return (
@@ -28,6 +35,7 @@ export default async function CoursesPage() {
       >
         Courses
       </ListPageHeading>
+      <PausedImports imports={pausedImports} />
       <CoursesBrowser courses={courses} />
     </PageContent>
   );

@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import * as courses from "@/modules/courses/server";
 import {
-  COURSE_LOCKED_ERROR,
+  COURSE_IMPORT_ERRORS,
   CourseScorecardImportIdSchema,
   CourseScorecardImportRevisionSchema,
   ReplaceCourseScorecardImportSchema,
@@ -36,11 +36,7 @@ function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
   if (result.outcome === "paused" || result.outcome === "cancelled")
     return result;
   if (result.outcome === "stale") return result;
-  return {
-    outcome: "rejected",
-    error:
-      result.reason === "course_locked" ? COURSE_LOCKED_ERROR : result.reason,
-  };
+  return { outcome: "rejected", error: COURSE_IMPORT_ERRORS[result.reason] };
 }
 
 function refreshIfProgressed(
@@ -56,13 +52,9 @@ function refreshIfProgressed(
 }
 
 function rejectImport({
-  reason,
   error,
 }: AuthedActionRefusal): CourseScorecardImportResult {
-  return {
-    outcome: "rejected",
-    error: reason === "signed-out" ? "forbidden" : error,
-  };
+  return { outcome: "rejected", error };
 }
 
 const importOptions = { refuse: rejectImport, requireStoredPlayer: true };

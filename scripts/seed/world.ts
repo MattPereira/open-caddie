@@ -4,7 +4,7 @@ import {
 } from "@/modules/players/server";
 
 import { seedHandicapHustlers, seedMulliganMafia } from "./world/clubs";
-import { courseRoutes, seedCourses } from "./world/courses";
+import { courseRoutes, seedCourses, seedPausedImport } from "./world/courses";
 import { seedMatches } from "./world/matches";
 import { ok } from "./world/ok";
 import { playerRoutes, seedPlayers } from "./world/players";
@@ -35,5 +35,6 @@ export async function seedWorld(): Promise<SeededRoute[]> {
     ...(await seedMatches(adminId, ids, courses)),
     ...playerRoutes(ids),
     ...courseRoutes(courses),
+    ...(await seedPausedImport(ids.panther)),
   ];
 }

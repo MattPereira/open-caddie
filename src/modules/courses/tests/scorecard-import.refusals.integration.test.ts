@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { required } from "@/lib/required";
 import { createFixtures } from "@/test/fixtures";
 import { createCourseScorecardImport } from "../server";
 import {
@@ -98,6 +99,40 @@ describe("Course Scorecard Import refusals", () => {
           importId: crypto.randomUUID(),
           expectedRevision: 1,
           intent: { kind: "cancel" },
+        }),
+      ).toEqual({ outcome: "rejected", reason: "missing_or_expired_import" });
+    });
+
+    it("refuses an import that was cancelled since the Player opened it", async () => {
+      const { id, revision } = await pausedImport();
+      const cancel = () =>
+        missingMetadata.continue({
+          actorId: run.actorId,
+          importId: id,
+          expectedRevision: revision,
+          intent: { kind: "cancel" },
+        });
+      expect(await cancel()).toMatchObject({ outcome: "cancelled" });
+
+      expect(await cancel()).toEqual({
+        outcome: "rejected",
+        reason: "missing_or_expired_import",
+      });
+    });
+
+    it("refuses an import that expired since the Player opened it", async () => {
+      const { id, revision, expiresAt } = await pausedImport();
+      const onExpiry = createCourseScorecardImport({
+        parseScorecardImage: () => Promise.reject(new Error("unused")),
+        now: () => required(expiresAt, "expiry"),
+      });
+
+      expect(
+        await onExpiry.continue({
+          actorId: run.actorId,
+          importId: id,
+          expectedRevision: revision,
+          intent: { kind: "resolve" },
         }),
       ).toEqual({ outcome: "rejected", reason: "missing_or_expired_import" });
     });

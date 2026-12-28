@@ -31,15 +31,23 @@ async function seedCreatorlessCourse(adminId: string, plan: CoursePlan) {
   return readSeeded(plan);
 }
 
-async function seedPlayersCourse(creatorId: string, plan: CoursePlan) {
-  const outcome = await createCourseScorecardImport({
+type ParsedScorecard = Awaited<
+  ReturnType<
+    Parameters<typeof createCourseScorecardImport>[0]["parseScorecardImage"]
+  >
+>["scorecard"];
+
+function startSeededImport(
+  creatorId: string,
+  name: string,
+  plan: CoursePlan,
+  tees: ParsedScorecard["tees"],
+) {
+  return createCourseScorecardImport({
     async parseScorecardImage() {
       return {
         scorecard: {
-          tees: plan.tees.map((tee) => ({
-            ...tee,
-            rating: Number(tee.rating),
-          })),
+          tees,
           holes: plan.pars.map((par, i) => ({
             hole: i + 1,
             par,
@@ -51,10 +59,19 @@ async function seedPlayersCourse(creatorId: string, plan: CoursePlan) {
     },
   }).start({
     actorId: creatorId,
-    target: { kind: "new", name: plan.name },
+    target: { kind: "new", name },
     stagedScorecardImageHandle: scorecardImageOf(plan),
     stagedCourseImageHandle: COURSE_IMAGES[plan.handle] || undefined,
   });
+}
+
+async function seedPlayersCourse(creatorId: string, plan: CoursePlan) {
+  const outcome = await startSeededImport(
+    creatorId,
+    plan.name,
+    plan,
+    plan.tees.map((tee) => ({ ...tee, rating: Number(tee.rating) })),
+  );
   if (outcome.outcome !== "published") {
     throw new Error(`course ${plan.handle}: ${JSON.stringify(outcome)}`);
   }
@@ -101,6 +118,29 @@ export async function seedCourses(adminId: string, ids: PlayerIds) {
     ),
   };
 }
+
+export async function seedPausedImport(
+  creatorId: string,
+): Promise<SeededRoute[]> {
+  const plan = COURSE_PLANS.pebbleBeach;
+  const name = "Windy Dunes Golf Club";
+  const outcome = await startSeededImport(
+    creatorId,
+    name,
+    plan,
+    plan.tees.map(({ name, color, yardages }) => ({ name, color, yardages })),
+  );
+  if (outcome.outcome !== "paused") {
+    throw new Error(`paused import: ${JSON.stringify(outcome)}`);
+  }
+  return [
+    {
+      path: `/courses/imports/${outcome.import.id}`,
+      shows: `Paused Scorecard Import: ${name}, started by Panther Woods, needs each tee's rating and slope`,
+    },
+  ];
+}
+
 export type SeededCourses = Awaited<ReturnType<typeof seedCourses>>;
 
 export function courseRoutes(courses: SeededCourses): SeededRoute[] {

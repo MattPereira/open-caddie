@@ -43,7 +43,11 @@ export default defineConfig({
         test: {
           name: "unit",
           env,
-          setupFiles: ["./src/test/setup.ts"],
+          setupFiles: [
+            "./src/test/setup.ts",
+            "./src/test/unset-auth-env.ts",
+            "./src/test/unset-database-env.ts",
+          ],
           exclude: [...EXCLUDE, INTEGRATION_TESTS],
         },
       },
@@ -66,7 +70,7 @@ export default defineConfig({
           globalSetup: ["./src/test/db/global-setup.ts"],
           setupFiles: [
             "./src/test/setup.ts",
-            "./src/test/unset-auth-url.ts",
+            "./src/test/unset-auth-env.ts",
             "./src/test/mocks/setup.ts",
             "./src/test/db/setup.ts",
           ],

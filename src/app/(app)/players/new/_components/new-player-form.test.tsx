@@ -34,8 +34,14 @@ beforeEach(() => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(<NewPlayerForm />));
+  renderForm(true);
 });
+
+function renderForm(canAddPlatformAdmins: boolean) {
+  act(() =>
+    root?.render(<NewPlayerForm canAddPlatformAdmins={canAddPlatformAdmins} />),
+  );
+}
 
 afterEach(() => {
   act(() => root?.unmount());
@@ -101,12 +107,44 @@ it("shows why the server refused and stays on the page", async () => {
   expect(replace).not.toHaveBeenCalled();
 });
 
+it("shows the Platform Admin switch only to a Platform Admin", () => {
+  expect(document.querySelector("[role=switch]")).not.toBeNull();
+  renderForm(false);
+  expect(document.querySelector("[role=switch]")).toBeNull();
+});
+
+it("creates an ordinary Player for a Player who isn't a Platform Admin", async () => {
+  renderForm(false);
+  createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: true });
+  await create("Ada", "Van Dyke");
+
+  expect(createPlayer).toHaveBeenCalledWith(
+    expect.objectContaining({ platformAdmin: false }),
+  );
+  expect(replace).toHaveBeenCalledWith("/players/player-1");
+});
+
+it("points a Player who isn't a Platform Admin to the sign-in page when the email failed", async () => {
+  renderForm(false);
+  createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: false });
+  await create("Ada", "Van Dyke");
+
+  const alert = document.querySelector("[role=alert]")?.textContent;
+  expect(alert).toContain(
+    "Ada Van Dyke was created, but the sign-in email wasn't sent.",
+  );
+  expect(alert).toContain(
+    "They can get one by entering their email on the sign-in page.",
+  );
+  expect(alert).not.toContain("sign-in link");
+});
+
 it("says the Player was created when only the sign-in email failed", async () => {
   createPlayer.mockResolvedValue({ ok: true, id: "player-1", emailed: false });
   await create("Ada", "Van Dyke");
 
   expect(document.querySelector("[role=alert]")?.textContent).toContain(
-    "Ada Van Dyke was created, but the sign-in email wasn't sent.",
+    "Ada Van Dyke was created, but the sign-in email wasn't sent. You can create a sign-in link for them on their page.",
   );
   expect(document.querySelector("a")?.getAttribute("href")).toBe(
     "/players/player-1",

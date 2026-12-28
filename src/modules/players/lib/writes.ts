@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { players, rounds } from "@/db/schema";
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
+import { SIGNED_OUT_ERROR } from "./authed-action";
 import { normalizeEmail } from "./email";
 import {
   canEditPlayer,
@@ -11,7 +12,12 @@ import {
   requirePlatformAdmin,
 } from "./platform-admin";
 import { PLATFORM_ADMIN_ROLE, roleOf } from "./platform-admin-role";
-import { slugify, usernameCandidate } from "./username";
+import { getPlayerById } from "./reads";
+import {
+  isDraftUploadFolderName,
+  slugify,
+  usernameCandidate,
+} from "./username";
 
 export type PlayerWriteResult = { ok: true } | { ok: false; error: string };
 
@@ -31,26 +37,37 @@ export type PlayerCreateInput = {
 export type PlayerUpdateInput = PlayerCreateInput & { id: string };
 
 const IN_USE = "Email or username already in use.";
+const RESERVED_USERNAME = "That username is reserved.";
+const USERNAME_TAKEN = "That username is already in use.";
 
 export async function createPlayer(
   actingPlayerId: string,
   values: PlayerCreateInput,
 ): Promise<PlayerCreateResult> {
-  const admin = await requirePlatformAdmin(
-    actingPlayerId,
-    "Only Platform Admins can add Players.",
-  );
-  if (!admin.ok) return admin;
+  const actor = await getPlayerById(actingPlayerId);
+  if (!actor) return { ok: false, error: SIGNED_OUT_ERROR };
+  if (values.platformAdmin && !actor.platformAdmin) {
+    return {
+      ok: false,
+      error: "Only Platform Admins can add Platform Admins.",
+    };
+  }
 
   const fields = normalize(values);
-  const refused = await refuseIfTaken(fields);
+  const refused = await refuseIfTaken(fields, { numberTakenUsername: true });
   if (refused) return refused;
+  const username = await firstFreeUsername(fields.username);
+  if (!username.ok) return username;
 
   let id: string;
   try {
     [{ id }] = await db
       .insert(players)
-      .values({ ...fields, role: roleOf(values.platformAdmin) })
+      .values({
+        ...fields,
+        username: username.value,
+        role: roleOf(values.platformAdmin),
+      })
       .returning({ id: players.id });
   } catch (e) {
     if (pgCode(e) === "23505") return { ok: false, error: IN_USE };
@@ -229,12 +246,45 @@ function emptyToNull(s: string) {
   return t.length > 0 ? t : null;
 }
 
+async function isUsernameTaken(
+  username: string,
+  excludeId?: string,
+): Promise<boolean> {
+  const [taken] = await db
+    .select({ id: players.id })
+    .from(players)
+    .where(
+      excludeId
+        ? and(eq(players.username, username), ne(players.id, excludeId))
+        : eq(players.username, username),
+    )
+    .limit(1);
+  return taken !== undefined;
+}
+
+async function firstFreeUsername(
+  base: string | null,
+): Promise<{ ok: true; value: string | null } | { ok: false; error: string }> {
+  if (!base) return { ok: true, value: null };
+  for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt++) {
+    const username = usernameCandidate(base, attempt);
+    if (!(await isUsernameTaken(username)))
+      return { ok: true, value: username };
+  }
+  return { ok: false, error: USERNAME_TAKEN };
+}
+
 async function refuseIfTaken(
   fields: ReturnType<typeof normalize>,
   {
     excludeId,
     checkEmail = true,
-  }: { excludeId?: string; checkEmail?: boolean } = {},
+    numberTakenUsername = false,
+  }: {
+    excludeId?: string;
+    checkEmail?: boolean;
+    numberTakenUsername?: boolean;
+  } = {},
 ): Promise<{ ok: false; error: string } | null> {
   if (checkEmail) {
     const [taken] = await db
@@ -245,20 +295,16 @@ async function refuseIfTaken(
     if (taken) return { ok: false, error: "That email is already in use." };
   }
 
-  if (fields.username) {
-    const [taken] = await db
-      .select({ id: players.id })
-      .from(players)
-      .where(
-        excludeId
-          ? and(
-              eq(players.username, fields.username),
-              ne(players.id, excludeId),
-            )
-          : eq(players.username, fields.username),
-      )
-      .limit(1);
-    if (taken) return { ok: false, error: "That username is already in use." };
+  if (isDraftUploadFolderName(fields.username)) {
+    return { ok: false, error: RESERVED_USERNAME };
+  }
+
+  if (
+    !numberTakenUsername &&
+    fields.username &&
+    (await isUsernameTaken(fields.username, excludeId))
+  ) {
+    return { ok: false, error: USERNAME_TAKEN };
   }
 
   return null;

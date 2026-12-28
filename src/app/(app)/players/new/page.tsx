@@ -10,12 +10,12 @@ export const metadata: Metadata = { title: "Create Player" };
 
 export default async function NewPlayerPage() {
   const player = await getCurrentPlayer();
-  if (!player?.platformAdmin) redirect("/players");
+  if (!player) redirect("/players");
 
   return (
     <PageContent className="max-w-160">
       <CreatePageHeading noun="Player" />
-      <NewPlayerForm />
+      <NewPlayerForm canAddPlatformAdmins={player.platformAdmin} />
     </PageContent>
   );
 }

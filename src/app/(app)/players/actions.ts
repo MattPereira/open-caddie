@@ -21,6 +21,7 @@ export const createPlayer = players.authedAction(
     refresh();
     return { ok: true as const, id: result.id, emailed };
   },
+  { requireStoredPlayer: true },
 );
 
 async function emailSignInLink(email: string) {

@@ -14,3 +14,10 @@ export function usernameCandidate(base: string, attempt: number): string {
   const maxBase = MAX_USERNAME_LEN - suffix.length;
   return base.slice(0, maxBase).replace(/-+$/, "") + suffix;
 }
+
+const DRAFT_UPLOAD_FOLDER_NAME =
+  /^draft-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isDraftUploadFolderName(name: string | null): boolean {
+  return name !== null && DRAFT_UPLOAD_FOLDER_NAME.test(name);
+}

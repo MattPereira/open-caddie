@@ -221,7 +221,10 @@ describe("Viewing the app as a Player", () => {
           ...values,
           platformAdmin: true,
         }),
-      ).toEqual({ ok: false, error: "Only Platform Admins can add Players." });
+      ).toEqual({
+        ok: false,
+        error: "Only Platform Admins can add Platform Admins.",
+      });
 
       expect(await playersModule.hasPlatformAdminRole(player.id)).toBe(false);
       expect(await playersModule.hasPlatformAdminRole(adminId)).toBe(true);

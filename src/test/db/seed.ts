@@ -29,3 +29,10 @@ export async function readRole(playerId: string) {
     .where(eq(players.id, playerId));
   return row?.role;
 }
+
+export async function storeUsernameUnchecked(
+  playerId: string,
+  username: string,
+) {
+  await db.update(players).set({ username }).where(eq(players.id, playerId));
+}

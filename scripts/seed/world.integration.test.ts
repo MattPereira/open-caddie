@@ -6,7 +6,11 @@ import {
   getClubByHandle,
   getClubMembersByHandle,
 } from "@/modules/clubs/server";
-import { getAllCourses, getCourseEditAccess } from "@/modules/courses/server";
+import {
+  courseScorecardImporter,
+  getAllCourses,
+  getCourseEditAccess,
+} from "@/modules/courses/server";
 import { scoreMatchSkins } from "@/modules/matches";
 import { getAllMatches } from "@/modules/matches/server";
 import { getAllPlayers } from "@/modules/players/server";
@@ -193,6 +197,11 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
       expect(paths).toContain(`/matches/${id}`);
     for (const { handle } of await getAllCourses())
       expect(paths).toContain(`/courses/${handle}`);
+    const pausedImports = await courseScorecardImporter.getPausedImports(
+      await playerId("Panther Woods"),
+    );
+    expect(pausedImports).toHaveLength(1);
+    expect(paths).toContain(`/courses/imports/${pausedImports[0].id}`);
     expect(paths).toContain(`/players/${await playerId("Adam Scotty")}`);
     expect(new Set(paths).size).toBe(paths.length);
   });

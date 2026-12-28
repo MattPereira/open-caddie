@@ -1,17 +1,18 @@
 import { required } from "@/lib/required";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { courseScorecardImports, courses } from "@/db/schema";
 import { handleFromName } from "@/lib/handle";
 import { getPlayerById, hasPlatformAdminRole } from "@/modules/players/server";
 import { readCourseEditor, readEditAccess } from "../edit-access";
-import { canUseImport } from "./access";
+import { canUseImport, usableImportsFilter } from "./access";
 import { createContinueImport } from "./continue";
 import {
   IMPORT_DOCUMENT_VERSION,
   IMPORT_LIFETIME_MS,
   defaultTeeResolutions,
+  readDocument,
   toView,
   type ImportDocument,
   type ImportOutcome,
@@ -245,6 +246,29 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
         throw new Error("Course Scorecard Import disappeared after creation");
       const outcome = await publishIfReady(row, input.actorId);
       return outcome.outcome === "rejected" ? currentOutcome(id) : outcome;
+    },
+
+    async getPausedImports(
+      actorId: string,
+    ): Promise<{ id: string; courseName: string }[]> {
+      const rows = await db
+        .select({
+          id: courseScorecardImports.id,
+          document: courseScorecardImports.document,
+        })
+        .from(courseScorecardImports)
+        .where(
+          and(
+            eq(courseScorecardImports.status, "paused"),
+            gt(courseScorecardImports.expiresAt, now()),
+            await usableImportsFilter(actorId),
+          ),
+        )
+        .orderBy(desc(courseScorecardImports.createdAt));
+      return rows.map(({ id, document }) => ({
+        id,
+        courseName: readDocument(document).name,
+      }));
     },
 
     async inspect({

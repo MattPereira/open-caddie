@@ -1,0 +1,98 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { COURSE_LOCKED_ERROR } from "@/modules/courses";
+import {
+  continueCourseScorecardImport,
+  startCourseScorecardImport,
+} from "./actions";
+
+const { start, getSignedInPlayer, getCurrentPlayer } = vi.hoisted(() => ({
+  start: vi.fn(),
+  getSignedInPlayer: vi.fn(),
+  getCurrentPlayer: vi.fn(),
+}));
+vi.mock("@/modules/courses/server", () => ({
+  courseScorecardImporter: { start },
+}));
+vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@/auth", () => ({}));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@/modules/players/lib/reads", () => ({
+  getSignedInPlayer,
+  getCurrentPlayer,
+}));
+
+const values = {
+  name: "Pebble Beach",
+  imgUrl: "https://example.com/photo.webp",
+  scorecardImgUrl: "https://example.com/scorecard.webp",
+};
+
+const INVALID_DETAILS =
+  "Some of these details couldn't be used. Check that every yardage and hole detail is a number, then try again.";
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  getSignedInPlayer.mockResolvedValue({ id: "p1" });
+  getCurrentPlayer.mockResolvedValue({ id: "p1" });
+});
+
+it.each([
+  [
+    "active_import_conflict",
+    "This Course already has a scorecard import waiting to be finished. If it's yours, open it from the Courses page to finish or cancel it. If not, ask a Platform Admin.",
+  ],
+  ["course_locked", COURSE_LOCKED_ERROR],
+  [
+    "forbidden",
+    "You don't have access to do this. Ask a Platform Admin, or the Player who created the Course.",
+  ],
+  [
+    "invalid_input",
+    "A Course needs a name with letters or numbers, and a scorecard photo. Check both and try again.",
+  ],
+  ["invalid_resolution", INVALID_DETAILS],
+  [
+    "missing_or_expired_import",
+    "This import has expired or no longer exists. Start again with your scorecard photo.",
+  ],
+  [
+    "revision_conflict",
+    "This import changed since you opened it. Reload the page to see the latest, then try again.",
+  ],
+  [
+    "target_exists",
+    "A Course with this name already exists. Look for it on the Courses page, or use a different name.",
+  ],
+  [
+    "target_missing",
+    "This Course no longer exists. Go to the Courses page to pick another or create it again.",
+  ],
+])("explains %s in a sentence", async (reason, error) => {
+  start.mockResolvedValue({ outcome: "rejected", reason });
+
+  expect(await startCourseScorecardImport(values)).toEqual({
+    outcome: "rejected",
+    error,
+  });
+});
+
+it("explains a yardage that isn't a number in a sentence", async () => {
+  expect(
+    await continueCourseScorecardImport({
+      importId: "import-1",
+      expectedRevision: 1,
+      corrections: { tees: { "tee:0": { yardages: [NaN] } } },
+    }),
+  ).toEqual({ outcome: "rejected", error: INVALID_DETAILS });
+});
+
+it("asks a signed-out Player to sign in", async () => {
+  getSignedInPlayer.mockResolvedValue(null);
+
+  expect(await startCourseScorecardImport(values)).toEqual({
+    outcome: "rejected",
+    error: "You must be signed in.",
+  });
+  expect(start).not.toHaveBeenCalled();
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COURSE_IMPORT_ERRORS,
   CourseScorecardImportIdSchema,
   CourseScorecardImportRevisionSchema,
   ReplaceCourseScorecardImportSchema,
@@ -214,7 +215,7 @@ describe("Course scorecard import requests", () => {
             ...resolution,
           }),
         ),
-      ).toBe("invalid_resolution");
+      ).toBe(COURSE_IMPORT_ERRORS.invalid_resolution);
     });
   });
 });

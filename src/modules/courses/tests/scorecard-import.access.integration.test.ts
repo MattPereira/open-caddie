@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { required } from "@/lib/required";
 import { deletePlayer } from "@/modules/players/server";
 import { createFixtures } from "@/test/fixtures";
-import { getCourseEditAccess } from "../server";
+import { createCourseScorecardImport, getCourseEditAccess } from "../server";
 import {
   imports,
   importsParsing,
@@ -22,11 +23,11 @@ describe("Course Scorecard Import access", () => {
     otherId = (await fixtures.player()).id;
   });
 
-  async function pausedImport() {
+  async function pausedImport(actorId = creatorId) {
     const name = `Access ${crypto.randomUUID()}`;
     const image = `access-${crypto.randomUUID()}`;
     const outcome = await needsRating.start({
-      actorId: creatorId,
+      actorId,
       target: { kind: "new", name },
       stagedScorecardImageHandle: image,
     });
@@ -120,6 +121,49 @@ describe("Course Scorecard Import access", () => {
     expect(await getCourseEditAccess(creatorId, published.handle)).toBe(
       "allowed",
     );
+  });
+
+  it("lists a Player's own paused imports, and every Player's for a Platform Admin", async () => {
+    const own = await pausedImport();
+    const others = await pausedImport(otherId);
+    const listed = ({ name, view }: typeof own) => ({
+      id: view.id,
+      courseName: name,
+    });
+
+    expect(await needsRating.getPausedImports(creatorId)).toEqual([
+      listed(own),
+    ]);
+    expect(await needsRating.getPausedImports(otherId)).toEqual([
+      listed(others),
+    ]);
+    expect(await needsRating.getPausedImports(await fixtures.admin())).toEqual([
+      listed(others),
+      listed(own),
+    ]);
+  });
+
+  it("leaves finished, cancelled and expired imports out of the list", async () => {
+    const finished = await pausedImport();
+    await answer(creatorId, finished.view);
+    const cancelled = await pausedImport();
+    await needsRating.continue({
+      actorId: creatorId,
+      importId: cancelled.view.id,
+      expectedRevision: cancelled.view.revision,
+      intent: { kind: "cancel" },
+    });
+    expect(await needsRating.getPausedImports(creatorId)).toEqual([]);
+
+    const { view } = await pausedImport();
+    const expiresAt = required(view.expiresAt, "expiry");
+    const listAt = (time: number) =>
+      createCourseScorecardImport({
+        parseScorecardImage: () => Promise.reject(new Error("unused")),
+        now: () => new Date(time),
+      }).getPausedImports(creatorId);
+    expect(await listAt(expiresAt.getTime() - 1)).toHaveLength(1);
+    expect(await listAt(expiresAt.getTime())).toEqual([]);
   });
 
   it("refuses a Player the store no longer has", async () => {

@@ -101,6 +101,46 @@ export async function seedCourses(adminId: string, ids: PlayerIds) {
     ),
   };
 }
+
+export async function seedPausedImport(
+  creatorId: string,
+): Promise<SeededRoute[]> {
+  const { pars, handicaps, tees } = COURSE_PLANS.pebbleBeach;
+  const name = "Windy Dunes Golf Club";
+  const outcome = await createCourseScorecardImport({
+    async parseScorecardImage() {
+      return {
+        scorecard: {
+          tees: tees.map(({ name, color, yardages }) => ({
+            name,
+            color,
+            yardages,
+          })),
+          holes: pars.map((par, i) => ({
+            hole: i + 1,
+            par,
+            handicap: handicaps[i],
+          })),
+        },
+        warnings: [],
+      };
+    },
+  }).start({
+    actorId: creatorId,
+    target: { kind: "new", name },
+    stagedScorecardImageHandle: "/seed/courses/pebble-beach-scorecard.svg",
+  });
+  if (outcome.outcome !== "paused") {
+    throw new Error(`paused import: ${JSON.stringify(outcome)}`);
+  }
+  return [
+    {
+      path: `/courses/imports/${outcome.import.id}`,
+      shows: `Paused Scorecard Import: ${name}, started by Panther Woods, needs each tee's rating and slope`,
+    },
+  ];
+}
+
 export type SeededCourses = Awaited<ReturnType<typeof seedCourses>>;
 
 export function courseRoutes(courses: SeededCourses): SeededRoute[] {

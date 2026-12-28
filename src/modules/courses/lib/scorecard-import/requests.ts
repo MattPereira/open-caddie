@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-const INVALID_RESOLUTION = { error: "invalid_resolution" } as const;
+import { COURSE_IMPORT_ERRORS } from "./refusals";
+
+const INVALID_RESOLUTION = { error: COURSE_IMPORT_ERRORS.invalid_resolution };
 
 const number = () => z.number(INVALID_RESOLUTION);
 const string = () => z.string(INVALID_RESOLUTION);

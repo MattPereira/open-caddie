@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { required } from "@/lib/required";
 import { createFixtures } from "@/test/fixtures";
 import { del } from "@/test/mocks/blob";
 import * as players from "../server";
+import { editOf, newPlayerInput, storedPlayer } from "./player-inputs";
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 const REFUSED = {
@@ -33,30 +33,15 @@ describe("Player photo", () => {
     target: FixturePlayer,
     image: string,
   ) {
-    return players.updatePlayer(actor.id, {
-      id: target.id,
-      email: required(target.email, "fixture email"),
-      firstName: target.firstName ?? "",
-      lastName: target.lastName ?? "",
-      username: "",
-      image,
-      platformAdmin: target.platformAdmin,
-    });
+    return players.updatePlayer(actor.id, editOf(target, { image }));
   }
 
   function createWithPhoto(actor: FixturePlayer, image: string) {
-    return players.createPlayer(actor.id, {
-      email: `new-${crypto.randomUUID()}@example.com`,
-      firstName: "Ann",
-      lastName: "Lee",
-      username: "",
-      image,
-      platformAdmin: false,
-    });
+    return players.createPlayer(actor.id, newPlayerInput({ image }));
   }
 
   async function storedPhoto(id: string) {
-    return required(await players.getPlayerById(id), "stored player").image;
+    return (await storedPlayer(id)).image;
   }
 
   const notTheirs: [string, () => string][] = [

@@ -4,43 +4,14 @@ import { required } from "@/lib/required";
 import { markEmailVerified, readRole, readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
-
-type Editable = {
-  id: string;
-  email: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  username?: string | null;
-  image?: string | null;
-  platformAdmin: boolean;
-};
+import { type EditablePlayer, editOf, storedPlayer } from "./player-inputs";
 
 describe("Player editing", () => {
   const fixtures = createFixtures();
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
   let player: Awaited<ReturnType<typeof fixtures.player>>;
 
-  function editOf(
-    target: Editable,
-    overrides: Partial<players.PlayerUpdateInput> = {},
-  ): players.PlayerUpdateInput {
-    return {
-      id: target.id,
-      email: target.email ?? "",
-      firstName: target.firstName ?? "",
-      lastName: target.lastName ?? "",
-      username: target.username ?? "",
-      image: target.image ?? "",
-      platformAdmin: target.platformAdmin,
-      ...overrides,
-    };
-  }
-
-  async function stored(id: string) {
-    return required(await players.getPlayerById(id), "stored player");
-  }
-
-  async function setUsername(target: Editable, username: string) {
+  async function setUsername(target: EditablePlayer, username: string) {
     expect(
       await players.updatePlayer(admin.id, editOf(target, { username })),
     ).toEqual({ ok: true });
@@ -62,7 +33,7 @@ describe("Player editing", () => {
         }),
       );
       expect(result).toEqual({ ok: true });
-      expect(await stored(player.id)).toMatchObject({
+      expect(await storedPlayer(player.id)).toMatchObject({
         firstName: "New",
         lastName: "Name",
         username: "newname",
@@ -80,7 +51,7 @@ describe("Player editing", () => {
         ok: false,
         error: "You can only edit your own profile.",
       });
-      expect((await stored(other.id)).firstName).toBe(other.firstName);
+      expect((await storedPlayer(other.id)).firstName).toBe(other.firstName);
     });
 
     it("ignores a non-admin's Platform Admin value", async () => {
@@ -89,7 +60,7 @@ describe("Player editing", () => {
         editOf(player, { platformAdmin: true }),
       );
       expect(result).toEqual({ ok: true });
-      expect((await stored(player.id)).platformAdmin).toBe(false);
+      expect((await storedPlayer(player.id)).platformAdmin).toBe(false);
       expect(await readRole(player.id)).toBe("user");
     });
 
@@ -100,7 +71,7 @@ describe("Player editing", () => {
           editOf(player, { platformAdmin: true }),
         ),
       ).toEqual({ ok: true });
-      expect((await stored(player.id)).platformAdmin).toBe(true);
+      expect((await storedPlayer(player.id)).platformAdmin).toBe(true);
       expect(await readRole(player.id)).toBe("admin");
       expect(
         await players.updatePlayer(
@@ -108,7 +79,7 @@ describe("Player editing", () => {
           editOf(player, { platformAdmin: false }),
         ),
       ).toEqual({ ok: true });
-      expect((await stored(player.id)).platformAdmin).toBe(false);
+      expect((await storedPlayer(player.id)).platformAdmin).toBe(false);
       expect(await readRole(player.id)).toBe("user");
     });
 
@@ -136,7 +107,7 @@ describe("Player editing", () => {
       const otherUsername = `other-${crypto.randomUUID()}`;
       await setUsername(other, otherUsername);
       await setUsername(player, `mine-${crypto.randomUUID()}`);
-      const me = { ...player, ...(await stored(player.id)) };
+      const me = { ...player, ...(await storedPlayer(player.id)) };
 
       expect(
         await players.updatePlayer(

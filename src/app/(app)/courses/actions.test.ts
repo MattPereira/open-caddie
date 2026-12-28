@@ -57,7 +57,7 @@ it.each([
   ["invalid_resolution", INVALID_DETAILS],
   [
     "missing_or_expired_import",
-    "This import has expired or no longer exists. Start again with your scorecard photo.",
+    "This import was cancelled or has expired. Start again with your scorecard photo.",
   ],
   [
     "revision_conflict",

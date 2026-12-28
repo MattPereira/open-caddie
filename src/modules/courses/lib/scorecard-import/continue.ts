@@ -47,6 +47,8 @@ export function createContinueImport(
       return { outcome: "rejected", reason: "missing_or_expired_import" };
     if (!(await canUseImport(input.actorId, row)))
       return { outcome: "rejected", reason: "forbidden" };
+    if (row.status === "cancelled")
+      return { outcome: "rejected", reason: "missing_or_expired_import" };
     if (row.status === "stale")
       return { outcome: "stale", import: toView(row) };
     if (row.status !== "paused" || !row.expiresAt)

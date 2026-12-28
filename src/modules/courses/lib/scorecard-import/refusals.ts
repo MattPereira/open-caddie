@@ -22,7 +22,7 @@ export const COURSE_IMPORT_ERRORS: Record<ImportRefusalReason, string> = {
   invalid_resolution:
     "Some of these details couldn't be used. Check that every yardage and hole detail is a number, then try again.",
   missing_or_expired_import:
-    "This import has expired or no longer exists. Start again with your scorecard photo.",
+    "This import was cancelled or has expired. Start again with your scorecard photo.",
   revision_conflict:
     "This import changed since you opened it. Reload the page to see the latest, then try again.",
   target_exists:

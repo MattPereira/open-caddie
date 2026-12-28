@@ -164,7 +164,7 @@ const CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL = [
 
 const FRESH_SESSION_PATHS = ["/list-sessions", "/unlink-account"];
 
-const PATHS_PAST_THE_PLAYERS_MODULE = ["/update-user"];
+const PLAYER_WRITES_OUTSIDE_THE_PLAYERS_MODULE = ["/update-user"];
 
 const OPEN_PLUGIN_PATHS = {
   admin: new Set(["/admin/impersonate-user", "/admin/stop-impersonating"]),
@@ -312,7 +312,7 @@ export const auth = betterAuth({
   disabledPaths: [
     ...CODE_PATHS_OUTSIDE_THE_SIGN_IN_EMAIL,
     ...FRESH_SESSION_PATHS,
-    ...PATHS_PAST_THE_PLAYERS_MODULE,
+    ...PLAYER_WRITES_OUTSIDE_THE_PLAYERS_MODULE,
   ],
   socialProviders: {
     google: {

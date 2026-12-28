@@ -4,18 +4,14 @@ import { required } from "@/lib/required";
 import { readRole, readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
+import {
+  type EditablePlayer,
+  editOf,
+  newPlayerInput,
+  storedPlayer,
+} from "./player-inputs";
 
-const BLOB = "https://abc.public.blob.vercel-storage.com";
-
-type Editable = {
-  id: string;
-  email: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  username?: string | null;
-  image?: string | null;
-  platformAdmin: boolean;
-};
+const IMAGE = "https://abc.public.blob.vercel-storage.com/users/ann-lee/a.png";
 
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -25,48 +21,16 @@ describe("Players", () => {
   let admin: Awaited<ReturnType<typeof fixtures.player>>;
   let player: Awaited<ReturnType<typeof fixtures.player>>;
 
-  function input(overrides: Partial<players.PlayerCreateInput> = {}) {
-    return {
-      email: `new-${crypto.randomUUID()}@example.com`,
-      firstName: "Ann",
-      lastName: "Lee",
-      username: "",
-      image: "",
-      platformAdmin: false,
-      ...overrides,
-    };
-  }
-
-  function editOf(
-    target: Editable,
-    overrides: Partial<players.PlayerUpdateInput> = {},
-  ): players.PlayerUpdateInput {
-    return {
-      id: target.id,
-      email: target.email ?? "",
-      firstName: target.firstName ?? "",
-      lastName: target.lastName ?? "",
-      username: target.username ?? "",
-      image: target.image ?? "",
-      platformAdmin: target.platformAdmin,
-      ...overrides,
-    };
-  }
-
-  async function stored(id: string) {
-    return required(await players.getPlayerById(id), "stored player");
-  }
-
   async function created(result: players.PlayerCreateResult) {
     if (!result.ok) throw new Error(result.error);
     return {
-      ...(await stored(result.id)),
+      ...(await storedPlayer(result.id)),
       ...(await readSignInFields(result.id)),
       role: await readRole(result.id),
     };
   }
 
-  async function setUsername(target: Editable, username: string) {
+  async function setUsername(target: EditablePlayer, username: string) {
     expect(
       await players.updatePlayer(admin.id, editOf(target, { username })),
     ).toEqual({ ok: true });
@@ -82,7 +46,7 @@ describe("Players", () => {
       const email = `New-${crypto.randomUUID()}@Example.com`;
       const result = await players.createPlayer(
         admin.id,
-        input({
+        newPlayerInput({
           email: ` ${email} `,
           firstName: " Ann ",
           lastName: "  ",
@@ -109,7 +73,7 @@ describe("Players", () => {
     });
 
     it("stores the full name, username and image", async () => {
-      const values = input({ username: "ann-lee", image: `${BLOB}/a.png` });
+      const values = newPlayerInput({ username: "ann-lee", image: IMAGE });
       const result = await players.createPlayer(admin.id, values);
       expect(result).toEqual({
         ok: true,
@@ -119,14 +83,14 @@ describe("Players", () => {
       expect(await created(result)).toMatchObject({
         name: "Ann Lee",
         username: "ann-lee",
-        image: `${BLOB}/a.png`,
+        image: IMAGE,
         platformAdmin: false,
         role: "user",
       });
     });
 
     it("lets an ordinary Player create an ordinary Player", async () => {
-      const values = input({ username: `ann-${crypto.randomUUID()}` });
+      const values = newPlayerInput({ username: `ann-${crypto.randomUUID()}` });
       const result = await players.createPlayer(player.id, values);
       expect(await created(result)).toMatchObject({
         email: values.email,
@@ -137,7 +101,7 @@ describe("Players", () => {
     });
 
     it("refuses an ordinary Player creating a Platform Admin", async () => {
-      const values = input({ platformAdmin: true });
+      const values = newPlayerInput({ platformAdmin: true });
       const result = await players.createPlayer(player.id, values);
       expect(result).toEqual({
         ok: false,
@@ -147,7 +111,7 @@ describe("Players", () => {
     });
 
     it("refuses a Player the store no longer has", async () => {
-      const values = input();
+      const values = newPlayerInput();
       const result = await players.createPlayer(crypto.randomUUID(), values);
       expect(result).toEqual({ ok: false, error: "You must be signed in." });
       expect(await players.hasPlayerWithEmail(values.email)).toBe(false);
@@ -156,7 +120,9 @@ describe("Players", () => {
     it("refuses an email already in use, ignoring case", async () => {
       const result = await players.createPlayer(
         admin.id,
-        input({ email: required(player.email, "fixture email").toUpperCase() }),
+        newPlayerInput({
+          email: required(player.email, "fixture email").toUpperCase(),
+        }),
       );
       expect(result).toEqual({
         ok: false,
@@ -168,10 +134,16 @@ describe("Players", () => {
       const taken = `t-${crypto.randomUUID().slice(0, 8)}`;
       await setUsername(player, taken);
       const second = await created(
-        await players.createPlayer(admin.id, input({ username: taken })),
+        await players.createPlayer(
+          admin.id,
+          newPlayerInput({ username: taken }),
+        ),
       );
       const third = await created(
-        await players.createPlayer(admin.id, input({ username: taken })),
+        await players.createPlayer(
+          admin.id,
+          newPlayerInput({ username: taken }),
+        ),
       );
       expect([second.username, third.username]).toEqual([
         `${taken}-2`,
@@ -188,12 +160,15 @@ describe("Players", () => {
         expect(
           (
             await created(
-              await players.createPlayer(admin.id, input({ username })),
+              await players.createPlayer(
+                admin.id,
+                newPlayerInput({ username }),
+              ),
             )
           ).username,
         ).toBe(username);
       }
-      const values = input({ username: taken });
+      const values = newPlayerInput({ username: taken });
       expect(await players.createPlayer(admin.id, values)).toEqual({
         ok: false,
         error: "That username is already in use.",
@@ -202,7 +177,9 @@ describe("Players", () => {
     });
 
     it("refuses a username shaped like a draft photo folder", async () => {
-      const values = input({ username: `draft-${crypto.randomUUID()}` });
+      const values = newPlayerInput({
+        username: `draft-${crypto.randomUUID()}`,
+      });
       expect(await players.createPlayer(admin.id, values)).toEqual({
         ok: false,
         error: "That username is reserved.",

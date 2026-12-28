@@ -2,7 +2,6 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { players, rounds } from "@/db/schema";
-import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { SIGNED_OUT_ERROR } from "./authed-action";
 import { normalizeEmail } from "./email";
@@ -12,6 +11,7 @@ import {
   requirePlatformAdmin,
 } from "./platform-admin";
 import { PLATFORM_ADMIN_ROLE, roleOf } from "./platform-admin-role";
+import { deleteUnusedPlayerPhoto, refusePhotoNotTheirs } from "./player-photo";
 import { getPlayerById } from "./reads";
 import {
   isDraftUploadFolderName,
@@ -54,7 +54,9 @@ export async function createPlayer(
   }
 
   const fields = normalize(values);
-  const refused = await refuseIfTaken(fields, { numberTakenUsername: true });
+  const refused =
+    (await refusePhotoNotTheirs(actingPlayerId, fields.image)) ??
+    (await refuseIfTaken(fields, { numberTakenUsername: true }));
   if (refused) return refused;
   const username = await firstFreeUsername(fields.username);
   if (!username.ok) return username;
@@ -137,10 +139,15 @@ export async function updatePlayer(
 
   const fields = normalize(values);
   const emailChanged = current.email?.toLowerCase() !== fields.email;
-  const refused = await refuseIfTaken(fields, {
-    excludeId: id,
-    checkEmail: emailChanged,
-  });
+  const photoChanged = current.image !== fields.image;
+  const refused =
+    (photoChanged
+      ? await refusePhotoNotTheirs(actingPlayerId, fields.image)
+      : null) ??
+    (await refuseIfTaken(fields, {
+      excludeId: id,
+      checkEmail: emailChanged,
+    }));
   if (refused) return refused;
 
   try {
@@ -157,9 +164,7 @@ export async function updatePlayer(
     throw e;
   }
 
-  if (current.image !== fields.image) {
-    await safeDeleteBlob(current.image);
-  }
+  if (photoChanged) await deleteUnusedPlayerPhoto(current.image);
 
   return { ok: true };
 }

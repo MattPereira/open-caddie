@@ -1,5 +1,8 @@
 import { required } from "@/lib/required";
-import { createPlayer } from "@/modules/players/server";
+import {
+  createPlayer,
+  storePlayerPhotoUnchecked,
+} from "@/modules/players/server";
 
 import { ok } from "./ok";
 import { PLAYER_IMAGES } from "./image-data";
@@ -64,12 +67,15 @@ export async function seedPlayers(adminId: string): Promise<PlayerIds> {
         firstName: player.firstName,
         lastName: player.lastName,
         username: "",
-        image: PLAYER_IMAGES[key],
+        image: "",
         platformAdmin: false,
       }),
       `player ${key}`,
     );
     ids[key] = created.id;
+    if (PLAYER_IMAGES[key]) {
+      await storePlayerPhotoUnchecked(created.id, PLAYER_IMAGES[key]);
+    }
   }
   return ids;
 }

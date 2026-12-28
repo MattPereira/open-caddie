@@ -35,7 +35,7 @@ describe("Player photo", () => {
 
   function savePhoto(
     actor: FixturePlayer,
-    target: FixturePlayer,
+    target: EditablePlayer,
     image: string,
   ) {
     return players.updatePlayer(actor.id, editOf(target, { image }));
@@ -178,10 +178,7 @@ describe("Player photo", () => {
     await changeUsername(player, other.id);
 
     expect(
-      await players.updatePlayer(
-        player.id,
-        editOf(player, { username: other.id, image: theirs }),
-      ),
+      await savePhoto(player, { ...player, username: other.id }, theirs),
     ).toEqual(REFUSED);
     expect(await storedPhoto(player.id)).toBeNull();
   });
@@ -197,12 +194,9 @@ describe("Player photo", () => {
     );
     await changeUsername(player, username);
 
-    expect(
-      await players.updatePlayer(
-        player.id,
-        editOf(player, { username, image: theirs }),
-      ),
-    ).toEqual(REFUSED);
+    expect(await savePhoto(player, { ...player, username }, theirs)).toEqual(
+      REFUSED,
+    );
     expect(await storedPhoto(player.id)).toBeNull();
     expect(await storedPhoto(other.id)).toBe(theirs);
   });

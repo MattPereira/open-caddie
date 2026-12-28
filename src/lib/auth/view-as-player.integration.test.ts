@@ -191,10 +191,8 @@ describe("Viewing the app as a Player", () => {
       const update = await browser.postJson("/api/auth/update-user", {
         role: "admin",
       });
-      expect(update.status).toBe(400);
-      expect(await update.json()).toMatchObject({
-        message: "role is not allowed to be set",
-      });
+      expect(update.status).toBe(404);
+      expect(await update.text()).toBe("Not Found");
 
       const actorId = (await readSession(browser.headers()))?.user.id ?? "";
       const values = {

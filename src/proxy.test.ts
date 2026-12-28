@@ -7,7 +7,6 @@ const SECRET = "proxy-test-secret-proxy-test-secret";
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unreachable";
 process.env.AUTH_SECRET = SECRET;
 process.env.VERCEL_URL = "opencaddie.test";
-delete process.env.AUTH_URL;
 
 const postgres = vi.hoisted(() => ({ reads: 0 }));
 vi.mock("@/db", async (importOriginal) => {

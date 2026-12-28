@@ -20,6 +20,10 @@ export {
 } from "./lib/reads";
 export { getImageUploadPermission } from "./lib/image-upload-permission";
 export {
+  /** @internal The seed stores its static images and tests old rows with it. */
+  storePlayerPhotoUnchecked,
+} from "./lib/player-photo";
+export {
   hasPlatformAdminRole,
   platformAdminSql,
   requirePlatformAdmin,

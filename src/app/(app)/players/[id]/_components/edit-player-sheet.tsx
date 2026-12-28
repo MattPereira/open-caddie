@@ -74,7 +74,6 @@ export function EditPlayerSheet({
   });
   const serverError = form.formState.errors.root?.server?.message;
   const isDirty = form.formState.isDirty;
-  const playerImagePathSegment = player.username?.trim() || player.id;
 
   useEffect(() => {
     if (open) {
@@ -230,7 +229,7 @@ export function EditPlayerSheet({
                         <ImageUploadField
                           value={field.value || null}
                           onChange={(url) => field.onChange(url ?? "")}
-                          pathPrefix={`users/${playerImagePathSegment}`}
+                          pathPrefix={`users/${player.id}`}
                           uploadUrl={IMAGE_UPLOAD_URL}
                           limits={IMAGE_UPLOAD_LIMITS}
                           fallback={getInitials(player)}

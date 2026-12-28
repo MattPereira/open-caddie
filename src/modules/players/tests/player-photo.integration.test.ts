@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createFixtures } from "@/test/fixtures";
 import { del } from "@/test/mocks/blob";
 import * as players from "../server";
-import { editOf, newPlayerInput, storedPlayer } from "./player-inputs";
+import {
+  type EditablePlayer,
+  editOf,
+  newPlayerInput,
+  storedPlayer,
+} from "./player-inputs";
 
 const BLOB = "https://abc.public.blob.vercel-storage.com";
 const REFUSED = {
@@ -30,7 +35,7 @@ describe("Player photo", () => {
 
   function savePhoto(
     actor: FixturePlayer,
-    target: FixturePlayer,
+    target: EditablePlayer,
     image: string,
   ) {
     return players.updatePlayer(actor.id, editOf(target, { image }));
@@ -38,6 +43,12 @@ describe("Player photo", () => {
 
   function createWithPhoto(actor: FixturePlayer, image: string) {
     return players.createPlayer(actor.id, newPlayerInput({ image }));
+  }
+
+  async function changeUsername(target: EditablePlayer, username: string) {
+    expect(
+      await players.updatePlayer(target.id, editOf(target, { username })),
+    ).toEqual({ ok: true });
   }
 
   async function storedPhoto(id: string) {
@@ -159,5 +170,51 @@ describe("Player photo", () => {
     expect(await savePhoto(admin, player, second)).toEqual({ ok: true });
     expect(await storedPhoto(player.id)).toBe(second);
     expect(del).toHaveBeenCalledExactlyOnceWith(first);
+  });
+
+  it("refuses a Player whose username is another Player's id saving that Player's photo", async () => {
+    const theirs = photoIn(other.id);
+    await players.storePlayerPhotoUnchecked(other.id, theirs);
+    await changeUsername(player, other.id);
+
+    expect(
+      await savePhoto(player, { ...player, username: other.id }, theirs),
+    ).toEqual(REFUSED);
+    expect(await storedPhoto(player.id)).toBeNull();
+  });
+
+  it("refuses a Player who takes another Player's old username a photo that Player still shows", async () => {
+    const username = `had-${crypto.randomUUID()}`;
+    const theirs = photoIn(username);
+    await changeUsername(other, username);
+    await players.storePlayerPhotoUnchecked(other.id, theirs);
+    await changeUsername(
+      { ...other, image: theirs },
+      `new-${crypto.randomUUID()}`,
+    );
+    await changeUsername(player, username);
+
+    expect(await savePhoto(player, { ...player, username }, theirs)).toEqual(
+      REFUSED,
+    );
+    expect(await storedPhoto(player.id)).toBeNull();
+    expect(await storedPhoto(other.id)).toBe(theirs);
+  });
+
+  it("lets a Player keep, then replace, a photo stored under their username", async () => {
+    const username = `mine-${crypto.randomUUID()}`;
+    const old = photoIn(username);
+    await changeUsername(player, username);
+    await players.storePlayerPhotoUnchecked(player.id, old);
+    const me = { ...player, username };
+
+    expect(await savePhoto(player, me, old)).toEqual({ ok: true });
+    expect(await storedPhoto(player.id)).toBe(old);
+    expect(del).not.toHaveBeenCalled();
+
+    const replacement = photoIn(player.id);
+    expect(await savePhoto(player, me, replacement)).toEqual({ ok: true });
+    expect(await storedPhoto(player.id)).toBe(replacement);
+    expect(del).toHaveBeenCalledExactlyOnceWith(old);
   });
 });

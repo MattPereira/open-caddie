@@ -12,10 +12,8 @@ type CourseFolderAccess = (
   handle: string,
 ) => Promise<"allowed" | "locked" | "forbidden" | "no_course">;
 
-type Uploader = { id: string; storedUsername: string | null | undefined };
-
 type UploadFolder = {
-  isOwnedBy: (uploader: Uploader) => boolean;
+  ownerId?: string;
   draftName?: string;
   courseHandle?: string;
 };
@@ -23,27 +21,22 @@ type UploadFolder = {
 function uploadFolderOf(pathname: string): UploadFolder | null {
   const courseImage = pathname.match(/^courses\/([^/]+)\//);
   if (courseImage) {
-    return { isOwnedBy: () => false, courseHandle: courseImage[1] };
+    return { courseHandle: courseImage[1] };
   }
 
   const playerImage = pathname.match(/^users\/([^/]+)\//);
   if (playerImage) {
-    const [, playerIdOrUsername] = playerImage;
-    return {
-      isOwnedBy: ({ id, storedUsername }) =>
-        playerIdOrUsername === id || playerIdOrUsername === storedUsername,
-      draftName: isDraftUploadFolderName(playerIdOrUsername)
-        ? playerIdOrUsername
-        : undefined,
-    };
+    const [, folderName] = playerImage;
+    return isDraftUploadFolderName(folderName)
+      ? { draftName: folderName }
+      : { ownerId: folderName };
   }
 
   const roundScorecard = pathname.match(
     /^round-scorecards\/(?:[^/]+\/)?([^/]+)\//,
   );
   if (roundScorecard) {
-    const [, playerId] = roundScorecard;
-    return { isOwnedBy: ({ id }) => playerId === id };
+    return { ownerId: roundScorecard[1] };
   }
 
   return null;
@@ -92,8 +85,7 @@ export async function getImageUploadPermission(
       : "forbidden";
   }
 
-  if (folder.isOwnedBy({ id: actorId, storedUsername: storedActor?.username }))
-    return "allowed";
+  if (folder.ownerId === actorId) return "allowed";
 
   return storedActor &&
     folder.draftName &&

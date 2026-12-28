@@ -12,14 +12,14 @@ function permissionFor(playerId: string, pathname: string) {
 describe("Image upload permission", () => {
   const fixtures = createFixtures();
 
-  it("lets a Player upload their own Player image by id or username", async () => {
+  it("lets a Player upload their own Player image by id, not by username", async () => {
     const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
     expect(await permissionFor(player.id, `users/${player.id}/a.png`)).toBe(
       "allowed",
     );
     expect(await permissionFor(player.id, `users/${username}/a.png`)).toBe(
-      "allowed",
+      "forbidden",
     );
   });
 
@@ -86,7 +86,7 @@ describe("Image upload permission", () => {
     );
   });
 
-  it("matches a Player's username only for Player images", async () => {
+  it("forbids a Round scorecard folder named by the Player's username", async () => {
     const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
     expect(
@@ -127,6 +127,16 @@ describe("Image upload permission", () => {
     ).toBe("allowed");
   });
 
+  it("lets any stored Player upload to a new Course's draft folder", async () => {
+    const player = await fixtures.player();
+    expect(
+      await permissionFor(
+        player.id,
+        `courses/draft-${crypto.randomUUID()}/a.png`,
+      ),
+    ).toBe("allowed");
+  });
+
   it("forbids a draft folder to a Player the store no longer has", async () => {
     expect(
       await permissionFor(
@@ -145,16 +155,13 @@ describe("Image upload permission", () => {
     }
   });
 
-  it("treats a draft-shaped folder another Player's username names as theirs", async () => {
+  it("forbids a draft-shaped folder a Player's username names", async () => {
     const draftName = `draft-${crypto.randomUUID()}`;
     const owner = await fixtures.player();
     await storeUsernameUnchecked(owner.id, draftName);
     const player = await fixtures.player();
     expect(await permissionFor(player.id, `users/${draftName}/a.png`)).toBe(
       "forbidden",
-    );
-    expect(await permissionFor(owner.id, `users/${draftName}/a.png`)).toBe(
-      "allowed",
     );
   });
 });

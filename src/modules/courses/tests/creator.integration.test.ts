@@ -7,10 +7,12 @@ import {
 } from "@/modules/players/server";
 import { createFixtures, type FixtureCourse } from "@/test/fixtures";
 import * as courses from "../server";
+
 import {
   importedCourse,
   imports,
   importsParsing,
+  parsedScorecard,
   parsedTee,
 } from "./scorecard-import-fixtures";
 
@@ -165,6 +167,21 @@ describe("Course creator", () => {
 
     it("refuses another Player", async () => {
       expect(await replaceScorecard(other.id)).toEqual(FORBIDDEN);
+    });
+
+    it("pauses the import when another Player adds a Round while the scorecard is read", async () => {
+      const raced = courses.createCourseScorecardImport({
+        async parseScorecardImage() {
+          await playedBy(other);
+          return parsedScorecard({
+            tees: [parsedTee("Gold", { rating: 70, slope: 120 })],
+          });
+        },
+      });
+      expect(await replaceScorecard(creator.id, raced)).toMatchObject({
+        outcome: "paused",
+      });
+      expect((await stored()).tees.map((tee) => tee.name)).toEqual(["Blue"]);
     });
 
     describe("when another Player adds a Round while the import is paused", () => {

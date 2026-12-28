@@ -11,7 +11,7 @@ export {
   type CourseForEdit,
   type CourseForEditTee,
 } from "./lib/reads";
-export { COURSE_LOCKED_ERROR, getCourseEditAccess } from "./lib/edit-access";
+export { getCourseEditAccess } from "./lib/edit-access";
 export { getCourseIdByHandle, isTeeForCourse } from "./lib/tees";
 export {
   /** @internal Tests and the seed create Courses through it. */

@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { CourseHero } from "@/components/features/courses/course-hero";
 import { CourseHolesTable } from "./_components/course-holes-table";
 import { CourseRecords } from "@/components/features/course-records/course-records";
+import { COURSE_LOCKED_ERROR } from "@/modules/courses";
 import {
-  COURSE_LOCKED_ERROR,
   getCourseByHandle,
   getCourseEditAccess,
 } from "@/modules/courses/server";

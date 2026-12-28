@@ -8,7 +8,7 @@ import { createFixtures } from "@/test/fixtures";
 import { courseScorecardImporter, getCourseForEdit } from "../server";
 import { importActors } from "./scorecard-import-fixtures";
 
-const BLOB = "https://abc.public.blob.vercel-storage.com";
+const BLOB = "https://abc.public.blob.vercel-storage.com/courses";
 
 const PARS_WITH_UNEVEN_NINES = [...Array<number>(17).fill(4), 5];
 
@@ -105,6 +105,21 @@ describe("Course Scorecard Import, through the model", () => {
     }[];
     return parts.find((part) => part.type === "file");
   }
+
+  it("never fetches or deletes an image from outside our Course uploads", async () => {
+    const outside = "https://example.com/courses/card.png";
+    const paused = await start(outside);
+    if (paused.outcome !== "paused") throw new Error(paused.outcome);
+    expect(paused.import.allowedIntents).toContain("retry_parsing");
+    expect(fetch).not.toHaveBeenCalled();
+    await courseScorecardImporter.continue({
+      actorId: run.actorId,
+      importId: paused.import.id,
+      expectedRevision: paused.import.revision,
+      intent: { kind: "cancel" },
+    });
+    expect(del).not.toHaveBeenCalled();
+  });
 
   it("publishes a clean card read from the fetched image", async () => {
     const outcome = await start();

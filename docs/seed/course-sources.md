@@ -1,6 +1,6 @@
 # Seed course data
 
-Reviewed 2026-11-24 for #258. Fictional amateur Players and Clubs play these real Courses; their rounds and results are invented. No real player results are represented.
+Reviewed 2026-11-24 for #258. Fictional amateur Players and Clubs play these Courses, all real but Lost Ball Links; their rounds and results are invented. No real player results are represented.
 
 Course data lives in `scripts/seed/world/course-data.ts`. Yardages are yards. Use men's pars, stroke indexes and ratings, matching the app's existing single-rating-per-Tee model. Regular tees only; no composite tees or tournament-only setups. Keep these snapshots fixed until deliberately rechecking the sources and the seed scoring scenarios together.
 
@@ -12,6 +12,8 @@ Course data lives in `scripts/seed/world/course-data.ts`. Yardages are yards. Us
 | Mauna Kea                             | Championship 7,370 / 76.8 / 143; Tournament 6,806 / 74.0 / 140; Resort 6,358 / 71.9 / 137 | [Hawaii State Golf Association February 2026 ratings](https://www.hawaiistategolf.org/files/MenFeb2026AllRatings.pdf), p. 10, effective December 2024; [current resort hole pars](https://www.maunakearesort.com/mauna-kea-beach-hotel/golf-and-tennis/golf/); [published hole data](https://maps.golf/courses/mauna-kea-golf-course). |
 | Bethpage Black                        | Blue 7,486 / 78.0 / 155; White 6,757 / 74.6 / 149; Yellow 6,207 / 72.0 / 144              | [USGA ratings](https://ncrdb.usga.org/courseTeeInfo?CourseID=14914); [published hole data](https://maps.golf/courses/bethpage-black).                                                                                                                                                                                                  |
 | Royal County Down, Championship Links | Blue 7,206 / 75.9 / 145; White 6,925 / 74.8 / 136                                         | [Official hole data and slopes](https://www.royalcountydown.org/championship_links); [USGA ratings](https://ncrdb.usga.org/courseTeeInfo?CourseID=27132).                                                                                                                                                                              |
+
+Lost Ball Links is invented: it is the Course a Player created and can still edit.
 
 ## Source limitations
 

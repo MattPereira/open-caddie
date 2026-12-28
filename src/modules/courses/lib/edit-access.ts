@@ -4,11 +4,9 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, rounds } from "@/db/schema";
 import { hasPlatformAdminRole } from "@/modules/players/server";
+import { COURSE_LOCKED_ERROR } from "./course-locked";
 
 export type CourseEditAccess = "allowed" | "locked" | "forbidden";
-
-export const COURSE_LOCKED_ERROR =
-  "Another Player has a Round on this Course, so only Platform Admins can edit it now.";
 
 export const EDIT_REFUSALS = {
   locked: { ok: false, error: COURSE_LOCKED_ERROR },

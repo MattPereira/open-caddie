@@ -9,9 +9,9 @@ import {
   teeYardages,
   tournaments,
 } from "@/db/schema";
-import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
+import { deleteUnusedCourseImage } from "./course-image";
 import { EDIT_REFUSALS, readCourseEditor, readEditAccess } from "./edit-access";
 
 export type CourseUpdateInput = {
@@ -49,6 +49,11 @@ export type CourseDeleteResult = { ok: true } | { ok: false; error: string };
 const NAME_TAKEN = {
   ok: false,
   error: "A course or tee with that name already exists.",
+} as const;
+
+const TEE_NOT_ON_COURSE = {
+  ok: false,
+  error: "A tee you're saving is no longer on this course. Reload the page.",
 } as const;
 
 /** @internal See `server.ts`. */
@@ -119,6 +124,8 @@ export async function updateCourse(
       const submittedTeeIds = new Set(
         tees.map((tee) => tee.id).filter((teeId) => teeId != null),
       );
+      const ownTeeIds = new Set(existingTees.map((tee) => tee.id));
+      if (!submittedTeeIds.isSubsetOf(ownTeeIds)) return TEE_NOT_ON_COURSE;
       const teesToDelete = existingTees.filter(
         (tee) => !submittedTeeIds.has(tee.id),
       );
@@ -154,7 +161,7 @@ export async function updateCourse(
   }
 
   if (current.imgUrl !== newImgUrl) {
-    await safeDeleteBlob(current.imgUrl);
+    await deleteUnusedCourseImage(current.imgUrl);
   }
   const renamed = current.handle !== handle;
   return { ok: true, handle, renamed };
@@ -202,8 +209,8 @@ export async function deleteCourse(
     });
 
   if (deleted) {
-    await safeDeleteBlob(deleted.imgUrl);
-    await safeDeleteBlob(deleted.scorecardImgUrl);
+    await deleteUnusedCourseImage(deleted.imgUrl);
+    await deleteUnusedCourseImage(deleted.scorecardImgUrl);
   }
   return { ok: true };
 }

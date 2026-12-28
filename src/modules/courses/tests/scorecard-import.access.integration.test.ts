@@ -97,6 +97,22 @@ describe("Course Scorecard Import access", () => {
     ).toMatchObject({ outcome: "paused" });
   });
 
+  it("gives two Players starting the same import at once to only one of them", async () => {
+    const same = {
+      target: { kind: "new" as const, name: `Race ${crypto.randomUUID()}` },
+      stagedScorecardImageHandle: `race-${crypto.randomUUID()}`,
+    };
+    const outcomes = await Promise.all(
+      [creatorId, otherId].map((actorId) =>
+        needsRating.start({ actorId, ...same }),
+      ),
+    );
+    expect(outcomes.map(({ outcome }) => outcome).sort()).toEqual([
+      "paused",
+      "rejected",
+    ]);
+  });
+
   it("keeps the Course its creator's when a Platform Admin finishes the import", async () => {
     const { view } = await pausedImport();
     const published = await answer(await fixtures.admin(), view);

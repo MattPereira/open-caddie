@@ -5,7 +5,7 @@ import { pgCode } from "@/lib/pg-errors";
 import { createFixtures } from "@/test/fixtures";
 import * as courses from "../server";
 
-const BLOB = "https://abc.public.blob.vercel-storage.com";
+const BLOB = "https://abc.public.blob.vercel-storage.com/courses";
 
 describe("Course editing", () => {
   const fixtures = createFixtures();
@@ -261,6 +261,41 @@ describe("Course editing", () => {
       expect(result.ok).toBe(true);
       expect((await stored(course.handle))?.imgUrl).toBe(newImg);
       expect(del).toHaveBeenCalledExactlyOnceWith(oldImg);
+    });
+
+    it("keeps a replaced image another Course shows, or one outside the Course folders", async () => {
+      const shared = `${BLOB}/shared-${crypto.randomUUID()}.webp`;
+      const avatar = shared.replace("/courses/", "/users/");
+      await fixtures.course({ scorecardImgUrl: shared });
+      for (const imgUrl of [shared, avatar]) {
+        const { course, tee } = await fixtures.course({ imgUrl });
+        const result = await courses.updateCourse(
+          admin.id,
+          editOf(course, [tee], { imgUrl: "" }),
+        );
+        expect(result.ok).toBe(true);
+      }
+      expect(del).not.toHaveBeenCalled();
+    });
+
+    it("refuses a tee of another Course, leaving its yardages", async () => {
+      const { course, tee } = await fixtures.course();
+      const other = await fixtures.course();
+      await fixtures.editTees(other.course.handle, (tees) =>
+        tees.map((t) => ({ ...t, yardages: Array(18).fill(350) })),
+      );
+      const result = await courses.updateCourse(
+        admin.id,
+        editOf(course, [tee, other.tee]),
+      );
+      expect(result).toEqual({
+        ok: false,
+        error:
+          "A tee you're saving is no longer on this course. Reload the page.",
+      });
+      expect((await storedTees(other.course.handle))[0].yardages).toEqual(
+        Array(18).fill(350),
+      );
     });
 
     it("keeps an unchanged image", async () => {

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import * as courses from "@/modules/courses/server";
 import {
+  COURSE_LOCKED_ERROR,
   CourseScorecardImportIdSchema,
   CourseScorecardImportRevisionSchema,
   ReplaceCourseScorecardImportSchema,
@@ -11,7 +12,6 @@ import {
   StartExistingCourseScorecardImportSchema,
 } from "@/modules/courses";
 import {
-  COURSE_LOCKED_ERROR,
   courseScorecardImporter,
   type ImportOutcome,
   type CourseScorecardImportView,

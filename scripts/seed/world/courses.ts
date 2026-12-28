@@ -12,7 +12,7 @@ import { COURSE_IMAGES } from "./image-data";
 import { COURSE_PLANS, type CoursePlan } from "./course-data";
 import type { SeededRoute } from "./routes";
 
-async function seedOldCourse(adminId: string, plan: CoursePlan) {
+async function seedCreatorlessCourse(adminId: string, plan: CoursePlan) {
   ok(
     await createCourse(adminId, {
       handle: plan.handle,
@@ -86,16 +86,19 @@ export type SeededCourse = Awaited<ReturnType<typeof readSeeded>>;
 
 export async function seedCourses(adminId: string, ids: PlayerIds) {
   return {
-    pebbleBeach: await seedOldCourse(adminId, COURSE_PLANS.pebbleBeach),
-    sawgrass: await seedOldCourse(adminId, COURSE_PLANS.sawgrass),
-    kapalua: await seedOldCourse(adminId, COURSE_PLANS.kapalua),
-    maunaKea: await seedOldCourse(adminId, COURSE_PLANS.maunaKea),
+    pebbleBeach: await seedCreatorlessCourse(adminId, COURSE_PLANS.pebbleBeach),
+    sawgrass: await seedCreatorlessCourse(adminId, COURSE_PLANS.sawgrass),
+    kapalua: await seedCreatorlessCourse(adminId, COURSE_PLANS.kapalua),
+    maunaKea: await seedCreatorlessCourse(adminId, COURSE_PLANS.maunaKea),
     bethpage: await seedPlayersCourse(ids.john, COURSE_PLANS.bethpage),
     lostBallLinks: await seedPlayersCourse(
       ids.panther,
       COURSE_PLANS.lostBallLinks,
     ),
-    royalCountyDown: await seedOldCourse(adminId, COURSE_PLANS.royalCountyDown),
+    royalCountyDown: await seedCreatorlessCourse(
+      adminId,
+      COURSE_PLANS.royalCountyDown,
+    ),
   };
 }
 export type SeededCourses = Awaited<ReturnType<typeof seedCourses>>;

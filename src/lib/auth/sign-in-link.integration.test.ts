@@ -287,6 +287,7 @@ describe("A Better Auth session", () => {
     });
 
     expect(response.status).toBe(404);
+    expect(await response.text()).toBe("Not Found");
     const [player] = await db
       .select({
         username: players.username,
@@ -311,6 +312,7 @@ describe("A Better Auth session", () => {
     });
 
     expect(response.status).toBe(404);
+    expect(await response.text()).toBe("Not Found");
     const [player] = await db
       .select({ role: players.role })
       .from(players)

@@ -11,6 +11,7 @@ import {
   StartExistingCourseScorecardImportSchema,
 } from "@/modules/courses";
 import {
+  COURSE_LOCKED_ERROR,
   courseScorecardImporter,
   type ImportOutcome,
   type CourseScorecardImportView,
@@ -35,13 +36,22 @@ function toActionResult(result: ImportOutcome): CourseScorecardImportResult {
   if (result.outcome === "paused" || result.outcome === "cancelled")
     return result;
   if (result.outcome === "stale") return result;
-  return { outcome: "rejected", error: result.reason };
+  return {
+    outcome: "rejected",
+    error:
+      result.reason === "course_locked" ? COURSE_LOCKED_ERROR : result.reason,
+  };
 }
 
 function refreshIfProgressed(
   result: ImportOutcome,
 ): CourseScorecardImportResult {
-  if (result.outcome === "published" || result.outcome === "paused") refresh();
+  if (
+    result.outcome === "published" ||
+    result.outcome === "paused" ||
+    (result.outcome === "rejected" && result.reason === "course_locked")
+  )
+    refresh();
   return toActionResult(result);
 }
 
@@ -151,6 +161,7 @@ export const updateCourse = authedAction(
   CourseUpdateSchema,
   async (actor, values) =>
     refreshIfOk(await courses.updateCourse(actor.id, values)),
+  { requireStoredPlayer: true },
 );
 
 export const deleteCourse = authedAction(

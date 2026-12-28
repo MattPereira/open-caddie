@@ -4,7 +4,9 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courseScorecardImports, courses } from "@/db/schema";
 import { handleFromName } from "@/lib/handle";
-import { hasPlatformAdminRole } from "@/modules/players/server";
+import { getPlayerById, hasPlatformAdminRole } from "@/modules/players/server";
+import { readCourseEditor, readEditAccess } from "../edit-access";
+import { canUseImport } from "./access";
 import { createContinueImport } from "./continue";
 import {
   IMPORT_DOCUMENT_VERSION,
@@ -16,7 +18,11 @@ import {
   type ScorecardImportDependencies,
   type StartCourseScorecardImportInput,
 } from "./document";
-import { createImportLifecycle, existingCourseSnapshot } from "./lifecycle";
+import {
+  EDIT_REFUSAL_REASONS,
+  createImportLifecycle,
+  existingCourseSnapshot,
+} from "./lifecycle";
 
 export type { CourseScorecardImportView, ImportOutcome } from "./document";
 
@@ -25,7 +31,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
   const deleteStagedImage = deps.deleteStagedImage ?? (async () => true);
   const lifecycle = createImportLifecycle(now, deleteStagedImage);
   const {
-    publishCourse,
+    publishIfReady,
     expireIfInactive,
     cleanupExpiredAndStagedImages,
     currentOutcome,
@@ -36,7 +42,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
     async start(
       input: StartCourseScorecardImportInput,
     ): Promise<ImportOutcome> {
-      if (!(await hasPlatformAdminRole(input.actorId)))
+      if (!(await getPlayerById(input.actorId)))
         return { outcome: "rejected", reason: "forbidden" };
       await cleanupExpiredAndStagedImages();
       if (!input.stagedScorecardImageHandle)
@@ -49,6 +55,7 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
                   id: courses.id,
                   name: courses.name,
                   handle: courses.handle,
+                  createdByPlayerId: courses.createdByPlayerId,
                 })
                 .from(courses)
                 .where(eq(courses.id, input.target.courseId))
@@ -71,6 +78,15 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
               ? "target_missing"
               : "invalid_input",
         };
+      if (targetCourse) {
+        const access = await readEditAccess(
+          db,
+          await readCourseEditor(input.actorId),
+          targetCourse,
+        );
+        if (access !== "allowed")
+          return { outcome: "rejected", reason: EDIT_REFUSAL_REASONS[access] };
+      }
       if (input.target.kind === "new") {
         const [existingCourse] = await db
           .select({ id: courses.id })
@@ -100,6 +116,8 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
         .limit(1);
       if (existing && existing.status !== "cancelled") {
         if (await expireIfInactive(existing)) return this.start(input);
+        if (!(await canUseImport(input.actorId, existing)))
+          return { outcome: "rejected", reason: "active_import_conflict" };
         return currentOutcome(existing.id);
       }
       const id = crypto.randomUUID();
@@ -171,7 +189,11 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
               ),
             )
             .limit(1);
-          if (identical && identical.status !== "cancelled")
+          if (
+            identical &&
+            identical.status !== "cancelled" &&
+            (await canUseImport(input.actorId, identical))
+          )
             return currentOutcome(identical.id);
           return { outcome: "rejected", reason: "active_import_conflict" };
         }
@@ -221,19 +243,8 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
         .limit(1);
       if (!row)
         throw new Error("Course Scorecard Import disappeared after creation");
-      if (await publishCourse(row)) {
-        const [published] = await db
-          .select()
-          .from(courseScorecardImports)
-          .where(eq(courseScorecardImports.id, id))
-          .limit(1);
-        return {
-          outcome: "published",
-          import: toView(required(published, "published import")),
-          handle,
-        };
-      }
-      return currentOutcome(id);
+      const outcome = await publishIfReady(row, input.actorId);
+      return outcome.outcome === "rejected" ? currentOutcome(id) : outcome;
     },
 
     async inspect({
@@ -243,8 +254,6 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
       actorId: string;
       importId: string;
     }): Promise<ImportOutcome> {
-      if (!(await hasPlatformAdminRole(actorId)))
-        return { outcome: "rejected", reason: "forbidden" };
       await cleanupExpiredAndStagedImages();
       const [row] = await db
         .select()
@@ -253,6 +262,8 @@ export function createCourseScorecardImport(deps: ScorecardImportDependencies) {
         .limit(1);
       if (!row)
         return { outcome: "rejected", reason: "missing_or_expired_import" };
+      if (!(await canUseImport(actorId, row)))
+        return { outcome: "rejected", reason: "forbidden" };
       if (
         row.status === "published" ||
         row.status === "stale" ||

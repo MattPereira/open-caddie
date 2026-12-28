@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { CourseHero } from "@/components/features/courses/course-hero";
 import { CourseHolesTable } from "./_components/course-holes-table";
 import { CourseRecords } from "@/components/features/course-records/course-records";
-import { getCourseByHandle } from "@/modules/courses/server";
+import {
+  COURSE_LOCKED_ERROR,
+  getCourseByHandle,
+  getCourseEditAccess,
+} from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { PageContent } from "@/components/layout/page-content";
 import { EditCourseButton } from "./_components/edit-course-button";
@@ -37,6 +41,9 @@ export default async function CoursePage({ params }: CoursePageProps) {
   }
 
   const currentPlayer = await getCurrentPlayer();
+  const editAccess = currentPlayer
+    ? await getCourseEditAccess(currentPlayer.id, handle)
+    : "forbidden";
 
   return (
     <PageContent>
@@ -45,10 +52,13 @@ export default async function CoursePage({ params }: CoursePageProps) {
           <h1 className="text-xl font-semibold tracking-normal">
             {course.name}
           </h1>
-          {currentPlayer?.platformAdmin ? (
+          {editAccess === "allowed" ? (
             <EditCourseButton course={course} />
           ) : null}
         </div>
+        {editAccess === "locked" ? (
+          <p className="text-sm text-muted-foreground">{COURSE_LOCKED_ERROR}</p>
+        ) : null}
 
         <CourseHero courseName={course.name} courseImgUrl={course.imgUrl} />
       </div>

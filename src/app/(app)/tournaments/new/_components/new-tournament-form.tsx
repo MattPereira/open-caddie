@@ -19,11 +19,9 @@ import { NewSeasonField } from "./new-season-field";
 export function NewTournamentForm({
   clubs,
   courses,
-  canCreateCourse,
 }: {
   clubs: ClubOption[];
   courses: CourseChoice[];
-  canCreateCourse: boolean;
 }) {
   const router = useRouter();
   const onlyClub = clubs.length === 1 ? clubs[0] : undefined;
@@ -68,7 +66,6 @@ export function NewTournamentForm({
       <TournamentFields
         clubs={clubs}
         courses={courses}
-        canCreateCourse={canCreateCourse}
         seasonField={<NewSeasonField clubs={clubs} />}
       />
     </FormPage>

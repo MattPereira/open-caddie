@@ -47,9 +47,10 @@ import { TeeEditCard } from "./tee-edit-card";
 
 type CourseFormProps = {
   course: CourseForEdit;
+  canDelete: boolean;
 };
 
-export function CourseForm({ course }: CourseFormProps) {
+export function CourseForm({ course, canDelete }: CourseFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
@@ -298,7 +299,7 @@ export function CourseForm({ course }: CourseFormProps) {
           </div>
         </section>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           {confirmingDelete ? (
             <div className="flex w-full flex-col gap-3">
               <p className="text-sm font-medium">
@@ -333,18 +334,20 @@ export function CourseForm({ course }: CourseFormProps) {
             </div>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={isPending}
-                onClick={() => {
-                  setDeleteError(null);
-                  setConfirmingDelete(true);
-                }}
-                className="sm:mr-auto"
-              >
-                Delete course
-              </Button>
+              {canDelete ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={isPending}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setConfirmingDelete(true);
+                  }}
+                  className="sm:mr-auto"
+                >
+                  Delete course
+                </Button>
+              ) : null}
               <Button asChild variant="outline" disabled={isPending}>
                 <Link href={`/courses/${course.handle}`}>Cancel</Link>
               </Button>

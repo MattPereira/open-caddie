@@ -5,7 +5,7 @@ date: 2026-07-10
 
 # Server-owned Course Scorecard Imports
 
-Course Scorecard Imports are persisted, resumable server-side workflows behind one deep module. Clean imports publish automatically, while unsafe imports pause for explicit Platform Admin input. New- and existing-course changes publish atomically, and existing-course imports preserve historical hole data and referenced tee identities.
+Course Scorecard Imports are persisted, resumable server-side workflows behind one deep module. Clean imports publish automatically, while unsafe imports pause for explicit input from the Player who started the import or a Platform Admin. New- and existing-course changes publish atomically, and existing-course imports preserve historical hole data and referenced tee identities.
 
 ## Considered options
 

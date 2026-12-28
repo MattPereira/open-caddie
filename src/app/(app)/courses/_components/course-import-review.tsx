@@ -63,6 +63,10 @@ export function CourseImportReview({
     Record<string, { kind: "keep" } | { kind: "map"; teeId: string }>
   >({});
   const [error, setError] = useState<string | null>(null);
+  const uploadFolder =
+    initialImport.target.kind === "new"
+      ? `draft-${initialImport.id}`
+      : initialImport.target.handle;
   const teePrompts = initialImport.prompts.filter(
     (prompt): prompt is Extract<typeof prompt, { kind: "tee_metadata" }> =>
       prompt.kind === "tee_metadata",
@@ -440,7 +444,7 @@ export function CourseImportReview({
           <ImageUploadField
             value={null}
             onChange={replaceScorecardImage}
-            pathPrefix={`courses/${initialImport.target.handle}/scorecards`}
+            pathPrefix={`courses/${uploadFolder}/scorecards`}
             uploadUrl={IMAGE_UPLOAD_URL}
             limits={SCORECARD_IMAGE_UPLOAD_LIMITS}
             variant="freeform"

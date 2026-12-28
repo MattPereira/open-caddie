@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 
 import { getImageUploadMaxBytes } from "@/lib/images/upload-limits";
+import { getCourseEditAccess } from "@/modules/courses/server";
 import {
   getImageUploadPermission,
   getSignedInPlayer,
@@ -22,7 +23,11 @@ export async function POST(request: Request): Promise<NextResponse> {
           throw new Error("Unauthorized");
         }
 
-        const permission = await getImageUploadPermission(actor.id, pathname);
+        const permission = await getImageUploadPermission(
+          actor.id,
+          pathname,
+          getCourseEditAccess,
+        );
         if (permission === "invalid-path") {
           throw new Error("Invalid upload path");
         }

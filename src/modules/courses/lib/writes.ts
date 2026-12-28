@@ -12,6 +12,7 @@ import {
 import { safeDeleteBlob } from "@/lib/images/blob";
 import { pgCode } from "@/lib/pg-errors";
 import { requirePlatformAdmin } from "@/modules/players/server";
+import { EDIT_REFUSALS, readCourseEditor, readEditAccess } from "./edit-access";
 
 export type CourseUpdateInput = {
   id: number;
@@ -89,39 +90,42 @@ export async function updateCourse(
   actingPlayerId: string,
   values: CourseUpdateInput,
 ): Promise<CourseUpdateResult> {
-  const admin = await requirePlatformAdmin(
-    actingPlayerId,
-    "Only Platform Admins can edit courses.",
-  );
-  if (!admin.ok) return admin;
-
   const { id, handle, name, imgUrl, tees, holes } = values;
-
-  const [current] = await db
-    .select({ handle: courses.handle, imgUrl: courses.imgUrl })
-    .from(courses)
-    .where(eq(courses.id, id))
-    .limit(1);
-  if (!current) return { ok: false, error: "Course not found." };
-
-  const existingTees = await db
-    .select({ id: courseTees.id, name: courseTees.name })
-    .from(courseTees)
-    .where(eq(courseTees.courseId, id));
-  const submittedTeeIds = new Set(
-    tees.map((tee) => tee.id).filter((teeId) => teeId != null),
-  );
-  const teesToDelete = existingTees.filter(
-    (tee) => !submittedTeeIds.has(tee.id),
-  );
-
-  const refused = await refuseIfTeesInUse(teesToDelete);
-  if (refused) return refused;
-
+  const editor = await readCourseEditor(actingPlayerId);
   const newImgUrl = emptyToNull(imgUrl);
 
+  let current: { handle: string; imgUrl: string | null };
   try {
-    await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
+      const [course] = await tx
+        .select({
+          id: courses.id,
+          handle: courses.handle,
+          imgUrl: courses.imgUrl,
+          createdByPlayerId: courses.createdByPlayerId,
+        })
+        .from(courses)
+        .where(eq(courses.id, id))
+        .for("update");
+      if (!course) return { ok: false, error: "Course not found." } as const;
+
+      const access = await readEditAccess(tx, editor, course);
+      if (access !== "allowed") return EDIT_REFUSALS[access];
+
+      const existingTees = await tx
+        .select({ id: courseTees.id, name: courseTees.name })
+        .from(courseTees)
+        .where(eq(courseTees.courseId, id));
+      const submittedTeeIds = new Set(
+        tees.map((tee) => tee.id).filter((teeId) => teeId != null),
+      );
+      const teesToDelete = existingTees.filter(
+        (tee) => !submittedTeeIds.has(tee.id),
+      );
+
+      const refused = await refuseIfTeesInUse(tx, teesToDelete);
+      if (refused) return refused;
+
       await tx
         .update(courses)
         .set({ handle, name, imgUrl: newImgUrl })
@@ -140,7 +144,10 @@ export async function updateCourse(
       }
 
       await writeTeesAndHoles(tx, id, tees, holes);
+      return { ok: true, course } as const;
     });
+    if (!outcome.ok) return outcome;
+    current = outcome.course;
   } catch (e) {
     if (pgCode(e) === "23505") return NAME_TAKEN;
     throw e;
@@ -202,23 +209,22 @@ export async function deleteCourse(
 }
 
 async function refuseIfTeesInUse(
+  tx: Transaction,
   tees: { id: number; name: string }[],
 ): Promise<{ ok: false; error: string } | null> {
   if (tees.length === 0) return null;
 
   const teeIds = tees.map((tee) => tee.id);
-  const [tournamentBlockers, roundBlockers] = await Promise.all([
-    db
-      .select({ teeId: tournaments.teeId, value: count() })
-      .from(tournaments)
-      .where(inArray(tournaments.teeId, teeIds))
-      .groupBy(tournaments.teeId),
-    db
-      .select({ teeId: rounds.teeId, value: count() })
-      .from(rounds)
-      .where(inArray(rounds.teeId, teeIds))
-      .groupBy(rounds.teeId),
-  ]);
+  const tournamentBlockers = await tx
+    .select({ teeId: tournaments.teeId, value: count() })
+    .from(tournaments)
+    .where(inArray(tournaments.teeId, teeIds))
+    .groupBy(tournaments.teeId);
+  const roundBlockers = await tx
+    .select({ teeId: rounds.teeId, value: count() })
+    .from(rounds)
+    .where(inArray(rounds.teeId, teeIds))
+    .groupBy(rounds.teeId);
   if (tournamentBlockers.length === 0 && roundBlockers.length === 0)
     return null;
 

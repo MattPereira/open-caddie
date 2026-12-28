@@ -24,11 +24,7 @@ export default async function CoursesPage() {
       <ListPageHeading
         icon={appPageIcons.courses}
         count={courses.length}
-        create={
-          currentPlayer?.platformAdmin
-            ? { noun: "Course", href: "/courses/new" }
-            : null
-        }
+        create={currentPlayer ? { noun: "Course", href: "/courses/new" } : null}
       >
         Courses
       </ListPageHeading>

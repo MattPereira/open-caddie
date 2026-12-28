@@ -27,7 +27,7 @@ export async function seedWorld(): Promise<SeededRoute[]> {
   ).id;
   const ids = await seedPlayers(adminId);
 
-  const courses = await seedCourses(adminId);
+  const courses = await seedCourses(adminId, ids);
 
   return [
     ...(await seedMulliganMafia(adminId, ids, courses)),

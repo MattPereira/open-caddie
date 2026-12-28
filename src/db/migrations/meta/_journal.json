@@ -316,6 +316,13 @@
       "when": 1798327982547,
       "tag": "0044_rounds_have_an_event",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798418139584,
+      "tag": "0045_courses_have_a_creator",
+      "breakpoints": true
     }
   ]
 }

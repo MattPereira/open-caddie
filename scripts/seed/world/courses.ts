@@ -1,19 +1,24 @@
 import { required } from "@/lib/required";
-import { createCourse, getCourseForEdit } from "@/modules/courses/server";
+import {
+  createCourse,
+  createCourseScorecardImport,
+  getCourseForEdit,
+} from "@/modules/courses/server";
 
 import { ok } from "./ok";
+import type { PlayerIds } from "./players";
 import { COURSE_IMAGES } from "./image-data";
 
 import { COURSE_PLANS, type CoursePlan } from "./course-data";
 import type { SeededRoute } from "./routes";
 
-async function seedCourse(adminId: string, plan: CoursePlan) {
+async function seedOldCourse(adminId: string, plan: CoursePlan) {
   ok(
     await createCourse(adminId, {
       handle: plan.handle,
       name: plan.name,
       imgUrl: COURSE_IMAGES[plan.handle],
-      scorecardImgUrl: `/seed/courses/${plan.handle}-scorecard.svg`,
+      scorecardImgUrl: scorecardImageOf(plan),
       tees: plan.tees.map((tee, sortOrder) => ({ ...tee, sortOrder })),
       holes: plan.pars.map((par, i) => ({
         hole: i + 1,
@@ -23,6 +28,44 @@ async function seedCourse(adminId: string, plan: CoursePlan) {
     }),
     `course ${plan.handle}`,
   );
+  return readSeeded(plan);
+}
+
+async function seedPlayersCourse(creatorId: string, plan: CoursePlan) {
+  const outcome = await createCourseScorecardImport({
+    async parseScorecardImage() {
+      return {
+        scorecard: {
+          tees: plan.tees.map((tee) => ({
+            ...tee,
+            rating: Number(tee.rating),
+          })),
+          holes: plan.pars.map((par, i) => ({
+            hole: i + 1,
+            par,
+            handicap: plan.handicaps[i],
+          })),
+        },
+        warnings: [],
+      };
+    },
+  }).start({
+    actorId: creatorId,
+    target: { kind: "new", name: plan.name },
+    stagedScorecardImageHandle: scorecardImageOf(plan),
+    stagedCourseImageHandle: COURSE_IMAGES[plan.handle] || undefined,
+  });
+  if (outcome.outcome !== "published") {
+    throw new Error(`course ${plan.handle}: ${JSON.stringify(outcome)}`);
+  }
+  return readSeeded(plan);
+}
+
+function scorecardImageOf(plan: CoursePlan) {
+  return `/seed/courses/${plan.handle}-scorecard.svg`;
+}
+
+async function readSeeded(plan: CoursePlan) {
   const stored = required(
     await getCourseForEdit(plan.handle),
     `course ${plan.handle}`,
@@ -39,23 +82,31 @@ async function seedCourse(adminId: string, plan: CoursePlan) {
       ).id,
   };
 }
-export type SeededCourse = Awaited<ReturnType<typeof seedCourse>>;
+export type SeededCourse = Awaited<ReturnType<typeof readSeeded>>;
 
-export async function seedCourses(adminId: string) {
+export async function seedCourses(adminId: string, ids: PlayerIds) {
   return {
-    pebbleBeach: await seedCourse(adminId, COURSE_PLANS.pebbleBeach),
-    sawgrass: await seedCourse(adminId, COURSE_PLANS.sawgrass),
-    kapalua: await seedCourse(adminId, COURSE_PLANS.kapalua),
-    maunaKea: await seedCourse(adminId, COURSE_PLANS.maunaKea),
-    bethpage: await seedCourse(adminId, COURSE_PLANS.bethpage),
-    royalCountyDown: await seedCourse(adminId, COURSE_PLANS.royalCountyDown),
+    pebbleBeach: await seedOldCourse(adminId, COURSE_PLANS.pebbleBeach),
+    sawgrass: await seedOldCourse(adminId, COURSE_PLANS.sawgrass),
+    kapalua: await seedOldCourse(adminId, COURSE_PLANS.kapalua),
+    maunaKea: await seedOldCourse(adminId, COURSE_PLANS.maunaKea),
+    bethpage: await seedPlayersCourse(ids.john, COURSE_PLANS.bethpage),
+    lostBallLinks: await seedPlayersCourse(
+      ids.panther,
+      COURSE_PLANS.lostBallLinks,
+    ),
+    royalCountyDown: await seedOldCourse(adminId, COURSE_PLANS.royalCountyDown),
   };
 }
 export type SeededCourses = Awaited<ReturnType<typeof seedCourses>>;
 
 export function courseRoutes(courses: SeededCourses): SeededRoute[] {
-  return Object.values(courses).map((course) => ({
-    path: `/courses/${course.handle}`,
-    shows: `Course: ${course.name}`,
+  const creators: Partial<Record<keyof SeededCourses, string>> = {
+    bethpage: "created by John Nightly, locked by other Players' Rounds",
+    lostBallLinks: "created by Panther Woods, who can still edit it",
+  };
+  return (Object.keys(courses) as (keyof SeededCourses)[]).map((key) => ({
+    path: `/courses/${courses[key].handle}`,
+    shows: `Course: ${courses[key].name}${creators[key] ? `, ${creators[key]}` : ""}`,
   }));
 }

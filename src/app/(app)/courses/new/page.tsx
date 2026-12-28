@@ -14,9 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewCoursePage() {
   const player = await getCurrentPlayer();
-  if (!player?.platformAdmin) {
-    redirect("/courses");
-  }
+  if (!player) redirect("/courses");
 
   return (
     <PageContent className="max-w-160">

@@ -10,7 +10,7 @@ The user approved the first three samples before the remaining batch. AI regener
 
 Scorecard SVGs derive only from `scripts/seed/world/course-data.ts`; never generate numbers with AI. The original table layout includes per-hole yardages, pars, stroke indexes, nine-hole and full totals, men's ratings and slopes. Limitations remain in `docs/seed/course-sources.md` and are noted on each card. These are seed reference cards, not official designs.
 
-Intentional fallbacks: Vijay Swing, Max Bogey and Adam Scotty have no avatars; Pat Admin retains its default. Bethpage Black has no landscape; Handicap Hustlers has no crest. All six Courses have scorecard SVGs. `scripts/seed/world/image-data.ts` is the shared asset manifest for seed wiring and compression.
+Intentional fallbacks: Vijay Swing, Max Bogey and Adam Scotty have no avatars; Pat Admin retains its default. Bethpage Black and Lost Ball Links have no landscape; Handicap Hustlers has no crest. All seven Courses have scorecard SVGs. `scripts/seed/world/image-data.ts` is the shared asset manifest for seed wiring and compression.
 
 ## Panther Woods
 

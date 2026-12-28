@@ -26,14 +26,13 @@ export default async function NewTournamentPage() {
     <PageContent className="max-w-160">
       <CreatePageHeading noun="Tournament" />
       {courses.length === 0 ? (
-        <EventNeeds event="Tournament" needs="Course" canCreate />
+        <EventNeeds event="Tournament" needs="Course" />
       ) : clubs.length === 0 ? (
-        <EventNeeds event="Tournament" needs="Club" canCreate />
+        <EventNeeds event="Tournament" needs="Club" />
       ) : (
         <NewTournamentForm
           clubs={clubs}
           courses={courseChoices(courses, coursesWithTees)}
-          canCreateCourse={player.platformAdmin}
         />
       )}
     </PageContent>

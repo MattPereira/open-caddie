@@ -21,7 +21,7 @@ _Avoid_: Admin (alone), site admin, superuser
 ### Courses
 
 **Course**:
-An 18-hole golf course, shared across all Clubs, with a par and a Stroke Index for each hole.
+An 18-hole golf course, shared across all Clubs, with a par and a Stroke Index for each hole. The Player who created it can edit it until another Player has a Round on it; after that, only Platform Admins can.
 
 **Stroke Index**:
 A hole's difficulty rank on its Course, from 1 (hardest) to 18. Handicap strokes go to holes in Stroke Index order, wrapping round for a second stroke past 18.

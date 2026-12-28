@@ -30,13 +30,7 @@ import { CourseOptions } from "./course-options";
 
 export type CourseFieldValues = { courseHandle: string; teeId: number };
 
-export function CourseField({
-  courses,
-  canCreate,
-}: {
-  courses: CourseChoice[];
-  canCreate: boolean;
-}) {
+export function CourseField({ courses }: { courses: CourseChoice[] }) {
   const { clearErrors, control, setValue } =
     useFormContext<CourseFieldValues>();
   const [open, setOpen] = useState(false);
@@ -107,7 +101,6 @@ export function CourseField({
                     courses={courses}
                     value={field.value}
                     onSelect={choose}
-                    canCreate={canCreate}
                     className="flex-1 rounded-none! px-2"
                     listClassName="max-h-none flex-1 overscroll-contain pb-6"
                   />
@@ -126,7 +119,6 @@ export function CourseField({
                     courses={courses}
                     value={field.value}
                     onSelect={choose}
-                    canCreate={canCreate}
                     listClassName="max-h-96"
                   />
                 </PopoverContent>

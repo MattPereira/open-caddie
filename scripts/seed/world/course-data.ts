@@ -214,6 +214,25 @@ export const COURSE_PLANS = {
       },
     ],
   },
+  lostBallLinks: {
+    name: "Lost Ball Links",
+    handle: "lost-ball-links",
+    character: "Municipal nine-and-nine: flat fairways, thick rough, one pond",
+    pars: [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 5],
+    handicaps: [5, 9, 17, 1, 11, 7, 15, 13, 3, 6, 18, 10, 2, 12, 8, 16, 14, 4],
+    tees: [
+      {
+        name: "White",
+        color: "#e5e7eb",
+        rating: "69.4",
+        slope: 118,
+        yardages: [
+          372, 355, 148, 498, 340, 381, 162, 329, 512, 377, 139, 351, 505, 336,
+          364, 155, 322, 489,
+        ],
+      },
+    ],
+  },
   royalCountyDown: {
     name: "Royal County Down — Championship Links",
     handle: "royal-county-down",

@@ -50,7 +50,7 @@ const course = {
 } as unknown as CourseForEdit;
 
 it("uploads the course photo to the image limits and its scorecard to the scorecard limits", () => {
-  renderToStaticMarkup(createElement(CourseForm, { course }));
+  renderToStaticMarkup(createElement(CourseForm, { course, canDelete: false }));
 
   expect(
     uploadFields.map(({ pathPrefix, uploadUrl, limits }) => ({
@@ -70,4 +70,15 @@ it("uploads the course photo to the image limits and its scorecard to the scorec
       limits: SCORECARD_IMAGE_UPLOAD_LIMITS,
     },
   ]);
+});
+
+it.each([
+  ["offers", "a Platform Admin", true],
+  ["doesn't offer", "the Course's creator", false],
+])("%s %s the delete button", (_, _who, canDelete) => {
+  const html = renderToStaticMarkup(
+    createElement(CourseForm, { course, canDelete }),
+  );
+
+  expect(html.includes("Delete course")).toBe(canDelete);
 });

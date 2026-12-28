@@ -55,8 +55,7 @@ describe("Course Scorecard Import concurrency and audit", () => {
     });
   });
 
-  it("serializes concurrent starts and rejects non-administrators through the module interface", async () => {
-    const outsiderId = (await fixtures.player()).id;
+  it("serializes concurrent starts", async () => {
     const guarded = importsParsing({ tees: [parsedTee("Blue")] });
     const target = { kind: "new" as const, name: `Concurrent ${run.tag}` };
     const [first, second] = await Promise.all([
@@ -75,13 +74,6 @@ describe("Course Scorecard Import concurrency and audit", () => {
       "paused",
       "rejected",
     ]);
-    expect(
-      await guarded.start({
-        actorId: outsiderId,
-        target: { kind: "new", name: `Forbidden ${run.tag}` },
-        stagedScorecardImageHandle: "forbidden",
-      }),
-    ).toEqual({ outcome: "rejected", reason: "forbidden" });
   });
 
   it("returns the current view on a revision conflict without merging the intent", async () => {

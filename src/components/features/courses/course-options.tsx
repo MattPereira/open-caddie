@@ -21,14 +21,12 @@ export function CourseOptions({
   courses,
   value,
   onSelect,
-  canCreate,
   className,
   listClassName,
 }: {
   courses: CourseChoice[];
   value: string;
   onSelect: (course: CourseChoice) => void;
-  canCreate: boolean;
   className?: string;
   listClassName?: string;
 }) {
@@ -73,11 +71,7 @@ export function CourseOptions({
       </div>
       <CommandList className={cn("mt-1 min-h-0", listClassName)}>
         <CommandEmpty>
-          <NoMatches
-            query={query}
-            canCreate={canCreate}
-            onClear={clearSearch}
-          />
+          <NoMatches query={query} onClear={clearSearch} />
         </CommandEmpty>
         <CommandGroup>
           {courses.map((course) => (
@@ -109,15 +103,7 @@ export function CourseOptions({
   );
 }
 
-function NoMatches({
-  query,
-  canCreate,
-  onClear,
-}: {
-  query: string;
-  canCreate: boolean;
-  onClear: () => void;
-}) {
+function NoMatches({ query, onClear }: { query: string; onClear: () => void }) {
   const refreshOnReturn = useRefreshOnReturn();
 
   return (
@@ -135,19 +121,17 @@ function NoMatches({
         >
           Clear search
         </Button>
-        {canCreate ? (
-          <Button asChild size="xl">
-            <Link
-              href="/courses/new"
-              target="_blank"
-              rel="noopener"
-              onKeyDown={keepEnterFromChoosingACourse}
-              onClick={refreshOnReturn}
-            >
-              New Course
-            </Link>
-          </Button>
-        ) : null}
+        <Button asChild size="xl">
+          <Link
+            href="/courses/new"
+            target="_blank"
+            rel="noopener"
+            onKeyDown={keepEnterFromChoosingACourse}
+            onClick={refreshOnReturn}
+          >
+            New Course
+          </Link>
+        </Button>
       </div>
     </div>
   );

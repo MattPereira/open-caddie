@@ -238,6 +238,7 @@ describe("A Better Auth session", () => {
       .values({
         email: "pat@example.com",
         name: "Pat Player",
+        image: "https://example.com/pat.jpg",
         username: "pat",
         firstName: "Pat",
         lastName: "Player",
@@ -261,14 +262,31 @@ describe("A Better Auth session", () => {
     });
   });
 
+  it("won't let a Player set their photo or name past the players module", async () => {
+    const { browser, playerId } = await signedIn();
+    const storedPlayer = () =>
+      db.select().from(players).where(eq(players.id, playerId));
+    const before = await storedPlayer();
+
+    const response = await browser.postJson("/api/auth/update-user", {
+      image: "https://example.com/someone-else.jpg",
+      name: "Someone Else",
+    });
+
+    expect(await storedPlayer()).toEqual(before);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("Not Found");
+  });
+
   it("won't let a Player change their own role or profile fields", async () => {
     const { browser, playerId } = await signedIn();
 
-    await browser.postJson("/api/auth/update-user", {
+    const response = await browser.postJson("/api/auth/update-user", {
       role: "user",
       username: "hacked",
     });
 
+    expect(response.status).toBe(404);
     const [player] = await db
       .select({
         username: players.username,
@@ -286,12 +304,13 @@ describe("A Better Auth session", () => {
     const playerId = await insertPlayer("pat@example.com");
     const browser = await signedInAs(playerId);
 
-    await browser.request("/api/auth/update-user", {
+    const response = await browser.request("/api/auth/update-user", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ role: "admin", name: "Pat" }),
     });
 
+    expect(response.status).toBe(404);
     const [player] = await db
       .select({ role: players.role })
       .from(players)

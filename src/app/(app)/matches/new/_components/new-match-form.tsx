@@ -35,11 +35,13 @@ export function NewMatchForm({
   viewerId,
   players,
   courses,
+  canCreateCourse,
 }: {
   today: string;
   viewerId: string | null;
   players: MatchPlayerOption[];
   courses: CourseChoice[];
+  canCreateCourse: boolean;
 }) {
   const router = useRouter();
   const form = useForm<MatchFormValues>({
@@ -101,7 +103,7 @@ export function NewMatchForm({
         )}
       />
       <DateField />
-      <CourseField courses={courses} />
+      <CourseField courses={courses} canCreate={canCreateCourse} />
       <TeesField courses={courses} />
       <MatchPlayersField players={players} legendClassName="text-base!" />
     </FormPage>

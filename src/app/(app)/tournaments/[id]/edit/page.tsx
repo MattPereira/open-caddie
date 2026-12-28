@@ -129,6 +129,7 @@ export default async function EditTournamentPage({
             }}
             clubs={clubs}
             courses={courseChoices(courses, coursesWithTees)}
+            canCreateCourse={currentPlayer.platformAdmin}
           />
         </TabsContent>
         <TabsContent value="skins">

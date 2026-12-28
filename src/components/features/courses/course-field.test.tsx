@@ -5,6 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { useForm, useWatch } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }));
+
 import { Form } from "@/components/ui/form";
 import { CourseField, type CourseFieldValues } from "./course-field";
 import type { CourseChoice } from "./course-option";
@@ -56,7 +58,7 @@ function Harness({ initial }: { initial: CourseFieldValues }) {
   const teeId = useWatch({ control: form.control, name: "teeId" });
   return (
     <Form {...form}>
-      <CourseField courses={courses} />
+      <CourseField courses={courses} canCreate={false} />
       <output>{teeId}</output>
       <button
         type="button"

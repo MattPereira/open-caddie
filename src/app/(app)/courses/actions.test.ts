@@ -31,7 +31,7 @@ const values = {
 };
 
 const INVALID_DETAILS =
-  "Some of these details couldn't be used. Check that every yardage and hole detail is a number, then try again.";
+  "Some of these details couldn't be used. Check that every yardage and hole detail is a number, and that you haven't matched a Tee twice or matched one you excluded, then try again.";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -48,11 +48,11 @@ it.each([
   ["course_locked", COURSE_LOCKED_ERROR],
   [
     "forbidden",
-    "You don't have access to do this. Ask a Platform Admin, or the Player who created the Course.",
+    "You don't have access to do this. Ask a Platform Admin, or the Player who created the Course or started the import.",
   ],
   [
     "invalid_input",
-    "A Course needs a name with letters or numbers, and a scorecard photo. Check both and try again.",
+    "A Course needs a scorecard photo, and a name with at least one number or letter from A to Z. Check both and try again.",
   ],
   ["invalid_resolution", INVALID_DETAILS],
   [
@@ -65,7 +65,7 @@ it.each([
   ],
   [
     "target_exists",
-    "A Course with this name already exists. Look for it on the Courses page, or use a different name.",
+    "A Course with this name, or one very like it, already exists. Look for it on the Courses page, or use a different name.",
   ],
   [
     "target_missing",

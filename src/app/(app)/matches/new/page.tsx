@@ -8,11 +8,7 @@ import { PageContent } from "@/components/layout/page-content";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
 import { getAllCourses, getCoursesWithTees } from "@/modules/courses/server";
-import {
-  getAllPlayers,
-  getCurrentPlayer,
-  getSignedInPlayer,
-} from "@/modules/players/server";
+import { getAllPlayers, getSignedInPlayer } from "@/modules/players/server";
 import { NewMatchForm } from "./_components/new-match-form";
 
 export const metadata: Metadata = { title: "Create Match" };
@@ -21,24 +17,18 @@ export default async function NewMatchPage() {
   const signedInPlayer = await getSignedInPlayer();
   if (!signedInPlayer) redirect("/login");
 
-  const [today, courses, coursesWithTees, players, currentPlayer] =
-    await Promise.all([
-      getPlayerToday(),
-      getAllCourses(),
-      getCoursesWithTees(),
-      getAllPlayers(),
-      getCurrentPlayer(),
-    ]);
+  const [today, courses, coursesWithTees, players] = await Promise.all([
+    getPlayerToday(),
+    getAllCourses(),
+    getCoursesWithTees(),
+    getAllPlayers(),
+  ]);
 
   return (
     <PageContent className="max-w-160">
       <CreatePageHeading noun="Match" />
       {courses.length === 0 ? (
-        <EventNeeds
-          event="Match"
-          needs="Course"
-          canCreate={currentPlayer?.platformAdmin ?? false}
-        />
+        <EventNeeds event="Match" needs="Course" />
       ) : (
         <NewMatchForm
           today={toIsoDate(today)}
@@ -47,7 +37,6 @@ export default async function NewMatchPage() {
           }
           players={players}
           courses={courseChoices(courses, coursesWithTees)}
-          canCreateCourse={currentPlayer?.platformAdmin ?? false}
         />
       )}
     </PageContent>

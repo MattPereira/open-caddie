@@ -217,6 +217,9 @@ export const courses = pgTable("courses", {
   name: text("name").notNull(),
   imgUrl: text("img_url"),
   scorecardImgUrl: text("scorecard_img_url"),
+  createdByPlayerId: text("created_by_player_id").references(() => players.id, {
+    onDelete: "set null",
+  }),
 });
 
 export const courseScorecardImports = pgTable(
@@ -237,12 +240,14 @@ export const courseScorecardImports = pgTable(
     status: text("status").$type<CourseScorecardImportStatus>().notNull(),
     revision: integer("revision").notNull().default(0),
     document: jsonb("document").notNull(),
-    createdByPlayerId: text("created_by_player_id")
-      .notNull()
-      .references(() => players.id, { onDelete: "restrict" }),
-    lastEditedByPlayerId: text("last_edited_by_player_id")
-      .notNull()
-      .references(() => players.id, { onDelete: "restrict" }),
+    createdByPlayerId: text("created_by_player_id").references(
+      () => players.id,
+      { onDelete: "set null" },
+    ),
+    lastEditedByPlayerId: text("last_edited_by_player_id").references(
+      () => players.id,
+      { onDelete: "set null" },
+    ),
     expiresAt: timestamp("expires_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),

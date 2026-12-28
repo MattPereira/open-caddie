@@ -9,6 +9,7 @@ import {
   courses,
   teeYardages,
 } from "@/db/schema";
+import { readCourseEditor, readEditAccess } from "../edit-access";
 import {
   promptsFor,
   readDocument,
@@ -89,6 +90,14 @@ export async function existingCourseSnapshot(
   };
 }
 
+export const EDIT_REFUSAL_REASONS = {
+  locked: "course_locked",
+  forbidden: "forbidden",
+} as const;
+
+type EditRefusalReason =
+  (typeof EDIT_REFUSAL_REASONS)[keyof typeof EDIT_REFUSAL_REASONS];
+
 export type ImportLifecycle = ReturnType<typeof createImportLifecycle>;
 
 export function createImportLifecycle(
@@ -133,6 +142,7 @@ export function createImportLifecycle(
     reservedHandle: string | null;
     stagedCourseImageHandle: string | null;
     stagedScorecardImageHandle: string;
+    createdByPlayerId: string | null;
     document: unknown;
   }) {
     const document = readDocument(row.document);
@@ -141,14 +151,14 @@ export function createImportLifecycle(
       promptsFor(document).length ||
       !validNewCourseScorecard(document)
     )
-      return false;
+      return null;
     return db.transaction(async (tx) => {
       const [lockedImport] = await tx
         .select({ status: courseScorecardImports.status })
         .from(courseScorecardImports)
         .where(eq(courseScorecardImports.id, row.id))
         .for("update");
-      if (lockedImport?.status !== "paused") return false;
+      if (lockedImport?.status !== "paused") return null;
       const [course] = await tx
         .insert(courses)
         .values({
@@ -156,6 +166,7 @@ export function createImportLifecycle(
           name: document.name,
           imgUrl: row.stagedCourseImageHandle,
           scorecardImgUrl: row.stagedScorecardImageHandle,
+          createdByPlayerId: row.createdByPlayerId,
         })
         .returning({ id: courses.id });
       const excluded = new Set(document.excludedTeeIndexes ?? []);
@@ -208,21 +219,25 @@ export function createImportLifecycle(
           },
         })
         .where(eq(courseScorecardImports.id, row.id));
-      return true;
+      return null;
     });
   }
 
-  async function publishExistingCourse(row: {
-    id: string;
-    courseId: number | null;
-    stagedScorecardImageHandle: string;
-    document: unknown;
-  }) {
+  async function publishExistingCourse(
+    row: {
+      id: string;
+      courseId: number | null;
+      stagedScorecardImageHandle: string;
+      document: unknown;
+    },
+    actorId: string,
+  ): Promise<EditRefusalReason | null> {
     const document = readDocument(row.document);
     if (!row.courseId || !document.existingTees || promptsFor(document).length)
-      return false;
+      return null;
     const courseId = row.courseId;
     const existingTees = document.existingTees;
+    const editor = await readCourseEditor(actorId);
     const excluded = new Set(document.excludedTeeIndexes ?? []);
     const mappedSources = new Map(
       Object.values(document.placeholderResolutions ?? {})
@@ -238,13 +253,18 @@ export function createImportLifecycle(
         .from(courseScorecardImports)
         .where(eq(courseScorecardImports.id, row.id))
         .for("update");
-      if (lockedImport?.status !== "paused") return false;
+      if (lockedImport?.status !== "paused") return null;
       const [lockedCourse] = await tx
-        .select({ id: courses.id })
+        .select({
+          id: courses.id,
+          createdByPlayerId: courses.createdByPlayerId,
+        })
         .from(courses)
         .where(eq(courses.id, courseId))
         .for("update");
-      if (!lockedCourse) return false;
+      if (!lockedCourse) return null;
+      const access = await readEditAccess(tx, editor, lockedCourse);
+      if (access !== "allowed") return EDIT_REFUSAL_REASONS[access];
       const current = await existingCourseSnapshot(tx, courseId, true);
       if (
         !current ||
@@ -265,7 +285,7 @@ export function createImportLifecycle(
             },
           })
           .where(eq(courseScorecardImports.id, row.id));
-        return false;
+        return null;
       }
       const protectedTeeIds = [
         ...new Set([
@@ -286,7 +306,7 @@ export function createImportLifecycle(
             ),
           )
           .for("update");
-        if (lockedTees.length !== protectedTeeIds.length) return false;
+        if (lockedTees.length !== protectedTeeIds.length) return null;
       }
       const updateTee = async (
         teeId: number,
@@ -395,7 +415,7 @@ export function createImportLifecycle(
           },
         })
         .where(eq(courseScorecardImports.id, row.id));
-      return true;
+      return null;
     });
   }
 
@@ -404,10 +424,22 @@ export function createImportLifecycle(
       targetKind: "new" | "existing";
       courseId: number | null;
     },
+    actorId: string,
   ) {
     return row.targetKind === "new"
       ? publishNewCourse(row)
-      : publishExistingCourse(row);
+      : publishExistingCourse(row, actorId);
+  }
+
+  async function publishIfReady(
+    row: Parameters<typeof publishCourse>[0],
+    actorId: string,
+  ): Promise<ImportOutcome> {
+    const refusal = await publishCourse(row, actorId);
+    const current = await currentOutcome(row.id);
+    return refusal
+      ? { outcome: "rejected", reason: refusal, import: current.import }
+      : current;
   }
 
   async function expireIfInactive(row: {
@@ -517,7 +549,7 @@ export function createImportLifecycle(
   }
   return {
     cancellationUpdate,
-    publishCourse,
+    publishIfReady,
     expireIfInactive,
     cleanupExpiredAndStagedImages,
     currentOutcome,

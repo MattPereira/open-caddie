@@ -7,7 +7,7 @@ import { HOLE_COUNT } from "@/modules/courses";
 import * as courses from "../server";
 import { importedCourse } from "./scorecard-import-fixtures";
 
-const BLOB = "https://abc.public.blob.vercel-storage.com";
+const BLOB = "https://abc.public.blob.vercel-storage.com/courses";
 
 describe("Courses", () => {
   const fixtures = createFixtures();

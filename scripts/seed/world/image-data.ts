@@ -29,6 +29,7 @@ export const COURSE_IMAGES: Record<string, string> = {
   "kapalua-plantation": "/seed/courses/kapalua-plantation.webp",
   "mauna-kea": "/seed/courses/mauna-kea.webp",
   "bethpage-black": "",
+  "lost-ball-links": "",
   "royal-county-down": "/seed/courses/royal-county-down.webp",
 };
 

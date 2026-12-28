@@ -1,9 +1,8 @@
-import { required } from "@/lib/required";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { courseScorecardImports } from "@/db/schema";
-import { hasPlatformAdminRole } from "@/modules/players/server";
+import { canUseImport } from "./access";
 import {
   IMPORT_LIFETIME_MS,
   defaultTeeResolutions,
@@ -28,7 +27,7 @@ export function createContinueImport(
   now: () => Date,
   {
     cancellationUpdate,
-    publishCourse,
+    publishIfReady,
     expireIfInactive,
     cleanupExpiredAndStagedImages,
     currentOutcome,
@@ -38,8 +37,6 @@ export function createContinueImport(
   return async function continueImport(
     input: ContinueCourseScorecardImportInput,
   ): Promise<ImportOutcome> {
-    if (!(await hasPlatformAdminRole(input.actorId)))
-      return { outcome: "rejected", reason: "forbidden" };
     await cleanupExpiredAndStagedImages();
     const [row] = await db
       .select()
@@ -48,6 +45,8 @@ export function createContinueImport(
       .limit(1);
     if (!row)
       return { outcome: "rejected", reason: "missing_or_expired_import" };
+    if (!(await canUseImport(input.actorId, row)))
+      return { outcome: "rejected", reason: "forbidden" };
     if (row.status === "stale")
       return { outcome: "stale", import: toView(row) };
     if (row.status !== "paused" || !row.expiresAt)
@@ -158,24 +157,7 @@ export function createContinueImport(
           )
           .returning();
         if (!result[0]) return revisionConflict(row.id);
-        if (await publishCourse(result[0])) {
-          const [published] = await db
-            .select()
-            .from(courseScorecardImports)
-            .where(eq(courseScorecardImports.id, row.id))
-            .limit(1);
-          return {
-            outcome: "published",
-            import: toView(required(published, "published import")),
-            handle:
-              row.reservedHandle ??
-              required(
-                readDocument(row.document).handle,
-                "existing course handle",
-              ),
-          };
-        }
-        return currentOutcome(row.id);
+        return await publishIfReady(result[0], input.actorId);
       } catch {
         const failedRetry: ImportDocument = {
           ...document,
@@ -270,24 +252,7 @@ export function createContinueImport(
           )
           .returning();
         if (!result[0]) return revisionConflict(row.id);
-        if (await publishCourse(result[0])) {
-          const [published] = await db
-            .select()
-            .from(courseScorecardImports)
-            .where(eq(courseScorecardImports.id, row.id))
-            .limit(1);
-          return {
-            outcome: "published",
-            import: toView(required(published, "published import")),
-            handle:
-              row.reservedHandle ??
-              required(
-                readDocument(row.document).handle,
-                "existing course handle",
-              ),
-          };
-        }
-        return currentOutcome(row.id);
+        return await publishIfReady(result[0], input.actorId);
       } catch {
         const failedReplacement: ImportDocument = {
           ...document,
@@ -485,21 +450,6 @@ export function createContinueImport(
       )
       .returning();
     if (!result[0]) return revisionConflict(row.id);
-    const updatedRow = result[0];
-    if (await publishCourse(updatedRow)) {
-      const [published] = await db
-        .select()
-        .from(courseScorecardImports)
-        .where(eq(courseScorecardImports.id, row.id))
-        .limit(1);
-      return {
-        outcome: "published",
-        import: toView(required(published, "published import")),
-        handle:
-          row.reservedHandle ??
-          required(readDocument(row.document).handle, "existing course handle"),
-      };
-    }
-    return currentOutcome(row.id);
+    return publishIfReady(result[0], input.actorId);
   };
 }

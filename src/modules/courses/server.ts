@@ -11,6 +11,7 @@ export {
   type CourseForEdit,
   type CourseForEditTee,
 } from "./lib/reads";
+export { getCourseEditAccess } from "./lib/edit-access";
 export { getCourseIdByHandle, isTeeForCourse } from "./lib/tees";
 export {
   /** @internal Tests and the seed create Courses through it. */
@@ -22,7 +23,7 @@ export {
 } from "./lib/writes";
 export { courseScorecardImporter } from "./lib/scorecard-import/production";
 export {
-  /** @internal Integration tests inject fakes; production uses `courseScorecardImporter`. */
+  /** @internal Integration tests and the seed inject fakes; production uses `courseScorecardImporter`. */
   createCourseScorecardImport,
   type CourseScorecardImportView,
   type ImportOutcome,

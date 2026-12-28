@@ -25,12 +25,10 @@ export type ClubOption = {
 export function TournamentFields({
   clubs,
   courses,
-  canCreateCourse,
   seasonField,
 }: {
   clubs: ClubOption[];
   courses: CourseChoice[];
-  canCreateCourse: boolean;
   seasonField: ReactNode;
 }) {
   const { clearErrors, control, setValue } =
@@ -71,7 +69,7 @@ export function TournamentFields({
       />
       {seasonField}
       <DateField />
-      <CourseField courses={courses} canCreate={canCreateCourse} />
+      <CourseField courses={courses} />
       <TeesField courses={courses} />
     </>
   );

@@ -41,18 +41,13 @@ beforeEach(() => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  renderOptions({ canCreate: false });
+  renderOptions();
 });
 
-function renderOptions({ canCreate }: { canCreate: boolean }) {
+function renderOptions() {
   act(() =>
     root?.render(
-      <CourseOptions
-        courses={courses}
-        value=""
-        onSelect={onSelect}
-        canCreate={canCreate}
-      />,
+      <CourseOptions courses={courses} value="" onSelect={onSelect} />,
     ),
   );
 }
@@ -147,7 +142,6 @@ it("clears an empty search from its empty state and returns to the search", () =
 });
 
 it("doesn't let Enter on the empty state's buttons reach the Course list", () => {
-  renderOptions({ canCreate: true });
   typeInto(searchInput(), "augusta");
   const enter = new KeyboardEvent("keydown", {
     key: "Enter",
@@ -162,15 +156,7 @@ it("doesn't let Enter on the empty state's buttons reach the Course list", () =>
   expect(enter.defaultPrevented).toBe(false);
 });
 
-it("offers a Player who can't create Courses no New Course link", () => {
-  typeInto(searchInput(), "augusta");
-
-  expect(emptyStateClear()).toBeDefined();
-  expect(newCourseLink()).toBeNull();
-});
-
-it("offers a Player who can create Courses a New Course link in a new tab", () => {
-  renderOptions({ canCreate: true });
+it("offers a New Course link in a new tab", () => {
   typeInto(searchInput(), "augusta");
 
   const link = newCourseLink();
@@ -180,7 +166,6 @@ it("offers a Player who can create Courses a New Course link in a new tab", () =
 });
 
 it("refreshes the Courses when the Player comes back from the New Course tab", () => {
-  renderOptions({ canCreate: true });
   typeInto(searchInput(), "augusta");
   const link = newCourseLink();
   link?.addEventListener("click", (event) => event.preventDefault());

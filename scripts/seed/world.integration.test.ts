@@ -6,7 +6,7 @@ import {
   getClubByHandle,
   getClubMembersByHandle,
 } from "@/modules/clubs/server";
-import { getAllCourses } from "@/modules/courses/server";
+import { getAllCourses, getCourseEditAccess } from "@/modules/courses/server";
 import { scoreMatchSkins } from "@/modules/matches";
 import { getAllMatches } from "@/modules/matches/server";
 import { getAllPlayers } from "@/modules/players/server";
@@ -61,10 +61,10 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     );
   }
 
-  it("seeds 21 Players, six Courses and two Clubs sharing Members", async () => {
+  it("seeds 21 Players, seven Courses and two Clubs sharing Members", async () => {
     expect(await getAllPlayers()).toHaveLength(21);
     const courses = await getAllCourses();
-    expect(courses).toHaveLength(6);
+    expect(courses).toHaveLength(7);
     expect(await getAllClubsFull()).toHaveLength(2);
 
     const mafia = await getClubMembersByHandle("mulligan-mafia");
@@ -73,6 +73,21 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     expect(hustlers.filter((m) => mafiaIds.has(m.id)).length).toBeGreaterThan(
       1,
     );
+  });
+
+  it("gives two Players a Course they created, one locked by another Player's Round", async () => {
+    expect(
+      await getCourseEditAccess(
+        await playerId("Panther Woods"),
+        "lost-ball-links",
+      ),
+    ).toBe("allowed");
+    expect(
+      await getCourseEditAccess(
+        await playerId("John Nightly"),
+        "bethpage-black",
+      ),
+    ).toBe("locked");
   });
 
   it("gives Mulligan Mafia a Past Season and a Current Season with Standings", async () => {

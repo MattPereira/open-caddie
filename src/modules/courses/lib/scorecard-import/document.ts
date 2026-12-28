@@ -104,8 +104,8 @@ export type CourseScorecardImportView = {
     | { id: "replace:scorecard-image"; kind: "replace_scorecard_image" }
   >;
   audit?: {
-    creatorId?: string;
-    lastEditorId?: string;
+    creatorId: string | null;
+    lastEditorId: string | null;
     parserModel?: string;
     warnings: string[];
     decisions: Array<{
@@ -358,8 +358,8 @@ export function toView(row: {
   revision: number;
   expiresAt: Date | null;
   reservedHandle: string | null;
-  createdByPlayerId?: string;
-  lastEditedByPlayerId?: string;
+  createdByPlayerId: string | null;
+  lastEditedByPlayerId: string | null;
   document: unknown;
 }): CourseScorecardImportView {
   const document = readDocument(row.document);

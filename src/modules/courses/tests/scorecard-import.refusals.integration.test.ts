@@ -80,17 +80,6 @@ describe("Course Scorecard Import refusals", () => {
   });
 
   describe("inspect", () => {
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const paused = await pausedImport();
-      const player = await fixtures.player();
-      expect(
-        await missingMetadata.inspect({
-          actorId: player.id,
-          importId: paused.id,
-        }),
-      ).toEqual({ outcome: "rejected", reason: "forbidden" });
-    });
-
     it("refuses an import that doesn't exist", async () => {
       expect(
         await missingMetadata.inspect({
@@ -102,19 +91,6 @@ describe("Course Scorecard Import refusals", () => {
   });
 
   describe("continue", () => {
-    it("refuses a Player who isn't a Platform Admin", async () => {
-      const paused = await pausedImport();
-      const player = await fixtures.player();
-      expect(
-        await missingMetadata.continue({
-          actorId: player.id,
-          importId: paused.id,
-          expectedRevision: paused.revision,
-          intent: { kind: "cancel" },
-        }),
-      ).toEqual({ outcome: "rejected", reason: "forbidden" });
-    });
-
     it("refuses an import that doesn't exist", async () => {
       expect(
         await missingMetadata.continue({

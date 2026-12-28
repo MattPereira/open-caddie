@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { PageContent } from "@/components/layout/page-content";
-import { getCourseForEdit } from "@/modules/courses/server";
+import {
+  getCourseEditAccess,
+  getCourseForEdit,
+} from "@/modules/courses/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { CourseForm } from "../../_components/course-form";
 
@@ -29,18 +32,18 @@ export default async function EditCoursePage({ params }: EditCoursePageProps) {
     getCourseForEdit(handle),
   ]);
 
-  if (!player?.platformAdmin) {
-    redirect(`/courses/${handle}`);
-  }
-
   if (!course) {
     notFound();
+  }
+
+  if (!player || (await getCourseEditAccess(player.id, handle)) !== "allowed") {
+    redirect(`/courses/${handle}`);
   }
 
   return (
     <PageContent>
       <h1 className="text-2xl font-semibold tracking-normal">Edit course</h1>
-      <CourseForm course={course} />
+      <CourseForm course={course} canDelete={player.platformAdmin} />
     </PageContent>
   );
 }

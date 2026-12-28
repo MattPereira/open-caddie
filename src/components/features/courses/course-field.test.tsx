@@ -58,7 +58,7 @@ function Harness({ initial }: { initial: CourseFieldValues }) {
   const teeId = useWatch({ control: form.control, name: "teeId" });
   return (
     <Form {...form}>
-      <CourseField courses={courses} canCreate={false} />
+      <CourseField courses={courses} />
       <output>{teeId}</output>
       <button
         type="button"

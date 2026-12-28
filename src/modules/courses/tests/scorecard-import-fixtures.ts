@@ -62,9 +62,10 @@ export const imports = importsParsing({
 export async function importedCourse(
   fixtures: Pick<Fixtures, "admin">,
   images: { scorecard: string; course?: string },
+  creatorId?: string,
 ): Promise<FixtureCourse> {
   const outcome = await imports.start({
-    actorId: await fixtures.admin(),
+    actorId: creatorId ?? (await fixtures.admin()),
     target: { kind: "new", name: `Imported ${crypto.randomUUID()}` },
     stagedScorecardImageHandle: images.scorecard,
     stagedCourseImageHandle: images.course,

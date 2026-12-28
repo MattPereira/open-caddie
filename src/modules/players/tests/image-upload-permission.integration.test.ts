@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { storeUsernameUnchecked } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
-import * as players from "../server";
+import { getCourseEditAccess } from "@/modules/courses/server";
+import { getImageUploadPermission } from "../server";
+
+function permissionFor(playerId: string, pathname: string) {
+  return getImageUploadPermission(playerId, pathname, getCourseEditAccess);
+}
 
 describe("Image upload permission", () => {
   const fixtures = createFixtures();
@@ -10,54 +15,39 @@ describe("Image upload permission", () => {
   it("lets a Player upload their own Player image by id or username", async () => {
     const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
-    expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `users/${player.id}/a.png`,
-      ),
-    ).toBe("allowed");
-    expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `users/${username}/a.png`,
-      ),
-    ).toBe("allowed");
+    expect(await permissionFor(player.id, `users/${player.id}/a.png`)).toBe(
+      "allowed",
+    );
+    expect(await permissionFor(player.id, `users/${username}/a.png`)).toBe(
+      "allowed",
+    );
   });
 
   it("forbids a Player from uploading another Player's image or a Course image", async () => {
     const player = await fixtures.player();
     const other = await fixtures.player();
-    expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `users/${other.id}/a.png`,
-      ),
-    ).toBe("forbidden");
-    expect(
-      await players.getImageUploadPermission(player.id, "courses/c1/a.png"),
-    ).toBe("forbidden");
+    expect(await permissionFor(player.id, `users/${other.id}/a.png`)).toBe(
+      "forbidden",
+    );
+    expect(await permissionFor(player.id, "courses/c1/a.png")).toBe(
+      "forbidden",
+    );
   });
 
   it("lets a Player upload their own Round scorecard, in or out of a Course folder", async () => {
     const player = await fixtures.player();
     const other = await fixtures.player();
     expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `round-scorecards/${player.id}/a.png`,
-      ),
+      await permissionFor(player.id, `round-scorecards/${player.id}/a.png`),
     ).toBe("allowed");
     expect(
-      await players.getImageUploadPermission(
+      await permissionFor(
         player.id,
         `round-scorecards/course-1/${player.id}/a.png`,
       ),
     ).toBe("allowed");
     expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `round-scorecards/${other.id}/a.png`,
-      ),
+      await permissionFor(player.id, `round-scorecards/${other.id}/a.png`),
     ).toBe("forbidden");
   });
 
@@ -69,62 +59,47 @@ describe("Image upload permission", () => {
       "courses/c1/a.png",
       `round-scorecards/${other.id}/a.png`,
     ]) {
-      expect(await players.getImageUploadPermission(admin.id, pathname)).toBe(
-        "allowed",
-      );
+      expect(await permissionFor(admin.id, pathname)).toBe("allowed");
     }
   });
 
   it("forbids Course images to a Player, even under their own id", async () => {
     const player = await fixtures.player();
-    expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `courses/${player.id}/a.png`,
-      ),
-    ).toBe("forbidden");
+    expect(await permissionFor(player.id, `courses/${player.id}/a.png`)).toBe(
+      "forbidden",
+    );
   });
 
   it("forbids an unknown Player from Course images and other Players' images", async () => {
     const other = await fixtures.player();
     const id = crypto.randomUUID();
-    expect(await players.getImageUploadPermission(id, "courses/c1/a.png")).toBe(
+    expect(await permissionFor(id, "courses/c1/a.png")).toBe("forbidden");
+    expect(await permissionFor(id, `users/${other.id}/a.png`)).toBe(
       "forbidden",
     );
-    expect(
-      await players.getImageUploadPermission(id, `users/${other.id}/a.png`),
-    ).toBe("forbidden");
   });
 
   it("refuses a path that names no upload target", async () => {
     const player = await fixtures.player();
-    expect(
-      await players.getImageUploadPermission(player.id, "elsewhere/a.png"),
-    ).toBe("invalid-path");
+    expect(await permissionFor(player.id, "elsewhere/a.png")).toBe(
+      "invalid-path",
+    );
   });
 
   it("matches a Player's username only for Player images", async () => {
     const username = `player-${crypto.randomUUID().slice(0, 8)}`;
     const player = await fixtures.player({ username });
     expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `round-scorecards/${username}/a.png`,
-      ),
+      await permissionFor(player.id, `round-scorecards/${username}/a.png`),
     ).toBe("forbidden");
   });
 
   it("lets a Player the store no longer has upload only to their own id", async () => {
     const id = crypto.randomUUID();
-    expect(
-      await players.getImageUploadPermission(id, `users/${id}/a.png`),
-    ).toBe("allowed");
-    expect(
-      await players.getImageUploadPermission(
-        id,
-        `round-scorecards/${id}/a.png`,
-      ),
-    ).toBe("allowed");
+    expect(await permissionFor(id, `users/${id}/a.png`)).toBe("allowed");
+    expect(await permissionFor(id, `round-scorecards/${id}/a.png`)).toBe(
+      "allowed",
+    );
   });
 
   it("refuses a path whose folder is not at the root or names no id", async () => {
@@ -138,16 +113,14 @@ describe("Image upload permission", () => {
       `x/round-scorecards/${admin.id}/a.png`,
       `round-scorecards/${admin.id}`,
     ]) {
-      expect(await players.getImageUploadPermission(admin.id, pathname)).toBe(
-        "invalid-path",
-      );
+      expect(await permissionFor(admin.id, pathname)).toBe("invalid-path");
     }
   });
 
   it("lets any stored Player upload to a new Player's draft folder", async () => {
     const player = await fixtures.player();
     expect(
-      await players.getImageUploadPermission(
+      await permissionFor(
         player.id,
         `users/draft-${crypto.randomUUID()}/a.png`,
       ),
@@ -156,7 +129,7 @@ describe("Image upload permission", () => {
 
   it("forbids a draft folder to a Player the store no longer has", async () => {
     expect(
-      await players.getImageUploadPermission(
+      await permissionFor(
         crypto.randomUUID(),
         `users/draft-${crypto.randomUUID()}/a.png`,
       ),
@@ -166,12 +139,9 @@ describe("Image upload permission", () => {
   it("forbids a folder that only looks like a draft", async () => {
     const player = await fixtures.player();
     for (const folder of ["draft-x", `draft-${crypto.randomUUID()}-1`]) {
-      expect(
-        await players.getImageUploadPermission(
-          player.id,
-          `users/${folder}/a.png`,
-        ),
-      ).toBe("forbidden");
+      expect(await permissionFor(player.id, `users/${folder}/a.png`)).toBe(
+        "forbidden",
+      );
     }
   });
 
@@ -180,17 +150,11 @@ describe("Image upload permission", () => {
     const owner = await fixtures.player();
     await storeUsernameUnchecked(owner.id, draftName);
     const player = await fixtures.player();
-    expect(
-      await players.getImageUploadPermission(
-        player.id,
-        `users/${draftName}/a.png`,
-      ),
-    ).toBe("forbidden");
-    expect(
-      await players.getImageUploadPermission(
-        owner.id,
-        `users/${draftName}/a.png`,
-      ),
-    ).toBe("allowed");
+    expect(await permissionFor(player.id, `users/${draftName}/a.png`)).toBe(
+      "forbidden",
+    );
+    expect(await permissionFor(owner.id, `users/${draftName}/a.png`)).toBe(
+      "allowed",
+    );
   });
 });

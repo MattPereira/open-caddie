@@ -1,10 +1,12 @@
-import { safeDeleteBlob } from "@/lib/images/blob";
+import { isVercelBlobUrl } from "@/lib/images/blob";
+import { deleteUnusedCourseImage } from "../course-image";
 import { DEFAULT_COURSE_SCORECARD_MODEL, parseScorecardImage } from "./parser";
 import { createCourseScorecardImport } from "./workflow";
 
 async function fetchImageBytes(
   url: string,
 ): Promise<{ buffer: Buffer; mediaType: string } | null> {
+  if (!isVercelBlobUrl(url)) return null;
   try {
     const response = await fetch(url);
     if (!response.ok) return null;
@@ -29,5 +31,5 @@ export const courseScorecardImporter = createCourseScorecardImport({
       parserModel: DEFAULT_COURSE_SCORECARD_MODEL,
     };
   },
-  deleteStagedImage: safeDeleteBlob,
+  deleteStagedImage: deleteUnusedCourseImage,
 });

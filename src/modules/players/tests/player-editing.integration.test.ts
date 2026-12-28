@@ -2,11 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { required } from "@/lib/required";
 import { markEmailVerified, readRole, readSignInFields } from "@/test/db/seed";
-import { del } from "@/test/mocks/blob";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
-
-const BLOB = "https://abc.public.blob.vercel-storage.com";
 
 type Editable = {
   id: string;
@@ -170,30 +167,6 @@ describe("Player editing", () => {
         ok: false,
         error: "Player not found.",
       });
-    });
-
-    it("deletes the old image when it's replaced or removed", async () => {
-      expect(
-        await players.updatePlayer(
-          player.id,
-          editOf(player, { image: `${BLOB}/old.png` }),
-        ),
-      ).toEqual({ ok: true });
-      del.mockReset();
-      const me = { ...player, ...(await stored(player.id)) };
-
-      await players.updatePlayer(player.id, editOf(me));
-      expect(del).not.toHaveBeenCalled();
-
-      await players.updatePlayer(
-        player.id,
-        editOf(me, { image: `${BLOB}/new.png` }),
-      );
-      expect(del).toHaveBeenCalledWith(`${BLOB}/old.png`);
-
-      await players.updatePlayer(player.id, editOf(me, { image: "" }));
-      expect(del).toHaveBeenLastCalledWith(`${BLOB}/new.png`);
-      expect((await stored(player.id)).image).toBeNull();
     });
   });
 });

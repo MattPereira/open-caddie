@@ -15,6 +15,7 @@ import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
 import { tournamentSkinsTable } from "@/modules/tournaments";
 import { getAllTournaments } from "@/modules/tournaments/server";
 import { seedWorld } from "./world";
+import { PLAYER_IMAGES } from "./world/image-data";
 import { PLAYERS } from "./world/players";
 import type { SeededRoute } from "./world/routes";
 
@@ -62,7 +63,9 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
   }
 
   it("seeds 21 Players, seven Courses and two Clubs sharing Members", async () => {
-    expect(await getAllPlayers()).toHaveLength(21);
+    const players = await getAllPlayers();
+    expect(players).toHaveLength(21);
+    expect(players.map(({ image }) => image)).toContain(PLAYER_IMAGES.panther);
     const courses = await getAllCourses();
     expect(courses).toHaveLength(7);
     expect(await getAllClubsFull()).toHaveLength(2);

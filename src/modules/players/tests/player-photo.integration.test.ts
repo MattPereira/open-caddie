@@ -1,0 +1,178 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { required } from "@/lib/required";
+import { createFixtures } from "@/test/fixtures";
+import { del } from "@/test/mocks/blob";
+import * as players from "../server";
+
+const BLOB = "https://abc.public.blob.vercel-storage.com";
+const REFUSED = {
+  ok: false,
+  error: "That photo can't be used. Upload a new one.",
+};
+
+const photoIn = (folder: string) =>
+  `${BLOB}/users/${folder}/image-${crypto.randomUUID()}.webp`;
+const draftPhoto = () => photoIn(`draft-${crypto.randomUUID()}`);
+
+describe("Player photo", () => {
+  const fixtures = createFixtures();
+  type FixturePlayer = Awaited<ReturnType<typeof fixtures.player>>;
+  let admin: FixturePlayer;
+  let player: FixturePlayer;
+  let other: FixturePlayer;
+
+  beforeEach(async () => {
+    admin = await fixtures.player({ platformAdmin: true });
+    player = await fixtures.player();
+    other = await fixtures.player();
+  });
+
+  function savePhoto(
+    actor: FixturePlayer,
+    target: FixturePlayer,
+    image: string,
+  ) {
+    return players.updatePlayer(actor.id, {
+      id: target.id,
+      email: required(target.email, "fixture email"),
+      firstName: target.firstName ?? "",
+      lastName: target.lastName ?? "",
+      username: "",
+      image,
+      platformAdmin: target.platformAdmin,
+    });
+  }
+
+  function createWithPhoto(actor: FixturePlayer, image: string) {
+    return players.createPlayer(actor.id, {
+      email: `new-${crypto.randomUUID()}@example.com`,
+      firstName: "Ann",
+      lastName: "Lee",
+      username: "",
+      image,
+      platformAdmin: false,
+    });
+  }
+
+  async function storedPhoto(id: string) {
+    return required(await players.getPlayerById(id), "stored player").image;
+  }
+
+  const notTheirs: [string, () => string][] = [
+    ["another Player's photo", () => photoIn(other.id)],
+    ["a Course photo", () => `${BLOB}/courses/pebble-beach/a.webp`],
+    [
+      "a Round scorecard",
+      () => `${BLOB}/round-scorecards/pebble-beach/${player.id}/a.webp`,
+    ],
+    [
+      "an image outside Blob",
+      () => `https://example.com/users/${player.id}/a.webp`,
+    ],
+    [
+      "a Blob lookalike host",
+      () =>
+        `https://example.com/x.public.blob.vercel-storage.com/users/${player.id}/a.webp`,
+    ],
+    ["another spelling of a photo's URL", () => `${photoIn(player.id)}?x=1`],
+    [
+      "an encoded spelling of a photo's URL",
+      () => photoIn(player.id).replace("image-", "%69mage-"),
+    ],
+    [
+      "a photo not over https",
+      () => photoIn(player.id).replace("https", "http"),
+    ],
+    ["a URL that only contains a photo's", () => `x${photoIn(player.id)}`],
+  ];
+
+  it.each(notTheirs)(
+    "refuses a Player saving %s, deleting nothing",
+    async (_, imageUrl) => {
+      const own = photoIn(player.id);
+      await players.storePlayerPhotoUnchecked(player.id, own);
+
+      expect(await savePhoto(player, player, imageUrl())).toEqual(REFUSED);
+
+      expect(await storedPhoto(player.id)).toBe(own);
+      expect(del).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(notTheirs)("refuses a new Player with %s", async (_, imageUrl) => {
+    expect(await createWithPhoto(player, imageUrl())).toEqual(REFUSED);
+  });
+
+  it("refuses a Platform Admin setting a Course photo", async () => {
+    const coursePhoto = `${BLOB}/courses/pebble-beach/a.webp`;
+    expect(await savePhoto(admin, player, coursePhoto)).toEqual(REFUSED);
+    expect(await createWithPhoto(admin, coursePhoto)).toEqual(REFUSED);
+  });
+
+  it("creates a Player with a photo from a draft folder", async () => {
+    const image = draftPhoto();
+    const created = await createWithPhoto(player, image);
+    if (!created.ok) throw new Error(created.error);
+    expect(await storedPhoto(created.id)).toBe(image);
+  });
+
+  it("deletes a Player's old photo when they replace or remove it", async () => {
+    const first = photoIn(player.id);
+    const second = photoIn(player.id);
+    expect(await savePhoto(player, player, first)).toEqual({ ok: true });
+
+    expect(await savePhoto(player, player, first)).toEqual({ ok: true });
+    expect(del).not.toHaveBeenCalled();
+
+    expect(await savePhoto(player, player, second)).toEqual({ ok: true });
+    expect(del).toHaveBeenCalledExactlyOnceWith(first);
+
+    expect(await savePhoto(player, player, "")).toEqual({ ok: true });
+    expect(del).toHaveBeenLastCalledWith(second);
+    expect(await storedPhoto(player.id)).toBeNull();
+  });
+
+  it("keeps an unchanged photo from outside the Player folders, and doesn't delete it once replaced", async () => {
+    const coursePhoto = `${BLOB}/courses/pebble-beach/a.webp`;
+    await players.storePlayerPhotoUnchecked(player.id, coursePhoto);
+    expect(await savePhoto(player, player, coursePhoto)).toEqual({ ok: true });
+
+    const own = photoIn(player.id);
+    expect(await savePhoto(player, player, own)).toEqual({ ok: true });
+
+    expect(await storedPhoto(player.id)).toBe(own);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it("deletes a photo two Players show only once neither does", async () => {
+    const shared = draftPhoto();
+    await players.storePlayerPhotoUnchecked(other.id, shared);
+    expect(await savePhoto(player, player, shared)).toEqual({ ok: true });
+
+    expect(await savePhoto(player, player, "")).toEqual({ ok: true });
+    expect(del).not.toHaveBeenCalled();
+
+    expect(await savePhoto(other, other, "")).toEqual({ ok: true });
+    expect(del).toHaveBeenCalledExactlyOnceWith(shared);
+  });
+
+  it("doesn't delete a photo another Player shows from a different Blob host", async () => {
+    const shown = draftPhoto();
+    await players.storePlayerPhotoUnchecked(other.id, shown);
+    const sameFile = shown.replace("//abc.", "//def.");
+    expect(await savePhoto(player, player, sameFile)).toEqual({ ok: true });
+
+    expect(await savePhoto(player, player, "")).toEqual({ ok: true });
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it("lets a Platform Admin set and replace another Player's photo", async () => {
+    const first = photoIn(player.id);
+    const second = photoIn(player.id);
+    expect(await savePhoto(admin, player, first)).toEqual({ ok: true });
+    expect(await savePhoto(admin, player, second)).toEqual({ ok: true });
+    expect(await storedPhoto(player.id)).toBe(second);
+    expect(del).toHaveBeenCalledExactlyOnceWith(first);
+  });
+});

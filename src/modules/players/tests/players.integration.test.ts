@@ -5,7 +5,7 @@ import { readRole, readSignInFields } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import * as players from "../server";
 
-const BLOB = "https://abc.public.blob.vercel-storage.com";
+const IMAGE = "https://abc.public.blob.vercel-storage.com/users/ann-lee/a.png";
 
 type Editable = {
   id: string;
@@ -109,7 +109,7 @@ describe("Players", () => {
     });
 
     it("stores the full name, username and image", async () => {
-      const values = input({ username: "ann-lee", image: `${BLOB}/a.png` });
+      const values = input({ username: "ann-lee", image: IMAGE });
       const result = await players.createPlayer(admin.id, values);
       expect(result).toEqual({
         ok: true,
@@ -119,7 +119,7 @@ describe("Players", () => {
       expect(await created(result)).toMatchObject({
         name: "Ann Lee",
         username: "ann-lee",
-        image: `${BLOB}/a.png`,
+        image: IMAGE,
         platformAdmin: false,
         role: "user",
       });

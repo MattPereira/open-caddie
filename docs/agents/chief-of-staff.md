@@ -6,7 +6,7 @@ Your wiki is `~/Code/home/wiki`, in the human's private home repo, shared by the
 
 ## Let sessions reach you
 
-Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which [local-session.md](local-session.md) and the Retro skill have them run, so no prompt needs your handle. A `SessionStart` hook prints that page into each Claude Code or Codex session in an Orca terminal. `pnpm chief:tell` mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
+Sessions tell you their work is ready, or that they hit [trouble](#handle-a-trouble-report), with `pnpm chief:tell`, which [local-session.md](local-session.md) and the Retro skill have them run. A `SessionStart` hook prints that page into each Claude Code or Codex session in an Orca terminal, and after a compaction tells your own session to read this page again. `pnpm chief:tell` mails the terminal recorded in the shared git folder, and Orca wakes you. Starting a session with `/chief-of-staff` records its terminal, through a hook in `.claude/settings.json`. Run `pnpm chief:here` yourself when that hook didn't run: the human didn't type `/chief-of-staff`, you were resumed in another terminal, or you aren't Claude Code. The newest record replaces the last, so messages go to one Chief of Staff at a time.
 
 Codex reads its hooks from the main checkout's `.codex/hooks.json`, even in a worktree, and skips a new or changed one until the human trusts it. After a merge that changes that file, pull main there, then ask the human to run `/hooks` in Codex.
 
@@ -24,7 +24,7 @@ When something finishes, or the human asks what's next, recommend one step, why,
 
 **Finish before starting.** Look for work in flight first: red checks, PRs waiting on the human, worktrees with no live agent that hold uncommitted or unpushed work, `local-afk` issues whose worker is gone, and Needs Human cards. While 3 or more PRs wait on the human, recommend a human review instead of a new build. A running spec's tickets are exempt: they keep starting.
 
-For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one.
+For new work, take the top Ready card from `node .agents/skills/prioritize/board.ts read`, which prints every open card in queue order, whatever its column. Priority goes stale, so recheck the top few Ready cards before picking one, and read a card's comments before you recommend it: a later comment can say it waits on something.
 
 **Start a Retro at 6 waiting runs.** After each merge, [`pnpm chief:deployed`](#merge-and-clean-up) prints how many Remote AFK runs wait for a [Retro](../../.agents/skills/retro-remote-afk/SKILL.md#terms), and `Start a Retro` at 6 or more. In a session with no merge yet, count when you recommend what's next, in the background, since it takes about 20 seconds: `pnpm retro:count`. When you see `Start a Retro`, start a [Retro](chief-of-staff/retro.md) without asking and tell the human in one line, unless one is still running: its runs count as waiting until it commits its page. When the output says why it couldn't count instead, fix that or tell the human.
 
@@ -58,11 +58,11 @@ Split an XL issue first: [a spec with the human](chief-of-staff/spec.md#split-a-
 
 `orca` below means `$ORCA_CLI_COMMAND`: on Linux, bare `orca` outside Orca's terminals is the GNOME screen reader.
 
-Before you start a ticket while another is being built or has an open PR, name the files each will rewrite. Two tickets that rewrite the same file, or that each add a migration, run **in a row**: start the second when the first has merged. Side by side, the first merge makes the other conflict, and each repair costs a rebase and a fresh review. Tickets in different areas run side by side.
+Before you start a ticket while another is being built or has an open PR, name the files each will rewrite. Two tickets that rewrite the same file, or that each add a migration, run **in a row**: start the second when the first has merged. Side by side, the first merge makes the other conflict, and each repair costs a rebase and a fresh review.
 
 - **HITL**: before you start the human's own session, and when one tells you its work is ready → [hitl.md](chief-of-staff/hitl.md).
 - **Retro**: before you start one, and when one tells you it's done or stopped → [retro.md](chief-of-staff/retro.md).
-- **Remote AFK**: `gh issue edit <n> --add-label agent:implement`. The label starts a Remote AFK run.
+- **Remote AFK**: `gh issue edit <n> --add-label agent:implement`. The label starts a Remote AFK run. Nothing wakes you when it ends, so start a background watch for its PR's review verdict and checks, and bring the human the PR when the watch ends.
 - **Orca worker**: before you start one, when one sends you mail, and before you send a running one more work → [orca-worker.md](chief-of-staff/orca-worker.md).
 - **Spec**: before you split one with the human, and when one is labelled `agent:implement-spec` or its check wakes you → [spec.md](chief-of-staff/spec.md).
 

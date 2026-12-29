@@ -1,26 +1,12 @@
 name: Issues — Close A Finished Parent
 
-# Closes a parent issue once its last sub-issue closes.
-#
-# WHAT TRIGGERS IT
-#   An issue closing. `workflow_dispatch` with `issue` re-checks that issue's
-#   parent, e.g. after a child closed by GITHUB_TOKEN, which fires no event.
-#
-# WHAT IT DOES
-#   .github/scripts/close-parent.ts closes the closed issue's parent as
-#   completed, with a comment, when every sub-issue is closed and at least one
-#   was completed. A parent whose children were all closed as not planned or
-#   duplicate stays open for a human. It walks up, since its own close fires
-#   no event, then dispatches board-sync.yml for each parent it closed
-#   (ADR 0010). A parent that gets more work later: reopen it, or add the
-#   sub-issue before closing the last one.
-#
-# WHAT IT NEEDS
-#   secrets.GITHUB_TOKEN only.
+# To give a parent more work, add the sub-issue before its last one closes, or
+# reopen the parent.
 
 on:
   issues:
     types: [closed]
+  # For a child closed by GITHUB_TOKEN, which fires no event.
   workflow_dispatch:
     inputs:
       issue:

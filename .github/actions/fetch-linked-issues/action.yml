@@ -11,10 +11,8 @@ description: >-
 # Why from main, and why first: this step holds FACTORY_PAT. See
 # restore-bug-report-snapshots.
 #
-# A kept comment is by someone with write access and is not one of the
-# factory's status lines ("Building", "run failed"), which carry a hidden
-# `<!-- factory:status -->`. The implementers and the reviewer all get their
-# ticket from here, so they read the same one.
+# A kept comment is by someone with write access, and lacks the hidden
+# `<!-- factory:status -->` that the workflows put on their status comments.
 
 inputs:
   issues:

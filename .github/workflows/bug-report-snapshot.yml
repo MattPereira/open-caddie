@@ -1,27 +1,8 @@
 name: Bug Report — Snapshot Prod
 
-# WHAT IT DOES
-#   When an issue gets `live-bug-report` (the app files every Bug Report with
-#   it), it creates Neon branch `bug-report/<n>` from prod: a copy-on-write
-#   snapshot of prod as the reporter saw it, and comments a Neon console link
-#   to it. Then it adds `agent:explore`, so
-#   explore never starts before the snapshot exists. restore-bug-report-snapshots restores the
-#   snapshot for every agent run on the issue.
-#
-#   When the issue closes, it deletes the snapshots the issue used, unless an
-#   open issue still uses one (a survivor whose duplicate it was).
-#
-#   Why only Bug Reports see prod at all: see .github/actions/restore-bug-report-snapshots.
-#
-# WHAT IT NEEDS
-#   The `live-bug-report` label. Explore's apply job creates it; on a fresh
-#     clone, file one Bug Report or create it once:
-#       gh label create "live-bug-report" --color 0E8A16 \
-#         --description "Filed from the app. Agents see prod as it was when reported"
-#   secrets.NEON_API_KEY — creates and deletes branches on prod's project.
-#   vars.NEON_PROJECT_ID — prod's Neon project. Prod is its default branch.
-#   secrets.FACTORY_PAT — adds `agent:explore`. The built-in GITHUB_TOKEN
-#     can't: a label it adds does not start agent-explore.yml.
+# This adds `agent:explore` itself, so explore never starts before the snapshot
+# exists. .github/actions/restore-bug-report-snapshots says why Bug Reports get
+# one.
 
 on:
   issues:
@@ -36,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # A label GITHUB_TOKEN adds would not start agent-explore.yml.
   GH_TOKEN: ${{ secrets.FACTORY_PAT }}
   GH_REPO: ${{ github.repository }}
   ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -128,6 +110,8 @@ jobs:
 
           candidates=$( { echo "bug-report/$ISSUE_NUMBER"; markers "$ISSUE_NUMBER"; } | sort -u)
 
+          # An open issue may still use one: a survivor whose duplicate this
+          # was.
           in_use=$(
             for m in $(gh issue list --state open --label live-bug-report --limit 200 \
                 --json number --jq '.[].number'); do

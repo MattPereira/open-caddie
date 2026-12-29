@@ -8,20 +8,17 @@ description: >-
   runs the branch's code, then setup-agent with its bug-reports output. The
   job must set DATABASE_URL.
 
-# Why only Bug Reports: a Bug Report is about rows a Player saw in prod, and
-# the seed can't reproduce them. Everything else runs on the seed, so it is
+# Why only Bug Reports: they are about rows a Player saw in prod, which the
+# seed can't reproduce. Everything else runs on the seed, so it is
 # deterministic and prod data reaches CI only when a report needs it.
 #
 # Why the snapshot, not prod now: the reporter's rows may be edited or gone by
-# the time an agent looks. The snapshot is prod as it was when they reported,
-# and every run on the issue (explore, implement, review) sees the same data.
-# With no snapshot (deleted, or the label went on before this existed), it
-# falls back to prod now.
+# the time an agent looks.
 #
 # Why from main, and why first: this step holds prod and Neon credentials.
 # Taken from the checkout, a pull request could rewrite it to print them. Run
 # after the branch's code, that code could have planted BASH_ENV or a shim on
-# PATH that runs here. It runs only the runner's own tools and docker.
+# PATH that runs here.
 
 inputs:
   issues:
@@ -73,7 +70,7 @@ runs:
           : "${PROD_DATABASE_URL:?PROD_READONLY_DATABASE_URL is not set}"
 
           # A survivor of a duplicate carries the duplicate's snapshot as a
-          # marker (agent-explore.yml's apply job). The newest marker wins.
+          # marker, posted by agent-explore.yml's apply job: change both.
           comments=$(gh api --paginate "repos/$GH_REPO/issues/$n/comments" --jq '.[].body')
           branch=$(grep -oE '<!-- factory:snapshot bug-report/[0-9]+ -->' <<< "$comments" \
             | tail -n1 | grep -oE 'bug-report/[0-9]+' || echo "bug-report/$n")

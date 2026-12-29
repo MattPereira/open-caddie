@@ -1,117 +1,26 @@
 name: Agent — Explore The Tickets
 
-# The third workflow in the software factory, and the one that runs first.
+# Explores every open `agent:explore` issue in one batch, so one agent sees the
+# duplicates and shared root causes, and reads the same code once.
 #
-# WHAT TRIGGERS IT
-#   Someone puts the `agent:explore` label on an issue. The run then ignores
-#   which issue that was. It explores EVERY open issue labelled
-#   `agent:explore`, together, as one batch.
-#
-# WHY A BATCH
-#   Tickets arrive in clumps, and a clump has duplicates in it: the same bug
-#   reported twice, three symptoms of one root cause. One run per ticket reads
-#   the same code three times and never notices. One run over the batch reads
-#   every ticket first, groups the ones that look related, explores each group
-#   once with a subagent, and closes the duplicates onto the oldest ticket.
-#
-# WHAT IT DOES — AND, MORE IMPORTANTLY, WHAT IT DOES NOT
-#   It reads. It reads the tickets and the code they would touch, and it hands
-#   back a plan: one entry per ticket, with the comment to post on it. It does
-#   not edit a file, open a branch or open a pull request.
-#
-#   It does not even post its own comments. There are two jobs:
-#
-#     explore   runs the agent. The agent holds no GitHub token at all.
-#     apply     runs no agent. It checks the plan, and only then writes.
-#
-#   Read where the tokens go before you read anything else. It is the
-#   enforcement, not the description. The prompt asks the agent to stay
-#   read-only. The batch is listed and claimed by a job of its own, before
-#   the agent exists. In the explore job the PAT goes to two steps, the
-#   snapshot restore and the linked issues fetch, which run before the agent
-#   and run code from main. The job's own GITHUB_TOKEN can read the code and
-#   nothing else. So the agent has nothing to write with.
-#
-# WHY EXPLORE BEFORE YOU COMMIT
-#   A ticket that looks like twenty minutes and is actually a schema change
-#   costs the same to explore as one that really is twenty minutes. The cheap
-#   run in front tells you which one you have, and it tells you in prose a
-#   human can read in thirty seconds instead of a diff they have to review.
-#
-# AND THEN IT BRANCHES ON ITS OWN ANSWER
-#   Every entry in the plan carries a `tag`, a closed enum in
-#   .sandcastle/agent-workflows/explore/plan-schema.ts, and the apply job
-#   branches on it:
-#
-#     easy-call       →  start agent-implement.yml on it with
-#                        `gh workflow run`. The factory keeps going without
-#                        being asked. Never for a `retro-finding` issue: the
-#                        human decides whether to fix a Finding, so apply
-#                        stops it at `needs-a-human`, whatever the agent said.
-#     blocked         →  swap it for `needs-info` and stop. It waits on the
-#                        reporter or on something outside the repository.
-#     needs-a-human   →  swap it for `needs-a-human` and stop. Somebody has
-#                        to come and look.
-#     a duplicate     →  closed, whatever its tag.
-#
-#   That is a real if/else in the apply job, on a value the agent chose. Not a
-#   sentence in a prompt asking it to be careful. And a plan with a tag the
-#   workflow does not recognise is refused whole: nothing is written, the run
-#   goes red, and every issue in the batch is marked `agent:blocked`.
-#
-# THE LABELS WHILE IT RUNS
-#   The `claim` job lists the batch and swaps each issue's `agent:explore` for
-#   `agent:in-progress`. Apply swaps `agent:in-progress` for the issue's next
-#   label. If the run fails, the `finish` job marks every issue still in
-#   progress `agent:blocked`; re-add `agent:explore` to retry.
-#
-#   Those status labels go on with the built-in GITHUB_TOKEN, and GitHub
-#   starts no workflow from a label that token applies. So each status change
-#   is followed by a dispatch of board-sync.yml for that issue, which keeps
-#   the board current (`|| true`: a missed sync never fails the run). Only a
-#   label meant to start
-#   something (`agent:explore` from a person or bug-report-snapshot.yml,
-#   `live-bug-report`) goes on with FACTORY_PAT.
-#
-# THE AGENT
-#   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
-#   its prompt next to it in prompt.md.
-#
-# WHAT IT NEEDS
-#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
-#   secrets.FACTORY_PAT — a fine-grained personal access token on this
-#     repository. It posts the findings, closes duplicates and adds
-#     `live-bug-report`. Comments need it so they count as yours: the
-#     implementer only reads comments from collaborators, and a comment the
-#     built-in token posts is from github-actions[bot].
-##   secrets.NEON_API_KEY, vars.NEON_PROJECT_ID and
-#     secrets.PROD_READONLY_DATABASE_URL — restore-bug-report-snapshots restores each Bug
-#     Report's prod snapshot with them. See .github/actions/restore-bug-report-snapshots.
-#   secrets.GITHUB_TOKEN — supplied by Actions. It checks the code out, moves
-#     the status labels, and starts agent-implement.yml and board-sync.yml
-#     with `gh workflow run`. `workflow_dispatch` is the one event this token is
-#     allowed to start, so the hand-off needs no PAT. Scoped per job below.
-#   The `agent:explore` label. A fresh clone of this repository does not have
-#     it, and no workflow can create the label that starts it. Create it once:
-#       gh label create "agent:explore" --color 5319E7 \
-#         --description "The factory explores this ticket"
+# The agent reads untrusted issues, so it gets no GitHub token, and no job that
+# writes runs it: `claim` and `apply` do the writing, and `explore` only hands
+# back a plan.
 
 on:
   issues:
     types: [labeled]
 
-# One batch at a time, and never cancelled. A label that lands mid-run queues
-# one more run behind this one, and that run lists the batch again when it
-# starts. The issues this run took are `agent:in-progress` by then, so that
-# batch is only what was labelled mid-run, and nothing is lost. Every other
-# label gets a throwaway group of its own, so it can never bump that queued run.
+# Never cancelled. A label that lands mid-run queues one more run, which lists
+# the batch again. Other labels get a throwaway group, so they can't bump that
+# queued run.
 concurrency:
   group: ${{ github.event.label.name == 'agent:explore' && 'agent-explore' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
-  # Lists the batch and moves its labels, before the agent exists. No checkout
-  # and no agent, so the job's token can write issues.
+  # A job of its own, because its token can write issues and the agent must not
+  # reach it.
   claim:
     if: github.event.label.name == 'agent:explore'
     runs-on: ubuntu-latest
@@ -136,12 +45,10 @@ jobs:
           # Labels often go on several at once. Let them all land.
           sleep 5
 
-          # Titles and bodies are written by whoever opened the issue, so they
-          # go straight into a file. They never pass through the shell or an
-          # Actions expression. The agent reads the file. A comment goes in
-          # only when the person who wrote it has write access to this repo,
-          # and is not one of the factory's own status lines (they carry a
-          # hidden `<!-- factory:status -->`).
+          # Titles and bodies are untrusted, so they go straight into a file,
+          # never through the shell or an Actions expression. Comments come
+          # only from people with write access, minus the factory's own status
+          # lines.
           mkdir -p /tmp/explore
           gh issue list --state open --label "agent:explore" --limit 100 \
             --json number,title,body,createdAt,labels,comments \
@@ -154,8 +61,9 @@ jobs:
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
 
-          # The trigger comes off, so putting it back on is how you retry.
-          # `agent:in-progress` stays on until apply moves the issue on.
+          # The trigger comes off, so putting it back on is how you retry. A
+          # label GITHUB_TOKEN adds starts no workflow, so each status change
+          # dispatches board-sync.yml (ADR 0010).
           if [ "$numbers" != "[]" ]; then
             # A fresh clone of this repository does not have these labels yet.
             gh label create "agent:in-progress" --color FBCA04 \
@@ -186,9 +94,8 @@ jobs:
       contents: read # the checkout
 
     services:
-      # Explore writes nothing, but the setup action migrates and seeds this
-      # DB, restore-bug-report-snapshots restores each Bug Report's prod snapshot beside it, and
-      # the agent runs the app on them to reproduce an issue.
+      # The agent runs the app on this to reproduce an issue. setup-agent seeds
+      # it, and restore-bug-report-snapshots adds each Bug Report's database.
       postgres:
         image: postgres:18
         env:
@@ -202,7 +109,6 @@ jobs:
           --health-timeout 5s
           --health-retries 15
 
-    # The plan it came back with. The apply job reads it.
     outputs:
       plan: ${{ steps.plan.outputs.json }}
 
@@ -252,8 +158,6 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
-        # The plan comes back as plan.json, shaped and validated by
-        # .sandcastle/agent-workflows/explore/plan-schema.ts.
         run: pnpm exec tsx .sandcastle/agent-workflows/explore/explore.ts
 
       - name: Hand the plan to the apply job
@@ -293,17 +197,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    # No checkout and no agent. Comments, closing and `live-bug-report` go
-    # through FACTORY_PAT; status labels and the hand-off to the implementer
-    # go through the GITHUB_TOKEN, so neither starts a run from a label.
     permissions:
       issues: write # the status labels
       actions: write # gh workflow run agent-implement.yml and board-sync.yml
 
     env:
-      # On the job, which is fine here: nothing in it runs code from the repo
-      # or from an agent. It reads the plan as data.
+      # Comments need FACTORY_PAT: the implementer doesn't read
+      # github-actions[bot]'s. It is safe on the job because nothing here runs
+      # code from the repo or from an agent.
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      # For the status labels, so they start no workflow.
       ACTIONS_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -320,9 +223,8 @@ jobs:
 
       - name: Check the plan
         env:
-          # Through env, never pasted into the script. A `${{ }}` inside
-          # `run:` is text bash runs, and the plan was written by an agent
-          # that has just read a pile of untrusted issues.
+          # Through env, never pasted into the script: bash would run it, and
+          # an agent that has just read untrusted issues wrote the plan.
           BATCH: ${{ needs.claim.outputs.batch }}
           PLAN: ${{ needs.explore.outputs.plan }}
         run: |
@@ -330,24 +232,22 @@ jobs:
           printf '%s' "$PLAN" > /tmp/plan.json
           [ -s /tmp/plan.json ] || { echo "The explore run returned no plan." >&2; exit 1; }
 
-          # Every rule, written as "what is wrong". An empty list means apply.
           jq -r --argjson batch "$BATCH" '
             .issues as $plan
             | [
-                # Every issue in the batch, exactly once.
                 (if ([$plan[].number] | sort) != $batch
                  then "The plan needs exactly one entry for each of \($batch)."
                  else empty end),
 
-                # A tag the branch below knows.
+                # The tags are also in
+                # .sandcastle/agent-workflows/explore/plan-schema.ts, and the
+                # next step branches on them: change all three.
                 ($plan[] | select(.tag | IN("easy-call", "needs-a-human", "blocked") | not)
                  | "#\(.number) has a tag this workflow does not know: \(.tag)."),
 
-                # Something to post.
                 ($plan[] | select((.comment // "") | test("\\S") | not)
                  | "#\(.number) has an empty comment."),
 
-                # A duplicate points at an issue in this batch that survives.
                 ($plan[] | select(.duplicate_of) | . as $dup
                  | select([$plan[] | select(.number == $dup.duplicate_of and (.duplicate_of | not))] == [])
                  | "#\(.number) is a duplicate of #\(.duplicate_of), which is not a surviving issue in this batch.")
@@ -363,11 +263,10 @@ jobs:
 
       - name: Apply the plan
         # `live-bug-report` goes on with FACTORY_PAT, so it fires
-        # `issues: labeled` like a report filed from the app does. The status
-        # labels go on with ACTIONS_TOKEN and fire nothing.
+        # `issues: labeled` like a report filed from the app does.
         #
-        # The findings comments are NOT tagged `<!-- factory:status -->`.
-        # They are the one thing the implementer most needs to read.
+        # The findings comments are NOT tagged `<!-- factory:status -->`: the
+        # implementer has to read them.
         run: |
           set -euo pipefail
           # A fresh clone of this repository does not have these labels yet.
@@ -412,10 +311,11 @@ jobs:
             printf '\n\n---\n\n_%s_ [Logs](%s)\n' "$next" "$RUN_URL" >> /tmp/comment.md
 
             # A survivor that isn't a Bug Report takes the snapshot of the
-            # oldest Bug Report closed onto it, so implement and review see
-            # the rows that report was about. restore-bug-report-snapshots reads the marker.
-            # The marker is posted before the label, so bug-report-snapshot.yml
-            # sees it and takes no snapshot of its own.
+            # oldest Bug Report closed onto it, so implement and review see the
+            # rows that report was about. restore-bug-report-snapshots and
+            # bug-report-snapshot.yml read the marker: change all three. It is
+            # posted before the label, so bug-report-snapshot.yml sees it and
+            # takes no snapshot of its own.
             inherited=""
             if [ -z "$dup" ] && [ "$(live "$n")" = "false" ]; then
               for d in $(jq -r --argjson n "$n" \
@@ -426,10 +326,9 @@ jobs:
             if [ -n "$inherited" ]; then
               printf '\n<!-- factory:snapshot bug-report/%s -->\n' "$inherited" >> /tmp/comment.md
             fi
-            # This issue's screenshots, /tmp/evidence/<n>-*.png. --attach
-            # uploads them and swaps each path in the comment for its URL, but
-            # appends any the comment never mentions below the footer. So only
-            # the referenced ones go.
+            # --attach swaps each path in the comment for its URL, but appends
+            # any the comment never mentions below the footer. So only the
+            # referenced ones go.
             attach=()
             for png in /tmp/evidence/"$n"-*.png; do
               grep -qF "$png" /tmp/comment.md && attach+=(--attach "$png")
@@ -439,13 +338,15 @@ jobs:
               gh issue edit "$n" --add-label "live-bug-report"
             fi
 
-            # The branch. Every path takes `agent:in-progress` off: this
-            # issue is done, and the finish job leaves it alone.
+            # The finish job marks whatever still has `agent:in-progress` as
+            # blocked.
             GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$n" --remove-label "agent:in-progress"
             if [ -n "$dup" ]; then
               gh api --method PATCH "repos/$GH_REPO/issues/$n" \
                 -f state=closed -f state_reason=duplicate --silent
             elif [ "$tag" = "easy-call" ]; then
+              # Not the `agent:implement` label: one that GITHUB_TOKEN adds
+              # starts no workflow.
               GH_TOKEN="$ACTIONS_TOKEN" gh workflow run agent-implement.yml -f "issue=$n"
             elif [ "$tag" = "blocked" ]; then
               GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$n" --add-label "needs-info"
@@ -455,16 +356,12 @@ jobs:
             GH_TOKEN="$ACTIONS_TOKEN" gh workflow run board-sync.yml -f "issue=$n" || true
           done
 
-  # The two jobs above are one run, so the run's end is here: the same two
-  # label steps that close every other agent workflow, over the whole batch.
   finish:
     needs: [claim, explore, apply]
     if: always() && needs.claim.outputs.batch != '' && needs.claim.outputs.batch != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
-    # No checkout and no agent. Labels go on with the GITHUB_TOKEN, comments
-    # with FACTORY_PAT.
     permissions:
       issues: write # the status labels
       actions: write # gh workflow run board-sync.yml
@@ -480,7 +377,7 @@ jobs:
       - name: Mark blocked on failure
         if: contains(needs.*.result, 'failure')
         run: |
-          # Only the issues apply did not get to. One it did is already moved on.
+          # Apply has already dealt with the issues that lack the label.
           for n in $(jq -r '.[]' <<< "$BATCH"); do
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue

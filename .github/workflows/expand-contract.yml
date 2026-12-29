@@ -1,55 +1,20 @@
 name: Expand/Contract — Start The Next Step
 
-# Starts the next expand/contract step once the previous one is in production.
-# (.agents/skills/database-migrations/EXPAND-CONTRACT-*.md)
+# Starts the next expand/contract step
+# (.agents/skills/database-migrations/EXPAND-CONTRACT-*.md) once the previous
+# one is in production, so its PR can't exist, or merge, any earlier.
+# agent-review.yml merges a clean step's PR.
 #
-# Each step must ship in its own production deploy, after the previous one's.
-# Starting a step only once its blockers are in production means its PR can't
-# exist earlier, so no merge gate is needed. CI's `Merge gate` job fails a step
-# PR that jumps the queue anyway, as a backstop.
+# A Vercel instant rollback records no GitHub deployment. After rolling a step
+# back, hold the next step yourself.
 #
-# WHAT TRIGGERS IT
-#   Every push to main. The job waits up to 30 minutes for that commit's
-#   `Production` deployment, which Vercel's GitHub integration records. Not
-#   `deployment_status`: it can't be narrowed to Production in `on:`, so every
-#   preview deploy would add a skipped run to its PR's checks.
-#   `workflow_dispatch` re-checks against the current production commit, or a
-#   given one, e.g. after a redeploy from the Vercel dashboard.
-#
-# WHAT IT DOES
-#   .github/scripts/expand-contract.ts start. Once the deploy succeeds, every
-#   open `expand-contract` issue whose blockers each closed via a merged PR
-#   in the deployed commit's history starts: it appends the blockers' merged
-#   PRs to the issue body, for the implementer to read, then runs
-#   agent-implement.yml on it, and comments that it started. The body, not a
-#   comment: agent-implement.yml keeps only comments by repo members, and this
-#   job posts as github-actions[bot]. Before the run, since the run reads the
-#   ticket once, at its start. The note says the PR wins over the ticket,
-#   because a later step's ticket is written before the earlier step's review,
-#   which may change what it shipped. Every open
-#   step, not only this push's, so a failed deploy is caught up by the next
-#   one that succeeds. A step with no blocker, or one already started (the
-#   start comment, or any linked PR), is skipped.
-#   A blocker closed as "not planned" starts nothing: it has no merged PR to
-#   deploy.
-#
-#   A Vercel instant rollback records no GitHub deployment. After rolling a
-#   step back, hold the next step yourself.
-#
-#   To see what it would start without starting it, run the script locally
-#   with GH_REPO and DRY_RUN=1 (and SHA to wait on one commit's deploy).
-#
-# WHAT IT NEEDS
-#   secrets.GITHUB_TOKEN only. `workflow_dispatch` is the one event it may
-#   start, which is why it runs agent-implement.yml rather than adding the
-#   `agent:implement` label: a label it applied would start nothing.
-#   Merges to main by a token that starts workflows (agent-review.yml merges
-#   with FACTORY_PAT): a push by GITHUB_TOKEN would not run this.
-#   The `expand-contract` label:
-#     gh label create "expand-contract" --color C5DEF5 \
-#       --description "An expand/contract step: starts when its blockers are in production"
+# To see what it would start without starting it, run the script locally with
+# GH_REPO and DRY_RUN=1 (and SHA to wait on one commit's deploy).
 
 on:
+  # Not `deployment_status`: it can't be narrowed to Production here, so every
+  # preview deploy would add a skipped run to its PR's checks. A push by
+  # GITHUB_TOKEN doesn't fire this, so steps are merged with a PAT.
   push:
     branches: [main]
   workflow_dispatch:
@@ -88,6 +53,10 @@ jobs:
         with:
           node-version: 24
 
+      # The script puts the previous step's PRs in the issue body, not a
+      # comment, because the implementer doesn't read github-actions[bot]'s
+      # comments. It dispatches agent-implement.yml, because a label
+      # GITHUB_TOKEN adds starts no workflow.
       - name: Start the steps this deploy unblocked
         env:
           GH_TOKEN: ${{ github.token }}

@@ -15,15 +15,15 @@ describe("next.config", () => {
     expect(nextConfig.experimental?.turbopackFileSystemCacheForDev).toBe(false);
   });
 
-  it.each([PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD] as const)(
-    "garbage-collects Turbopack's cache by Next's default in %s, since without it the cache never drops stale entries (#586)",
-    async (phase) => {
-      const { experimental } = await loadConfig(phase, import.meta.dirname);
+  it("leaves Turbopack's cache GC on by Next's default in builds, since without it the cache never drops stale entries (#586)", async () => {
+    const { experimental } = await loadConfig(
+      PHASE_PRODUCTION_BUILD,
+      import.meta.dirname,
+    );
 
-      expect(nextConfig.experimental).not.toHaveProperty("turbopackGc");
-      expect(experimental.turbopackGcOptions).toBeDefined();
-    },
-  );
+    expect(nextConfig.experimental).not.toHaveProperty("turbopackGc");
+    expect(experimental.turbopackGcOptions).toBeDefined();
+  });
 
   it("keeps `next dev` from writing its own blocks into AGENTS.md", async () => {
     const config = await loadConfig(

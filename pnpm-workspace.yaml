@@ -9,12 +9,3 @@ overrides:
   # GHSA-67mh-4wv8-2f99. @esbuild-kit/core-utils is deprecated and stays on
   # ~0.18.20. Remove when drizzle-kit drops @esbuild-kit/esm-loader.
   "@esbuild-kit/core-utils>esbuild": ^0.25.4
-  # GHSA-73rr-hh4g-fpgx. Every neon release on @neon/sdk 7 pins diff 5.2.0
-  # exactly. Remove these three when a major bump to @neon/sdk 8 is accepted:
-  # neon 9.25.1 and later pin patched versions.
-  "neon>diff": ^5.2.2
-  # GHSA-rfgr-cjwv-66j6. The same releases pin semver 7.7.2.
-  "neon>semver": ^7.8.6
-  # GHSA-frvp-7c67-39w9, GHSA-9mqv-5hh9-4cgg, GHSA-rmxm-3fg6-px4f,
-  # GHSA-jpvv-r467-5p4w and GHSA-qv5m-9pm6-hqp3. They pin 2.0.4.
-  "neon>@hono/node-server": ^2.1.6

@@ -56,6 +56,13 @@ wrapper. For example, a field whose form value is a number is
 into a number. `src/components/ui/` holds only what `shadcn add` generates, so
 the CLI can overwrite it.
 
+## A read may join another module's tables
+
+Which module owns a table is deliberately not a rule. A read may join another
+module's tables in SQL: with one database, replacing a join with an extra
+query through that module gains nothing and costs a round trip. Writes stay in
+the owning module.
+
 ## Guard rules catch what a mistake looks like
 
 A lint rule in `lint-rules/` that guards against a mistake catches every

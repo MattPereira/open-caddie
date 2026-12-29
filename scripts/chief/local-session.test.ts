@@ -51,7 +51,7 @@ it("tells the Chief of Staff's session to read its doc again after a compaction"
 
   expect(printed.startsWith(PAGE)).toBe(true);
   expect(printed.slice(PAGE.length)).toContain(
-    "read `docs/agents/chief-of-staff.md` again",
+    "read `docs/agents/chief-of-staff/README.md` again",
   );
 });
 

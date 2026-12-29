@@ -26,7 +26,7 @@ Cut the spec into at most 8 tickets on these lines:
   same files, the later depends on the earlier.
 - **Few tickets depend on one the human must merge**, because they wait until
   the human gets to it. _Merges that are the human's_ in
-  docs/agents/chief-of-staff.md says which those are. Where the
+  docs/agents/chief-of-staff/README.md says which those are. Where the
   cut allows, nothing depends on such a ticket.
 - **Use GLOSSARY.md's words and respect the ADRs.** When the spec introduces
   an idea the glossary has no word for, the first slice that uses the term

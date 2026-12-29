@@ -17,7 +17,7 @@ name: Agent — Implement A Ticket
 #
 #   Then it hands that pull request to the reviewer: it starts
 #   agent-review.yml with `gh workflow run`. The reviewer marks the PR ready once its
-#   verdict is posted. docs/agents/chief-of-staff.md says who merges it.
+#   verdict is posted. docs/agents/chief-of-staff/README.md says who merges it.
 #
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing

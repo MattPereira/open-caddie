@@ -8,8 +8,8 @@ name: Agent — Review A Pull Request
 # (.github/scripts/expand-contract-merge.ts). It merges a PR that closes an
 # `expand-contract` issue only when the agent's merge call is `auto`, the
 # review left no finding, and no migration in the diff adds a `DROP`, which
-# can't be rolled back. Otherwise it comments why a human has to merge it.
-# docs/agents/chief-of-staff/README.md says who merges every other PR.
+# can't be rolled back. Otherwise it comments why a human has to merge that
+# step. docs/agents/chief-of-staff/README.md says who merges every other PR.
 #
 # FACTORY_PAT stays out of the agent's step: see agent-implement.yml.
 #
@@ -353,8 +353,9 @@ jobs:
         # No `always()`: if the agent broke, nobody has read the PR, so it
         # stays a draft. The same goes for the note posted when there is no
         # verdict, which lacks the `## Standards:` heading that
-        # review/prompt.md asks for: change both. Ready is not approved, so a
-        # failing verdict goes ready too.
+        # .sandcastle/agent-workflows/review/prompt.md asks for. findings.ts
+        # beside it and scripts/chief/watch-spec.ts match it too: change all
+        # four. Ready is not approved, so a failing verdict goes ready too.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -366,8 +367,10 @@ jobs:
             echo "No verdict, so the PR stays a draft."
           fi
 
-      # FACTORY_PAT does the merge: a push to main by GITHUB_TOKEN starts no
-      # workflow, so expand-contract.yml would not start the next step.
+      # The script doesn't use GitHub auto-merge, which never updates a branch
+      # that is behind main. FACTORY_PAT does the merge: a push to main by
+      # GITHUB_TOKEN starts no workflow, so expand-contract.yml would not start
+      # the next step.
       - name: Act on the merge call
         if: steps.ready.outputs.ready == 'true' && steps.push.outputs.fallback != 'true'
         env:

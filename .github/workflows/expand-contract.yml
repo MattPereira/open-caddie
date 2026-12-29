@@ -10,6 +10,9 @@ name: Expand/Contract — Start The Next Step
 #
 # To see what it would start without starting it, run the script locally with
 # GH_REPO and DRY_RUN=1 (and SHA to wait on one commit's deploy).
+#
+# No workflow creates the `expand-contract` label, so a fresh clone needs it
+# made by hand.
 
 on:
   # Not `deployment_status`: it can't be narrowed to Production here, so every

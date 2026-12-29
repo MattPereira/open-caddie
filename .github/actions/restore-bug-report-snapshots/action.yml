@@ -70,7 +70,8 @@ runs:
           : "${PROD_DATABASE_URL:?PROD_READONLY_DATABASE_URL is not set}"
 
           # A survivor of a duplicate carries the duplicate's snapshot as a
-          # marker, posted by agent-explore.yml's apply job: change both.
+          # marker, posted by agent-explore.yml's apply job.
+          # bug-report-snapshot.yml reads it too: change all three.
           comments=$(gh api --paginate "repos/$GH_REPO/issues/$n/comments" --jq '.[].body')
           branch=$(grep -oE '<!-- factory:snapshot bug-report/[0-9]+ -->' <<< "$comments" \
             | tail -n1 | grep -oE 'bug-report/[0-9]+' || echo "bug-report/$n")

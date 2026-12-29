@@ -2,11 +2,12 @@ name: Agent — Implement A Ticket
 
 # No step that runs the agent, or code it wrote, gets a GitHub token. That is
 # not a wall: the agent runs unsandboxed on the same machine as the steps that
-# hold FACTORY_PAT. The real defence is that only a collaborator can add the
-# label.
+# hold FACTORY_PAT. The real defence is who can start a run: a collaborator's
+# label, or agent-explore.yml's easy call, which can be on a Bug Report filed
+# from the app.
 #
-# FACTORY_PAT is a fine-grained PAT on this repository with Issues, Pull
-# requests, Contents and Workflows, all read/write.
+# FACTORY_PAT writes Issues, Pull requests, Contents and Workflows. It is a
+# fine-grained PAT on this repository.
 #
 # Never copy this trigger onto `pull_request_target`: it runs fork code with
 # this job's secrets.

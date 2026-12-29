@@ -239,9 +239,9 @@ jobs:
                  then "The plan needs exactly one entry for each of \($batch)."
                  else empty end),
 
-                # The tags are also in
-                # .sandcastle/agent-workflows/explore/plan-schema.ts, and the
-                # next step branches on them: change all three.
+                # .sandcastle/agent-workflows/explore/plan-schema.ts and
+                # prompt.md have the tags too, and the next step branches on
+                # them: change all four.
                 ($plan[] | select(.tag | IN("easy-call", "needs-a-human", "blocked") | not)
                  | "#\(.number) has a tag this workflow does not know: \(.tag)."),
 

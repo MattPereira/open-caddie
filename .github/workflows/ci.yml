@@ -8,7 +8,8 @@ on:
 permissions:
   contents: read
 
-# Never cancel main runs, so every main commit gets a result.
+# Never cancel a main run that has started. A newer push still replaces a
+# waiting one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

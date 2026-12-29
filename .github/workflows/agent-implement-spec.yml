@@ -11,7 +11,7 @@ run-name: "${{ inputs.ticket && format('Build #{0} of spec #{1}', inputs.ticket,
 # workflow's runs, and would take the claim for a dead build's.
 #
 # A person or a PAT must merge a ticket's PR. GITHUB_TOKEN's events start no
-# workflow, so what the ticket unblocks would wait for the clock.
+# workflow, so what the ticket unblocks would wait for the schedule.
 #
 # FACTORY_PAT stays out of the agents' steps: see agent-implement.yml.
 #
@@ -23,8 +23,8 @@ on:
   issues:
     types: [labeled, closed]
 
-  # The backup for a wake that went missing, and what picks up a parked ticket
-  # once `agent:blocked` comes off it. GitHub can run a schedule several
+  # The backup for a queue run that never started, and what picks up a parked
+  # ticket once `agent:blocked` comes off it. GitHub can run a schedule several
   # minutes late, and disables it after sixty days without a commit.
   schedule:
     - cron: "*/15 * * * *"
@@ -49,7 +49,7 @@ permissions:
 #
 # Every label and every closed issue starts this workflow, and a newcomer
 # replaces the run waiting in a group. So runs with nothing to do get a
-# throwaway group, or they could bump a real wake out of the queue. `survey`'s
+# throwaway group, or they could bump a real one out of the queue. `survey`'s
 # `if:` repeats the condition: change both.
 concurrency:
   group: ${{ inputs.ticket && format('agent-implement-spec-ticket-{0}', inputs.ticket) || (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec' || (github.event.action == 'closed' && contains(join(github.event.issue.labels.*.name), 'spec:'))) && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
@@ -183,8 +183,8 @@ jobs:
             --description "An agent is working on this right now" || true
           GH_TOKEN="$ACTIONS_TOKEN" gh label create "agent:blocked" --color B60205 \
             --description "An agent run failed here. Its comment says how to retry" || true
-          # The clock and a closing ticket look for this label, so a spec
-          # started with the button keeps going. A label GITHUB_TOKEN adds
+          # The schedule and a closing ticket look for this label, so a spec
+          # started by a manual dispatch keeps going. A label GITHUB_TOKEN adds
           # starts no workflow, so each status change dispatches board-sync.yml
           # (ADR 0010).
           GH_TOKEN="$ACTIONS_TOKEN" gh issue edit "$SPEC" --add-label "agent:implement-spec"
@@ -510,7 +510,9 @@ jobs:
             body="$(gh issue view "$TICKET" --json body --jq .body)"
             # .sandcastle/agent-workflows/implement-spec/filed-ticket.ts writes
             # this line and label too, and scripts/chief/watch-spec.ts finds
-            # the ticket by them: change all three.
+            # the ticket by them: change all three. The other hand-over,
+            # `**Breaking schema change:**` with `ready-for-human`, is only in
+            # those two.
             printf '**Not Remote AFK:** %s\n\n%s\n' "$LIMIT" "$body" > /tmp/ticket-body.md
             # The claim comes off last, so if every try fails `survey` parks
             # the ticket.
@@ -558,7 +560,7 @@ jobs:
           langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
 
-  # A failed `decompose` skips this, and is left to the clock instead of
+  # A failed `decompose` skips this, and is left to the schedule instead of
   # retried at once.
   wake:
     needs: [survey, decompose]

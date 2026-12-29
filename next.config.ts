@@ -4,7 +4,6 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     turbopackFileSystemCacheForDev: false,
-    turbopackGc: true,
   },
   devIndicators: process.env.CI ? false : undefined,
   distDir: process.env.NEXT_DIST_DIR || ".next",

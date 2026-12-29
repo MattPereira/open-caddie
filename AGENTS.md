@@ -14,7 +14,7 @@ Before reading or moving a card on the Kanban board, or when Lane or Queue order
 
 ### Chief of Staff
 
-In a `/chief-of-staff` session, or when the human asks what to work on next: [chief-of-staff.md](docs/agents/chief-of-staff.md).
+In a `/chief-of-staff` session, or when the human asks what to work on next: [chief-of-staff/README.md](docs/agents/chief-of-staff/README.md).
 
 ### Credentials
 

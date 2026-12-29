@@ -1,6 +1,6 @@
 # Start a HITL session
 
-`orca` means `$ORCA_CLI_COMMAND`, as in [chief-of-staff.md](../chief-of-staff.md#start-the-work).
+`orca` means `$ORCA_CLI_COMMAND`, as in [README.md](README.md#start-the-work).
 
 Name the skill in the recommendation, so the human can change it: "Next: #345, HITL with `/impeccable shape`. Go?" Use the issue's `Next: /<skill>` comment if it has one, otherwise:
 
@@ -24,4 +24,4 @@ orca terminal send --terminal <session_handle> --text "<prompt>"   # leave off -
 
 The human drives this session, so `--no-parent` keeps it top-level instead of nested under yours, and the prompt waits unsent in its input for the human to send. A sent prompt starts the agent building without them. Tell the human the session is ready for them to start.
 
-The session [tells you](../chief-of-staff.md#let-sessions-reach-you) when the human says the work is ready, and after each later round of changes. That message is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.
+The session [tells you](README.md#let-sessions-reach-you) when the human says the work is ready, and after each later round of changes. That message is for catching up; the human reviews the PR. Skim it for what changed direction, and check what that affects: other issues, open PRs, your own plans. The PR is the record; add a decision to the wiki only when it replaces one there or will guide work beyond this PR. Then tell the human in one line that you're caught up, adding only what needs them. When a decision conflicts with an earlier one, ask if that's intended. Review the PR only when the human asks.

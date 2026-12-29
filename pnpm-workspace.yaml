@@ -1,3 +1,11 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g and
+  # GHSA-6pq8-jhm2-2vcw. typed-rest-client 2.3.1 pins qs 6.15.1 exactly. Remove
+  # when @stryker-mutator/core uses a typed-rest-client that allows qs 6.16.1.
+  "typed-rest-client@2>qs": ^6.16.1
+  # GHSA-67mh-4wv8-2f99. @esbuild-kit/core-utils is deprecated and stays on
+  # ~0.18.20. Remove when drizzle-kit drops @esbuild-kit/esm-loader.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.4

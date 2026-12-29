@@ -36,7 +36,8 @@ export function isLocalConnection(config: ClientConfig, env: ConnectionEnv) {
   );
 }
 
-function connectionHost(config: ClientConfig, env: ConnectionEnv) {
+/** @internal For `src/db/neon-websocket.integration.test.ts`. */
+export function connectionHost(config: ClientConfig, env: ConnectionEnv) {
   if (config.host) return config.host;
   if (!config.connectionString) {
     throw new Error("Database config has neither host nor connectionString");

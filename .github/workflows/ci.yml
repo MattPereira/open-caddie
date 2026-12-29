@@ -8,7 +8,8 @@ on:
 permissions:
   contents: read
 
-# Never cancel main runs, so every main commit gets a result.
+# Never cancel a main run that has started. A newer push still replaces a
+# waiting one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -41,8 +42,8 @@ jobs:
           restore-keys: |
             tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # Each check runs even if an earlier one fails, so one push surfaces all
-      # failures. Skipped if install failed, since every check would fail anyway.
+      # One push surfaces every failure. Skipped if install failed, since every
+      # check would fail anyway.
       - name: Format
         if: &after-install ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
@@ -206,7 +207,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
-      # e2e's db-setup project resets and seeds it.
       postgres:
         image: postgres:18
         env:
@@ -290,9 +290,8 @@ jobs:
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
-      # Backstop for expand-contract.yml: an expand/contract step's PR normally
-      # exists only once its previous step is in production. This fails a PR
-      # opened or merged before then. Re-run the job once the deploy is in.
+      # Backstop for expand-contract.yml, which normally keeps a step's PR from
+      # existing until its previous step is in production.
       - name: Checkout the step check
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v7

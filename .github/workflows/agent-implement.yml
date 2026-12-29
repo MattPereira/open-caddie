@@ -1,87 +1,19 @@
 name: Agent — Implement A Ticket
 
-# The first workflow in the software factory.
+# No step that runs the agent, or code it wrote, gets a GitHub token. That is
+# not a wall: the agent runs unsandboxed on the same machine as the steps that
+# hold FACTORY_PAT. The real defence is who can start a run: a collaborator's
+# label, or agent-explore.yml's easy call, which can be on a Bug Report filed
+# from the app.
 #
-# WHAT TRIGGERS IT
-#   Someone puts the `agent:implement` label on an issue. That is the whole
-#   interface. No comment, no trigger phrase, no @mention — one label.
+# FACTORY_PAT writes Issues, Pull requests, Contents and Workflows. It is a
+# fine-grained PAT on this repository.
 #
-#   Or agent-explore.yml starts it with `gh workflow run`, with the issue
-#   number as the `issue` input, when its plan says the ticket is an easy call.
+# Never copy this trigger onto `pull_request_target`: it runs fork code with
+# this job's secrets.
 #
-# WHAT IT DOES
-#   Checks the repo out, gives an agent the ticket and the repo's own
-#   automated checks, and opens a DRAFT pull request with whatever the
-#   agent committed. Draft, always: the checkpoint we removed from the *build*
-#   has not been removed from the *merge*.
-#
-#   Then it hands that pull request to the reviewer: it starts
-#   agent-review.yml with `gh workflow run`. The reviewer marks the PR ready once its
-#   verdict is posted. docs/agents/chief-of-staff/README.md says who merges it.
-#
-#   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
-#   retry never pushes onto the branch an earlier run left behind, so nothing
-#   is there to reject the push and no run's work is lost. Two runs on one
-#   ticket means two pull requests; close the one you do not want.
-#
-#   The agent itself is a Sandcastle script:
-#   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
-#   to it in prompt.md.
-#
-# WHAT IT NEEDS
-#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. To change the
-#     agent or how it is billed, see
-#     .sandcastle/agent-workflows/shared/common.ts.
-#   secrets.FACTORY_PAT — a fine-grained PAT on this repository with Issues,
-#     Pull requests, Contents and Workflows, all read/write. It reads the
-#     ticket, pushes, opens the pull request and comments. By default the
-#     built-in GITHUB_TOKEN cannot open a pull request at all, and a comment it
-#     posts is from github-actions[bot], which the next agent does not read.
-#   secrets.NEON_API_KEY, vars.NEON_PROJECT_ID and
-#     secrets.PROD_READONLY_DATABASE_URL — restore-bug-report-snapshots restores each Bug
-#     Report's prod snapshot with them. See .github/actions/restore-bug-report-snapshots.
-#   secrets.GITHUB_TOKEN — supplied by Actions. It checks the code out, moves
-#     the status labels (`agent:in-progress`, `agent:blocked`) and starts the
-#     reviewer. GitHub starts no workflow from a label this token applies, so
-#     each step that moves a status label then dispatches board-sync.yml for
-#     the issue (`|| true`: a missed sync never fails the run).
-#     `workflow_dispatch` is the one event it is allowed to start, so the
-#     hand-off needs no PAT. The `permissions:` block below shrinks it to
-#     match.
-#   The `agent:implement` label. A fresh clone of this repository does not
-#     have it, and no workflow can create the label that starts it. Create it
-#     once:
-#       gh label create "agent:implement" --color 5319E7 \
-#         --description "Hand this issue to the implementer agent"
-#
-# WHERE THE TOKENS GO
-#   GH_TOKEN is set on the steps that call GitHub, never on the job. The
-#   agent's step, and every step that runs code the agent wrote, has no
-#   GitHub token in its environment. The checkout does not keep one either
-#   (`persist-credentials: false`), so the only step that can push is the one
-#   that hands git the token for that one command.
-#
-#   That keeps the token out of the agent's way. It is not a wall. The agent
-#   runs on the same machine as the steps that hold the PAT, with no sandbox,
-#   and a determined one could leave something behind for them to run. The
-#   real defence is who can reach the agent at all: only a collaborator can
-#   open an issue that gets read, only a collaborator's comments get in, and
-#   the label is an approval only a collaborator can give.
-#
-# WHO COMMITS
-#   The agent does, and the repo's own pre-commit hook runs on every commit it
-#   makes — `pnpm install` installs it, through husky's `prepare` script,
-#   exactly as it does on your machine. When the hook rejects a commit, the
-#   agent reads the failure, fixes its work and commits again. The hook is code from the
-#   repo, so it runs only where there is no token: every git command that
-#   holds one switches hooks off with `core.hooksPath=/dev/null`.
-#
-# A CAUTION THAT COMES WITH IT
-#   `issues: labeled` fires on issues, which cannot come from a fork, and
-#   `workflow_dispatch` needs write access to this repository. Do not
-#   copy this trigger onto `pull_request_target` — that runs fork code with
-#   this job's secrets, and a fork can label nothing but can change the code
-#   the agent runs.
+# No workflow creates the `agent:implement` label, so a fresh clone needs it
+# made by hand.
 
 on:
   issues:
@@ -93,32 +25,27 @@ on:
         required: true
         type: number
 
-# The permissions block. It is per-workflow, and it is a ceiling on the
-# GITHUB_TOKEN. Everything else that writes goes through FACTORY_PAT, whose
-# reach is set where you created it, not here.
+# A ceiling on GITHUB_TOKEN only. FACTORY_PAT's reach is set where it was
+# created.
 permissions:
   contents: read # the checkout
   issues: write # the status labels
   actions: write # gh workflow run agent-review.yml and board-sync.yml
 
-# One run per ticket. A second run on the same issue waits for the first to
-# finish rather than building the same ticket twice at once. Only a real
-# start joins the group: a person's other labels would queue behind it and
-# could bump a real retry out of the queue. Every other label gets a
-# throwaway group.
+# A second run on the same ticket waits, rather than building it twice at once.
+# Other labels get a throwaway group, so they can't bump a real retry out of
+# the queue.
 concurrency:
   group: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:implement') && format('agent-implement-{0}', inputs.issue || github.event.issue.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   implement:
-    # Every other label on every other issue stops here, for free.
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:implement'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     services:
-      # Throwaway DB for the agent's checks; discarded with the runner.
       postgres:
         image: postgres:18
         env:
@@ -135,7 +62,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ inputs.issue || github.event.issue.number }}
-      # The run id makes the branch new on every run. See WHAT IT DOES.
+      # The run id keeps a retry off the branch an earlier run left behind, so
+      # nothing rejects its push and no run's work is lost.
       BRANCH: agent/issue-${{ inputs.issue || github.event.issue.number }}-${{ github.run_id }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/open_caddie
@@ -145,8 +73,9 @@ jobs:
 
     steps:
       - name: Transition labels
-        # The trigger comes off, so putting it back on is how you retry.
-        # `agent:in-progress` goes on until the run ends, however it ends.
+        # The trigger comes off, so putting it back on is how you retry. A
+        # label GITHUB_TOKEN adds starts no workflow, so each status change
+        # dispatches board-sync.yml (ADR 0010).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -198,11 +127,9 @@ jobs:
           git config user.name "agent-factory[bot]"
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          # Where the agent starts. Anything after this is a commit it made.
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # `pnpm install` ran husky, which points git at .husky/_. If it did
-          # not, the agent's commits would skip the hook without anyone
-          # noticing.
+          # If `pnpm install` didn't install the pre-commit hook, the agent's
+          # commits would skip it without anyone noticing.
           if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
             echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
             exit 1
@@ -214,9 +141,6 @@ jobs:
         run: pnpm exec tsx .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed
-        # The agent owns the commits now, so this step owns the question of
-        # whether there are any. No commit means no pull request, and the run
-        # goes red rather than green-and-empty.
         env:
           BASE: ${{ steps.branch.outputs.base }}
         run: |
@@ -239,8 +163,8 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
-          # The token exists for this one command. Hooks are off, so nothing
-          # the agent wrote runs while it does.
+          # Hooks are off, so nothing the agent wrote runs while git holds the
+          # token.
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c core.hooksPath=/dev/null \
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
@@ -258,14 +182,8 @@ jobs:
       - name: Open the draft pull request
         id: pr
         env:
-          # The one hop that never had a choice: by default the built-in
-          # GITHUB_TOKEN is not allowed to open a pull request, so
-          # `gh pr create` with it fails. This step runs nothing the agent
-          # wrote: it reads the agent's title and summary as text and hands
-          # them to `gh`.
-          # `--attach` uploads the agent's screenshots and swaps each matching
-          # /tmp/evidence path in the body for its URL. It needs a PAT too:
-          # GITHUB_TOKEN is rejected.
+          # By default GITHUB_TOKEN may not open a pull request, and `--attach`
+          # rejects it. Run nothing the agent wrote in this step.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PROVENANCE: ${{ steps.provenance.outputs.markdown }}
         run: |
@@ -281,9 +199,9 @@ jobs:
           printf '%s\n\n---\n\n%s\n' "${PROVENANCE:-"Closes #${ISSUE_NUMBER}. [Run](${RUN_URL})"}" "$(cat "$body_file")" > "$body_file.new"
           mv "$body_file.new" "$body_file"
 
-          # The agent holds no GitHub token, so it can't upload screenshots
-          # itself; it leaves them in /tmp/evidence.
-          # nullglob: no screenshots means no --attach, and the PR still opens.
+          # The agent holds no GitHub token, so it leaves its screenshots in
+          # /tmp/evidence. --attach uploads them and swaps each path in the
+          # body for its URL. nullglob: none means no --attach.
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
@@ -304,9 +222,9 @@ jobs:
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
           set -euo pipefail
-          # No `|| true` here, on purpose. If this fails, the chain has
-          # stopped at its last hop, and a red run says so. A green run over
-          # a chain that stopped says nothing.
+          # No `|| true`, on purpose: if this fails, the chain has stopped at
+          # its last hop, and a green run would hide it. Not the `agent:review`
+          # label: one that GITHUB_TOKEN adds starts no workflow.
           gh workflow run agent-review.yml -f "pr=${PR_URL##*/}"
 
       - name: Mark blocked on failure
@@ -329,8 +247,8 @@ jobs:
           retry=""
           if [ "$JOB_STATUS" = "failure" ]; then
             if [ -n "$PR_URL" ]; then
-              # The pull request exists. Only the hand-off failed, so a new
-              # implement run would build a second pull request.
+              # Only the hand-off failed, so a new implement run would build a
+              # second pull request.
               retry=" The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."
             else
               retry=" Re-add \`agent:implement\` to retry."

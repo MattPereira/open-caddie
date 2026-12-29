@@ -1,23 +1,8 @@
 name: Preview — Clean Up
 
-# Frees a closed PR's Neon branch at once. Neon's free plan has 10 branches,
-# and its Vercel integration deletes a preview's only after the git branch is
-# gone, on some later preview deploy.
-#
-# WHAT TRIGGERS IT
-#   A PR closing, merged or not.
-#
-# WHAT IT DOES
-#   Deletes the Neon branch `preview/<git branch>`, if there is one. If the PR
-#   wasn't merged, it also deletes the git branch; the repo's "delete branch
-#   on merge" setting covers the merged ones. "Restore branch" on the PR page
-#   brings it back, and reopening the PR deploys a new preview.
-#   A branch another open PR still uses is left alone: as that PR's head,
-#   both are kept; as its base, the git branch is, since GitHub closes a PR
-#   whose base is deleted.
-#
-# WHAT IT NEEDS
-#   secrets.NEON_API_KEY and vars.NEON_PROJECT_ID.
+# Neon's free plan has 10 branches, and its Vercel integration deletes a
+# preview's only after the git branch is gone, on some later preview deploy. So
+# this frees a closed PR's at once.
 
 on:
   pull_request:
@@ -75,6 +60,9 @@ jobs:
           neon -X DELETE "$api/branches/$id" > /dev/null
           echo "Deleted the Neon branch $branch."
 
+      # The repo's "delete branch on merge" setting covers the merged ones. A
+      # branch that is another open PR's base stays, because GitHub closes a PR
+      # whose base is deleted.
       - name: Delete the unmerged git branch
         if: >-
           !cancelled() && !github.event.pull_request.merged

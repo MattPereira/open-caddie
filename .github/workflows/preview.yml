@@ -1,31 +1,21 @@
 name: Preview — Deploy
 
-# Deploys a Vercel preview for a PR that changes what ships. Vercel's own git
-# deploys are off for every branch but main (`git.deploymentEnabled` in
-# vercel.json), because Hobby allows 100 deployments a day and a production
-# deploy past that fails too (docs/adr/0012-previews-deploy-from-actions.md).
+# Vercel's own git deploys are off for every branch but main
+# (`git.deploymentEnabled` in vercel.json), because Hobby allows 100
+# deployments a day and a production deploy past that fails too
+# (docs/adr/0012-previews-deploy-from-actions.md).
 #
-# WHAT TRIGGERS IT
-#   pull_request: opened, reopened or pushed to, drafts included, when the PR's
-#     diff touches a path below. They are what `next build` and
-#     `pnpm db:migrate:checked` read. A new top-level input to the build gets
-#     no preview until it's added here.
-#   workflow_dispatch on a branch: deploys it whatever it changes.
+# This doesn't wait for the build: Vercel reports it in its PR comment and its
+# `Vercel` commit status. Neither is part of CI's `Merge gate`.
 #
-# WHAT IT DOES
-#   Asks Vercel to build the commit from GitHub, and doesn't wait for it.
-#   Vercel reports the build itself, in its PR comment and its `Vercel` commit
-#   status. This job fails only when Vercel refuses the deployment, e.g. past
-#   the daily cap. Neither is part of CI's `Merge gate`.
-#
-# WHAT IT NEEDS
-#   secrets.VERCEL_TOKEN: scoped to the open-caddie project. Its expiry date is
-#     in docs/agents/credentials.md.
-#   vars.VERCEL_ORG_ID and vars.VERCEL_PROJECT_ID.
+# VERCEL_TOKEN is scoped to the open-caddie project, and expires: see
+# docs/agents/credentials.md.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    # What `next build` and `pnpm db:migrate:checked` read. A new top-level
+    # input to the build gets no preview until it's added here.
     paths:
       - "src/**"
       - "public/**"

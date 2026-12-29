@@ -31,17 +31,13 @@ runs:
       shell: bash
       run: npm install -g @anthropic-ai/claude-code
 
-    # The agent drives the app with it for screenshots and checks. Without it
-    # here, each run installs it mid-session.
+    # Without this, each run installs it mid-session.
     - name: Install agent-browser
       uses: ./.github/actions/install-agent-browser
 
     - name: Prepare the databases
-      # The repo's checks and pre-commit hook need a real database. It is
-      # disposable: a fresh one on every run. The seed is a fixed world
-      # (scripts/seed/world.ts) for the agent to render and screenshot, so it
-      # never writes its own rows. Each Bug Report's database gets the
-      # branch's migrations on top of prod's, as a deploy would apply them.
+      # Migrated, not seeded, for a Bug Report: the branch's migrations go on
+      # top of prod's rows, as a deploy would apply them.
       shell: bash
       env:
         BUG_REPORTS: ${{ inputs.bug-reports }}

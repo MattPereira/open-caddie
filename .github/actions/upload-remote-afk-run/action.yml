@@ -9,19 +9,16 @@ description: >-
   the agent step, with `if: always()` and `continue-on-error: true`, so failed
   runs are kept and a failed upload never fails the run.
 
-# Why encrypted: this repository is public, so any GitHub user can download
-# its artifacts, and GitHub masks secrets in logs but not in artifacts. A
-# transcript holds every tool result: a secret the agent printed, or a Bug
-# Report's prod rows. Only the holder of recipients.txt's private key can read
-# the sessions; CI can encrypt but never decrypt.
+# Why encrypted: this repository is public, so any GitHub user can download its
+# artifacts, and GitHub masks secrets in logs but not in artifacts. A
+# transcript can hold a secret the agent printed, or a Bug Report's prod rows.
 #
-# Why from main: the agent can edit the job's checkout before this runs, so
-# taken from there it could rewrite this action to upload plaintext, or swap
-# recipients.txt for another key.
+# Why from main: the agent can edit the job's checkout before this runs, so it
+# could rewrite this action to upload plaintext, or swap recipients.txt for
+# another key.
 #
-# Fails closed: if encryption fails, the upload step never runs. Callers'
-# continue-on-error keeps the job green, so a run with no artifact shows the
-# failure only as an annotation.
+# Callers' continue-on-error keeps the job green, so a failed encryption shows
+# only as an annotation and a missing artifact.
 
 inputs:
   subject:
@@ -48,7 +45,8 @@ runs:
         SHA: ${{ github.sha }}
       run: |
         set -euo pipefail
-        # agent-implement-spec.yml@refs/heads/main → implement-spec
+        # GITHUB_WORKFLOW_REF looks like
+        # <owner>/<repo>/.github/workflows/agent-implement-spec.yml@refs/heads/main.
         workflow_file="${GITHUB_WORKFLOW_REF%@*}"
         workflow_file="${workflow_file##*/}"
         workflow_file="${workflow_file%.yml}"

@@ -12,7 +12,8 @@ inputs:
 runs:
   using: composite
   steps:
-    # Only warm-agent-browser-cache.yml's runs on main save this.
+    # warm-agent-browser-cache.yml keeps this saved on main, because
+    # issue-triggered runs can restore it but not save it.
     - name: Cache agent-browser's Chrome
       uses: actions/cache@v6
       with:

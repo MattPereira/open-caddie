@@ -3,7 +3,8 @@
 import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 
-import { errorDigest, recordClientError } from "@/modules/bug-reports/client";
+import { errorDigest } from "@/modules/bug-reports";
+import { recordClientError } from "@/modules/bug-reports/client";
 import "./globals.css";
 
 export default function GlobalError({ error, retry }: ErrorInfo) {

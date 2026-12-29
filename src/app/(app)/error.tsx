@@ -4,7 +4,8 @@ import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
-import { errorDigest, recordClientError } from "@/modules/bug-reports/client";
+import { errorDigest } from "@/modules/bug-reports";
+import { recordClientError } from "@/modules/bug-reports/client";
 
 export default function AppError({ error, retry }: ErrorInfo) {
   const digest = errorDigest(error);

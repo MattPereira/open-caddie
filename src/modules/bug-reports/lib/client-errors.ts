@@ -21,14 +21,6 @@ export function recordClientError(
   if (recent.length > CLIENT_ERROR_LIMIT) recent.shift();
 }
 
-export function errorDigest(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  if (!("digest" in error) || typeof error.digest !== "string") {
-    return undefined;
-  }
-  return error.digest;
-}
-
 export function recentClientErrors(): ClientError[] {
   return [...recent];
 }

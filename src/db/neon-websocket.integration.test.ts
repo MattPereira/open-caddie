@@ -5,13 +5,15 @@ import { drizzle } from "drizzle-orm/neon-serverless";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import ws, { WebSocketServer, createWebSocketStream } from "ws";
 
+import { connectionHost } from "./connection";
+
 function postgresSocket() {
-  const url = new URL(process.env.DATABASE_URL ?? "");
-  const port = Number(url.port || 5432);
-  const socketDirectory = process.env.DATABASE_LOCAL_SOCKET;
-  return socketDirectory
-    ? connect(`${socketDirectory}/.s.PGSQL.${port}`)
-    : connect(port, url.hostname);
+  const connectionString = process.env.DATABASE_URL ?? "";
+  const host = connectionHost({ connectionString }, process.env);
+  const port = Number(new URL(connectionString).port || 5432);
+  return host.startsWith("/")
+    ? connect(`${host}/.s.PGSQL.${port}`)
+    : connect(port, host);
 }
 
 async function startNeonProxy() {
@@ -27,9 +29,15 @@ async function startNeonProxy() {
   return server;
 }
 
+function urlWithHost(connectionString: string) {
+  const url = new URL(connectionString);
+  url.hostname ||= "localhost";
+  return url.toString();
+}
+
 function neonClient(proxy: WebSocketServer) {
   const { port } = proxy.address() as AddressInfo;
-  const client = new Client(process.env.DATABASE_URL);
+  const client = new Client(urlWithHost(process.env.DATABASE_URL ?? ""));
   client.neonConfig.webSocketConstructor = ws;
   client.neonConfig.wsProxy = () => `127.0.0.1:${port}`;
   client.neonConfig.useSecureWebSocket = false;
@@ -54,12 +62,12 @@ describe("the Neon driver over ws", () => {
 
   it("commits a transaction", async () => {
     const db = drizzle(client);
-    const rows = await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       await tx.execute(sql`create temp table notes (body text)`);
       await tx.execute(sql`insert into notes values (${"hello ⛳"})`);
-      return (await tx.execute(sql`select body from notes`)).rows;
     });
 
+    const { rows } = await db.execute(sql`select body from notes`);
     expect(rows).toEqual([{ body: "hello ⛳" }]);
   });
 

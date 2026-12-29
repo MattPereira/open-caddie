@@ -1,20 +1,17 @@
 "use client";
 
+import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 
-import { recordClientError } from "@/modules/bug-reports/client";
+import { errorDigest, recordClientError } from "@/modules/bug-reports/client";
 import "./globals.css";
 
-export default function GlobalError({
-  error,
-  unstable_retry,
-}: {
-  error: Error & { digest?: string };
-  unstable_retry: () => void;
-}) {
+export default function GlobalError({ error, retry }: ErrorInfo) {
+  const digest = errorDigest(error);
+
   useEffect(() => {
-    recordClientError("boundary", error, error.digest);
-  }, [error]);
+    recordClientError("boundary", error, digest);
+  }, [error, digest]);
 
   return (
     <html lang="en">
@@ -24,14 +21,14 @@ export default function GlobalError({
         <p className="text-sm text-muted-foreground">
           Open Caddie hit an error. Try again.
         </p>
-        {error.digest ? (
+        {digest ? (
           <p className="font-mono text-xs text-muted-foreground">
-            Error {error.digest}
+            Error {digest}
           </p>
         ) : null}
         <button
           type="button"
-          onClick={() => unstable_retry()}
+          onClick={() => retry()}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
           Try again

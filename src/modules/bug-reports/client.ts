@@ -1,4 +1,5 @@
 export {
+  errorDigest,
   recentClientErrors,
   recordClientError,
   startCapturingClientErrors,

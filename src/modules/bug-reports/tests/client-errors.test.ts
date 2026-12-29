@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { errorDigest } from "../client";
+
 type Client = typeof import("../client");
 
 describe("capturing errors in the browser", () => {
@@ -98,5 +100,23 @@ describe("capturing errors in the browser", () => {
     expect(recent).toHaveLength(20);
     expect(recent[0].message).toBe("2");
     expect(recent.at(-1)?.message).toHaveLength(2000);
+  });
+});
+
+describe("reading an error's digest", () => {
+  it("returns the digest Next put on the error", () => {
+    const error = Object.assign(new Error("render failed"), { digest: "123" });
+
+    expect(errorDigest(error)).toBe("123");
+  });
+
+  it.each([
+    ["an Error without one", new Error("render failed")],
+    ["a digest that isn't a string", { digest: 123 }],
+    ["a thrown string", "render failed"],
+    ["a thrown null", null],
+    ["a thrown undefined", undefined],
+  ])("returns nothing for %s", (_, thrown) => {
+    expect(errorDigest(thrown)).toBeUndefined();
   });
 });

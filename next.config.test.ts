@@ -25,13 +25,14 @@ describe("next.config", () => {
     expect(experimental.turbopackGcOptions).toBeDefined();
   });
 
-  it("keeps `next dev` from writing its own blocks into AGENTS.md", async () => {
+  it("keeps Next's docs block out of AGENTS.md, and leaves upgrade reminders at Next's default, whose block is committed there", async () => {
     const config = await loadConfig(
       PHASE_DEVELOPMENT_SERVER,
       import.meta.dirname,
     );
 
     expect(config.agentRules).toBe(false);
-    expect(config.experimental.agentUpgrade).toBe(false);
+    expect(nextConfig.experimental).not.toHaveProperty("agentUpgrade");
+    expect(config.experimental.agentUpgrade).toBe("security");
   });
 });

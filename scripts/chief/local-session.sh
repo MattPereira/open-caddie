@@ -1,6 +1,6 @@
 #!/bin/sh
-[ -n "$ORCA_CLI_COMMAND" ] || exit 0
 started=$(cat)
+[ -n "$ORCA_CLI_COMMAND" ] || exit 0
 docs="$(dirname "$0")/../../docs/agents"
 cat "$docs/local-session.md"
 

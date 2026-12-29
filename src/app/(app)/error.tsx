@@ -1,20 +1,18 @@
 "use client";
 
+import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { errorDigest } from "@/modules/bug-reports";
 import { recordClientError } from "@/modules/bug-reports/client";
 
-export default function AppError({
-  error,
-  unstable_retry,
-}: {
-  error: Error & { digest?: string };
-  unstable_retry: () => void;
-}) {
+export default function AppError({ error, retry }: ErrorInfo) {
+  const digest = errorDigest(error);
+
   useEffect(() => {
-    recordClientError("boundary", error, error.digest);
-  }, [error]);
+    recordClientError("boundary", error, digest);
+  }, [error, digest]);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
@@ -22,12 +20,12 @@ export default function AppError({
       <p className="text-sm text-muted-foreground">
         This page hit an error. Try again, or report it from the menu.
       </p>
-      {error.digest ? (
+      {digest ? (
         <p className="font-mono text-xs text-muted-foreground">
-          Error {error.digest}
+          Error {digest}
         </p>
       ) : null}
-      <Button onClick={() => unstable_retry()}>Try again</Button>
+      <Button onClick={() => retry()}>Try again</Button>
     </main>
   );
 }

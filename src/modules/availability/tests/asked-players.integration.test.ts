@@ -7,17 +7,20 @@ import { createFixtures, type FixturePlayer } from "@/test/fixtures";
 import {
   answerAvailabilityRequest,
   answerForPlayer,
-  createAvailabilityRequest,
-  getAvailabilityRequest,
   recordAvailabilityEmails,
   setAvailabilityEmailOptOut,
 } from "../server";
+import {
+  SAT_9,
+  SUN_10,
+  TODAY,
+  withAvailabilityFixtures,
+} from "./availability-fixtures";
 
-const TODAY = parseDateOnly("2027-01-05");
-const [SAT_9, SUN_10] = ["2027-01-09", "2027-01-10"];
-
-describe("A Platform Admin's view of the Players an Availability Request asks", () => {
+describe("Asked Players", () => {
   const fixtures = createFixtures();
+  const { clubMember, requestDays, viewRequest } =
+    withAvailabilityFixtures(fixtures);
   let club: Awaited<ReturnType<typeof fixtures.club>>;
   let adminId: string;
   let ron: FixturePlayer;
@@ -30,36 +33,18 @@ describe("A Platform Admin's view of the Players an Availability Request asks", 
     requestId = await request();
   });
 
-  async function member(firstName: string, lastName: string) {
-    const player = await fixtures.player({ firstName, lastName });
-    await fixtures.clubMember(club.id, player.id);
-    return player;
-  }
+  const member = (firstName: string, lastName: string) =>
+    clubMember(club.id, firstName, lastName);
 
   async function pastGuest() {
     const played = await fixtures.tournament({ club });
     return (await fixtures.tournamentPlayer(played)).player;
   }
 
-  async function request() {
-    const created = await createAvailabilityRequest(
-      adminId,
-      { clubId: club.id, days: [SAT_9, SUN_10] },
-      TODAY,
-    );
-    if (!created.ok) throw new Error(created.error);
-    return created.id;
-  }
+  const request = () => requestDays(club.id, [SAT_9, SUN_10]);
 
-  const view = async (viewerId: string | null, id = requestId) =>
-    required(
-      await getAvailabilityRequest(id, {
-        clubId: club.id,
-        viewerId,
-        today: TODAY,
-      }),
-      "Availability Request",
-    );
+  const view = (viewerId: string | null, id = requestId) =>
+    viewRequest(club.id, id, viewerId);
   const askedPlayers = async (id = requestId) =>
     required((await view(adminId, id)).askedPlayers, "asked Players");
   const asked = async (player: { id: string }, id = requestId) =>

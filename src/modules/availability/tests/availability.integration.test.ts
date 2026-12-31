@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { parseDateOnly } from "@/lib/dates";
-import { required } from "@/lib/required";
 import { removeClubMember } from "@/modules/clubs/server";
 import { deletePlayer } from "@/modules/players/server";
 import {
@@ -26,7 +25,7 @@ import {
 
 describe("Availability", () => {
   const fixtures = createFixtures();
-  const { answer, clubMember, requestDays } =
+  const { answer, clubMember, requestDays, viewRequest } =
     withAvailabilityFixtures(fixtures);
   let club: Awaited<ReturnType<typeof fixtures.club>>;
   let ron: FixturePlayer;
@@ -42,20 +41,11 @@ describe("Availability", () => {
   const request = (days: string[], today = TODAY) =>
     requestDays(club.id, days, today);
 
-  async function view(
+  const view = (
     requestId: number,
     viewer: { id: string } | null = null,
     today = TODAY,
-  ) {
-    return required(
-      await getAvailabilityRequest(requestId, {
-        clubId: club.id,
-        viewerId: viewer?.id ?? null,
-        today,
-      }),
-      "Availability Request",
-    );
-  }
+  ) => viewRequest(club.id, requestId, viewer?.id ?? null, today);
 
   const namesByDay = ({ days }: Awaited<ReturnType<typeof view>>) =>
     Object.fromEntries(

@@ -15,6 +15,7 @@ import { createFixtures } from "@/test/fixtures";
 import { linkOf, signedInAs } from "@/test/fixtures/sign-in";
 import { auth } from "./better-auth";
 import { createSignInLink } from "./sign-in-link";
+import { spendSignInLink } from "./spend-sign-in-link";
 
 const TODAY = startOfTodayIn("UTC", new Date("2027-01-05T12:00:00Z"));
 
@@ -122,6 +123,24 @@ describe("An Availability email's link", () => {
     expect(await unspentTokens()).toBe(1);
   });
 
+  it("reports an outage as itself, not as too many tries", async () => {
+    failSelects();
+
+    await expect(
+      spendSignInLink({
+        token: link.token,
+        returnTo: availabilityPath,
+        headers: signedOut(),
+      }),
+    ).rejects.toThrow("db down");
+  });
+
+  it("asks to continue for a request with a long id", async () => {
+    expect(await openEmailLink("123456789", signedOut())).toEqual({
+      kind: "askToContinue",
+    });
+  });
+
   it("takes a signed-in request straight to the Availability page, token unspent", async () => {
     const browser = await signedInAs(playerId);
 
@@ -136,18 +155,24 @@ describe("An Availability email's link", () => {
     expect(await sessionsOf(playerId)).toHaveLength(1);
   });
 
-  it.each(["", "0", "-1", "1.5", "//evil.test", "1/../../..", "9999999999"])(
-    "leads nowhere when it names the request %j",
-    async (request) => {
-      expect(await openEmailLink(request, signedOut())).toEqual({
-        kind: "notFound",
-      });
-      expect(
-        await continueFromEmailLink({ ...link, request }, signedOut()),
-      ).toBeNull();
-      expect(await unspentTokens()).toBe(1);
-    },
-  );
+  it.each([
+    "",
+    "0",
+    "-1",
+    "1.5",
+    "1abc",
+    "//evil.test",
+    "1/../../..",
+    "9999999999",
+  ])("leads nowhere when it names the request %j", async (request) => {
+    expect(await openEmailLink(request, signedOut())).toEqual({
+      kind: "notFound",
+    });
+    expect(
+      await continueFromEmailLink({ ...link, request }, signedOut()),
+    ).toBeNull();
+    expect(await unspentTokens()).toBe(1);
+  });
 
   it("leads nowhere when its request doesn't exist, token unspent", async () => {
     const request = "999999999";

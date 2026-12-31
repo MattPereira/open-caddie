@@ -5,8 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
-import type { AvailabilityRequestView } from "@/modules/availability/server";
 import { AvailabilityGrid } from "./availability-grid";
+import type { GridRequest } from "./day-grid";
 
 const { answerAvailabilityRequest } = vi.hoisted(() => ({
   answerAvailabilityRequest: vi.fn(),
@@ -21,7 +21,7 @@ const player = (name: string, enteredBy: string | null = null) => ({
   enteredBy,
 });
 
-const REQUEST: AvailabilityRequestView = {
+const REQUEST: GridRequest = {
   id: 7,
   days: [
     { day: "2027-01-09", canPlay: [player("Al")] },
@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 const show = (
-  viewer: Partial<AvailabilityRequestView["viewer"]> | null,
+  viewer: Partial<GridRequest["viewer"]> | null,
   days = REQUEST.days,
 ) =>
   act(() =>
@@ -207,12 +207,12 @@ describe("answering", () => {
     show({});
     await press("Saturday, January 9");
     await press("Save");
-    expect(text()).toContain("We couldn't save your days. Please try again.");
+    expect(text()).toContain("We couldn't save these days. Please try again.");
     expect(button("Save").disabled).toBe(false);
 
     answerAvailabilityRequest.mockReturnValue(new Promise(() => {}));
     await press("Save");
-    expect(text()).not.toContain("We couldn't save your days.");
+    expect(text()).not.toContain("We couldn't save these days.");
     expect(button("Save").disabled).toBe(true);
   });
 });
@@ -298,4 +298,28 @@ describe("who can play", () => {
     expect(document.querySelectorAll("[aria-pressed]")).toHaveLength(0);
     expect(findButton("Save")).toBeUndefined();
   });
+});
+
+it.each([
+  ["an asked Player", REQUEST.viewer],
+  ["anyone else", null],
+])("keeps the bottom button under what the page adds for %s", (_, viewer) => {
+  act(() =>
+    root.render(
+      <AvailabilityGrid
+        clubName="Mulligan Mafia"
+        request={{
+          ...REQUEST,
+          viewer: viewer && { ...viewer, hasAnswered: true },
+        }}
+      >
+        <p id="added">Added</p>
+      </AvailabilityGrid>,
+    ),
+  );
+  const added = required(document.querySelector("#added"), "added");
+  expect(
+    added.compareDocumentPosition(required(homeLink(), "Home")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });

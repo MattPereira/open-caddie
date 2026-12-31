@@ -6,7 +6,9 @@ import * as availability from "@/modules/availability/server";
 import * as clubs from "@/modules/clubs/server";
 import { authedAction } from "@/modules/players/server";
 import {
+  AnswerForPlayerSchema,
   AvailabilityAnswerSchema,
+  AvailabilityEmailOptOutSchema,
   ClubCreateSchema,
   ClubMembershipSchema,
   ClubWriteSchema,
@@ -49,5 +51,25 @@ export const answerAvailabilityRequest = authedAction(
         values,
         await getPlayerToday(),
       ),
+    ),
+);
+
+export const answerForPlayer = authedAction(
+  AnswerForPlayerSchema,
+  async (actor, values) =>
+    refreshIfOk(
+      await availability.answerForPlayer(
+        actor.id,
+        values,
+        await getPlayerToday(),
+      ),
+    ),
+);
+
+export const setAvailabilityEmailOptOut = authedAction(
+  AvailabilityEmailOptOutSchema,
+  async (actor, values) =>
+    refreshIfOk(
+      await availability.setAvailabilityEmailOptOut(actor.id, values),
     ),
 );

@@ -214,6 +214,7 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     expect(
       request.days.flatMap((day) => day.canPlay.map((p) => p.name)),
     ).toContain("Tyson DeShambles");
+    expect(request.askedPlayers).toBeNull();
     expect(routes.map((route) => route.path)).toContain(
       `/clubs/mulligan-mafia/availability/${requestId}`,
     );
@@ -230,6 +231,32 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
       { clubName: "Handicap Hustlers", hasAnswered: false },
       { clubName: "Mulligan Mafia", hasAnswered: false },
     ]);
+  });
+
+  it("gives a Platform Admin asked Players in every status, one opted out of emails", async () => {
+    const club = required(await getClubByHandle("mulligan-mafia"), "club");
+    const today = startOfTodayIn("UTC", new Date());
+    const requestId = required(
+      await getCurrentAvailabilityRequestId(club.id, today),
+      "current Availability Request",
+    );
+    const request = await getAvailabilityRequest(requestId, {
+      clubId: club.id,
+      viewerId: await playerId("Pat Admin"),
+      today,
+    });
+    const asked = required(request?.askedPlayers, "asked Players");
+    const names = (players: typeof asked) => players.map((p) => p.name);
+
+    expect(names(asked.filter((p) => !p.isEmailed))).toEqual([
+      "Arnold Lemonade",
+      "Collin Mulligan",
+      "Scottie Shuffler",
+    ]);
+    expect(names(asked.filter((p) => p.hasOptedOut))).toEqual([
+      "Scottie Shuffler",
+    ]);
+    expect(asked.filter((p) => !p.hasAnswered && p.isEmailed)).toHaveLength(3);
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {

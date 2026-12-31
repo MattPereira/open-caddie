@@ -4,11 +4,16 @@ export {
   getAvailabilityRequest,
   getCurrentAvailabilityRequestId,
   getPlayerAvailabilityRequests,
+  type AskedPlayer,
   type AvailabilityRequestView,
   type PlayerAvailabilityRequest,
 } from "./lib/reads";
 export {
   answerAvailabilityRequest,
+  answerForPlayer,
   /** @internal The seed and tests create Availability Requests through it. */
   createAvailabilityRequest,
+  /** @internal The seed and tests record sent emails through it. */
+  recordAvailabilityEmails,
+  setAvailabilityEmailOptOut,
 } from "./lib/writes";

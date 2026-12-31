@@ -41,3 +41,11 @@ export const AvailabilityAnswerSchema = z.object({
   requestId: z.number().int().positive(),
   canPlayDays: z.array(z.iso.date()),
 });
+
+export const AnswerForPlayerSchema = AvailabilityAnswerSchema.extend({
+  playerId: ClubMembershipSchema.shape.playerId,
+});
+
+export const AvailabilityEmailOptOutSchema = ClubMembershipSchema.extend({
+  hasOptedOut: z.boolean(),
+});

@@ -115,6 +115,7 @@ describe("signed out", () => {
     "/clubs/a.png",
     "/clubs/ccgc/availability",
     "/clubs/ccgc/availability/1",
+    "/clubs/ccgc/availability/1/players/p1",
     "/players/robots.txt",
     "/login/extra",
     "/icons",

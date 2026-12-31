@@ -6,6 +6,7 @@ import { renewSession } from "@/lib/auth/session";
 const OPEN_PATHS = new Set([
   "/api/stats",
   "/login",
+  "/prototype/availability",
   "/opengraph-image",
   "/icon",
   "/icon.svg",

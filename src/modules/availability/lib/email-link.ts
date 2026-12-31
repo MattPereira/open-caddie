@@ -16,9 +16,10 @@ export async function getEmailLinkVisit(
   request: string,
   headers: Headers,
 ): Promise<EmailLinkVisit> {
-  if (!isRequestId(request)) return { kind: "notFound" };
+  const requestId = parseRequestId(request);
+  if (!requestId) return { kind: "notFound" };
   if (!(await isSignedIn(headers))) return { kind: "askToContinue" };
-  const path = await availabilityPath(request);
+  const path = await availabilityPath(requestId);
   return path ? { kind: "goTo", path } : { kind: "notFound" };
 }
 
@@ -26,14 +27,15 @@ export async function continueFromEmailLink(
   { request, token }: { request: string; token: string },
   headers: Headers,
 ): Promise<string | null> {
-  if (!isRequestId(request)) return null;
-  const path = await availabilityPath(request);
+  const requestId = parseRequestId(request);
+  if (!requestId) return null;
+  const path = await availabilityPath(requestId);
   if (!path || (await isSignedIn(headers))) return path;
   return spendSignInLink({ token, returnTo: path, headers });
 }
 
-function isRequestId(request: string) {
-  return REQUEST_ID.test(request);
+function parseRequestId(request: string) {
+  return REQUEST_ID.test(request) ? Number(request) : null;
 }
 
 async function isSignedIn(headers: Headers) {
@@ -41,12 +43,12 @@ async function isSignedIn(headers: Headers) {
   return Boolean(session?.user.id);
 }
 
-async function availabilityPath(request: string) {
+async function availabilityPath(requestId: number) {
   const [found] = await db
     .select({ id: availabilityRequests.id, handle: clubs.handle })
     .from(availabilityRequests)
     .innerJoin(clubs, eq(clubs.id, availabilityRequests.clubId))
-    .where(eq(availabilityRequests.id, Number(request)))
+    .where(eq(availabilityRequests.id, requestId))
     .limit(1);
   return found ? `/clubs/${found.handle}/availability/${found.id}` : null;
 }

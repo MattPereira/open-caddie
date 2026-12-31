@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { players } from "@/db/schema";
+import { availabilities, players } from "@/db/schema";
 
 export async function markEmailVerified(playerId: string) {
   await db
@@ -35,4 +35,22 @@ export async function storeUsernameUnchecked(
   username: string,
 ) {
   await db.update(players).set({ username }).where(eq(players.id, playerId));
+}
+
+export async function storeAvailabilityEntererUnchecked(
+  playerId: string,
+  entererId: string,
+) {
+  await db
+    .update(availabilities)
+    .set({ enteredByPlayerId: entererId })
+    .where(eq(availabilities.playerId, playerId));
+}
+
+export async function readAvailabilities(playerId: string) {
+  return db
+    .select()
+    .from(availabilities)
+    .where(eq(availabilities.playerId, playerId))
+    .orderBy(availabilities.day);
 }

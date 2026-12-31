@@ -1,5 +1,16 @@
+import { parseDateOnly } from "@/lib/dates";
+import { required } from "@/lib/required";
+import { isWeekendDay } from "@/modules/availability";
+import {
+  answerAvailabilityRequest,
+  createAvailabilityRequest,
+} from "@/modules/availability/server";
 import type { PointRules } from "@/modules/clubs";
-import { addClubMember, createClub } from "@/modules/clubs/server";
+import {
+  addClubMember,
+  createClub,
+  getClubByHandle,
+} from "@/modules/clubs/server";
 
 import { scorecard, strugglingCard } from "./cards";
 import type { SeededCourses } from "./courses";
@@ -59,6 +70,53 @@ const HANDICAP_HUSTLERS_MEMBERS: PlayerKey[] = [
   "vijay",
   "max",
 ];
+
+const MULLIGAN_AVAILABILITY: Partial<Record<PlayerKey, number[]>> = {
+  john: [0, 2, 3, 6],
+  rory: [2, 3, 5],
+  dustin: [0, 2, 6, 7],
+  justin: [2, 4],
+  jack: [],
+  phil: [0, 1, 2, 3, 4, 5, 6, 7],
+  jordan: [2, 6],
+  adam: [1, 3, 7],
+  tyson: [0, 2, 5],
+};
+
+async function seedAvailabilityRequest(
+  adminId: string,
+  ids: PlayerIds,
+  club: { handle: string; name: string },
+): Promise<SeededRoute[]> {
+  const { id: clubId } = required(
+    await getClubByHandle(club.handle),
+    club.handle,
+  );
+  const today = parseDateOnly(dateFromToday(0));
+  const days = Array.from({ length: 28 }, (_, index) =>
+    dateFromToday(index + 1),
+  ).filter(isWeekendDay);
+  const { id: requestId } = ok(
+    await createAvailabilityRequest(adminId, { clubId, days }, today),
+    `${club.handle} Availability Request`,
+  );
+  for (const [key, picks] of Object.entries(MULLIGAN_AVAILABILITY)) {
+    ok(
+      await answerAvailabilityRequest(
+        ids[key as PlayerKey],
+        { requestId, canPlayDays: picks.map((index) => days[index]) },
+        today,
+      ),
+      `${key}'s Availability`,
+    );
+  }
+  return [
+    {
+      path: `/clubs/${club.handle}/availability/${requestId}`,
+      shows: `${club.name}: current Availability Request. John has answered, Tyson too as a past Guest; Panther hasn't; Max isn't asked`,
+    },
+  ];
+}
 
 async function seedClub(
   adminId: string,
@@ -283,6 +341,7 @@ export async function seedMulliganMafia(
     salt: 9,
     note: "Tyson plays as a Guest",
   });
+  routes.push(...(await seedAvailabilityRequest(adminId, ids, MULLIGAN_MAFIA)));
   return routes;
 }
 

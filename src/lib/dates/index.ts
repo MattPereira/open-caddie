@@ -1,4 +1,12 @@
-type DateFormatStyle = "shorter" | "short" | "standard" | "long";
+type DateFormatStyle =
+  | "shorter"
+  | "short"
+  | "standard"
+  | "long"
+  | "month"
+  | "monthDay"
+  | "weekday"
+  | "weekdayMonthDay";
 
 const dateFormatOptionsByStyle = {
   shorter: {
@@ -20,6 +28,15 @@ const dateFormatOptionsByStyle = {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
+  },
+  month: { month: "long", timeZone: "UTC" },
+  monthDay: { month: "short", day: "numeric", timeZone: "UTC" },
+  weekday: { weekday: "long", timeZone: "UTC" },
+  weekdayMonthDay: {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
     timeZone: "UTC",
   },
 } satisfies Record<DateFormatStyle, Intl.DateTimeFormatOptions>;

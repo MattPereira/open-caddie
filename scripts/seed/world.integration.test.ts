@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { startOfTodayIn } from "@/lib/dates";
 import { required } from "@/lib/required";
+import {
+  getAvailabilityRequest,
+  getCurrentAvailabilityRequestId,
+} from "@/modules/availability/server";
 import {
   getAllClubsFull,
   getClubByHandle,
@@ -185,6 +190,32 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
       expect(
         (await getClubMembersByHandle(handle)).map((m) => m.id),
       ).not.toContain(casey.id);
+  });
+
+  it("gives Mulligan Mafia a current Availability Request with some answers, one from a past Guest", async () => {
+    const club = required(await getClubByHandle("mulligan-mafia"), "club");
+    const today = startOfTodayIn("UTC", new Date());
+    const requestId = required(
+      await getCurrentAvailabilityRequestId(club.id, today),
+      "current Availability Request",
+    );
+    const request = required(
+      await getAvailabilityRequest(requestId, {
+        clubId: club.id,
+        viewerId: await playerId("Panther Woods"),
+        today,
+      }),
+      "Availability Request",
+    );
+
+    expect(request).toMatchObject({ askedCount: 15, answeredCount: 9 });
+    expect(request.viewer?.hasAnswered).toBe(false);
+    expect(
+      request.days.flatMap((day) => day.canPlay.map((p) => p.name)),
+    ).toContain("Tyson DeShambles");
+    expect(routes.map((route) => route.path)).toContain(
+      `/clubs/mulligan-mafia/availability/${requestId}`,
+    );
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {

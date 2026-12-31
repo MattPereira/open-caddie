@@ -323,6 +323,13 @@
       "when": 1798418139584,
       "tag": "0045_courses_have_a_creator",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798682734839,
+      "tag": "0046_availability_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,12 @@
 "use server";
 
+import { getPlayerToday } from "@/lib/dates/server";
 import { handleFromName } from "@/lib/handle";
+import * as availability from "@/modules/availability/server";
 import * as clubs from "@/modules/clubs/server";
 import { authedAction } from "@/modules/players/server";
 import {
+  AvailabilityAnswerSchema,
   ClubCreateSchema,
   ClubMembershipSchema,
   ClubWriteSchema,
@@ -35,4 +38,16 @@ export const removeClubMember = authedAction(
   ClubMembershipSchema,
   async (actor, values) =>
     refreshIfOk(await clubs.removeClubMember(actor.id, values)),
+);
+
+export const answerAvailabilityRequest = authedAction(
+  AvailabilityAnswerSchema,
+  async (actor, values) =>
+    refreshIfOk(
+      await availability.answerAvailabilityRequest(
+        actor.id,
+        values,
+        await getPlayerToday(),
+      ),
+    ),
 );

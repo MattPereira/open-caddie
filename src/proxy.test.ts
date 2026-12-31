@@ -113,6 +113,8 @@ describe("signed out", () => {
     "/matches/5/opengraph-image-1abc2d",
     "/tournaments/7/opengraph-image-1abc2d",
     "/clubs/a.png",
+    "/clubs/ccgc/availability",
+    "/clubs/ccgc/availability/1",
     "/players/robots.txt",
     "/login/extra",
     "/icons",

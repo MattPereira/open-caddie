@@ -36,3 +36,8 @@ export const ClubMembershipSchema = z.object({
   clubId: z.number().int().positive(),
   playerId: z.string().min(1),
 });
+
+export const AvailabilityAnswerSchema = z.object({
+  requestId: z.number().int().positive(),
+  canPlayDays: z.array(z.iso.date()),
+});

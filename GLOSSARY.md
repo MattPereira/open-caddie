@@ -111,6 +111,16 @@ _Avoid_: Skins (alone), Field Skins
 The strokes a Player receives in Tournament Skins: half their Playing Handicap, rounded down, at most one on any hole.
 _Avoid_: Match Allowance (for Tournament Skins)
 
+### Availability
+
+**Availability**:
+A Player's answer for one day with one Club: can play, or can't play. It isn't a promise to play, and a Player who hasn't answered for a day has no Availability for it.
+_Avoid_: RSVP, signup, vote
+
+**Availability Request**:
+A Club asking its Club Members and past Guests for their Availability on a list of days. A day can be in more than one Availability Request, but a Player has only one Availability for it.
+_Avoid_: poll, survey
+
 ### Matches
 
 **Match**:

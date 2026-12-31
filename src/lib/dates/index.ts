@@ -5,7 +5,6 @@ type DateFormatStyle =
   | "long"
   | "month"
   | "monthDay"
-  | "weekday"
   | "weekdayMonthDay";
 
 const dateFormatOptionsByStyle = {
@@ -32,7 +31,6 @@ const dateFormatOptionsByStyle = {
   },
   month: { month: "long", timeZone: "UTC" },
   monthDay: { month: "short", day: "numeric", timeZone: "UTC" },
-  weekday: { weekday: "long", timeZone: "UTC" },
   weekdayMonthDay: {
     weekday: "long",
     month: "long",

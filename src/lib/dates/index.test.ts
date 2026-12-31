@@ -18,7 +18,6 @@ describe("formatDate", () => {
     ["long", "Tuesday, March 5, 2024"],
     ["month", "March"],
     ["monthDay", "Mar 5"],
-    ["weekday", "Tuesday"],
     ["weekdayMonthDay", "Tuesday, March 5"],
   ] as const)("formats the %s style", (style, expected) => {
     expect(formatDate(date, style)).toBe(expected);

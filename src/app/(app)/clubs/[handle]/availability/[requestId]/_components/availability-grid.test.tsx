@@ -210,6 +210,12 @@ describe("who can play", () => {
     expect(scrollIntoView).toHaveBeenCalledOnce();
   });
 
+  it("shows each day's number of players", () => {
+    show({ hasAnswered: true });
+    expect(button("Saturday, January 9").textContent).toBe("Jan 91 player");
+    expect(button("Sunday, January 10").textContent).toBe("Jan 102 players");
+  });
+
   it("says when nobody can play a day", () => {
     show({ hasAnswered: true }, [{ day: "2027-01-09", canPlay: [] }]);
     expect(button("Saturday, January 9").ariaLabel).toBe(

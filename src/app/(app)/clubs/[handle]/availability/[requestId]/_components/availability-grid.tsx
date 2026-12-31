@@ -358,7 +358,9 @@ function DayTile({
       <span className="text-2xl font-semibold">
         {formatDate(day, "monthDay")}
       </span>
-      <span className="text-base opacity-80">{count} can play</span>
+      <span className="text-base opacity-80">
+        {count} {count === 1 ? "player" : "players"}
+      </span>
     </button>
   );
 }

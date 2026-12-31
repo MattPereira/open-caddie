@@ -11,6 +11,7 @@ import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
+  signInWordmarkClassName,
 } from "@/components/features/sign-in/sign-in-scene";
 import { LoginPageForm } from "./_components/login-page-form";
 import { returnPath } from "./return-path";
@@ -36,9 +37,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <SignInScene
         banner={
           <>
-            <h1 className="font-brand text-5xl whitespace-nowrap [text-shadow:0_2px_12px_rgb(0_0_0_/_0.6)] min-[22.5rem]:text-6xl sm:text-8xl">
-              {siteName}
-            </h1>
+            <h1 className={signInWordmarkClassName}>{siteName}</h1>
             <p className="max-w-xs text-lg text-balance [text-shadow:0_1px_8px_rgb(0_0_0_/_0.8)] sm:max-w-none">
               {siteDescription}
             </p>

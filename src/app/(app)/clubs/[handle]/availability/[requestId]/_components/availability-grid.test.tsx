@@ -101,6 +101,7 @@ describe("answering", () => {
     answerAvailabilityRequest.mockResolvedValue({ ok: true });
     show({ canPlayDays: ["2027-01-10"] });
     expect(button("Sunday, January 10").ariaPressed).toBe("true");
+    expect(button("Save").disabled).toBe(false);
     await press("Sunday, January 10");
     await press("Saturday, January 9");
     await press("Save");

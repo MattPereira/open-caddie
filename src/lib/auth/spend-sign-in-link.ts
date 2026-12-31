@@ -1,9 +1,7 @@
 import { loginPath } from "@/app/login/return-path";
 import { auth } from "./better-auth";
-import { LIMITED_CODE, LIMITED_MESSAGE } from "./limited";
-import { refusalOf, type Refusals } from "./refusal";
-
-const REFUSALS: Refusals = new Map([[LIMITED_CODE, LIMITED_MESSAGE]]);
+import { LIMITED_CODE } from "./limited";
+import { LIMITED_REFUSAL, refusalOf } from "./refusal";
 
 export async function spendSignInLink({
   token,
@@ -26,7 +24,8 @@ export async function spendSignInLink({
     });
     return pathOf(answer.get("location"));
   } catch (error) {
-    if (refusalOf(error, REFUSALS)) return loginPath(returnTo, LIMITED_CODE);
+    if (refusalOf(error, LIMITED_REFUSAL))
+      return loginPath(returnTo, LIMITED_CODE);
     throw error;
   }
 }

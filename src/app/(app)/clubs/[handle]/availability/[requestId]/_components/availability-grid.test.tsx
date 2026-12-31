@@ -67,6 +67,10 @@ const findButton = (name: string) =>
     (b.ariaLabel ?? b.textContent ?? "").startsWith(name),
   );
 const button = (name: string) => required(findButton(name), name);
+const pressedDays = () =>
+  [...document.querySelectorAll('[aria-pressed="true"]')].map(
+    (b) => b.ariaLabel,
+  );
 const press = (name: string) => act(async () => button(name).click());
 
 describe("answering", () => {
@@ -95,6 +99,19 @@ describe("answering", () => {
       canPlayDays,
     });
     expect(text()).toContain("Who can play in January");
+  });
+
+  it("shows None of these as picked until a day is tapped, and untaps one day at a time", async () => {
+    show({});
+    expect(button("None of these").ariaPressed).toBe("false");
+    await press("None of these");
+    expect(button("None of these").ariaPressed).toBe("true");
+
+    await press("Any of these");
+    expect(button("None of these").ariaPressed).toBe("false");
+    await press("Saturday, January 9");
+    expect(button("Saturday, January 9").ariaPressed).toBe("false");
+    expect(button("Sunday, January 10").ariaPressed).toBe("true");
   });
 
   it("starts from the days picked in an earlier request", async () => {
@@ -130,6 +147,11 @@ describe("answering", () => {
     await press("Save");
     expect(text()).toContain("We couldn't save your days. Please try again.");
     expect(button("Save").disabled).toBe(false);
+
+    answerAvailabilityRequest.mockReturnValue(new Promise(() => {}));
+    await press("Save");
+    expect(text()).not.toContain("We couldn't save your days.");
+    expect(button("Save").disabled).toBe(true);
   });
 });
 
@@ -138,10 +160,24 @@ describe("who can play", () => {
     show({ hasAnswered: true });
     expect(text()).toContain("Sunday, January 10: 2 can play");
     expect(text()).toContain("Al, Bev (entered by Dana)");
+    expect(pressedDays()).toEqual(["Sunday, January 10, 2 can play"]);
 
     await press("Saturday, January 9");
     expect(text()).toContain("Saturday, January 9: 1 can play");
     expect(text()).not.toContain("Bev");
+    expect(pressedDays()).toEqual(["Saturday, January 9, 1 can play"]);
+  });
+
+  it("marks only the days the Player can play as theirs", () => {
+    show({ playerId: "Bev", hasAnswered: true });
+    expect(button("Saturday, January 9").ariaLabel).toBe(
+      "Saturday, January 9, 1 can play",
+    );
+    expect(button("Sunday, January 10").ariaLabel).toBe(
+      "Sunday, January 10, 2 can play, including you",
+    );
+    expect(button("Saturday, January 9").textContent).not.toContain("You");
+    expect(button("Sunday, January 10").textContent).toContain("You can play");
   });
 
   it("goes back to answering from Change my days", async () => {

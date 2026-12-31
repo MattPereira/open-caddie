@@ -370,7 +370,7 @@ describe("Availability", () => {
 
     it("from a Player who isn't asked, a Platform Admin included", async () => {
       const id = await request([SAT_9]);
-      const error = "Only this Club's Members and past Guests can answer.";
+      const error = "Only this Club's Club Members and past Guests can answer.";
       expect(await refusal(await fixtures.player(), id, [SAT_9])).toEqual({
         ok: false,
         error,

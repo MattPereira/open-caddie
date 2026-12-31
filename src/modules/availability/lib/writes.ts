@@ -64,7 +64,7 @@ export async function answerAvailabilityRequest(
 
   const asked = await getAskedPlayers(request.clubId);
   if (!asked.some((player) => player.playerId === playerId))
-    return refuse("Only this Club's Members and past Guests can answer.");
+    return refuse("Only this Club's Club Members and past Guests can answer.");
 
   if (canPlayDays.some((day) => !request.days.includes(day)))
     return refuse("That day isn't in this Availability Request.");

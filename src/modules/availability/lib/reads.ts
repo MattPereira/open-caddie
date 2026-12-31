@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, max } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
@@ -6,11 +6,12 @@ import {
   availabilities,
   availabilityRequestDays,
   availabilityRequests,
+  clubs,
   players,
 } from "@/db/schema";
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { displayName } from "@/modules/players";
-import { getAskedPlayers } from "./asked-players";
+import { clubsAskingPlayers, getAskedPlayers } from "./asked-players";
 import { daysStillToCome, findRequest } from "./requests";
 
 export type AvailabilityRequestView = NonNullable<
@@ -37,6 +38,75 @@ export async function getCurrentAvailabilityRequestId(
     .orderBy(desc(availabilityRequests.id))
     .limit(1);
   return current?.id ?? null;
+}
+
+export type UnansweredAvailabilityRequest = Awaited<
+  ReturnType<typeof getUnansweredAvailabilityRequests>
+>[number];
+
+export async function getUnansweredAvailabilityRequests(
+  playerId: string,
+  today: Date,
+) {
+  const asked = clubsAskingPlayers();
+  const current = db
+    .select({ id: max(availabilityRequests.id).as("current_id") })
+    .from(availabilityRequests)
+    .innerJoin(
+      availabilityRequestDays,
+      eq(availabilityRequestDays.requestId, availabilityRequests.id),
+    )
+    .innerJoin(asked, eq(asked.clubId, availabilityRequests.clubId))
+    .where(
+      and(
+        eq(asked.playerId, playerId),
+        gte(availabilityRequestDays.day, today),
+      ),
+    )
+    .groupBy(availabilityRequests.clubId);
+  const rows = await db
+    .select({
+      id: availabilityRequests.id,
+      clubHandle: clubs.handle,
+      clubName: clubs.name,
+      clubLogo: clubs.logo,
+      day: availabilityRequestDays.day,
+      answeredDay: availabilities.day,
+    })
+    .from(availabilityRequests)
+    .innerJoin(clubs, eq(clubs.id, availabilityRequests.clubId))
+    .innerJoin(
+      availabilityRequestDays,
+      eq(availabilityRequestDays.requestId, availabilityRequests.id),
+    )
+    .leftJoin(
+      availabilities,
+      and(
+        eq(availabilities.clubId, availabilityRequests.clubId),
+        eq(availabilities.playerId, playerId),
+        eq(availabilities.day, availabilityRequestDays.day),
+      ),
+    )
+    .where(
+      and(
+        inArray(availabilityRequests.id, current),
+        gte(availabilityRequestDays.day, today),
+      ),
+    )
+    .orderBy(asc(clubs.name), asc(clubs.id), asc(availabilityRequestDays.day));
+
+  return [...Map.groupBy(rows, (row) => row.id).values()]
+    .filter((days) => days.some(({ answeredDay }) => answeredDay === null))
+    .map((days) => {
+      const [{ id, clubHandle, clubName, clubLogo }] = days;
+      return {
+        id,
+        clubHandle,
+        clubName,
+        clubLogo,
+        days: days.map(({ day }) => ({ day: toIsoDate(day) })),
+      };
+    });
 }
 
 export async function getAvailabilityRequest(

@@ -3,7 +3,9 @@ import "server-only";
 export {
   getAvailabilityRequest,
   getCurrentAvailabilityRequestId,
+  getUnansweredAvailabilityRequests,
   type AvailabilityRequestView,
+  type UnansweredAvailabilityRequest,
 } from "./lib/reads";
 export {
   answerAvailabilityRequest,

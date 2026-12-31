@@ -1,8 +1,5 @@
-import Image from "next/image";
-import { HugeiconsIcon } from "@hugeicons/react";
-
-import { appPageIcons } from "@/components/layout/app-nav-items";
 import type { HomeStandings } from "../_lib/home-standings";
+import { ClubLogo } from "./club-logo";
 import { HomeCard } from "./home-card";
 import { HomeSection } from "./home-section";
 import { RankedRows } from "./ranked-rows";
@@ -46,19 +43,7 @@ function StandingsTableHead({
 }) {
   return (
     <div className="grid grid-cols-[5.25rem_1fr_auto] items-center gap-3 bg-muted/50 p-3">
-      {clubLogo ? (
-        <Image
-          src={clubLogo}
-          alt=""
-          width={64}
-          height={64}
-          className="mx-auto size-16 object-contain"
-        />
-      ) : (
-        <div className="mx-auto flex size-16 items-center justify-center text-muted-foreground">
-          <HugeiconsIcon icon={appPageIcons.clubs} size={40} aria-hidden />
-        </div>
-      )}
+      <ClubLogo logo={clubLogo} />
       <div className="min-w-0">
         <p className="text-xl font-medium">Season {season}</p>
         <p className="truncate text-sm text-muted-foreground">{clubName}</p>

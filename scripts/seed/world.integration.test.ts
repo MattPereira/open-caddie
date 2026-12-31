@@ -5,6 +5,7 @@ import { required } from "@/lib/required";
 import {
   getAvailabilityRequest,
   getCurrentAvailabilityRequestId,
+  getUnansweredAvailabilityRequests,
 } from "@/modules/availability/server";
 import {
   getAllClubsFull,
@@ -216,6 +217,17 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     expect(routes.map((route) => route.path)).toContain(
       `/clubs/mulligan-mafia/availability/${requestId}`,
     );
+  });
+
+  it("leaves Scottie with an unanswered Availability Request from each Club", async () => {
+    const unanswered = await getUnansweredAvailabilityRequests(
+      await playerId("Scottie Shuffler"),
+      startOfTodayIn("UTC", new Date()),
+    );
+    expect(unanswered.map(({ clubName }) => clubName)).toEqual([
+      "Handicap Hustlers",
+      "Mulligan Mafia",
+    ]);
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {

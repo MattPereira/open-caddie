@@ -9,7 +9,7 @@ import {
 } from "@/components/features/sign-in/sign-in-scene";
 import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { siteName } from "@/lib/site";
-import { openEmailLink } from "@/modules/availability/server";
+import { getEmailLinkVisit } from "@/modules/availability/server";
 import { continueToAvailability } from "./actions";
 import { ContinueButton } from "./_components/continue-button";
 
@@ -26,7 +26,7 @@ export default async function ContinuePage({
   const request = readSearchParam(params, "request") ?? "";
   const token = typeof params.token === "string" ? params.token : "";
 
-  const visit = await openEmailLink(request, await headers());
+  const visit = await getEmailLinkVisit(request, await headers());
   if (visit.kind === "notFound") notFound();
   if (visit.kind === "goTo") redirect(visit.path);
 

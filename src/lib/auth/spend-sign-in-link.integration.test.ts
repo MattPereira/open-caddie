@@ -7,7 +7,7 @@ import { startOfTodayIn } from "@/lib/dates";
 import {
   continueFromEmailLink,
   createAvailabilityRequest,
-  openEmailLink,
+  getEmailLinkVisit,
 } from "@/modules/availability/server";
 import { TEST_ORIGIN, createBrowser } from "@/test/browser";
 import { failSelects } from "@/test/db/faults";
@@ -58,7 +58,7 @@ describe("An Availability email's link", () => {
     `/login?${new URLSearchParams({ callbackUrl: availabilityPath, error })}`;
 
   it("asks a signed-out Player to continue, leaving the token unspent", async () => {
-    expect(await openEmailLink(link.request, signedOut())).toEqual({
+    expect(await getEmailLinkVisit(link.request, signedOut())).toEqual({
       kind: "askToContinue",
     });
 
@@ -69,7 +69,7 @@ describe("An Availability email's link", () => {
   it("opens signed out without reading Postgres", async () => {
     failSelects();
 
-    expect(await openEmailLink(link.request, signedOut())).toEqual({
+    expect(await getEmailLinkVisit(link.request, signedOut())).toEqual({
       kind: "askToContinue",
     });
   });
@@ -136,7 +136,7 @@ describe("An Availability email's link", () => {
   });
 
   it("asks to continue for a request with a long id", async () => {
-    expect(await openEmailLink("123456789", signedOut())).toEqual({
+    expect(await getEmailLinkVisit("123456789", signedOut())).toEqual({
       kind: "askToContinue",
     });
   });
@@ -144,7 +144,7 @@ describe("An Availability email's link", () => {
   it("takes a signed-in request straight to the Availability page, token unspent", async () => {
     const browser = await signedInAs(playerId);
 
-    expect(await openEmailLink(link.request, browser.headers())).toEqual({
+    expect(await getEmailLinkVisit(link.request, browser.headers())).toEqual({
       kind: "goTo",
       path: availabilityPath,
     });
@@ -165,7 +165,7 @@ describe("An Availability email's link", () => {
     "1/../../..",
     "9999999999",
   ])("leads nowhere when it names the request %j", async (request) => {
-    expect(await openEmailLink(request, signedOut())).toEqual({
+    expect(await getEmailLinkVisit(request, signedOut())).toEqual({
       kind: "notFound",
     });
     expect(
@@ -178,7 +178,7 @@ describe("An Availability email's link", () => {
     const request = "999999999";
     const browser = await signedInAs(playerId);
 
-    expect(await openEmailLink(request, browser.headers())).toEqual({
+    expect(await getEmailLinkVisit(request, browser.headers())).toEqual({
       kind: "notFound",
     });
     expect(

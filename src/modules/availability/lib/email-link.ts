@@ -12,7 +12,7 @@ type EmailLinkVisit =
   | { kind: "goTo"; path: string }
   | { kind: "notFound" };
 
-export async function openEmailLink(
+export async function getEmailLinkVisit(
   request: string,
   headers: Headers,
 ): Promise<EmailLinkVisit> {

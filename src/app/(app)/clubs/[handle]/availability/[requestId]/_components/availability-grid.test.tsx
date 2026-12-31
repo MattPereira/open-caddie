@@ -48,13 +48,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = (viewer: Partial<AvailabilityRequestView["viewer"]> | null) =>
+const show = (
+  viewer: Partial<AvailabilityRequestView["viewer"]> | null,
+  days = REQUEST.days,
+) =>
   act(() =>
     root.render(
       <AvailabilityGrid
         clubName="Mulligan Mafia"
         request={{
           ...REQUEST,
+          days,
           viewer: viewer && { ...required(REQUEST.viewer, "v"), ...viewer },
         }}
       />,
@@ -67,23 +71,28 @@ const findButton = (name: string) =>
     (b.ariaLabel ?? b.textContent ?? "").startsWith(name),
   );
 const button = (name: string) => required(findButton(name), name);
-const pressedDays = () =>
-  [...document.querySelectorAll('[aria-pressed="true"]')].map(
+const openDays = () =>
+  [...document.querySelectorAll('[aria-expanded="true"]')].map(
     (b) => b.ariaLabel,
   );
+const names = () =>
+  [...document.querySelectorAll("li")].map((li) => li.textContent);
 const press = (name: string) => act(async () => button(name).click());
 
 describe("answering", () => {
   it("keeps Save off until the Player picks something", async () => {
     show({});
     expect(text()).toContain("Tap the days you can play");
+    expect(text()).toContain("Tap a day, or tap None of these");
     expect(button("Save").disabled).toBe(true);
+    expect(findButton("Cancel")).toBeUndefined();
 
     await press("Saturday, January 9");
     expect(button("Save").disabled).toBe(false);
     expect(button("Saturday, January 9").ariaLabel).toBe(
       "Saturday, January 9, 2 can play, including you",
     );
+    expect(text()).toContain("You can play 1 day");
   });
 
   it.each([
@@ -99,6 +108,8 @@ describe("answering", () => {
       canPlayDays,
     });
     expect(text()).toContain("Who can play in January");
+    expect(text()).toContain("Your days are saved");
+    expect(document.activeElement?.textContent).toBe("Who can play in January");
   });
 
   it("shows None of these as picked until a day is tapped, and untaps one day at a time", async () => {
@@ -106,10 +117,14 @@ describe("answering", () => {
     expect(button("None of these").ariaPressed).toBe("false");
     await press("None of these");
     expect(button("None of these").ariaPressed).toBe("true");
+    expect(text()).toContain("You can't play any of these days");
 
     await press("Any of these");
+    expect(button("Any of these").ariaPressed).toBe("true");
+    expect(text()).toContain("You can play 2 days");
     expect(button("None of these").ariaPressed).toBe("false");
     await press("Saturday, January 9");
+    expect(button("Any of these").ariaPressed).toBe("false");
     expect(button("Saturday, January 9").ariaPressed).toBe("false");
     expect(button("Sunday, January 10").ariaPressed).toBe("true");
   });
@@ -156,16 +171,29 @@ describe("answering", () => {
 });
 
 describe("who can play", () => {
-  it("opens the fullest day, says who entered an answer, and opens a tapped day", async () => {
+  it("opens the fullest day, says who entered an answer, and opens and closes a tapped day", async () => {
     show({ hasAnswered: true });
-    expect(text()).toContain("Sunday, January 10: 2 can play");
-    expect(text()).toContain("Al, Bev (entered by Dana)");
-    expect(pressedDays()).toEqual(["Sunday, January 10, 2 can play"]);
+    expect(openDays()).toEqual(["Sunday, January 10, 2 can play"]);
+    expect(names()).toEqual(["Al", "Beventered by Dana"]);
+    expect(text()).not.toContain("Your days are saved");
+    expect(document.activeElement).toBe(document.body);
 
     await press("Saturday, January 9");
-    expect(text()).toContain("Saturday, January 9: 1 can play");
-    expect(text()).not.toContain("Bev");
-    expect(pressedDays()).toEqual(["Saturday, January 9, 1 can play"]);
+    expect(openDays()).toEqual([
+      "Saturday, January 9, 1 can play",
+      "Sunday, January 10, 2 can play",
+    ]);
+    await press("Sunday, January 10");
+    expect(openDays()).toEqual(["Saturday, January 9, 1 can play"]);
+    expect(names()).toEqual(["Al"]);
+  });
+
+  it("says when nobody can play a day", () => {
+    show({ hasAnswered: true }, [{ day: "2027-01-09", canPlay: [] }]);
+    expect(button("Saturday, January 9").ariaLabel).toBe(
+      "Saturday, January 9, 0 can play",
+    );
+    expect(text()).toContain("Nobody yet");
   });
 
   it("marks only the days the Player can play as theirs", () => {
@@ -187,9 +215,22 @@ describe("who can play", () => {
     expect(button("Save").disabled).toBe(false);
   });
 
+  it("drops the changes on Cancel, which only a Player who has answered sees", async () => {
+    show({ hasAnswered: true, canPlayDays: ["2027-01-09"] });
+    await press("Change my days");
+    await press("Sunday, January 10");
+    await press("Cancel");
+    expect(answerAvailabilityRequest).not.toHaveBeenCalled();
+    expect(text()).toContain("Who can play in January");
+    expect(text()).not.toContain("Your days are saved");
+
+    await press("Change my days");
+    expect(button("Sunday, January 10").ariaPressed).toBe("false");
+  });
+
   it("lets a Player who isn't asked look but not answer", () => {
     show(null);
-    expect(text()).toContain("Sunday, January 10: 2 can play");
+    expect(openDays()).toEqual(["Sunday, January 10, 2 can play"]);
     expect(text()).toContain(
       "Only Mulligan Mafia's Club Members and past Guests can add their days.",
     );

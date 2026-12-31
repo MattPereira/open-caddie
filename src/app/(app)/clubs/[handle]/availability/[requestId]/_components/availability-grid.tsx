@@ -117,7 +117,7 @@ function AnswerDays({
             className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             onClick={() => toggleAll(column)}
           >
-            All {weekday}s
+            {weekday}s
           </Button>
         )}
       >

@@ -101,10 +101,10 @@ describe("answering", () => {
   });
 
   it.each([
-    [["All Saturdays", "Save"], ["2027-01-09"]],
-    [["All Sundays", "Save"], ["2027-01-10"]],
+    [["Saturdays", "Save"], ["2027-01-09"]],
+    [["Sundays", "Save"], ["2027-01-10"]],
     [
-      ["All Saturdays", "All Sundays", "Save"],
+      ["Saturdays", "Sundays", "Save"],
       ["2027-01-09", "2027-01-10"],
     ],
     [["I can't play any of these"], []],
@@ -126,15 +126,15 @@ describe("answering", () => {
       ...REQUEST.days,
       { day: "2027-01-16", canPlay: [] },
     ]);
-    expect(button("All Saturdays").ariaPressed).toBe("false");
-    expect(button("All Sundays").ariaPressed).toBe("true");
+    expect(button("Saturdays").ariaPressed).toBe("false");
+    expect(button("Sundays").ariaPressed).toBe("true");
 
-    await press("All Saturdays");
-    expect(button("All Saturdays").ariaPressed).toBe("true");
+    await press("Saturdays");
+    expect(button("Saturdays").ariaPressed).toBe("true");
     expect(button("Saturday, January 9").ariaPressed).toBe("true");
     expect(button("Saturday, January 16").ariaPressed).toBe("true");
 
-    await press("All Saturdays");
+    await press("Saturdays");
     expect(button("Saturday, January 9").ariaPressed).toBe("false");
     expect(button("Saturday, January 16").ariaPressed).toBe("false");
     expect(button("Sunday, January 10").ariaPressed).toBe("true");
@@ -147,10 +147,10 @@ describe("answering", () => {
     expect(button("Sunday, January 10").ariaPressed).toBe("true");
   });
 
-  it("has no All button for a weekday that isn't asked about", () => {
+  it("has no button for a weekday that isn't asked about", () => {
     show({}, [{ day: "2027-01-09", canPlay: [] }]);
-    expect(findButton("All Saturdays")).toBeDefined();
-    expect(findButton("All Sundays")).toBeUndefined();
+    expect(findButton("Saturdays")).toBeDefined();
+    expect(findButton("Sundays")).toBeUndefined();
   });
 
   it("starts from the days picked in an earlier request", async () => {

@@ -209,7 +209,7 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
       "Availability Request",
     );
 
-    expect(request).toMatchObject({ askedCount: 15, answeredCount: 9 });
+    expect(request).toMatchObject({ askedCount: 16, answeredCount: 9 });
     expect(request.viewer?.hasAnswered).toBe(false);
     expect(
       request.days.flatMap((day) => day.canPlay.map((p) => p.name)),
@@ -256,7 +256,7 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
     expect(names(asked.filter((p) => p.hasOptedOut))).toEqual([
       "Scottie Shuffler",
     ]);
-    expect(asked.filter((p) => !p.hasAnswered && p.isEmailed)).toHaveLength(3);
+    expect(asked.filter((p) => !p.hasAnswered && p.isEmailed)).toHaveLength(4);
   });
 
   it("lists a route for every Tournament, Match and Course it seeds", async () => {

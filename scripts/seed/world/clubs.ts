@@ -119,7 +119,7 @@ async function seedAvailabilityRequest(
     note,
   }: {
     answers: SeededAnswers;
-    emailed: PlayerKey[];
+    emailed: string[];
     optedOut?: PlayerKey[];
     note: string;
   },
@@ -138,9 +138,9 @@ async function seedAvailabilityRequest(
   );
   await recordAvailabilityEmails(
     requestId,
-    emailed.map((key) => ({
-      playerId: ids[key],
-      resendId: `not-sent-seed-${key}`,
+    emailed.map((playerId) => ({
+      playerId,
+      resendId: `not-sent-seed-${playerId}`,
     })),
   );
   for (const key of optedOut) {
@@ -174,7 +174,12 @@ async function seedAvailabilityRequest(
 async function seedClub(
   adminId: string,
   ids: PlayerIds,
-  club: { handle: string; name: string; members: PlayerKey[] },
+  club: {
+    handle: string;
+    name: string;
+    members: PlayerKey[];
+    hasAdminAsMember?: boolean;
+  },
   standings: string,
 ): Promise<SeededRoute[]> {
   const { id: clubId } = ok(
@@ -192,10 +197,17 @@ async function seedClub(
       `${club.handle} member ${key}`,
     );
   }
+  if (club.hasAdminAsMember) {
+    ok(
+      await addClubMember(adminId, { clubId, playerId: adminId }),
+      `${club.handle} member Platform Admin`,
+    );
+  }
+  const memberCount = club.members.length + (club.hasAdminAsMember ? 1 : 0);
   return [
     {
       path: `/clubs/${club.handle}`,
-      shows: `${club.name}: ${club.members.length} Members, ${standings}`,
+      shows: `${club.name}: ${memberCount} Members, ${standings}`,
     },
   ];
 }
@@ -209,7 +221,7 @@ export async function seedMulliganMafia(
   const routes = await seedClub(
     adminId,
     ids,
-    { ...MULLIGAN_MAFIA, members: MULLIGAN_MEMBERS },
+    { ...MULLIGAN_MAFIA, members: MULLIGAN_MEMBERS, hasAdminAsMember: true },
     "Current Season 2 Standings",
   );
   routes.push({
@@ -397,9 +409,9 @@ export async function seedMulliganMafia(
   routes.push(
     ...(await seedAvailabilityRequest(adminId, ids, MULLIGAN_MAFIA, {
       answers: MULLIGAN_AVAILABILITY,
-      emailed: MULLIGAN_EMAILED,
+      emailed: [adminId, ...MULLIGAN_EMAILED.map((key) => ids[key])],
       optedOut: ["scottie"],
-      note: "John has answered, Tyson too as a past Guest; Panther hasn't; Max isn't asked. A Platform Admin sees Arnold, Collin and Scottie not emailed, Scottie's emails turned off",
+      note: "John has answered, Tyson too as a past Guest; Panther and Pat, the Platform Admin, haven't; Max isn't asked. A Platform Admin sees Arnold, Collin and Scottie not emailed, Scottie's emails turned off",
     })),
   );
   return routes;
@@ -482,7 +494,7 @@ export async function seedHandicapHustlers(
   routes.push(
     ...(await seedAvailabilityRequest(adminId, ids, HANDICAP_HUSTLERS, {
       answers: HANDICAP_HUSTLERS_AVAILABILITY,
-      emailed: HANDICAP_HUSTLERS_MEMBERS,
+      emailed: HANDICAP_HUSTLERS_MEMBERS.map((key) => ids[key]),
       note: "Phil has answered; Scottie hasn't answered either Club's, so sees two cards on Home",
     })),
   );

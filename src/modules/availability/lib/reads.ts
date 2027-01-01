@@ -1,5 +1,4 @@
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
 import {
@@ -8,7 +7,6 @@ import {
   availabilityEmails,
   availabilityRequestDays,
   clubs,
-  players,
 } from "@/db/schema";
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { displayName } from "@/modules/players";
@@ -114,7 +112,6 @@ export async function getAvailabilityRequest(
       return {
         playerId: player.playerId,
         name: displayName(player),
-        answers: own,
         canPlayDays: own.filter((a) => a.canPlay).map((a) => a.day),
         hasAnswered: openDays.length > 0 && own.length === openDays.length,
       };
@@ -126,10 +123,9 @@ export async function getAvailabilityRequest(
     id: request.id,
     days: openDays.map((day) => ({
       day,
-      canPlay: asked.flatMap(({ playerId, name, answers: own }) => {
-        const answer = own.find((a) => a.day === day && a.canPlay);
-        return answer ? [{ playerId, name, enteredBy: answer.enteredBy }] : [];
-      }),
+      canPlay: asked
+        .filter(({ canPlayDays }) => canPlayDays.includes(day))
+        .map(({ playerId, name }) => ({ playerId, name })),
     })),
     askedCount: asked.length,
     answeredCount: asked.filter((player) => player.hasAnswered).length,
@@ -177,21 +173,13 @@ async function getEmailsForPlatformAdmin(
 }
 
 async function getAnswers(clubId: number, days: string[]) {
-  const enterers = alias(players, "enterers");
   const rows = await db
     .select({
       playerId: availabilities.playerId,
       day: availabilities.day,
       canPlay: availabilities.canPlay,
-      enterer: {
-        playerId: enterers.id,
-        firstName: enterers.firstName,
-        lastName: enterers.lastName,
-        username: enterers.username,
-      },
     })
     .from(availabilities)
-    .leftJoin(enterers, eq(enterers.id, availabilities.enteredByPlayerId))
     .where(
       and(
         eq(availabilities.clubId, clubId),
@@ -199,11 +187,9 @@ async function getAnswers(clubId: number, days: string[]) {
       ),
     )
     .orderBy(availabilities.day);
-  return rows.map(({ playerId, day, canPlay, enterer }) => ({
+  return rows.map(({ playerId, day, canPlay }) => ({
     playerId,
     day: toIsoDate(day),
     canPlay,
-    enteredBy:
-      enterer && enterer.playerId !== playerId ? displayName(enterer) : null,
   }));
 }

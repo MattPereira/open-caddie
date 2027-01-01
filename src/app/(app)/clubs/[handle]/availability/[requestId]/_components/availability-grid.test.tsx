@@ -19,17 +19,16 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
-const player = (name: string, enteredBy: string | null = null) => ({
+const player = (name: string) => ({
   playerId: name,
   name,
-  enteredBy,
 });
 
 const REQUEST: GridRequest = {
   id: 7,
   days: [
     { day: "2027-01-09", canPlay: [player("Al")] },
-    { day: "2027-01-10", canPlay: [player("Al"), player("Bev", "Dana")] },
+    { day: "2027-01-10", canPlay: [player("Al"), player("Bev")] },
   ],
   askedCount: 3,
   answeredCount: 2,
@@ -273,10 +272,10 @@ describe("who can play", () => {
     window.history.replaceState(null, "", "/request?tab=players"),
   );
 
-  it("opens the fullest day, says who entered an answer, and opens one day at a time", async () => {
+  it("opens the fullest day, and opens one day at a time", async () => {
     show({ hasAnswered: true });
     expect(openRows()).toEqual(["Sunday, January 102 players"]);
-    expect(names()).toEqual(["Al", "Beventered by Dana"]);
+    expect(names()).toEqual(["Al", "Bev"]);
 
     await act(async () => row("Saturday, January 9").click());
     expect(openRows()).toEqual(["Saturday, January 91 player"]);

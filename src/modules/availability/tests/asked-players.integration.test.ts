@@ -136,12 +136,8 @@ describe("Asked Players", () => {
   });
 
   describe("answering for a Player", () => {
-    it("saves their days and tells everyone who entered them", async () => {
-      const dana = await fixtures.player({
-        firstName: "Dana",
-        lastName: "Whitfield",
-        platformAdmin: true,
-      });
+    it("saves their days and records who entered them", async () => {
+      const dana = await fixtures.player({ platformAdmin: true });
       expect(await answerFor(ron, [SAT_9], { by: dana.id })).toEqual({
         ok: true,
       });
@@ -152,11 +148,7 @@ describe("Asked Players", () => {
       ]);
       const seen = await view((await fixtures.player()).id);
       expect(seen.days[0].canPlay).toEqual([
-        {
-          playerId: ron.id,
-          name: "Ron Becker",
-          enteredBy: "Dana Whitfield",
-        },
+        { playerId: ron.id, name: "Ron Becker" },
       ]);
       expect(await asked(ron)).toMatchObject({ hasAnswered: true });
     });
@@ -176,7 +168,11 @@ describe("Asked Players", () => {
       );
       expect((await view(ron.id)).days.map((day) => day.canPlay)).toEqual([
         [],
-        [{ playerId: ron.id, name: "Ron Becker", enteredBy: null }],
+        [{ playerId: ron.id, name: "Ron Becker" }],
+      ]);
+      expect(await readAvailabilities(ron.id)).toMatchObject([
+        { enteredByPlayerId: ron.id },
+        { enteredByPlayerId: ron.id },
       ]);
     });
 

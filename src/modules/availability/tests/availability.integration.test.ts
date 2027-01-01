@@ -256,21 +256,13 @@ describe("Availability", () => {
     });
   });
 
-  it("says who entered a Player's days, unless it was the Player or someone since deleted", async () => {
-    const dana = await fixtures.player({
-      firstName: "Dana",
-      lastName: "Whitfield",
-    });
+  it("keeps a Player's days when whoever entered them is deleted", async () => {
+    const dana = await fixtures.player();
     const id = await request([SAT_9]);
     await answer(ron, id, [SAT_9]);
-    const enteredBy = async () =>
-      (await view(id)).days[0].canPlay.map((p) => p.enteredBy);
-
-    expect(await enteredBy()).toEqual([null]);
     await storeAvailabilityEntererUnchecked(ron.id, dana.id);
-    expect(await enteredBy()).toEqual(["Dana Whitfield"]);
     await deletePlayer(await fixtures.admin(), dana.id);
-    expect(await enteredBy()).toEqual([null]);
+    expect(namesByDay(await view(id))).toEqual({ [SAT_9]: ["Ron Becker"] });
   });
 
   describe("a Club's current request", () => {

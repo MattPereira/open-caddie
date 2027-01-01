@@ -127,14 +127,9 @@ function PlayerNames({ players }: { players: RequestDay["canPlay"] }) {
   if (players.length === 0) return <p>Nobody yet</p>;
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-      {players.map(({ playerId, name, enteredBy }) => (
+      {players.map(({ playerId, name }) => (
         <li key={playerId} className="leading-snug">
           {name}
-          {enteredBy ? (
-            <span className="block text-base text-muted-foreground">
-              entered by {enteredBy}
-            </span>
-          ) : null}
         </li>
       ))}
     </ul>

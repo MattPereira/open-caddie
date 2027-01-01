@@ -166,7 +166,7 @@ async function seedAvailabilityRequest(
   return [
     {
       path: `/clubs/${club.handle}/availability/${requestId}`,
-      shows: `${club.name}: current Availability Request. ${note}`,
+      shows: `${club.name} Availability Request: current. ${note}`,
     },
   ];
 }

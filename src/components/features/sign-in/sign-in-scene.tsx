@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 export const signInSceneClassName =
   "relative isolate flex flex-1 flex-col sm:items-center sm:justify-center sm:gap-8 sm:p-8";
 
+export const signInWordmarkClassName =
+  "font-brand text-5xl whitespace-nowrap [text-shadow:0_2px_12px_rgb(0_0_0_/_0.6)] min-[22.5rem]:text-6xl sm:text-8xl";
+
 export function SignInScene({
   banner,
   children,

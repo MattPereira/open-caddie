@@ -45,6 +45,7 @@ test.describe("signed out, with Postgres unreachable", () => {
   }
 
   for (const [path, status, contentType] of [
+    ["/availability/continue?request=1&token=unspent", 200, "text/html"],
     ["/opengraph-image", 200, "image/png"],
     ["/icon", 200, "image/png"],
     ["/apple-icon", 200, "image/png"],

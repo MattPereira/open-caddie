@@ -1,5 +1,6 @@
 import "server-only";
 
+export { continueFromEmailLink, getEmailLinkVisit } from "./lib/email-link";
 export {
   getAvailabilityRequest,
   getCurrentAvailabilityRequestId,

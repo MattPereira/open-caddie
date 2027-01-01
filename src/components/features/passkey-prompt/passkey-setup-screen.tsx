@@ -9,6 +9,7 @@ import { siteName } from "@/lib/site";
 import {
   SignInScene,
   signInSceneClassName,
+  signInWordmarkClassName,
 } from "@/components/features/sign-in/sign-in-scene";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,11 +61,7 @@ export function PasskeySetupScreen({
         )}
       >
         <SignInScene
-          banner={
-            <p className="font-brand text-5xl whitespace-nowrap [text-shadow:0_2px_12px_rgb(0_0_0_/_0.6)] min-[22.5rem]:text-6xl sm:text-8xl">
-              {siteName}
-            </p>
-          }
+          banner={<p className={signInWordmarkClassName}>{siteName}</p>}
         >
           {isSetUp ? (
             <Step

@@ -1,4 +1,5 @@
 export type AppSearchParams = {
+  request: string;
   season: string;
   tab: string;
 };

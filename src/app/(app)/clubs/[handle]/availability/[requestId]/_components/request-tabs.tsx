@@ -1,33 +1,42 @@
 import { UrlTabs } from "@/components/generic/url-tabs";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export const PLAYERS_TAB = "players";
+export const MANAGE_TAB = "manage";
 
-const TABS = ["days", PLAYERS_TAB];
+export type RequestTab = {
+  value: string;
+  label: string;
+  content: React.ReactNode;
+  keepsUnsavedWork?: boolean;
+};
 
-export function RequestTabs({
-  days,
-  players,
-}: {
-  days: React.ReactNode;
-  players: React.ReactNode;
-}) {
+export function RequestTabs({ tabs }: { tabs: [RequestTab, ...RequestTab[]] }) {
+  const [first, ...others] = tabs;
+  if (others.length === 0) return first.content;
+
   return (
-    <UrlTabs defaultValue="days" values={TABS} className="flex-1 gap-6">
+    <UrlTabs
+      defaultValue={first.value}
+      values={tabs.map((tab) => tab.value)}
+      className="flex-1 gap-6"
+    >
       <TabsList size="lg" className="w-full">
-        <TabsTrigger value="days">Days</TabsTrigger>
-        <TabsTrigger value={PLAYERS_TAB}>Players</TabsTrigger>
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.value} value={tab.value}>
+            {tab.label}
+          </TabsTrigger>
+        ))}
       </TabsList>
-      <TabsContent
-        value="days"
-        forceMount
-        className="flex flex-col gap-6 text-lg data-[state=inactive]:hidden"
-      >
-        {days}
-      </TabsContent>
-      <TabsContent value={PLAYERS_TAB} className="flex flex-col gap-6 text-lg">
-        {players}
-      </TabsContent>
+      {tabs.map((tab) => (
+        <TabsContent
+          key={tab.value}
+          value={tab.value}
+          forceMount={tab.keepsUnsavedWork ? true : undefined}
+          className="flex flex-col gap-6 text-lg data-[state=inactive]:hidden"
+        >
+          {tab.content}
+        </TabsContent>
+      ))}
     </UrlTabs>
   );
 }

@@ -65,14 +65,14 @@ const show = ({ hasAnswered = false } = {}) =>
           isEmailed: false,
           hasOptedOut: false,
         }}
-        returnPath="/back?tab=players"
+        returnPath="/back?tab=manage"
       />,
     ),
   );
 
 const text = () => document.body.textContent;
 const wayBack = () =>
-  document.querySelector('a[href="/back?tab=players"]')?.textContent;
+  document.querySelector('a[href="/back?tab=manage"]')?.textContent;
 const button = (name: string) =>
   required(
     [...document.querySelectorAll("button")].find((b) =>
@@ -102,7 +102,7 @@ it("names the Player, starts from their days, saves for them and goes back", asy
     playerId: "ron",
     canPlayDays: ["2027-01-09"],
   });
-  expect(push).toHaveBeenCalledExactlyOnceWith("/back?tab=players");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/back?tab=manage");
 });
 
 it("saves that they can't play any day", async () => {

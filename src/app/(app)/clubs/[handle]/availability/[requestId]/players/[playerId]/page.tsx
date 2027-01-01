@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { PageContent } from "@/components/layout/page-content";
 import { AnswerForPlayer } from "../../_components/answer-for-player";
-import { PLAYERS_TAB } from "../../_components/request-tabs";
+import { MANAGE_TAB } from "../../_components/request-tabs";
 import { loadRequest } from "../../_lib/load-request";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ export default async function AnswerForPlayerPage({
         requestId={id}
         days={days}
         player={player}
-        returnPath={`${requestPath}?tab=${PLAYERS_TAB}`}
+        returnPath={`${requestPath}?tab=${MANAGE_TAB}`}
       />
     </PageContent>
   );

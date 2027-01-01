@@ -13,7 +13,11 @@ const { answerAvailabilityRequest } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/(app)/clubs/actions", () => ({ answerAvailabilityRequest }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  usePathname: () => "/request",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const player = (name: string, enteredBy: string | null = null) => ({
   playerId: name,
@@ -36,8 +40,10 @@ const scrollIntoView = vi.fn();
 let root: Root;
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/request");
   Element.prototype.scrollIntoView = scrollIntoView;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("CSS", { escape: (name: string) => name });
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -54,6 +60,7 @@ afterEach(() => {
 const show = (
   viewer: Partial<GridRequest["viewer"]> | null,
   days = REQUEST.days,
+  manage?: React.ReactNode,
 ) =>
   act(() =>
     root.render(
@@ -64,6 +71,7 @@ const show = (
           days,
           viewer: viewer && { ...required(REQUEST.viewer, "v"), ...viewer },
         }}
+        manage={manage}
       />,
     ),
   );
@@ -240,7 +248,31 @@ describe("changing a saved answer", () => {
   });
 });
 
+const tabs = () =>
+  [...document.querySelectorAll("[role=tab]")].map((tab) => tab.textContent);
+
+it("keeps who can play off the Days tab", () => {
+  show({});
+  expect(tabs()).toEqual(["Days", "Players"]);
+  expect(openRows()).toEqual([]);
+  expect(text()).not.toContain("Who can play");
+});
+
+it.each([
+  ["an asked Player", {}, ["Days", "Players", "Manage"]],
+  ["anyone else", null, ["Players", "Manage"]],
+])("adds a Manage tab for %s who can manage", (_, viewer, expected) => {
+  window.history.replaceState(null, "", "/request?tab=manage");
+  show(viewer, REQUEST.days, <p>Controls</p>);
+  expect(tabs()).toEqual(expected);
+  expect(text()).toContain("Controls");
+});
+
 describe("who can play", () => {
+  beforeEach(() =>
+    window.history.replaceState(null, "", "/request?tab=players"),
+  );
+
   it("opens the fullest day, says who entered an answer, and opens one day at a time", async () => {
     show({ hasAnswered: true });
     expect(openRows()).toEqual(["Sunday, January 102 players"]);
@@ -269,6 +301,7 @@ describe("who can play", () => {
   it("says how many have answered", () => {
     show({ hasAnswered: true });
     expect(text()).toContain("2 of 3 players have answered so far");
+    expect(text()).not.toContain("Only Mulligan Mafia's");
   });
 
   it("shows each day's number of players on its tile", () => {
@@ -287,6 +320,7 @@ describe("who can play", () => {
 
   it("lets a Player who isn't asked look but not answer", () => {
     show(null);
+    expect(tabs()).toEqual([]);
     expect(text()).toContain("Who can play in January");
     expect(text()).not.toContain("Your Availability");
     expect(openRows()).toEqual(["Sunday, January 102 players"]);

@@ -45,6 +45,14 @@ export function LeaveButton({
   );
 }
 
+export function HomeBar() {
+  return (
+    <BottomBar>
+      <LeaveButton {...HOME} />
+    </BottomBar>
+  );
+}
+
 export function Weekends({
   days,
   header,

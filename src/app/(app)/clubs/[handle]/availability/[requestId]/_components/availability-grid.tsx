@@ -11,56 +11,70 @@ import { formatDate } from "@/lib/dates";
 import { fullestDay, headcount, monthsOf } from "@/modules/availability";
 import { AnswerDays } from "./answer-days";
 import {
-  BottomBar,
   HOME,
-  LeaveButton,
+  HomeBar,
   playersText,
   type GridRequest,
   type RequestDay,
 } from "./day-grid";
+import { MANAGE_TAB, RequestTabs, type RequestTab } from "./request-tabs";
 
 export function AvailabilityGrid({
   clubName,
   request,
+  manage,
 }: {
   clubName: string;
   request: GridRequest;
+  manage?: React.ReactNode;
 }) {
   const { viewer } = request;
-  return viewer ? (
-    <AnswerDays
-      days={request.days}
-      player={viewer}
-      wording={{
-        title: "Your Availability",
-        hint: "Tap the days you can play.",
-        noneOfThese: "I can't play any of these",
-        playerLabel: "you",
-      }}
-      leave={HOME}
-      saveAnswer={(canPlayDays) =>
-        answerAvailabilityRequest({ requestId: request.id, canPlayDays })
-      }
-    >
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Who can play</h2>
+  const players: RequestTab = {
+    value: "players",
+    label: "Players",
+    content: (
+      <>
+        <h1 className="text-2xl font-semibold">
+          Who can play in {monthsOf(request.days)}
+        </h1>
         <WhoCanPlay request={request} />
-      </section>
-    </AnswerDays>
-  ) : (
-    <>
-      <h1 className="text-2xl font-semibold">
-        Who can play in {monthsOf(request.days)}
-      </h1>
-      <WhoCanPlay request={request} />
-      <p>
-        Only {clubName}&apos;s Club Members and past Guests can add their days.
-      </p>
-      <BottomBar>
-        <LeaveButton {...HOME} />
-      </BottomBar>
-    </>
-  );
+        {viewer ? null : (
+          <p>
+            Only {clubName}&apos;s Club Members and past Guests can add their
+            days.
+          </p>
+        )}
+        <HomeBar />
+      </>
+    ),
+  };
+  const others: RequestTab[] = manage
+    ? [{ value: MANAGE_TAB, label: "Manage", content: manage }]
+    : [];
+  if (!viewer) return <RequestTabs tabs={[players, ...others]} />;
+
+  const days: RequestTab = {
+    value: "days",
+    label: "Days",
+    keepsUnsavedWork: true,
+    content: (
+      <AnswerDays
+        days={request.days}
+        player={viewer}
+        wording={{
+          title: "Your Availability",
+          hint: "Tap the days you can play.",
+          noneOfThese: "I can't play any of these",
+          playerLabel: "you",
+        }}
+        leave={HOME}
+        saveAnswer={(canPlayDays) =>
+          answerAvailabilityRequest({ requestId: request.id, canPlayDays })
+        }
+      />
+    ),
+  };
+  return <RequestTabs tabs={[days, players, ...others]} />;
 }
 
 function WhoCanPlay({

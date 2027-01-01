@@ -1,11 +1,9 @@
-"use client";
-
 import { useId } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import type { AskedPlayer } from "@/modules/availability/server";
-import { BottomBar, HOME, LeaveButton } from "./day-grid";
+import { HomeBar } from "./day-grid";
 
 export function AskedPlayersPanel({
   requestPath,
@@ -30,9 +28,7 @@ export function AskedPlayersPanel({
         requestPath={requestPath}
         players={answered}
       />
-      <BottomBar>
-        <LeaveButton {...HOME} />
-      </BottomBar>
+      <HomeBar />
     </>
   );
 }

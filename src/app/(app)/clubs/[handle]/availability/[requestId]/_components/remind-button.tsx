@@ -9,17 +9,10 @@ import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { playersText } from "../../_components/day-grid";
 
-export function RemindButton({
-  requestId,
-  hasUnanswered,
-}: {
-  requestId: number;
-  hasUnanswered: boolean;
-}) {
+export function RemindButton({ requestId }: { requestId: number }) {
   const [emailedCount, setEmailedCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  if (!hasUnanswered) return null;
 
   const remind = () => {
     setError(null);

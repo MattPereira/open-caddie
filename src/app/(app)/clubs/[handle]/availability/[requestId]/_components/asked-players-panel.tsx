@@ -21,10 +21,7 @@ export function AskedPlayersPanel({
   return (
     <>
       <h1 className="sr-only">Players asked</h1>
-      <RemindButton
-        requestId={requestId}
-        hasUnanswered={unanswered.length > 0}
-      />
+      {unanswered.length > 0 ? <RemindButton requestId={requestId} /> : null}
       <PlayerGroup
         heading={`${unanswered.length} ${unanswered.length === 1 ? "hasn't" : "haven't"} answered`}
         requestPath={requestPath}

@@ -161,7 +161,7 @@ async function emailAskedPlayers(
     const refusedCount = emails.length - accepted.length;
     return {
       ok: false,
-      error: `${refusedCount} of ${emails.length} emails weren't sent. ${refusal}`,
+      error: `${refusedCount} of ${emails.length} emails weren't confirmed as sent. ${refusal}`,
       savedRequest: { id: requestId, path },
     };
   }

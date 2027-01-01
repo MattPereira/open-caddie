@@ -63,7 +63,16 @@ async function postBatch(batch: Addressed[]): Promise<Delivery> {
       refusal: resendsError(refusalIn(await response.text())),
     };
 
-  const { data, errors = [] } = BatchAnswer.parse(await response.json());
+  const answer = BatchAnswer.safeParse(await response.json().catch(() => null));
+  if (!answer.success) {
+    console.error(answer.error);
+    return {
+      accepted: [],
+      refusal:
+        "We couldn't read Resend's answer, so these emails may have arrived.",
+    };
+  }
+  const { data, errors = [] } = answer.data;
   const refused = new Set(errors.map(({ index }) => index));
   return {
     accepted: batch

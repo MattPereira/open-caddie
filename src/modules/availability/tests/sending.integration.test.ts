@@ -153,7 +153,7 @@ describe("Sending an Availability Request", () => {
 
     expect(await send()).toMatchObject({
       ok: false,
-      error: `1 of 101 emails weren't sent. Resend's error: ${QUOTA}`,
+      error: `1 of 101 emails weren't confirmed as sent. Resend's error: ${QUOTA}`,
     });
     expect(await sentRows()).toHaveLength(100);
   });
@@ -248,7 +248,7 @@ describe("Sending an Availability Request", () => {
     const path = `/clubs/${club.handle}/availability/${id}`;
     expect(refused).toEqual({
       ok: false,
-      error: `2 of 2 emails weren't sent. Resend's error: ${QUOTA}`,
+      error: `2 of 2 emails weren't confirmed as sent. Resend's error: ${QUOTA}`,
       savedRequest: { id, path },
     });
     expect(await sentRows()).toEqual([]);
@@ -274,7 +274,8 @@ describe("Sending an Availability Request", () => {
     const missed = kept === al ? ron : al;
     expect(await send()).toMatchObject({
       ok: false,
-      error: "2 of 3 emails weren't sent. Resend's error: Invalid `to`.",
+      error:
+        "2 of 3 emails weren't confirmed as sent. Resend's error: Invalid `to`.",
     });
     expect(await sentRows()).toEqual(rowsFor(kept));
 
@@ -291,7 +292,8 @@ describe("Sending an Availability Request", () => {
   it("shows a refusal that isn't JSON as Resend wrote it", async () => {
     resendRefuses("Bad gateway");
     expect(await send()).toMatchObject({
-      error: "2 of 2 emails weren't sent. Resend's error: Bad gateway",
+      error:
+        "2 of 2 emails weren't confirmed as sent. Resend's error: Bad gateway",
     });
   });
 
@@ -300,11 +302,34 @@ describe("Sending an Availability Request", () => {
     fetch.mockRejectedValue(new TypeError("fetch failed"));
     expect(await send()).toEqual({
       ok: false,
-      error: "2 of 2 emails weren't sent. We couldn't reach Resend.",
+      error:
+        "2 of 2 emails weren't confirmed as sent. We couldn't reach Resend.",
       savedRequest: expect.objectContaining({ id: await requestId() }),
     });
     expect(await sentRows()).toEqual([]);
   });
+
+  it.each(["<html>", JSON.stringify({ sent: true })])(
+    "keeps the first batch's records and offers Try again when the next answer is %s",
+    async (body) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await addMembers(99);
+      const accept = fetch.getMockImplementation();
+      fetch.mockImplementation(async (url, init) =>
+        fetch.mock.calls.length === 1 && accept
+          ? accept(url, init)
+          : new Response(body),
+      );
+
+      expect(await send()).toEqual({
+        ok: false,
+        error:
+          "1 of 101 emails weren't confirmed as sent. We couldn't read Resend's answer, so these emails may have arrived.",
+        savedRequest: expect.objectContaining({ id: await requestId() }),
+      });
+      expect(await sentRows()).toHaveLength(100);
+    },
+  );
 
   it("refuses an empty list and saves nothing", async () => {
     expect(await send(adminId, [])).toEqual({

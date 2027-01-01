@@ -269,25 +269,19 @@ describe("Sending an Availability Request", () => {
 
   it("records only the accepted emails, and Try again emails only the refused", async () => {
     const zoe = await clubMember(club.id, "Zoe", "Adams");
-    resendAccepts({ except: [lastOf(ron, al), zoe.email] });
-    const kept = lastOf(ron, al) === ron.email ? al : ron;
-    const missed = kept === al ? ron : al;
+    resendAccepts({ except: [ron.email, zoe.email] });
     expect(await send()).toMatchObject({
       ok: false,
       error:
         "2 of 3 emails weren't confirmed as sent. Resend's error: Invalid `to`.",
     });
-    expect(await sentRows()).toEqual(rowsFor(kept));
+    expect(await sentRows()).toEqual(rowsFor(al));
 
     resendAccepts();
     await emailPlayersNotYetEmailed(adminId, await requestId(), SENDING);
-    expect(lastRecipients()).toEqual([missed.email, zoe.email].toSorted());
+    expect(lastRecipients()).toEqual([ron.email, zoe.email].toSorted());
     expect(await sentRows()).toEqual(rowsFor(ron, al, zoe));
   });
-
-  function lastOf(...candidates: { email: string }[]) {
-    return candidates.map(({ email }) => email).toSorted()[0];
-  }
 
   it("shows a refusal that isn't JSON as Resend wrote it", async () => {
     resendRefuses("Bad gateway");

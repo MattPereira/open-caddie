@@ -108,7 +108,7 @@ it("names the Player, starts from their days, saves for them and goes back", asy
 it("saves that they can't play any day", async () => {
   answerForPlayer.mockResolvedValue({ ok: true });
   await press("Sunday, January 10");
-  await press("Can't play any of these");
+  await press("Can't play any");
   expect(answerForPlayer).toHaveBeenCalledWith(
     expect.objectContaining({ canPlayDays: [] }),
   );

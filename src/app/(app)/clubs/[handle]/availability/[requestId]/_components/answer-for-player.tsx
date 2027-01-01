@@ -30,7 +30,7 @@ export function AnswerForPlayer({
       wording={{
         title: `${player.name}'s Availability`,
         hint: "Tap the days they can play.",
-        noneOfThese: "Can't play any of these",
+        noneOfThese: "Can't play any",
         playerLabel: player.name,
       }}
       leave={{ href: returnPath, label: "Go back" }}

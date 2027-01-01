@@ -15,18 +15,17 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate } from "@/lib/dates";
-import type { getAvailabilitySendPlan } from "@/modules/availability/server";
+import type {
+  getAvailabilitySendPlan,
+  SendResult,
+} from "@/modules/availability/server";
 import { BottomBar, Weekends } from "../../_components/day-grid";
 import { AddDay } from "./add-day";
 
 type SendPlan = NonNullable<
   Awaited<ReturnType<typeof getAvailabilitySendPlan>>
 >;
-type Refused = {
-  ok: false;
-  error: string;
-  savedRequest?: { id: number; path: string };
-};
+type Refused = Extract<SendResult, { ok: false }>;
 
 export function SendRequest({
   club,

@@ -82,13 +82,14 @@ export const setAvailabilityEmailOptOut = authedAction(
 export const sendAvailabilityRequest = authedAction(
   AvailabilityRequestSchema,
   async (actor, values) => {
-    const origin = await getRequestOrigin();
-    if (!origin.ok) return origin;
+    const from = await sendingFromHere();
+    if (!from.ok) return from;
     return openIfSent(
-      await availability.sendAvailabilityRequest(actor.id, values, {
-        today: await getPlayerToday(),
-        origin: origin.origin,
-      }),
+      await availability.sendAvailabilityRequest(
+        actor.id,
+        values,
+        from.sending,
+      ),
     );
   },
 );
@@ -96,13 +97,14 @@ export const sendAvailabilityRequest = authedAction(
 export const emailPlayersNotYetEmailed = authedAction(
   AvailabilityAnswerSchema.shape.requestId,
   async (actor, requestId) => {
-    const origin = await getRequestOrigin();
-    if (!origin.ok) return origin;
+    const from = await sendingFromHere();
+    if (!from.ok) return from;
     return openIfSent(
-      await availability.emailPlayersNotYetEmailed(actor.id, requestId, {
-        today: await getPlayerToday(),
-        origin: origin.origin,
-      }),
+      await availability.emailPlayersNotYetEmailed(
+        actor.id,
+        requestId,
+        from.sending,
+      ),
     );
   },
 );
@@ -110,17 +112,26 @@ export const emailPlayersNotYetEmailed = authedAction(
 export const remindUnansweredPlayers = authedAction(
   AvailabilityAnswerSchema.shape.requestId,
   async (actor, requestId) => {
-    const origin = await getRequestOrigin();
-    if (!origin.ok) return origin;
+    const from = await sendingFromHere();
+    if (!from.ok) return from;
     const result = await availability.remindUnansweredPlayers(
       actor.id,
       requestId,
-      { today: await getPlayerToday(), origin: origin.origin },
+      from.sending,
     );
     refresh();
     return result;
   },
 );
+
+async function sendingFromHere() {
+  const origin = await getRequestOrigin();
+  if (!origin.ok) return origin;
+  return {
+    ok: true as const,
+    sending: { today: await getPlayerToday(), origin: origin.origin },
+  };
+}
 
 function openIfSent(result: availability.SendResult) {
   if (result.ok) redirect(result.path);

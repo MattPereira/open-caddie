@@ -5,7 +5,7 @@ import { required } from "@/lib/required";
 import {
   getAvailabilityRequest,
   getCurrentAvailabilityRequestId,
-  getUnansweredAvailabilityRequests,
+  getPlayerAvailabilityRequests,
 } from "@/modules/availability/server";
 import {
   getAllClubsFull,
@@ -220,13 +220,15 @@ describe("seedWorld", { tags: ["keeps-rows"] }, () => {
   });
 
   it("leaves Scottie with an unanswered Availability Request from each Club", async () => {
-    const unanswered = await getUnansweredAvailabilityRequests(
+    const requests = await getPlayerAvailabilityRequests(
       await playerId("Scottie Shuffler"),
       startOfTodayIn("UTC", new Date()),
     );
-    expect(unanswered.map(({ clubName }) => clubName)).toEqual([
-      "Handicap Hustlers",
-      "Mulligan Mafia",
+    expect(
+      requests.map(({ clubName, hasAnswered }) => ({ clubName, hasAnswered })),
+    ).toEqual([
+      { clubName: "Handicap Hustlers", hasAnswered: false },
+      { clubName: "Mulligan Mafia", hasAnswered: false },
     ]);
   });
 

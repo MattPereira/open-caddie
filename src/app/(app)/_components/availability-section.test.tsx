@@ -10,6 +10,8 @@ const request = {
   clubName: "Mulligan Mafia",
   clubLogo: null,
   days: [{ day: "2027-01-30" }, { day: "2027-02-06" }],
+  hasAnswered: false,
+  canPlayCount: 0,
 };
 
 function render(requests: (typeof request)[]) {
@@ -36,7 +38,7 @@ describe("Home's Availability cards", () => {
       expect(html).toContain(`>${name}</p>`);
       expect(html).toMatch(
         new RegExp(
-          `<a[^>]*aria-label="Choose my days, ${name}"[^>]*href="${href}"`,
+          `<a[^>]*aria-label="Update my availability, ${name}"[^>]*href="${href}"`,
         ),
       );
     }
@@ -46,7 +48,21 @@ describe("Home's Availability cards", () => {
     expect(render([request])).toContain("January and February");
   });
 
-  it("show nothing when no request is unanswered", () => {
+  it.each([
+    [0, "You can&#x27;t play any days in January and February"],
+    [1, "You can play 1 day in January and February"],
+    [2, "You can play 2 days in January and February"],
+  ])("stay after answering with %i days, to update them", (count, text) => {
+    const html = render([
+      { ...request, hasAnswered: true, canPlayCount: count },
+    ]);
+    expect(html).toContain(text);
+    expect(html).toMatch(
+      /<a[^>]*aria-label="Update my availability, Mulligan Mafia"[^>]*href="\/clubs\/mulligan-mafia\/availability\/4"/,
+    );
+  });
+
+  it("show nothing when no Club has a current request", () => {
     expect(render([])).toBe("");
   });
 });

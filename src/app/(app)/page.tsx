@@ -6,7 +6,7 @@ import { PasskeySetupOffer } from "@/components/features/passkey-prompt/passkey-
 import { PageContent } from "@/components/layout/page-content";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
-import { getUnansweredAvailabilityRequests } from "@/modules/availability/server";
+import { getPlayerAvailabilityRequests } from "@/modules/availability/server";
 import { getClubsForPlayer } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 import { AvailabilitySection } from "./_components/availability-section";
@@ -40,10 +40,10 @@ export default async function Home() {
   }
   const today = toIsoDate(todayDate);
 
-  const [activeRound, playerClubs, unansweredRequests] = await Promise.all([
+  const [activeRound, playerClubs, availabilityRequests] = await Promise.all([
     getHomeActiveRound(player.id, todayDate),
     getClubsForPlayer(player.id),
-    getUnansweredAvailabilityRequests(player.id, todayDate),
+    getPlayerAvailabilityRequests(player.id, todayDate),
   ]);
   const [headline, standings] = await Promise.all([
     getHomeHeadline({
@@ -72,7 +72,7 @@ export default async function Home() {
         <NothingToLeadWithCard hasPlayed={headline.hasPlayed} />
       )}
 
-      <AvailabilitySection requests={unansweredRequests} />
+      <AvailabilitySection requests={availabilityRequests} />
 
       {tables.map((standings) => (
         <StandingsSection key={standings.href} standings={standings} />

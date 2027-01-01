@@ -29,11 +29,11 @@ export async function getCurrentAvailabilityRequestId(
   return request?.id ?? null;
 }
 
-export type UnansweredAvailabilityRequest = Awaited<
-  ReturnType<typeof getUnansweredAvailabilityRequests>
+export type PlayerAvailabilityRequest = Awaited<
+  ReturnType<typeof getPlayerAvailabilityRequests>
 >[number];
 
-export async function getUnansweredAvailabilityRequests(
+export async function getPlayerAvailabilityRequests(
   playerId: string,
   today: Date,
 ) {
@@ -46,7 +46,7 @@ export async function getUnansweredAvailabilityRequests(
       clubName: clubs.name,
       clubLogo: clubs.logo,
       day: availabilityRequestDays.day,
-      answeredDay: availabilities.day,
+      canPlay: availabilities.canPlay,
     })
     .from(current)
     .innerJoin(
@@ -71,18 +71,18 @@ export async function getUnansweredAvailabilityRequests(
     )
     .orderBy(asc(clubs.name), asc(clubs.id), asc(availabilityRequestDays.day));
 
-  return [...Map.groupBy(rows, (row) => row.id).values()]
-    .filter((days) => days.some(({ answeredDay }) => answeredDay === null))
-    .map((days) => {
-      const [{ id, clubHandle, clubName, clubLogo }] = days;
-      return {
-        id,
-        clubHandle,
-        clubName,
-        clubLogo,
-        days: days.map(({ day }) => ({ day: toIsoDate(day) })),
-      };
-    });
+  return [...Map.groupBy(rows, (row) => row.id).values()].map((days) => {
+    const [{ id, clubHandle, clubName, clubLogo }] = days;
+    return {
+      id,
+      clubHandle,
+      clubName,
+      clubLogo,
+      days: days.map(({ day }) => ({ day: toIsoDate(day) })),
+      hasAnswered: days.every(({ canPlay }) => canPlay !== null),
+      canPlayCount: days.filter(({ canPlay }) => canPlay).length,
+    };
+  });
 }
 
 export async function getAvailabilityRequest(

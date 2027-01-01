@@ -11,7 +11,7 @@ import { NewRequest } from "./_components/new-request";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Ask for Availability" };
+export const metadata: Metadata = { title: "New Availability Request" };
 
 export default async function NewAvailabilityRequestPage({
   params,
@@ -32,7 +32,7 @@ export default async function NewAvailabilityRequestPage({
   return (
     <PageContent className="max-w-xl text-lg">
       <NewRequest
-        club={{ id: club.id, name: club.name, path: clubPath }}
+        club={{ id: club.id, path: clubPath }}
         prefilledDays={upcomingWeekendDays(today)}
         today={toIsoDate(today)}
       />

@@ -94,7 +94,7 @@ export function Weekends<Day extends { day: string }>({
 
 function WeekdayName({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex items-center justify-center rounded-lg bg-muted py-1.5 text-base font-medium text-muted-foreground">
+    <span className="text-base font-medium text-muted-foreground">
       {children}
     </span>
   );

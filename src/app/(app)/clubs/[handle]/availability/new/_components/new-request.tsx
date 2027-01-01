@@ -19,7 +19,7 @@ export function NewRequest({
   prefilledDays,
   today,
 }: {
-  club: { id: number; name: string; path: string };
+  club: { id: number; path: string };
   prefilledDays: string[];
   today: string;
 }) {
@@ -47,38 +47,34 @@ export function NewRequest({
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Ask for Availability</h1>
-        <p>Which days should {club.name} be asked about?</p>
-      </div>
-      <Weekends days={days.map((day) => ({ day }))}>
-        {({ day }) => (
-          <DayToAsk
-            day={day}
-            disabled={isPending}
-            onRemove={() => setDays(days.filter((other) => other !== day))}
-          />
-        )}
-      </Weekends>
+      <h1 className="text-2xl font-semibold">New Availability Request</h1>
+      {days.length > 0 ? (
+        <Weekends days={days.map((day) => ({ day }))}>
+          {({ day }) => (
+            <DayToAsk
+              day={day}
+              disabled={isPending}
+              onRemove={() => setDays(days.filter((other) => other !== day))}
+            />
+          )}
+        </Weekends>
+      ) : (
+        <p>Pick at least one day.</p>
+      )}
       <AddDay
         days={days}
         today={today}
         disabled={isPending}
         onAdd={(day) => setDays([...days, day].toSorted())}
       />
-      <p>
-        {club.name} sees this on Home as soon as you create it. Nobody is
-        emailed until you choose to.
-      </p>
       <BottomBar>
-        <div className="flex gap-2">
-          <Button asChild size="2xl" variant="ghost">
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild size="2xl" variant="secondary">
             <Link href={club.path}>Cancel</Link>
           </Button>
           <Button
             size="2xl"
-            className="flex-1"
-            disabled={isPending}
+            disabled={isPending || days.length === 0}
             onClick={create}
           >
             {isPending ? <Spinner data-icon="inline-start" /> : null}

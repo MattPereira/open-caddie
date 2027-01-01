@@ -44,7 +44,7 @@ const show = () =>
   act(() =>
     root.render(
       <NewRequest
-        club={{ id: 3, name: "Aces", path: "/clubs/a" }}
+        club={{ id: 3, path: "/clubs/a" }}
         prefilledDays={["2027-01-09", "2027-01-10"]}
         today="2027-01-05"
       />,
@@ -94,6 +94,15 @@ it("removes a day and adds another Saturday or Sunday, then creates the request"
     clubId: 3,
     days: ["2027-01-09", "2027-01-10"],
   });
+});
+
+it("can't create a request with no days", async () => {
+  show();
+  await press("Remove Saturday, January 9");
+  expect(button("Create").disabled).toBe(false);
+  await press("Remove Sunday, January 10");
+  expect(button("Create").disabled).toBe(true);
+  expect(text()).toContain("Pick at least one day.");
 });
 
 it("keeps the days to fix when the request itself is refused", async () => {

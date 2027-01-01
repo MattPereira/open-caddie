@@ -53,14 +53,14 @@ export function HomeBar() {
   );
 }
 
-export function Weekends({
+export function Weekends<Day extends { day: string }>({
   days,
   header,
   children,
 }: {
-  days: RequestDay[];
-  header: (weekday: string, column: string[]) => React.ReactNode;
-  children: (day: RequestDay) => React.ReactNode;
+  days: Day[];
+  header?: (weekday: string, column: string[]) => React.ReactNode;
+  children: (day: Day) => React.ReactNode;
 }) {
   const weekends = groupIntoWeekends(days);
   const columns = [
@@ -75,7 +75,7 @@ export function Weekends({
     <div className="grid grid-cols-2 gap-2">
       {columns.map((column) => (
         <Fragment key={column.weekday}>
-          {column.days.length > 0 ? (
+          {header && column.days.length > 0 ? (
             header(column.weekday, column.days)
           ) : (
             <WeekdayName>{column.weekday}</WeekdayName>

@@ -16,7 +16,7 @@ import {
   playersText,
   type GridRequest,
   type RequestDay,
-} from "./day-grid";
+} from "../../_components/day-grid";
 import { MANAGE_TAB, RequestTabs, type RequestTab } from "./request-tabs";
 
 export function AvailabilityGrid({

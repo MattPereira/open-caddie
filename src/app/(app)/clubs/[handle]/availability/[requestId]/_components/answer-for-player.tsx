@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { answerForPlayer } from "@/app/(app)/clubs/actions";
 import type { AskedPlayer } from "@/modules/availability/server";
 import { AnswerDays } from "./answer-days";
-import type { RequestDay } from "./day-grid";
+import type { RequestDay } from "../../_components/day-grid";
 import { EmailOptOutSwitch } from "./email-opt-out-switch";
 
 export function AnswerForPlayer({

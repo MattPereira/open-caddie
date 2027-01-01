@@ -3,12 +3,15 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import type { AskedPlayer } from "@/modules/availability/server";
-import { HomeBar } from "./day-grid";
+import { RemindButton } from "./remind-button";
+import { HomeBar } from "../../_components/day-grid";
 
 export function AskedPlayersPanel({
+  requestId,
   requestPath,
   players,
 }: {
+  requestId: number;
   requestPath: string;
   players: AskedPlayer[];
 }) {
@@ -18,6 +21,10 @@ export function AskedPlayersPanel({
   return (
     <>
       <h1 className="sr-only">Players asked</h1>
+      <RemindButton
+        requestId={requestId}
+        hasUnanswered={unanswered.length > 0}
+      />
       <PlayerGroup
         heading={`${unanswered.length} ${unanswered.length === 1 ? "hasn't" : "haven't"} answered`}
         requestPath={requestPath}

@@ -17,7 +17,6 @@ import { daysStillToCome, findRequest } from "./requests";
 
 type Refused = { ok: false; error: string };
 
-/** @internal The seed and tests create Availability Requests through it. */
 export async function createAvailabilityRequest(
   actingPlayerId: string,
   { clubId, days }: { clubId: number; days: string[] },
@@ -115,7 +114,6 @@ export async function setAvailabilityEmailOptOut(
   return { ok: true };
 }
 
-/** @internal The seed and tests record sent emails through it. */
 export async function recordAvailabilityEmails(
   requestId: number,
   emails: { playerId: string; resendId: string }[],

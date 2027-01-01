@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GolfBatIcon } from "@hugeicons/core-free-icons";
@@ -15,6 +16,7 @@ import {
 } from "@/modules/clubs/server";
 import { getClubSeasons, getSeasonStandings } from "@/modules/seasons/server";
 import { getAllPlayers, getCurrentPlayer } from "@/modules/players/server";
+import { Button } from "@/components/ui/button";
 import { PageContent } from "@/components/layout/page-content";
 import { readSearchParam, type PageSearchParams } from "@/lib/search-params";
 import { EditClubButton } from "../_components/edit-club-button";
@@ -75,8 +77,15 @@ export default async function ClubPage({
           {currentPlayer?.platformAdmin ? <EditClubButton club={club} /> : null}
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           <ClubLogo src={club.logo} alt={club.name} />
+          {currentPlayer?.platformAdmin ? (
+            <Button asChild variant="outline" size="xl" className="self-start">
+              <Link href={`/clubs/${club.handle}/availability/new`}>
+                Ask for Availability
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
 

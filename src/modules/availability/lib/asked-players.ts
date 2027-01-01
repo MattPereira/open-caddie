@@ -3,12 +3,14 @@ import { union } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
 import {
+  availabilityEmailOptOuts,
   clubMembers,
   players,
   rounds,
   seasons,
   tournaments,
 } from "@/db/schema";
+import { platformAdminSql } from "@/modules/players/server";
 
 export async function getAskedPlayers(clubId: number) {
   const asked = clubsAskingPlayers();
@@ -18,6 +20,8 @@ export async function getAskedPlayers(clubId: number) {
       firstName: players.firstName,
       lastName: players.lastName,
       username: players.username,
+      email: players.email,
+      platformAdmin: platformAdminSql,
     })
     .from(players)
     .where(
@@ -29,6 +33,16 @@ export async function getAskedPlayers(clubId: number) {
           .where(eq(asked.clubId, clubId)),
       ),
     );
+}
+
+export async function getOptedOutPlayerIds(
+  clubId: number,
+): Promise<Set<string>> {
+  const optOuts = await db
+    .select({ playerId: availabilityEmailOptOuts.playerId })
+    .from(availabilityEmailOptOuts)
+    .where(eq(availabilityEmailOptOuts.clubId, clubId));
+  return new Set(optOuts.map(({ playerId }) => playerId));
 }
 
 export function clubsAskingPlayers() {

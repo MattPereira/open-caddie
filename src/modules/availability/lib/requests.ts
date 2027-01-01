@@ -25,6 +25,10 @@ export async function findRequest(requestId: number) {
   };
 }
 
+export function availabilityPath(request: { id: number; clubHandle: string }) {
+  return `/clubs/${request.clubHandle}/availability/${request.id}`;
+}
+
 export function currentRequests(today: Date) {
   return db
     .select({

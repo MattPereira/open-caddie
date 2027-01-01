@@ -8,6 +8,10 @@ import { required } from "@/lib/required";
 import type { AskedPlayer } from "@/modules/availability/server";
 import { AskedPlayersPanel } from "./asked-players-panel";
 
+vi.mock("@/app/(app)/clubs/actions", () => ({
+  remindUnansweredPlayers: vi.fn(),
+}));
+
 const asked = (
   name: string,
   overrides: Partial<AskedPlayer> = {},
@@ -40,6 +44,7 @@ const show = (...players: AskedPlayer[]) =>
   act(() =>
     root.render(
       <AskedPlayersPanel
+        requestId={7}
         requestPath="/clubs/a/availability/7"
         players={players}
       />,
@@ -96,4 +101,13 @@ it("links to answering for each Player, and Home", () => {
     ["Answer for Al", "/clubs/a/availability/7/players/al"],
     ["Go to Home", "/"],
   ]);
+});
+
+it("offers the reminder only while somebody hasn't answered", () => {
+  const buttons = () =>
+    [...document.querySelectorAll("button")].map((b) => b.textContent);
+  show(asked("Ron"), asked("Al", { hasAnswered: true }));
+  expect(buttons()).toEqual(["Remind those who haven't answered"]);
+  show(asked("Al", { hasAnswered: true }));
+  expect(buttons()).toEqual([]);
 });

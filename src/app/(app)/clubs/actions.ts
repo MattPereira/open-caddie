@@ -1,5 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+
 import { getPlayerToday } from "@/lib/dates/server";
 import { handleFromName } from "@/lib/handle";
 import * as availability from "@/modules/availability/server";
@@ -9,11 +12,13 @@ import {
   AnswerForPlayerSchema,
   AvailabilityAnswerSchema,
   AvailabilityEmailOptOutSchema,
+  AvailabilityRequestSchema,
   ClubCreateSchema,
   ClubMembershipSchema,
   ClubWriteSchema,
 } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
+import { getRequestOrigin } from "../_lib/request-origin";
 
 export const createClub = authedAction(
   ClubCreateSchema,
@@ -73,3 +78,51 @@ export const setAvailabilityEmailOptOut = authedAction(
       await availability.setAvailabilityEmailOptOut(actor.id, values),
     ),
 );
+
+export const sendAvailabilityRequest = authedAction(
+  AvailabilityRequestSchema,
+  async (actor, values) => {
+    const origin = await getRequestOrigin();
+    if (!origin.ok) return origin;
+    return openIfSent(
+      await availability.sendAvailabilityRequest(actor.id, values, {
+        today: await getPlayerToday(),
+        origin: origin.origin,
+      }),
+    );
+  },
+);
+
+export const emailPlayersNotYetEmailed = authedAction(
+  AvailabilityAnswerSchema.shape.requestId,
+  async (actor, requestId) => {
+    const origin = await getRequestOrigin();
+    if (!origin.ok) return origin;
+    return openIfSent(
+      await availability.emailPlayersNotYetEmailed(actor.id, requestId, {
+        today: await getPlayerToday(),
+        origin: origin.origin,
+      }),
+    );
+  },
+);
+
+export const remindUnansweredPlayers = authedAction(
+  AvailabilityAnswerSchema.shape.requestId,
+  async (actor, requestId) => {
+    const origin = await getRequestOrigin();
+    if (!origin.ok) return origin;
+    const result = await availability.remindUnansweredPlayers(
+      actor.id,
+      requestId,
+      { today: await getPlayerToday(), origin: origin.origin },
+    );
+    refresh();
+    return result;
+  },
+);
+
+function openIfSent(result: availability.SendResult) {
+  if (result.ok) redirect(result.path);
+  return result;
+}

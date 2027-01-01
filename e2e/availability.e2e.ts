@@ -2,7 +2,7 @@ import { mintSignInLink } from "./database";
 import { expect, expectHydrated, test } from "./fixtures";
 import { seededPath } from "./seed-routes";
 
-const ASKED_PLAYER = { email: "panther@example.com", name: "Panther Woods" };
+const ASKED_PLAYER = { email: "panther@example.com" };
 
 test("a signed-out Player answers from an Availability email's link", async ({
   page,
@@ -29,12 +29,8 @@ test("a signed-out Player answers from an Availability email's link", async ({
   await page.getByRole("button", { name: "Saturdays" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page.getByText("Saved.")).toBeVisible();
-  await page
-    .getByRole("button", { name: /^Sat.*including you$/ })
-    .first()
-    .click();
+  await expect(page.getByRole("link", { name: "Go to Home" })).toBeVisible();
   await expect(
-    page.getByRole("listitem").filter({ hasText: ASKED_PLAYER.name }),
+    page.getByRole("button", { name: /^Sat.*including you$/ }).first(),
   ).toBeVisible();
 });

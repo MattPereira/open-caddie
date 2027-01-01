@@ -8,7 +8,7 @@ import { required } from "@/lib/required";
 import { pathWithSearchParams } from "@/lib/search-params";
 import { displayName } from "@/modules/players";
 import { requirePlatformAdmin } from "@/modules/players/server";
-import { getAskedPlayers } from "./asked-players";
+import { getEmailRecipients } from "./asked-players";
 import { deliver } from "./delivery";
 import { availabilityEmail } from "./email-text";
 import { getAvailabilityRequest, type AskedPlayer } from "./reads";
@@ -105,7 +105,7 @@ async function emailAskedPlayers(
   const found = await findRequest(requestId);
   if (!found) return { ok: false, error: "Availability Request not found." };
 
-  const [[storedClub], view, contacts] = await Promise.all([
+  const [[storedClub], view, emailable] = await Promise.all([
     db
       .select({ name: clubs.name, handle: clubs.handle })
       .from(clubs)
@@ -115,7 +115,7 @@ async function emailAskedPlayers(
       viewerId: sender.id,
       today,
     }),
-    getAskedPlayers(found.clubId),
+    getEmailRecipients(found.clubId),
   ]);
   const club = required(storedClub, "the request's Club");
   const { days, askedPlayers } = required(view, "the Availability Request");
@@ -129,11 +129,10 @@ async function emailAskedPlayers(
       player,
     ]),
   );
-  const recipients = contacts.flatMap((contact) => {
-    const status = statuses.get(contact.playerId);
-    const to = contact.email?.trim();
-    return to && status && !status.hasOptedOut && isIncluded(status)
-      ? [{ ...contact, to, isReminder: status.isEmailed }]
+  const recipients = emailable.recipients.flatMap((recipient) => {
+    const status = statuses.get(recipient.playerId);
+    return status && isIncluded(status)
+      ? [{ ...recipient, isReminder: status.isEmailed }]
       : [];
   });
 

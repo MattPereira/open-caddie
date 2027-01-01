@@ -13,6 +13,7 @@ import { hasPlatformAdminRole } from "@/modules/players/server";
 import {
   clubsAskingPlayers,
   getAskedPlayers,
+  getEmailRecipients,
   getOptedOutPlayerIds,
 } from "./asked-players";
 import { upcomingWeekendDays } from "./days";
@@ -161,17 +162,13 @@ export async function getAvailabilitySendPlan(
   today: Date,
 ) {
   if (!(await hasPlatformAdminRole(viewerId))) return null;
-  const [asked, optedOut] = await Promise.all([
-    getAskedPlayers(clubId),
-    getOptedOutPlayerIds(clubId),
-  ]);
-  const optedIn = asked.filter(({ playerId }) => !optedOut.has(playerId));
-  const emailedCount = optedIn.filter(({ email }) => email?.trim()).length;
+  const { recipients, optedOutCount, noEmailCount } =
+    await getEmailRecipients(clubId);
   return {
     days: upcomingWeekendDays(today),
-    emailedCount,
-    optedOutCount: asked.length - optedIn.length,
-    noEmailCount: optedIn.length - emailedCount,
+    emailedCount: recipients.length,
+    optedOutCount,
+    noEmailCount,
   };
 }
 

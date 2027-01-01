@@ -35,6 +35,23 @@ export async function getAskedPlayers(clubId: number) {
     );
 }
 
+export async function getEmailRecipients(clubId: number) {
+  const [asked, optedOut] = await Promise.all([
+    getAskedPlayers(clubId),
+    getOptedOutPlayerIds(clubId),
+  ]);
+  const optedIn = asked.filter(({ playerId }) => !optedOut.has(playerId));
+  const recipients = optedIn.flatMap((player) => {
+    const to = player.email?.trim();
+    return to ? [{ ...player, to }] : [];
+  });
+  return {
+    recipients,
+    optedOutCount: asked.length - optedIn.length,
+    noEmailCount: optedIn.length - recipients.length,
+  };
+}
+
 export async function getOptedOutPlayerIds(
   clubId: number,
 ): Promise<Set<string>> {

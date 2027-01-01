@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { PageContent } from "@/components/layout/page-content";
 import { AnswerForPlayer } from "../../_components/answer-for-player";
-import { ASKED_PLAYERS_ID, loadRequest } from "../../_lib/load-request";
+import { PLAYERS_TAB } from "../../_components/request-tabs";
+import { loadRequest } from "../../_lib/load-request";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function AnswerForPlayerPage({
   params: Promise<{ handle: string; requestId: string; playerId: string }>;
 }) {
   const { playerId, ...requestParams } = await params;
-  const { request, requestPath } = await loadRequest(requestParams);
+  const { club, request, requestPath } = await loadRequest(requestParams);
   const { id, days, askedPlayers } = request;
   const player = askedPlayers?.find((asked) => asked.playerId === playerId);
   if (!player) notFound();
@@ -25,10 +26,11 @@ export default async function AnswerForPlayerPage({
     <PageContent className="max-w-xl text-lg">
       <AnswerForPlayer
         key={playerId}
+        clubId={club.id}
         requestId={id}
         days={days}
         player={player}
-        returnPath={`${requestPath}#${ASKED_PLAYERS_ID}`}
+        returnPath={`${requestPath}?tab=${PLAYERS_TAB}`}
       />
     </PageContent>
   );

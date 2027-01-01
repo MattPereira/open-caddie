@@ -12,6 +12,8 @@ import type { AvailabilityRequestView } from "@/modules/availability/server";
 export type RequestDay = AvailabilityRequestView["days"][number];
 export type GridRequest = Omit<AvailabilityRequestView, "askedPlayers">;
 
+export const HOME = { href: "/", label: "Go to Home" };
+
 export function BottomBar({ children }: { children: React.ReactNode }) {
   return (
     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background px-4 py-3 sm:-mx-px sm:px-px">

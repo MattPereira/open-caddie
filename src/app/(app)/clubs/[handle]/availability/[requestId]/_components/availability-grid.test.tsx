@@ -299,27 +299,3 @@ describe("who can play", () => {
     expect(findButton("Save")).toBeUndefined();
   });
 });
-
-it.each([
-  ["an asked Player", REQUEST.viewer],
-  ["anyone else", null],
-])("keeps the bottom button under what the page adds for %s", (_, viewer) => {
-  act(() =>
-    root.render(
-      <AvailabilityGrid
-        clubName="Mulligan Mafia"
-        request={{
-          ...REQUEST,
-          viewer: viewer && { ...viewer, hasAnswered: true },
-        }}
-      >
-        <p id="added">Added</p>
-      </AvailabilityGrid>,
-    ),
-  );
-  const added = required(document.querySelector("#added"), "added");
-  expect(
-    added.compareDocumentPosition(required(homeLink(), "Home")) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-});

@@ -12,7 +12,10 @@ const { answerForPlayer, push } = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
-vi.mock("@/app/(app)/clubs/actions", () => ({ answerForPlayer }));
+vi.mock("@/app/(app)/clubs/actions", () => ({
+  answerForPlayer,
+  setAvailabilityEmailOptOut: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
   useRouter: () => ({ push }),
@@ -22,6 +25,14 @@ let root: Root;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -40,6 +51,7 @@ const show = ({ hasAnswered = false } = {}) =>
   act(() =>
     root.render(
       <AnswerForPlayer
+        clubId={3}
         requestId={7}
         days={[
           { day: "2027-01-09", canPlay: [] },
@@ -53,13 +65,14 @@ const show = ({ hasAnswered = false } = {}) =>
           isEmailed: false,
           hasOptedOut: false,
         }}
-        returnPath="/back#asked-players"
+        returnPath="/back?tab=players"
       />,
     ),
   );
 
 const text = () => document.body.textContent;
-const backLink = () => document.querySelector('a[href="/back#asked-players"]');
+const wayBack = () =>
+  document.querySelector('a[href="/back?tab=players"]')?.textContent;
 const button = (name: string) =>
   required(
     [...document.querySelectorAll("button")].find((b) =>
@@ -75,6 +88,8 @@ it("names the Player, starts from their days, saves for them and goes back", asy
     "Ron Becker's Availability",
   );
   expect(text()).toContain("Tap the days they can play.");
+  expect(wayBack()).toBe("Cancel");
+  expect(document.querySelector("[role=switch]")).not.toBeNull();
   expect(button("Sunday, January 10").ariaLabel).toBe(
     "Sunday, January 10, 1 can play, including Ron Becker",
   );
@@ -87,13 +102,13 @@ it("names the Player, starts from their days, saves for them and goes back", asy
     playerId: "ron",
     canPlayDays: ["2027-01-09"],
   });
-  expect(push).toHaveBeenCalledExactlyOnceWith("/back#asked-players");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/back?tab=players");
 });
 
 it("saves that they can't play any day", async () => {
   answerForPlayer.mockResolvedValue({ ok: true });
   await press("Sunday, January 10");
-  await press("They can't play any of these");
+  await press("Can't play any of these");
   expect(answerForPlayer).toHaveBeenCalledWith(
     expect.objectContaining({ canPlayDays: [] }),
   );
@@ -110,10 +125,10 @@ it("stays with a message when the answer is refused", async () => {
 
 it("offers the way back instead of Save while the picks match a saved answer", async () => {
   show({ hasAnswered: true });
-  expect(backLink()).not.toBeNull();
+  expect(wayBack()).toBe("Go back");
   expect(text()).not.toContain("Tap the days they can play.");
 
   await press("Saturday, January 9");
-  expect(backLink()).toBeNull();
+  expect(wayBack()).toBe("Cancel");
   expect(button("Save").disabled).toBe(false);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function AnswerDays({
   player,
   wording,
   leave,
+  canCancel = false,
   saveAnswer,
   onSaved,
   children,
@@ -33,6 +35,7 @@ export function AnswerDays({
     playerLabel: string;
   };
   leave: { href: string; label: string };
+  canCancel?: boolean;
   saveAnswer: (
     canPlayDays: string[],
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -117,16 +120,23 @@ export function AnswerDays({
         {isSaved ? (
           <LeaveButton {...leave} takesFocus={isJustSaved} />
         ) : (
-          <Button
-            size="2xl"
-            variant={picked.length === 0 ? "outline" : "default"}
-            className="whitespace-normal"
-            disabled={isPending}
-            onClick={save}
-          >
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            {picked.length === 0 ? wording.noneOfThese : "Save"}
-          </Button>
+          <div className="flex gap-2">
+            {canCancel ? (
+              <Button asChild size="2xl" variant="ghost">
+                <Link href={leave.href}>Cancel</Link>
+              </Button>
+            ) : null}
+            <Button
+              size="2xl"
+              variant={picked.length === 0 ? "outline" : "default"}
+              className="flex-1 whitespace-normal"
+              disabled={isPending}
+              onClick={save}
+            >
+              {isPending ? <Spinner data-icon="inline-start" /> : null}
+              {picked.length === 0 ? wording.noneOfThese : "Save"}
+            </Button>
+          </div>
         )}
         <FieldError
           className="text-base"

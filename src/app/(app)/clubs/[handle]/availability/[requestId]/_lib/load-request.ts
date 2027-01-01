@@ -5,8 +5,6 @@ import { getAvailabilityRequest } from "@/modules/availability/server";
 import { getClubByHandle } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
 
-export const ASKED_PLAYERS_ID = "asked-players";
-
 export async function loadRequest(params: {
   handle: string;
   requestId: string;

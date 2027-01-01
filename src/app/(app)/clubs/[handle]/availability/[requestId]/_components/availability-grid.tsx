@@ -12,22 +12,19 @@ import { fullestDay, headcount, monthsOf } from "@/modules/availability";
 import { AnswerDays } from "./answer-days";
 import {
   BottomBar,
+  HOME,
   LeaveButton,
   playersText,
   type GridRequest,
   type RequestDay,
 } from "./day-grid";
 
-const HOME = { href: "/", label: "Go to Home" };
-
 export function AvailabilityGrid({
   clubName,
   request,
-  children,
 }: {
   clubName: string;
   request: GridRequest;
-  children?: React.ReactNode;
 }) {
   const { viewer } = request;
   return viewer ? (
@@ -49,7 +46,6 @@ export function AvailabilityGrid({
         <h2 className="text-xl font-semibold">Who can play</h2>
         <WhoCanPlay request={request} />
       </section>
-      {children}
     </AnswerDays>
   ) : (
     <>
@@ -60,7 +56,6 @@ export function AvailabilityGrid({
       <p>
         Only {clubName}&apos;s Club Members and past Guests can add their days.
       </p>
-      {children}
       <BottomBar>
         <LeaveButton {...HOME} />
       </BottomBar>

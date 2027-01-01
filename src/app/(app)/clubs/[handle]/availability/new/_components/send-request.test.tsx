@@ -96,6 +96,7 @@ it("says how many will be emailed, and who won't be and why", () => {
 it("removes a day and adds another Saturday or Sunday, then sends them", async () => {
   actions.sendAvailabilityRequest.mockResolvedValue({ ok: false, error: "x" });
   show();
+  expect(text()).toContain("Jan 9");
   await press("Remove Saturday, January 9");
   expect(removable()).toEqual(["Sunday, January 10"]);
 

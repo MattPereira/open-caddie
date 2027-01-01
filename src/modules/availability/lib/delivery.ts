@@ -37,7 +37,7 @@ export async function deliver(emails: Addressed[]): Promise<Delivery> {
   }
   return {
     accepted,
-    refusal: refusals.size > 0 ? [...refusals].join(" ") : null,
+    refusal: [...refusals].join(" ") || null,
   };
 }
 

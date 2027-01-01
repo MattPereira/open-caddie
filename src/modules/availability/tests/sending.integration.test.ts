@@ -283,6 +283,27 @@ describe("Sending an Availability Request", () => {
     expect(await sentRows()).toEqual(rowsFor(ron, al, zoe));
   });
 
+  it("shows each different reason once, within a batch and across batches", async () => {
+    await addMembers(99);
+    fetch.mockImplementation(async (_url, init) => {
+      if (fetch.mock.calls.length > 1)
+        return Response.json({ message: QUOTA }, { status: 429 });
+      const posted: Posted[] = JSON.parse(String(init?.body));
+      return Response.json({
+        data: posted.slice(3).map(({ to }) => ({ id: `re_${to}` })),
+        errors: ["Bad.", "Worse.", "Bad."].map((message, index) => ({
+          index,
+          message,
+        })),
+      });
+    });
+
+    expect(await send()).toMatchObject({
+      error: `4 of 101 emails weren't confirmed as sent. Resend's error: Bad. Worse. Resend's error: ${QUOTA}`,
+    });
+    expect(await sentRows()).toHaveLength(97);
+  });
+
   it("shows a refusal that isn't JSON as Resend wrote it", async () => {
     resendRefuses("Bad gateway");
     expect(await send()).toMatchObject({

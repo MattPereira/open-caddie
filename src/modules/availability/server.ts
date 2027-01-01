@@ -10,9 +10,13 @@ export {
   type PlayerAvailabilityRequest,
 } from "./lib/reads";
 export {
+  emailPlayersNotYetEmailed,
+  remindUnansweredPlayers,
+  type SendResult,
+} from "./lib/sending-writes";
+export {
   answerAvailabilityRequest,
   answerForPlayer,
-  /** @internal The seed and tests create Availability Requests through it. */
   createAvailabilityRequest,
   /** @internal The seed and tests record sent emails through it. */
   recordAvailabilityEmails,

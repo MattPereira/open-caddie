@@ -2,13 +2,17 @@ import { useId } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { planFirstEmails } from "@/modules/availability";
 import type { AskedPlayer } from "@/modules/availability/server";
-import { HomeBar } from "./day-grid";
+import { EmailPlayers } from "./email-players";
+import { HomeBar } from "../../_components/day-grid";
 
 export function AskedPlayersPanel({
+  requestId,
   requestPath,
   players,
 }: {
+  requestId: number;
   requestPath: string;
   players: AskedPlayer[];
 }) {
@@ -18,6 +22,9 @@ export function AskedPlayersPanel({
   return (
     <>
       <h1 className="sr-only">Players asked</h1>
+      {unanswered.length > 0 ? (
+        <EmailPlayers requestId={requestId} plan={planFirstEmails(players)} />
+      ) : null}
       <PlayerGroup
         heading={`${unanswered.length} ${unanswered.length === 1 ? "hasn't" : "haven't"} answered`}
         requestPath={requestPath}

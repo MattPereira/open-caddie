@@ -1,5 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+
 import { getPlayerToday } from "@/lib/dates/server";
 import { handleFromName } from "@/lib/handle";
 import * as availability from "@/modules/availability/server";
@@ -9,11 +12,13 @@ import {
   AnswerForPlayerSchema,
   AvailabilityAnswerSchema,
   AvailabilityEmailOptOutSchema,
+  AvailabilityRequestSchema,
   ClubCreateSchema,
   ClubMembershipSchema,
   ClubWriteSchema,
 } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
+import { getRequestOrigin } from "../_lib/request-origin";
 
 export const createClub = authedAction(
   ClubCreateSchema,
@@ -73,3 +78,43 @@ export const setAvailabilityEmailOptOut = authedAction(
       await availability.setAvailabilityEmailOptOut(actor.id, values),
     ),
 );
+
+export const createAvailabilityRequest = authedAction(
+  AvailabilityRequestSchema,
+  async (actor, values) => {
+    const created = await availability.createAvailabilityRequest(
+      actor.id,
+      values,
+      await getPlayerToday(),
+    );
+    if (created.ok) redirect(created.path);
+    return created;
+  },
+);
+
+export const emailPlayersNotYetEmailed = authedAction(
+  AvailabilityAnswerSchema.shape.requestId,
+  (actor, requestId) =>
+    emailFromHere(availability.emailPlayersNotYetEmailed, actor.id, requestId),
+);
+
+export const remindUnansweredPlayers = authedAction(
+  AvailabilityAnswerSchema.shape.requestId,
+  (actor, requestId) =>
+    emailFromHere(availability.remindUnansweredPlayers, actor.id, requestId),
+);
+
+async function emailFromHere(
+  email: typeof availability.remindUnansweredPlayers,
+  actorId: string,
+  requestId: number,
+) {
+  const origin = await getRequestOrigin();
+  if (!origin.ok) return origin;
+  const result = await email(actorId, requestId, {
+    today: await getPlayerToday(),
+    origin: origin.origin,
+  });
+  refresh();
+  return result;
+}

@@ -42,6 +42,11 @@ export const AvailabilityAnswerSchema = z.object({
   canPlayDays: z.array(z.iso.date()),
 });
 
+export const AvailabilityRequestSchema = z.object({
+  clubId: ClubMembershipSchema.shape.clubId,
+  days: AvailabilityAnswerSchema.shape.canPlayDays,
+});
+
 export const AnswerForPlayerSchema = AvailabilityAnswerSchema.extend({
   playerId: ClubMembershipSchema.shape.playerId,
 });

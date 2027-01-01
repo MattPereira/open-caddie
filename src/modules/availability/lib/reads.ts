@@ -3,7 +3,6 @@ import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   availabilities,
-  availabilityEmailOptOuts,
   availabilityEmails,
   availabilityRequestDays,
   clubs,
@@ -11,7 +10,12 @@ import {
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { displayName } from "@/modules/players";
 import { hasPlatformAdminRole } from "@/modules/players/server";
-import { clubsAskingPlayers, getAskedPlayers } from "./asked-players";
+import {
+  clubsAskingPlayers,
+  emailAddressOf,
+  getAskedPlayers,
+  getOptedOutPlayerIds,
+} from "./asked-players";
 import { currentRequests, daysStillToCome, findRequest } from "./requests";
 
 export type AvailabilityRequestView = NonNullable<
@@ -112,6 +116,7 @@ export async function getAvailabilityRequest(
       return {
         playerId: player.playerId,
         name: displayName(player),
+        hasEmail: emailAddressOf(player) !== null,
         canPlayDays: own.filter((a) => a.canPlay).map((a) => a.day),
         hasAnswered: openDays.length > 0 && own.length === openDays.length,
       };
@@ -139,11 +144,12 @@ export async function getAvailabilityRequest(
     askedPlayers:
       emails &&
       asked
-        .map(({ playerId, name, hasAnswered, canPlayDays }) => ({
+        .map(({ playerId, name, hasEmail, hasAnswered, canPlayDays }) => ({
           playerId,
           name,
           hasAnswered,
           canPlayDays,
+          hasEmail,
           isEmailed: emails.sentTo.has(playerId),
           hasOptedOut: emails.optedOut.has(playerId),
         }))
@@ -156,19 +162,16 @@ async function getEmailsForPlatformAdmin(
   request: { id: number; clubId: number },
 ) {
   if (!viewerId || !(await hasPlatformAdminRole(viewerId))) return null;
-  const [sent, optOuts] = await Promise.all([
+  const [sent, optedOut] = await Promise.all([
     db
       .select({ playerId: availabilityEmails.playerId })
       .from(availabilityEmails)
       .where(eq(availabilityEmails.requestId, request.id)),
-    db
-      .select({ playerId: availabilityEmailOptOuts.playerId })
-      .from(availabilityEmailOptOuts)
-      .where(eq(availabilityEmailOptOuts.clubId, request.clubId)),
+    getOptedOutPlayerIds(request.clubId),
   ]);
   return {
     sentTo: new Set(sent.map(({ playerId }) => playerId)),
-    optedOut: new Set(optOuts.map(({ playerId }) => playerId)),
+    optedOut,
   };
 }
 

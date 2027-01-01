@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sendSignInLink, startViewingAsPlayer } from "@/auth";
 import { removePasskey as removeStoredPasskey } from "@/lib/auth/passkeys";
@@ -10,6 +9,7 @@ import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as players from "@/modules/players/server";
 import { PlayerFormSchema, PlayerUpdateSchema } from "./schema";
 import { refreshIfOk } from "../_lib/refresh";
+import { getRequestOrigin } from "../_lib/request-origin";
 
 export const createPlayer = players.authedAction(
   PlayerFormSchema,
@@ -57,14 +57,9 @@ export const createPlayerSignInLink = players.authedAction(
     );
     if (!admin.ok) return admin;
 
-    const headerList = await headers();
-    const host = headerList.get("host");
-    if (!host) {
-      return { ok: false as const, error: "Could not determine the app URL." };
-    }
-    const protocol = host.startsWith("localhost") ? "http" : "https";
-
-    return createSignInLink({ playerId: id, origin: `${protocol}://${host}` });
+    const origin = await getRequestOrigin();
+    if (!origin.ok) return origin;
+    return createSignInLink({ playerId: id, origin: origin.origin });
   },
 );
 

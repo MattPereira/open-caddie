@@ -8,6 +8,11 @@ import { required } from "@/lib/required";
 import type { AskedPlayer } from "@/modules/availability/server";
 import { AskedPlayersPanel } from "./asked-players-panel";
 
+vi.mock("@/app/(app)/clubs/actions", () => ({
+  emailPlayersNotYetEmailed: vi.fn(),
+  remindUnansweredPlayers: vi.fn(),
+}));
+
 const asked = (
   name: string,
   overrides: Partial<AskedPlayer> = {},
@@ -16,6 +21,7 @@ const asked = (
   name,
   hasAnswered: false,
   canPlayDays: [],
+  hasEmail: true,
   isEmailed: true,
   hasOptedOut: false,
   ...overrides,
@@ -40,6 +46,7 @@ const show = (...players: AskedPlayer[]) =>
   act(() =>
     root.render(
       <AskedPlayersPanel
+        requestId={7}
         requestPath="/clubs/a/availability/7"
         players={players}
       />,
@@ -96,4 +103,30 @@ it("links to answering for each Player, and Home", () => {
     ["Answer for Al", "/clubs/a/availability/7/players/al"],
     ["Go to Home", "/"],
   ]);
+});
+
+const buttons = () =>
+  [...document.querySelectorAll("button")].map((b) => b.textContent);
+
+it("offers the first email until it has reached everyone it can, then the reminder", () => {
+  const ron = asked("Ron", { isEmailed: false });
+  const al = asked("Al", { isEmailed: false });
+  const noEmail = asked("Jon", { isEmailed: false, hasEmail: false });
+  const optedOut = asked("Bev", { isEmailed: false, hasOptedOut: true });
+  show(ron, al, noEmail, optedOut);
+  expect(buttons()).toEqual(["Email 2 Players"]);
+  show({ ...ron, isEmailed: true }, al, noEmail, optedOut);
+  expect(buttons()).toEqual(["Email 1 Player"]);
+  show(
+    { ...ron, isEmailed: true },
+    { ...al, hasAnswered: true },
+    noEmail,
+    optedOut,
+  );
+  expect(buttons()).toEqual(["Remind those who haven't answered"]);
+});
+
+it("offers no email once everybody has answered", () => {
+  show(asked("Al", { hasAnswered: true }));
+  expect(buttons()).toEqual([]);
 });

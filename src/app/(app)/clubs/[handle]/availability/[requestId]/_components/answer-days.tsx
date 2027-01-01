@@ -14,7 +14,7 @@ import {
   LeaveButton,
   Weekends,
   type RequestDay,
-} from "./day-grid";
+} from "../../_components/day-grid";
 
 export function AnswerDays({
   days,

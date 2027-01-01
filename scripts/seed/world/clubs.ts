@@ -1,6 +1,6 @@
 import { parseDateOnly } from "@/lib/dates";
 import { required } from "@/lib/required";
-import { isWeekendDay } from "@/modules/availability";
+import { upcomingWeekendDays } from "@/modules/availability";
 import {
   answerAvailabilityRequest,
   createAvailabilityRequest,
@@ -129,9 +129,7 @@ async function seedAvailabilityRequest(
     club.handle,
   );
   const today = parseDateOnly(dateFromToday(0));
-  const days = Array.from({ length: 28 }, (_, index) =>
-    dateFromToday(index + 1),
-  ).filter(isWeekendDay);
+  const days = upcomingWeekendDays(today);
   const { id: requestId } = ok(
     await createAvailabilityRequest(adminId, { clubId, days }, today),
     `${club.handle} Availability Request`,

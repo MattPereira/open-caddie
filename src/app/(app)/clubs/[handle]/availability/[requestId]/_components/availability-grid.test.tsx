@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
 import { AvailabilityGrid } from "./availability-grid";
-import type { GridRequest } from "./day-grid";
+import type { GridRequest } from "../../_components/day-grid";
 
 const { answerAvailabilityRequest } = vi.hoisted(() => ({
   answerAvailabilityRequest: vi.fn(),

@@ -378,6 +378,17 @@ describe("Availability", () => {
         TODAY,
       );
 
+    it("gives the new request's page", async () => {
+      const created = await create([SAT_9]);
+      expect(created).toEqual({
+        ok: true,
+        id: expect.any(Number),
+        path: expect.stringMatching(
+          new RegExp(`^/clubs/${club.handle}/availability/\\d+$`),
+        ),
+      });
+    });
+
     it("asks about a repeated day once", async () => {
       const id = await request([SAT_9, SAT_9]);
       expect((await view(id)).days).toHaveLength(1);
@@ -386,7 +397,7 @@ describe("Availability", () => {
     it("refuses anyone but a Platform Admin", async () => {
       expect(await create([SAT_9], { by: ron.id })).toEqual({
         ok: false,
-        error: "Only Platform Admins can send Availability Requests.",
+        error: "Only Platform Admins can create Availability Requests.",
       });
     });
 

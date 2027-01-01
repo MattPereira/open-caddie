@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { parseDateOnly } from "@/lib/dates";
 import {
   fullestDay,
   groupIntoWeekends,
   headcount,
   isWeekendDay,
   monthsOf,
+  upcomingWeekendDays,
 } from "../index";
 
 const day = (iso: string, ...playerIds: string[]) => ({
@@ -14,6 +16,23 @@ const day = (iso: string, ...playerIds: string[]) => ({
 });
 
 describe("days", () => {
+  it("prefills the 8 Saturdays and Sundays after today, even on a Saturday", () => {
+    expect(upcomingWeekendDays(parseDateOnly("2027-01-05"))).toEqual([
+      "2027-01-09",
+      "2027-01-10",
+      "2027-01-16",
+      "2027-01-17",
+      "2027-01-23",
+      "2027-01-24",
+      "2027-01-30",
+      "2027-01-31",
+    ]);
+    const fromSaturday = upcomingWeekendDays(parseDateOnly("2027-01-09"));
+    expect(fromSaturday).toHaveLength(8);
+    expect(fromSaturday[0]).toBe("2027-01-10");
+    expect(fromSaturday[7]).toBe("2027-02-06");
+  });
+
   it("counts only Saturdays and Sundays as weekend days", () => {
     expect(
       ["2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"].map(
@@ -64,6 +83,9 @@ describe("days", () => {
     expect(monthsOf([day("2027-01-09"), day("2027-01-10")])).toBe("January");
     expect(monthsOf([day("2027-01-31"), day("2027-02-06")])).toBe(
       "January and February",
+    );
+    expect(monthsOf([day("2027-01-31"), day("2027-02-06")], "or")).toBe(
+      "January or February",
     );
   });
 });

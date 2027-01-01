@@ -59,6 +59,19 @@ export async function createSignInLinkForEmail({
   return mintLink(normalized, origin);
 }
 
+export async function mintSignInToken(
+  email: string,
+  lifetimeSeconds: number,
+): Promise<string> {
+  const token = generateRandomString(32, "a-z", "A-Z");
+  await db.insert(authVerifications).values({
+    identifier: `magic-link:${await hashTokenAsMagicLink(token)}`,
+    value: JSON.stringify({ type: "magic-link", email: normalizeEmail(email) }),
+    expiresAt: new Date(Date.now() + lifetimeSeconds * 1000),
+  });
+  return token;
+}
+
 async function mintLink(
   email: string,
   origin: string,
@@ -67,12 +80,7 @@ async function mintLink(
     return { ok: false, error: "AUTH_SECRET is not set." };
   }
 
-  const token = generateRandomString(32, "a-z", "A-Z");
-  await db.insert(authVerifications).values({
-    identifier: `magic-link:${await hashTokenAsMagicLink(token)}`,
-    value: JSON.stringify({ type: "magic-link", email }),
-    expiresAt: new Date(Date.now() + SIGN_IN_LINK_SECONDS * 1000),
-  });
+  const token = await mintSignInToken(email, SIGN_IN_LINK_SECONDS);
 
   const url = new URL("/api/auth/magic-link/verify", origin);
   url.searchParams.set("token", token);

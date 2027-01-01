@@ -27,6 +27,7 @@ export default async function AvailabilityPage({
           manage={
             askedPlayers ? (
               <AskedPlayersPanel
+                requestId={request.id}
                 requestPath={requestPath}
                 players={askedPlayers}
               />

@@ -2,7 +2,10 @@ export {
   fullestDay,
   groupIntoWeekends,
   headcount,
-  /** @internal The seed picks its days with it. */
   isWeekendDay,
   monthsOf,
+  upcomingWeekendDays,
 } from "./lib/days";
+export { planFirstEmails, type EmailPlan } from "./lib/email-plan";
+/** @internal Unit tests check the email's wording through it. */
+export { availabilityEmail } from "./lib/email-text";

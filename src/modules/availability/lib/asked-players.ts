@@ -40,16 +40,14 @@ export async function getEmailRecipients(clubId: number) {
     getAskedPlayers(clubId),
     getOptedOutPlayerIds(clubId),
   ]);
-  const optedIn = asked.filter(({ playerId }) => !optedOut.has(playerId));
-  const recipients = optedIn.flatMap((player) => {
-    const to = player.email?.trim();
-    return to ? [{ ...player, to }] : [];
+  return asked.flatMap((player) => {
+    const to = emailAddressOf(player);
+    return to && !optedOut.has(player.playerId) ? [{ ...player, to }] : [];
   });
-  return {
-    recipients,
-    optedOutCount: asked.length - optedIn.length,
-    noEmailCount: optedIn.length - recipients.length,
-  };
+}
+
+export function emailAddressOf(player: { email: string | null }) {
+  return player.email?.trim() || null;
 }
 
 export async function getOptedOutPlayerIds(

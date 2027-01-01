@@ -1,7 +1,11 @@
 import { asc, eq, gte, max } from "drizzle-orm";
 
 import { db } from "@/db";
-import { availabilityRequestDays, availabilityRequests } from "@/db/schema";
+import {
+  availabilityRequestDays,
+  availabilityRequests,
+  clubs,
+} from "@/db/schema";
 import { toIsoDate } from "@/lib/dates";
 
 export async function findRequest(requestId: number) {
@@ -27,6 +31,16 @@ export async function findRequest(requestId: number) {
 
 export function availabilityPath(request: { id: number; clubHandle: string }) {
   return `/clubs/${request.clubHandle}/availability/${request.id}`;
+}
+
+export async function findAvailabilityPath(requestId: number) {
+  const [found] = await db
+    .select({ id: availabilityRequests.id, clubHandle: clubs.handle })
+    .from(availabilityRequests)
+    .innerJoin(clubs, eq(clubs.id, availabilityRequests.clubId))
+    .where(eq(availabilityRequests.id, requestId))
+    .limit(1);
+  return found ? availabilityPath(found) : null;
 }
 
 export function currentRequests(today: Date) {

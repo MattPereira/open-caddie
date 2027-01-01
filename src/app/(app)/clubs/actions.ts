@@ -79,61 +79,42 @@ export const setAvailabilityEmailOptOut = authedAction(
     ),
 );
 
-export const sendAvailabilityRequest = authedAction(
+export const createAvailabilityRequest = authedAction(
   AvailabilityRequestSchema,
   async (actor, values) => {
-    const from = await sendingFromHere();
-    if (!from.ok) return from;
-    return openIfSent(
-      await availability.sendAvailabilityRequest(
-        actor.id,
-        values,
-        from.sending,
-      ),
+    const created = await availability.createAvailabilityRequest(
+      actor.id,
+      values,
+      await getPlayerToday(),
     );
+    if (created.ok) redirect(created.path);
+    return created;
   },
 );
 
 export const emailPlayersNotYetEmailed = authedAction(
   AvailabilityAnswerSchema.shape.requestId,
-  async (actor, requestId) => {
-    const from = await sendingFromHere();
-    if (!from.ok) return from;
-    return openIfSent(
-      await availability.emailPlayersNotYetEmailed(
-        actor.id,
-        requestId,
-        from.sending,
-      ),
-    );
-  },
+  (actor, requestId) =>
+    emailFromHere(availability.emailPlayersNotYetEmailed, actor.id, requestId),
 );
 
 export const remindUnansweredPlayers = authedAction(
   AvailabilityAnswerSchema.shape.requestId,
-  async (actor, requestId) => {
-    const from = await sendingFromHere();
-    if (!from.ok) return from;
-    const result = await availability.remindUnansweredPlayers(
-      actor.id,
-      requestId,
-      from.sending,
-    );
-    refresh();
-    return result;
-  },
+  (actor, requestId) =>
+    emailFromHere(availability.remindUnansweredPlayers, actor.id, requestId),
 );
 
-async function sendingFromHere() {
+async function emailFromHere(
+  email: typeof availability.remindUnansweredPlayers,
+  actorId: string,
+  requestId: number,
+) {
   const origin = await getRequestOrigin();
   if (!origin.ok) return origin;
-  return {
-    ok: true as const,
-    sending: { today: await getPlayerToday(), origin: origin.origin },
-  };
-}
-
-function openIfSent(result: availability.SendResult) {
-  if (result.ok) redirect(result.path);
+  const result = await email(actorId, requestId, {
+    today: await getPlayerToday(),
+    origin: origin.origin,
+  });
+  refresh();
   return result;
 }

@@ -10,44 +10,30 @@ import { displayName } from "@/modules/players";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import { getEmailRecipients } from "./asked-players";
 import { deliver } from "./delivery";
+import { needsFirstEmail } from "./email-plan";
 import { availabilityEmail } from "./email-text";
 import { getAvailabilityRequest, type AskedPlayer } from "./reads";
 import { availabilityPath, findRequest } from "./requests";
-import { createAvailabilityRequest, recordAvailabilityEmails } from "./writes";
-
-const ONLY_ADMINS_SEND = "Only Platform Admins can send Availability Requests.";
+import { recordAvailabilityEmails } from "./writes";
 
 export type SendResult =
-  | { ok: true; path: string; emailedCount: number }
-  | { ok: false; error: string; savedRequest?: { id: number; path: string } };
+  | { ok: true; emailedCount: number }
+  | { ok: false; error: string };
 
 type Sending = { today: Date; origin: string };
 type Sender = { id: string; name: string; email: string };
-
-export async function sendAvailabilityRequest(
-  actingPlayerId: string,
-  request: { clubId: number; days: string[] },
-  sending: Sending,
-): Promise<SendResult> {
-  const sender = await findSender(actingPlayerId, ONLY_ADMINS_SEND);
-  if (!sender.ok) return sender;
-  const created = await createAvailabilityRequest(
-    actingPlayerId,
-    request,
-    sending.today,
-  );
-  if (!created.ok) return created;
-  return emailAskedPlayers(sender, created.id, sending, isNotYetEmailed);
-}
 
 export async function emailPlayersNotYetEmailed(
   actingPlayerId: string,
   requestId: number,
   sending: Sending,
 ): Promise<SendResult> {
-  const sender = await findSender(actingPlayerId, ONLY_ADMINS_SEND);
+  const sender = await findSender(
+    actingPlayerId,
+    "Only Platform Admins can email Players about Availability.",
+  );
   if (!sender.ok) return sender;
-  return emailAskedPlayers(sender, requestId, sending, isNotYetEmailed);
+  return emailAskedPlayers(sender, requestId, sending, needsFirstEmail);
 }
 
 export async function remindUnansweredPlayers(
@@ -66,10 +52,6 @@ export async function remindUnansweredPlayers(
     sending,
     (player) => !player.hasAnswered,
   );
-}
-
-function isNotYetEmailed(player: AskedPlayer) {
-  return !player.isEmailed;
 }
 
 async function findSender(
@@ -129,7 +111,7 @@ async function emailAskedPlayers(
       player,
     ]),
   );
-  const recipients = emailable.recipients.flatMap((recipient) => {
+  const recipients = emailable.flatMap((recipient) => {
     const status = statuses.get(recipient.playerId);
     return status && isIncluded(status)
       ? [{ ...recipient, isReminder: status.isEmailed }]
@@ -162,10 +144,9 @@ async function emailAskedPlayers(
     return {
       ok: false,
       error: `${refusedCount} of ${emails.length} emails weren't confirmed as sent. ${refusal}`,
-      savedRequest: { id: requestId, path },
     };
   }
-  return { ok: true, path, emailedCount: accepted.length };
+  return { ok: true, emailedCount: accepted.length };
 }
 
 async function signInUrl(origin: string, requestId: number, email: string) {

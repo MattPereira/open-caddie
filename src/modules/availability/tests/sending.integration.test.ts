@@ -10,11 +10,10 @@ import {
 } from "@/test/db/seed";
 import { createFixtures } from "@/test/fixtures";
 import { insertPlayer } from "@/test/players";
+import { planFirstEmails } from "..";
 import {
   emailPlayersNotYetEmailed,
-  getAvailabilitySendPlan,
   remindUnansweredPlayers,
-  sendAvailabilityRequest,
   setAvailabilityEmailOptOut,
 } from "../server";
 import {
@@ -36,9 +35,10 @@ type Posted = {
   text: string;
 };
 
-describe("Sending an Availability Request", () => {
+describe("Emailing an Availability Request", () => {
   const fixtures = createFixtures();
-  const { answer, clubMember } = withAvailabilityFixtures(fixtures);
+  const { answer, clubMember, requestDays, viewRequest } =
+    withAvailabilityFixtures(fixtures);
   const fetch = vi.fn<typeof globalThis.fetch>();
   let club: Awaited<ReturnType<typeof fixtures.club>>;
   let adminId: string;
@@ -82,8 +82,12 @@ describe("Sending an Availability Request", () => {
   const resendRefuses = (body = JSON.stringify({ message: QUOTA })) =>
     fetch.mockImplementation(async () => new Response(body, { status: 429 }));
 
-  const send = (by = adminId, days = [SAT_9, SUN_10]) =>
-    sendAvailabilityRequest(by, { clubId: club.id, days }, SENDING);
+  const send = async (days = [SAT_9, SUN_10]) =>
+    emailPlayersNotYetEmailed(
+      adminId,
+      await requestDays(club.id, days),
+      SENDING,
+    );
   async function requestId() {
     const [request] = await readAvailabilityRequests();
     return request.id;
@@ -108,7 +112,6 @@ describe("Sending an Availability Request", () => {
 
     expect(result).toEqual({
       ok: true,
-      path: `/clubs/${club.handle}/availability/${await requestId()}`,
       emailedCount: 2,
     });
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -207,7 +210,7 @@ describe("Sending an Availability Request", () => {
     expect(await readSignInTokens()).toEqual([]);
   });
 
-  it("skips Players who opted out or have no email, as the plan counts them", async () => {
+  it("skips Players who opted out or have no email, as the Manage tab counts them", async () => {
     const zoe = await clubMember(club.id, "Zoe", "Adams");
     const bev = await clubMember(club.id, "Bev", "Castillo");
     const jon = await clubMember(club.id, "Jon", "Ram");
@@ -219,44 +222,41 @@ describe("Sending an Availability Request", () => {
     const max = await clubMember(club.id, "Max", "Power");
     await storeEmailUnchecked(max.id, null);
 
-    const plan = await getAvailabilitySendPlan(adminId, club.id, TODAY);
-    expect(plan).toMatchObject({
-      emailedCount: 1,
+    const id = await requestDays(club.id, [SAT_9]);
+    const { askedPlayers } = await viewRequest(club.id, id, adminId);
+    expect(planFirstEmails(askedPlayers ?? [])).toEqual({
+      hasEmailedAnyone: false,
+      toEmailCount: 1,
       optedOutCount: 3,
       noEmailCount: 2,
     });
-    expect(plan?.days).toHaveLength(8);
-    expect(plan?.days[0]).toBe(SAT_9);
-    await send();
+    await emailPlayersNotYetEmailed(adminId, id, SENDING);
     expect(lastRecipients()).toEqual([ron.email]);
     expect(await sentRows()).toEqual(rowsFor(ron));
   });
 
-  it("posts nothing when nobody can be emailed, and still saves the request", async () => {
+  it("posts nothing when nobody can be emailed", async () => {
     await optOut(ron.id);
     await optOut(al.id);
     expect(await send()).toMatchObject({ ok: true, emailedCount: 0 });
     expect(fetch).not.toHaveBeenCalled();
-    expect(await readAvailabilityRequests()).toHaveLength(1);
   });
 
-  it("keeps the request when Resend refuses, and Try again emails everyone", async () => {
+  it("records nothing when Resend refuses, and emailing again reaches everyone", async () => {
     resendRefuses();
     const refused = await send();
 
-    const id = await requestId();
-    const path = `/clubs/${club.handle}/availability/${id}`;
     expect(refused).toEqual({
       ok: false,
       error: `2 of 2 emails weren't confirmed as sent. Resend's error: ${QUOTA}`,
-      savedRequest: { id, path },
     });
     expect(await sentRows()).toEqual([]);
 
     resendAccepts();
-    expect(await emailPlayersNotYetEmailed(adminId, id, SENDING)).toEqual({
+    expect(
+      await emailPlayersNotYetEmailed(adminId, await requestId(), SENDING),
+    ).toEqual({
       ok: true,
-      path,
       emailedCount: 2,
     });
     expect(Object.values(subjectsByRecipient())).toEqual([
@@ -267,7 +267,7 @@ describe("Sending an Availability Request", () => {
     expect(await readAvailabilityRequests()).toHaveLength(1);
   });
 
-  it("records only the accepted emails, and Try again emails only the refused", async () => {
+  it("records only the accepted emails, and emailing again reaches only the refused", async () => {
     const zoe = await clubMember(club.id, "Zoe", "Adams");
     resendAccepts({ except: [ron.email, zoe.email] });
     expect(await send()).toMatchObject({
@@ -312,20 +312,19 @@ describe("Sending an Availability Request", () => {
     });
   });
 
-  it("offers Try again when Resend can't be reached", async () => {
+  it("says so when Resend can't be reached", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     fetch.mockRejectedValue(new TypeError("fetch failed"));
     expect(await send()).toEqual({
       ok: false,
       error:
         "2 of 2 emails weren't confirmed as sent. We couldn't reach Resend.",
-      savedRequest: expect.objectContaining({ id: await requestId() }),
     });
     expect(await sentRows()).toEqual([]);
   });
 
   it.each(["<html>", JSON.stringify({ sent: true })])(
-    "keeps the first batch's records and offers Try again when the next answer is %s",
+    "keeps the first batch's records when the next answer is %s",
     async (body) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       await addMembers(99);
@@ -340,22 +339,22 @@ describe("Sending an Availability Request", () => {
         ok: false,
         error:
           "1 of 101 emails weren't confirmed as sent. We couldn't read Resend's answer, so these emails may have arrived.",
-        savedRequest: expect.objectContaining({ id: await requestId() }),
       });
       expect(await sentRows()).toHaveLength(100);
     },
   );
 
-  it("refuses an empty list and saves nothing", async () => {
-    expect(await send(adminId, [])).toEqual({
-      ok: false,
-      error: "Pick at least one day.",
+  it("leaves out a Player who answered before the first email", async () => {
+    const id = await requestDays(club.id, [SAT_9]);
+    await answer(al, id, [SAT_9]);
+    expect(await emailPlayersNotYetEmailed(adminId, id, SENDING)).toEqual({
+      ok: true,
+      emailedCount: 1,
     });
-    expect(await readAvailabilityRequests()).toEqual([]);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(lastRecipients()).toEqual([ron.email]);
   });
 
-  it("refuses a sender with no email to reply to, saving nothing", async () => {
+  it("refuses a sender with no email to reply to", async () => {
     for (const email of [null, " "]) {
       await storeEmailUnchecked(adminId, email);
       expect(await send()).toEqual({
@@ -363,7 +362,7 @@ describe("Sending an Availability Request", () => {
         error: "You need an email address first, so Players can reply to you.",
       });
     }
-    expect(await readAvailabilityRequests()).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   describe("the reminder", () => {
@@ -398,7 +397,7 @@ describe("Sending an Availability Request", () => {
     });
 
     it("names only the months still to come", async () => {
-      await send(adminId, ["2027-01-31", "2027-02-06"]);
+      await send(["2027-01-31", "2027-02-06"]);
       await remind(adminId, parseDateOnly("2027-02-01"));
       expect(subjectsByRecipient()[ron.email]).toBe(
         "Reminder: Which days can you play in February?",
@@ -438,19 +437,13 @@ describe("Sending an Availability Request", () => {
   });
 
   it("refuses a Player who isn't a Platform Admin, emailing nobody", async () => {
-    const onlyAdminsSend = {
-      ok: false,
-      error: "Only Platform Admins can send Availability Requests.",
-    };
-    expect(await send(ron.id)).toEqual(onlyAdminsSend);
-    expect(await readAvailabilityRequests()).toEqual([]);
-    expect(await getAvailabilitySendPlan(ron.id, club.id, TODAY)).toBeNull();
-
-    await send();
-    fetch.mockClear();
+    await requestDays(club.id, [SAT_9]);
     expect(
       await emailPlayersNotYetEmailed(ron.id, await requestId(), SENDING),
-    ).toEqual(onlyAdminsSend);
+    ).toEqual({
+      ok: false,
+      error: "Only Platform Admins can email Players about Availability.",
+    });
     expect(
       await remindUnansweredPlayers(ron.id, await requestId(), SENDING),
     ).toEqual({

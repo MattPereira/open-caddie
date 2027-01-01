@@ -63,6 +63,7 @@ const show = ({ hasAnswered = false } = {}) =>
           hasAnswered,
           canPlayDays: ["2027-01-10"],
           isEmailed: false,
+          hasEmail: true,
           hasOptedOut: false,
         }}
         returnPath="/back?tab=manage"

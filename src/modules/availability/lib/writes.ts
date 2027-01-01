@@ -10,10 +10,11 @@ import {
 } from "@/db/schema";
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { pgCode } from "@/lib/pg-errors";
+import { required } from "@/lib/required";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import { getAskedPlayers } from "./asked-players";
 import { isWeekendDay } from "./days";
-import { daysStillToCome, findRequest } from "./requests";
+import { daysStillToCome, findAvailabilityPath, findRequest } from "./requests";
 
 type Refused = { ok: false; error: string };
 
@@ -21,10 +22,10 @@ export async function createAvailabilityRequest(
   actingPlayerId: string,
   { clubId, days }: { clubId: number; days: string[] },
   today: Date,
-): Promise<{ ok: true; id: number } | Refused> {
+): Promise<{ ok: true; id: number; path: string } | Refused> {
   const admin = await requirePlatformAdmin(
     actingPlayerId,
-    "Only Platform Admins can send Availability Requests.",
+    "Only Platform Admins can create Availability Requests.",
   );
   if (!admin.ok) return admin;
 
@@ -48,7 +49,11 @@ export async function createAvailabilityRequest(
       );
       return request.id;
     });
-    return { ok: true, id };
+    const path = required(
+      await findAvailabilityPath(id),
+      "the new request's path",
+    );
+    return { ok: true, id, path };
   } catch (e) {
     if (pgCode(e) === "23503") return refuse("Club not found.");
     throw e;

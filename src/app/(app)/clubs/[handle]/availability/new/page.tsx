@@ -4,16 +4,16 @@ import { notFound, redirect } from "next/navigation";
 import { PageContent } from "@/components/layout/page-content";
 import { toIsoDate } from "@/lib/dates";
 import { getPlayerToday } from "@/lib/dates/server";
-import { getAvailabilitySendPlan } from "@/modules/availability/server";
+import { upcomingWeekendDays } from "@/modules/availability";
 import { getClubByHandle } from "@/modules/clubs/server";
 import { getCurrentPlayer } from "@/modules/players/server";
-import { SendRequest } from "./_components/send-request";
+import { NewRequest } from "./_components/new-request";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Ask for Availability" };
 
-export default async function SendAvailabilityRequestPage({
+export default async function NewAvailabilityRequestPage({
   params,
 }: {
   params: Promise<{ handle: string }>;
@@ -27,15 +27,13 @@ export default async function SendAvailabilityRequestPage({
   if (!club) notFound();
 
   const clubPath = `/clubs/${club.handle}`;
-  const plan =
-    player && (await getAvailabilitySendPlan(player.id, club.id, today));
-  if (!plan) redirect(clubPath);
+  if (!player?.platformAdmin) redirect(clubPath);
 
   return (
     <PageContent className="max-w-xl text-lg">
-      <SendRequest
+      <NewRequest
         club={{ id: club.id, name: club.name, path: clubPath }}
-        plan={plan}
+        prefilledDays={upcomingWeekendDays(today)}
         today={toIsoDate(today)}
       />
     </PageContent>

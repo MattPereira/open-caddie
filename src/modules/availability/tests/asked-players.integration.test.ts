@@ -91,6 +91,7 @@ describe("Asked Players", () => {
           playerId: ron.id,
           name: "Ron Becker",
           hasAnswered: false,
+          hasEmail: true,
           canPlayDays: [],
           isEmailed: true,
           hasOptedOut: false,
@@ -99,6 +100,7 @@ describe("Asked Players", () => {
           playerId: zoe.id,
           name: "Zoe Adams",
           hasAnswered: false,
+          hasEmail: true,
           canPlayDays: [],
           isEmailed: false,
           hasOptedOut: false,
@@ -107,6 +109,7 @@ describe("Asked Players", () => {
           playerId: al.id,
           name: "Al Moreno",
           hasAnswered: true,
+          hasEmail: true,
           canPlayDays: [SAT_9],
           isEmailed: true,
           hasOptedOut: false,
@@ -115,6 +118,7 @@ describe("Asked Players", () => {
           playerId: bev.id,
           name: "Bev Castillo",
           hasAnswered: true,
+          hasEmail: true,
           canPlayDays: [SAT_9],
           isEmailed: false,
           hasOptedOut: false,
@@ -257,6 +261,7 @@ describe("Asked Players", () => {
       ).toEqual({ ok: true });
       expect(await asked(ron)).toMatchObject({
         hasAnswered: true,
+        hasEmail: true,
         hasOptedOut: true,
       });
     });

@@ -12,11 +12,10 @@ import { displayName } from "@/modules/players";
 import { hasPlatformAdminRole } from "@/modules/players/server";
 import {
   clubsAskingPlayers,
+  emailAddressOf,
   getAskedPlayers,
-  getEmailRecipients,
   getOptedOutPlayerIds,
 } from "./asked-players";
-import { upcomingWeekendDays } from "./days";
 import { currentRequests, daysStillToCome, findRequest } from "./requests";
 
 export type AvailabilityRequestView = NonNullable<
@@ -117,6 +116,7 @@ export async function getAvailabilityRequest(
       return {
         playerId: player.playerId,
         name: displayName(player),
+        hasEmail: emailAddressOf(player) !== null,
         canPlayDays: own.filter((a) => a.canPlay).map((a) => a.day),
         hasAnswered: openDays.length > 0 && own.length === openDays.length,
       };
@@ -144,31 +144,16 @@ export async function getAvailabilityRequest(
     askedPlayers:
       emails &&
       asked
-        .map(({ playerId, name, hasAnswered, canPlayDays }) => ({
+        .map(({ playerId, name, hasEmail, hasAnswered, canPlayDays }) => ({
           playerId,
           name,
           hasAnswered,
           canPlayDays,
+          hasEmail,
           isEmailed: emails.sentTo.has(playerId),
           hasOptedOut: emails.optedOut.has(playerId),
         }))
         .toSorted((a, b) => Number(a.hasAnswered) - Number(b.hasAnswered)),
-  };
-}
-
-export async function getAvailabilitySendPlan(
-  viewerId: string,
-  clubId: number,
-  today: Date,
-) {
-  if (!(await hasPlatformAdminRole(viewerId))) return null;
-  const { recipients, optedOutCount, noEmailCount } =
-    await getEmailRecipients(clubId);
-  return {
-    days: upcomingWeekendDays(today),
-    emailedCount: recipients.length,
-    optedOutCount,
-    noEmailCount,
   };
 }
 

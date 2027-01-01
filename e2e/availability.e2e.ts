@@ -24,7 +24,7 @@ test("a signed-out Player answers from an Availability email's link", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page).toHaveURL(availability);
+  await expect(page).toHaveURL((url) => url.pathname === availability);
   await expectHydrated(page);
   await page.getByRole("button", { name: "Saturdays" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();

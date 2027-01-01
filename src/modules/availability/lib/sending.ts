@@ -5,6 +5,7 @@ import { clubs, players } from "@/db/schema";
 import { AVAILABILITY_LINK_SECONDS } from "@/lib/auth/lifetimes";
 import { mintSignInToken } from "@/lib/auth/sign-in-link";
 import { required } from "@/lib/required";
+import { pathWithSearchParams } from "@/lib/search-params";
 import { displayName } from "@/modules/players";
 import { requirePlatformAdmin } from "@/modules/players/server";
 import { getAskedPlayers } from "./asked-players";
@@ -170,6 +171,10 @@ async function emailAskedPlayers(
 
 async function signInUrl(origin: string, requestId: number, email: string) {
   const token = await mintSignInToken(email, AVAILABILITY_LINK_SECONDS);
-  const params = new URLSearchParams({ request: String(requestId), token });
-  return `${origin}/availability/continue?${params}`;
+  const path = pathWithSearchParams(
+    "/availability/continue",
+    { request: String(requestId) },
+    new URLSearchParams({ token }),
+  );
+  return `${origin}${path}`;
 }

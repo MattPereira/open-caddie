@@ -460,7 +460,7 @@ describe("Sending an Availability Request", () => {
       for (const line of [
         `To: ${ron.email}`,
         "Subject: Which days can you play in January?",
-        "/availability/continue?request=",
+        "/availability/continue?token=",
       ])
         expect(logged).toContain(line);
       expect(await sentRows()).toEqual([

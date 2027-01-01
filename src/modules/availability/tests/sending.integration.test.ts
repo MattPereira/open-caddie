@@ -216,12 +216,14 @@ describe("Sending an Availability Request", () => {
     await optOut(jon.id);
     await storeEmailUnchecked(bev.id, null);
     await storeEmailUnchecked(zoe.id, " ");
+    const max = await clubMember(club.id, "Max", "Power");
+    await storeEmailUnchecked(max.id, null);
 
     const plan = await getAvailabilitySendPlan(adminId, club.id, TODAY);
     expect(plan).toMatchObject({
       emailedCount: 1,
       optedOutCount: 3,
-      noEmailCount: 1,
+      noEmailCount: 2,
     });
     expect(plan?.days).toHaveLength(8);
     expect(plan?.days[0]).toBe(SAT_9);

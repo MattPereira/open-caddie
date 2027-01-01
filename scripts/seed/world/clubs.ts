@@ -71,7 +71,9 @@ const HANDICAP_HUSTLERS_MEMBERS: PlayerKey[] = [
   "max",
 ];
 
-const MULLIGAN_AVAILABILITY: Partial<Record<PlayerKey, number[]>> = {
+type SeededAnswers = Partial<Record<PlayerKey, number[]>>;
+
+const MULLIGAN_AVAILABILITY: SeededAnswers = {
   john: [0, 2, 3, 6],
   rory: [2, 3, 5],
   dustin: [0, 2, 6, 7],
@@ -83,10 +85,17 @@ const MULLIGAN_AVAILABILITY: Partial<Record<PlayerKey, number[]>> = {
   tyson: [0, 2, 5],
 };
 
+const HANDICAP_HUSTLERS_AVAILABILITY: SeededAnswers = {
+  phil: [0, 1, 4],
+  tyson: [1, 3],
+  bubba: [],
+};
+
 async function seedAvailabilityRequest(
   adminId: string,
   ids: PlayerIds,
   club: { handle: string; name: string },
+  { answers, note }: { answers: SeededAnswers; note: string },
 ): Promise<SeededRoute[]> {
   const { id: clubId } = required(
     await getClubByHandle(club.handle),
@@ -100,7 +109,7 @@ async function seedAvailabilityRequest(
     await createAvailabilityRequest(adminId, { clubId, days }, today),
     `${club.handle} Availability Request`,
   );
-  for (const [key, picks] of Object.entries(MULLIGAN_AVAILABILITY)) {
+  for (const [key, picks] of Object.entries(answers)) {
     ok(
       await answerAvailabilityRequest(
         ids[key as PlayerKey],
@@ -113,7 +122,7 @@ async function seedAvailabilityRequest(
   return [
     {
       path: `/clubs/${club.handle}/availability/${requestId}`,
-      shows: `${club.name}: current Availability Request. John has answered, Tyson too as a past Guest; Panther hasn't; Max isn't asked`,
+      shows: `${club.name}: current Availability Request. ${note}`,
     },
   ];
 }
@@ -341,7 +350,12 @@ export async function seedMulliganMafia(
     salt: 9,
     note: "Tyson plays as a Guest",
   });
-  routes.push(...(await seedAvailabilityRequest(adminId, ids, MULLIGAN_MAFIA)));
+  routes.push(
+    ...(await seedAvailabilityRequest(adminId, ids, MULLIGAN_MAFIA, {
+      answers: MULLIGAN_AVAILABILITY,
+      note: "John has answered, Tyson too as a past Guest; Panther hasn't; Max isn't asked",
+    })),
+  );
   return routes;
 }
 
@@ -419,5 +433,11 @@ export async function seedHandicapHustlers(
     holesScored: 0,
     salt: 14,
   });
+  routes.push(
+    ...(await seedAvailabilityRequest(adminId, ids, HANDICAP_HUSTLERS, {
+      answers: HANDICAP_HUSTLERS_AVAILABILITY,
+      note: "Phil has answered; Scottie hasn't answered either Club's, so sees two cards on Home",
+    })),
+  );
   return routes;
 }

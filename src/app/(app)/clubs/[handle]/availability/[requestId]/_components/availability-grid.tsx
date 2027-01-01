@@ -1,9 +1,16 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 
 import { answerAvailabilityRequest } from "@/app/(app)/clubs/actions";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,10 +26,6 @@ import type { AvailabilityRequestView } from "@/modules/availability/server";
 
 type Viewer = NonNullable<AvailabilityRequestView["viewer"]>;
 type RequestDay = AvailabilityRequestView["days"][number];
-type Step = {
-  isAnswering: boolean;
-  reachedBy: "opening" | "saving" | "changing" | "cancelling";
-};
 
 export function AvailabilityGrid({
   clubName,
@@ -31,55 +34,47 @@ export function AvailabilityGrid({
   clubName: string;
   request: AvailabilityRequestView;
 }) {
-  const { viewer } = request;
-  const [{ isAnswering, reachedBy }, setStep] = useState<Step>({
-    isAnswering: viewer?.hasAnswered === false,
-    reachedBy: "opening",
-  });
-  const takesFocus = reachedBy !== "opening";
-
-  return viewer && isAnswering ? (
-    <AnswerDays
-      request={request}
-      viewer={viewer}
-      takesFocus={takesFocus}
-      onSaved={() => setStep({ isAnswering: false, reachedBy: "saving" })}
-      onCancel={() => setStep({ isAnswering: false, reachedBy: "cancelling" })}
-    />
+  return request.viewer ? (
+    <MyDays request={request} viewer={request.viewer} />
   ) : (
-    <WhoCanPlay
-      clubName={clubName}
-      request={request}
-      takesFocus={takesFocus}
-      isJustSaved={reachedBy === "saving"}
-      onChangeDays={() => setStep({ isAnswering: true, reachedBy: "changing" })}
-    />
+    <>
+      <h1 className="text-2xl font-semibold">
+        Who can play in {monthsOf(request.days)}
+      </h1>
+      <WhoCanPlay request={request} />
+      <p>
+        Only {clubName}&apos;s Club Members and past Guests can add their days.
+      </p>
+      <BottomBar>
+        <HomeButton />
+      </BottomBar>
+    </>
   );
 }
 
-function AnswerDays({
+function MyDays({
   request,
   viewer,
-  takesFocus,
-  onSaved,
-  onCancel,
 }: {
   request: AvailabilityRequestView;
   viewer: Viewer;
-  takesFocus: boolean;
-  onSaved: () => void;
-  onCancel: () => void;
 }) {
   const [picked, setPicked] = useState(viewer.canPlayDays);
+  const [isJustSaved, setIsJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const isSaved = viewer.hasAnswered && hasSameDays(picked, viewer.canPlayDays);
 
+  const pick = (change: (days: string[]) => string[]) => {
+    setIsJustSaved(false);
+    setPicked(change);
+  };
   const toggle = (day: string) =>
-    setPicked((days) =>
+    pick((days) =>
       days.includes(day) ? days.filter((d) => d !== day) : [...days, day],
     );
   const toggleAll = (column: string[]) =>
-    setPicked((days) => {
+    pick((days) => {
       const others = days.filter((d) => !column.includes(d));
       return column.every((d) => days.includes(d))
         ? others
@@ -93,7 +88,9 @@ function AnswerDays({
           requestId: request.id,
           canPlayDays: picked,
         });
-        startTransition(() => (result.ok ? onSaved() : setError(result.error)));
+        startTransition(() =>
+          result.ok ? setIsJustSaved(true) : setError(result.error),
+        );
       } catch (thrown) {
         unstable_rethrow(thrown);
         setError("We couldn't save your days. Please try again.");
@@ -103,18 +100,19 @@ function AnswerDays({
 
   return (
     <>
-      <Heading request={request} takesFocus={takesFocus}>
-        Tap the days you can play
-      </Heading>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">Your Availability</h1>
+        {viewer.hasAnswered ? null : <p>Tap the days you can play.</p>}
+      </div>
       <Weekends
         days={request.days}
         header={(weekday, column) => (
           <Button
-            variant="secondary"
+            variant="outline"
             size="xl"
             disabled={isPending}
             aria-pressed={column.every((day) => picked.includes(day))}
-            className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            className="hover:not-aria-pressed:bg-background aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground dark:aria-pressed:bg-primary"
             onClick={() => toggleAll(column)}
           >
             {weekday}s
@@ -127,152 +125,107 @@ function AnswerDays({
             <DayTile
               day={day.day}
               count={headcount(day, { playerId: viewer.playerId, isPicked })}
-              isMine={isPicked}
-              isPressed={isPicked}
+              isPicked={isPicked}
               disabled={isPending}
               onClick={() => toggle(day.day)}
             />
           );
         }}
       </Weekends>
-      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background px-4 py-3 sm:-mx-px sm:px-px">
-        <div className="flex gap-2">
-          {viewer.hasAnswered ? (
-            <Button
-              variant="secondary"
-              size="2xl"
-              disabled={isPending}
-              onClick={onCancel}
-            >
-              Cancel
-            </Button>
-          ) : null}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Who can play</h2>
+        <WhoCanPlay request={request} />
+      </section>
+      <BottomBar>
+        {isSaved ? (
+          <HomeButton takesFocus={isJustSaved} />
+        ) : (
           <Button
             size="2xl"
             variant={picked.length === 0 ? "outline" : "default"}
-            className="min-w-0 flex-1 whitespace-normal"
+            className="whitespace-normal"
             disabled={isPending}
             onClick={save}
           >
             {isPending ? <Spinner data-icon="inline-start" /> : null}
             {picked.length === 0 ? "I can't play any of these" : "Save"}
           </Button>
-        </div>
+        )}
         <FieldError
           className="text-base"
-          errors={error ? [{ message: error }] : []}
+          errors={error && !isSaved ? [{ message: error }] : []}
         />
-      </div>
+      </BottomBar>
     </>
   );
 }
 
 function WhoCanPlay({
-  clubName,
-  request,
-  takesFocus,
-  isJustSaved,
-  onChangeDays,
+  request: { days, answeredCount, askedCount },
 }: {
-  clubName: string;
   request: AvailabilityRequestView;
-  takesFocus: boolean;
-  isJustSaved: boolean;
-  onChangeDays: () => void;
 }) {
-  const { days, viewer } = request;
-  const [tappedDay, setTappedDay] = useState<string | null>(null);
-  const open = days.find(({ day }) => day === tappedDay) ?? fullestDay(days);
-  const namesRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (tappedDay) {
-      namesRef.current?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      });
-    }
-  }, [tappedDay]);
-
   return (
-    <>
-      <Heading
-        request={request}
-        takesFocus={takesFocus}
-        isJustSaved={isJustSaved}
+    <div className="flex flex-col gap-3">
+      <p className="text-base text-muted-foreground">
+        {answeredCount} of {askedCount} players have answered so far
+      </p>
+      <Accordion
+        type="single"
+        collapsible
+        defaultValue={fullestDay(days)?.day}
+        className="rounded-xl border bg-card px-4"
       >
-        Who can play in {monthsOf(days)}
-      </Heading>
-      <Weekends
-        days={days}
-        header={(weekday) => <WeekdayName>{weekday}</WeekdayName>}
-      >
-        {(day) => (
-          <DayTile
-            day={day.day}
-            count={headcount(day)}
-            isMine={day.canPlay.some((p) => p.playerId === viewer?.playerId)}
-            isPressed={day === open}
-            className="aria-pressed:ring-3 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
-            onClick={() => setTappedDay(day.day)}
-          />
-        )}
-      </Weekends>
-      {open ? (
-        <section
-          ref={namesRef}
-          aria-live="polite"
-          className="flex scroll-mb-4 flex-col gap-3 rounded-lg bg-muted p-4"
-        >
-          <h2 className="text-xl font-semibold">
-            {formatDate(open.day, "weekdayMonthDay")}
-          </h2>
-          <PlayerNames players={open.canPlay} />
-        </section>
-      ) : null}
-      {viewer ? (
-        <Button variant="secondary" size="2xl" onClick={onChangeDays}>
-          Change my days
-        </Button>
-      ) : (
-        <p>
-          Only {clubName}&apos;s Club Members and past Guests can add their
-          days.
-        </p>
-      )}
-    </>
+        {days.map((day) => (
+          <AccordionItem
+            key={day.day}
+            value={day.day}
+            className="scroll-mb-24"
+            onAnimationEnd={({ currentTarget }) => {
+              if (currentTarget.dataset.state === "open") {
+                currentTarget.scrollIntoView({
+                  block: "nearest",
+                  behavior: "smooth",
+                });
+              }
+            }}
+          >
+            <AccordionTrigger className="min-h-14 items-center gap-3 text-lg">
+              {formatDate(day.day, "weekdayMonthDay")}
+              <span className="flex-1 text-right text-base font-normal text-muted-foreground tabular-nums">
+                {playersText(headcount(day))}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pb-4 text-lg">
+              <PlayerNames players={day.canPlay} />
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
   );
 }
 
-function Heading({
-  request: { answeredCount, askedCount },
-  takesFocus,
-  isJustSaved = false,
-  children,
-}: {
-  request: AvailabilityRequestView;
-  takesFocus: boolean;
-  isJustSaved?: boolean;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLHeadingElement>(null);
+function BottomBar({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background px-4 py-3 sm:-mx-px sm:px-px">
+      {children}
+    </div>
+  );
+}
+
+function HomeButton({ takesFocus = false }: { takesFocus?: boolean }) {
+  const ref = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     if (takesFocus) ref.current?.focus();
   }, [takesFocus]);
 
   return (
-    <div className="flex flex-col gap-1">
-      <h1
-        ref={ref}
-        tabIndex={-1}
-        className="scroll-mt-20 text-2xl font-semibold outline-none"
-      >
-        {children}
-      </h1>
-      <p>
-        {isJustSaved ? <span className="font-semibold">Saved. </span> : null}
-        {answeredCount} of {askedCount} have answered
-      </p>
-    </div>
+    <Button asChild size="2xl">
+      <Link ref={ref} href="/">
+        Go to Home
+      </Link>
+    </Button>
   );
 }
 
@@ -326,40 +279,35 @@ function WeekdayName({ children }: { children: React.ReactNode }) {
 function DayTile({
   day,
   count,
-  isMine,
-  isPressed,
-  className,
+  isPicked,
   disabled,
   onClick,
 }: {
   day: string;
   count: number;
-  isMine: boolean;
-  isPressed: boolean;
-  className?: string;
-  disabled?: boolean;
+  isPicked: boolean;
+  disabled: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      aria-label={`${formatDate(day, "weekdayMonthDay")}, ${count} can play${isMine ? ", including you" : ""}`}
-      aria-pressed={isPressed}
+      aria-label={`${formatDate(day, "weekdayMonthDay")}, ${count} can play${isPicked ? ", including you" : ""}`}
+      aria-pressed={isPicked}
       disabled={disabled}
       onClick={onClick}
       className={cn(
         "flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        isMine
-          ? "border-transparent bg-foreground/85 text-background"
+        isPicked
+          ? "border-transparent bg-primary text-primary-foreground"
           : "border-border dark:border-input dark:bg-input/30",
-        className,
       )}
     >
       <span className="text-2xl font-semibold">
         {formatDate(day, "monthDay")}
       </span>
-      <span className="text-base opacity-80">
-        {count} {count === 1 ? "player" : "players"}
+      <span className={cn("text-base", !isPicked && "opacity-80")}>
+        {playersText(count)}
       </span>
     </button>
   );
@@ -381,4 +329,12 @@ function PlayerNames({ players }: { players: RequestDay["canPlay"] }) {
       ))}
     </ul>
   );
+}
+
+function playersText(count: number) {
+  return `${count} ${count === 1 ? "player" : "players"}`;
+}
+
+function hasSameDays(a: string[], b: string[]) {
+  return a.length === b.length && a.every((day) => b.includes(day));
 }

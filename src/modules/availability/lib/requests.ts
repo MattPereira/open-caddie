@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, gte, max } from "drizzle-orm";
 
 import { db } from "@/db";
 import { availabilityRequestDays, availabilityRequests } from "@/db/schema";
@@ -23,6 +23,22 @@ export async function findRequest(requestId: number) {
     clubId: rows[0].clubId,
     days: rows.map(({ day }) => toIsoDate(day)),
   };
+}
+
+export function currentRequests(today: Date) {
+  return db
+    .select({
+      clubId: availabilityRequests.clubId,
+      id: max(availabilityRequests.id).as("current_id"),
+    })
+    .from(availabilityRequests)
+    .innerJoin(
+      availabilityRequestDays,
+      eq(availabilityRequestDays.requestId, availabilityRequests.id),
+    )
+    .where(gte(availabilityRequestDays.day, today))
+    .groupBy(availabilityRequests.clubId)
+    .as("current");
 }
 
 export function daysStillToCome(days: string[], today: Date): string[] {

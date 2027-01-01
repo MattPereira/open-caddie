@@ -11,18 +11,7 @@ import {
 } from "@/db/schema";
 
 export async function getAskedPlayers(clubId: number) {
-  const askedIds = union(
-    db
-      .select({ playerId: clubMembers.playerId })
-      .from(clubMembers)
-      .where(eq(clubMembers.clubId, clubId)),
-    db
-      .select({ playerId: rounds.playerId })
-      .from(rounds)
-      .innerJoin(tournaments, eq(rounds.tournamentId, tournaments.id))
-      .innerJoin(seasons, eq(tournaments.seasonId, seasons.id))
-      .where(eq(seasons.clubId, clubId)),
-  );
+  const asked = clubsAskingPlayers();
   return db
     .select({
       playerId: players.id,
@@ -31,5 +20,26 @@ export async function getAskedPlayers(clubId: number) {
       username: players.username,
     })
     .from(players)
-    .where(inArray(players.id, askedIds));
+    .where(
+      inArray(
+        players.id,
+        db
+          .select({ playerId: asked.playerId })
+          .from(asked)
+          .where(eq(asked.clubId, clubId)),
+      ),
+    );
+}
+
+export function clubsAskingPlayers() {
+  return union(
+    db
+      .select({ clubId: clubMembers.clubId, playerId: clubMembers.playerId })
+      .from(clubMembers),
+    db
+      .select({ clubId: seasons.clubId, playerId: rounds.playerId })
+      .from(rounds)
+      .innerJoin(tournaments, eq(rounds.tournamentId, tournaments.id))
+      .innerJoin(seasons, eq(tournaments.seasonId, seasons.id)),
+  ).as("asked");
 }

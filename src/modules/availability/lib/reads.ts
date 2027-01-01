@@ -1,21 +1,25 @@
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
 import {
   availabilities,
+  availabilityEmailOptOuts,
+  availabilityEmails,
   availabilityRequestDays,
   clubs,
-  players,
 } from "@/db/schema";
 import { parseDateOnly, toIsoDate } from "@/lib/dates";
 import { displayName } from "@/modules/players";
+import { hasPlatformAdminRole } from "@/modules/players/server";
 import { clubsAskingPlayers, getAskedPlayers } from "./asked-players";
 import { currentRequests, daysStillToCome, findRequest } from "./requests";
 
 export type AvailabilityRequestView = NonNullable<
   Awaited<ReturnType<typeof getAvailabilityRequest>>
 >;
+export type AskedPlayer = NonNullable<
+  AvailabilityRequestView["askedPlayers"]
+>[number];
 
 export async function getCurrentAvailabilityRequestId(
   clubId: number,
@@ -97,17 +101,18 @@ export async function getAvailabilityRequest(
   if (!request || request.clubId !== clubId) return null;
 
   const openDays = daysStillToCome(request.days, today);
-  const [askedPlayers, answers] = await Promise.all([
+  const [askedRows, answers, emails] = await Promise.all([
     getAskedPlayers(clubId),
     getAnswers(clubId, openDays),
+    getEmailsForPlatformAdmin(viewerId, request),
   ]);
-  const asked = askedPlayers
+  const asked = askedRows
     .map((player) => {
       const own = answers.filter((a) => a.playerId === player.playerId);
       return {
         playerId: player.playerId,
         name: displayName(player),
-        answers: own,
+        canPlayDays: own.filter((a) => a.canPlay).map((a) => a.day),
         hasAnswered: openDays.length > 0 && own.length === openDays.length,
       };
     })
@@ -118,10 +123,9 @@ export async function getAvailabilityRequest(
     id: request.id,
     days: openDays.map((day) => ({
       day,
-      canPlay: asked.flatMap(({ playerId, name, answers: own }) => {
-        const answer = own.find((a) => a.day === day && a.canPlay);
-        return answer ? [{ playerId, name, enteredBy: answer.enteredBy }] : [];
-      }),
+      canPlay: asked
+        .filter(({ canPlayDays }) => canPlayDays.includes(day))
+        .map(({ playerId, name }) => ({ playerId, name })),
     })),
     askedCount: asked.length,
     answeredCount: asked.filter((player) => player.hasAnswered).length,
@@ -129,30 +133,53 @@ export async function getAvailabilityRequest(
       ? {
           playerId: viewer.playerId,
           hasAnswered: viewer.hasAnswered,
-          canPlayDays: viewer.answers
-            .filter((answer) => answer.canPlay)
-            .map((answer) => answer.day),
+          canPlayDays: viewer.canPlayDays,
         }
       : null,
+    askedPlayers:
+      emails &&
+      asked
+        .map(({ playerId, name, hasAnswered, canPlayDays }) => ({
+          playerId,
+          name,
+          hasAnswered,
+          canPlayDays,
+          isEmailed: emails.sentTo.has(playerId),
+          hasOptedOut: emails.optedOut.has(playerId),
+        }))
+        .toSorted((a, b) => Number(a.hasAnswered) - Number(b.hasAnswered)),
+  };
+}
+
+async function getEmailsForPlatformAdmin(
+  viewerId: string | null,
+  request: { id: number; clubId: number },
+) {
+  if (!viewerId || !(await hasPlatformAdminRole(viewerId))) return null;
+  const [sent, optOuts] = await Promise.all([
+    db
+      .select({ playerId: availabilityEmails.playerId })
+      .from(availabilityEmails)
+      .where(eq(availabilityEmails.requestId, request.id)),
+    db
+      .select({ playerId: availabilityEmailOptOuts.playerId })
+      .from(availabilityEmailOptOuts)
+      .where(eq(availabilityEmailOptOuts.clubId, request.clubId)),
+  ]);
+  return {
+    sentTo: new Set(sent.map(({ playerId }) => playerId)),
+    optedOut: new Set(optOuts.map(({ playerId }) => playerId)),
   };
 }
 
 async function getAnswers(clubId: number, days: string[]) {
-  const enterers = alias(players, "enterers");
   const rows = await db
     .select({
       playerId: availabilities.playerId,
       day: availabilities.day,
       canPlay: availabilities.canPlay,
-      enterer: {
-        playerId: enterers.id,
-        firstName: enterers.firstName,
-        lastName: enterers.lastName,
-        username: enterers.username,
-      },
     })
     .from(availabilities)
-    .leftJoin(enterers, eq(enterers.id, availabilities.enteredByPlayerId))
     .where(
       and(
         eq(availabilities.clubId, clubId),
@@ -160,11 +187,9 @@ async function getAnswers(clubId: number, days: string[]) {
       ),
     )
     .orderBy(availabilities.day);
-  return rows.map(({ playerId, day, canPlay, enterer }) => ({
+  return rows.map(({ playerId, day, canPlay }) => ({
     playerId,
     day: toIsoDate(day),
     canPlay,
-    enteredBy:
-      enterer && enterer.playerId !== playerId ? displayName(enterer) : null,
   }));
 }

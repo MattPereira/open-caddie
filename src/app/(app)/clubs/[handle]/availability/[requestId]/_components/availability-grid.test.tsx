@@ -5,27 +5,30 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "@/lib/required";
-import type { AvailabilityRequestView } from "@/modules/availability/server";
 import { AvailabilityGrid } from "./availability-grid";
+import type { GridRequest } from "./day-grid";
 
 const { answerAvailabilityRequest } = vi.hoisted(() => ({
   answerAvailabilityRequest: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/clubs/actions", () => ({ answerAvailabilityRequest }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
+vi.mock("next/navigation", () => ({
+  unstable_rethrow: () => {},
+  usePathname: () => "/request",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
-const player = (name: string, enteredBy: string | null = null) => ({
+const player = (name: string) => ({
   playerId: name,
   name,
-  enteredBy,
 });
 
-const REQUEST: AvailabilityRequestView = {
+const REQUEST: GridRequest = {
   id: 7,
   days: [
     { day: "2027-01-09", canPlay: [player("Al")] },
-    { day: "2027-01-10", canPlay: [player("Al"), player("Bev", "Dana")] },
+    { day: "2027-01-10", canPlay: [player("Al"), player("Bev")] },
   ],
   askedCount: 3,
   answeredCount: 2,
@@ -36,8 +39,10 @@ const scrollIntoView = vi.fn();
 let root: Root;
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/request");
   Element.prototype.scrollIntoView = scrollIntoView;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("CSS", { escape: (name: string) => name });
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -52,8 +57,9 @@ afterEach(() => {
 });
 
 const show = (
-  viewer: Partial<AvailabilityRequestView["viewer"]> | null,
+  viewer: Partial<GridRequest["viewer"]> | null,
   days = REQUEST.days,
+  manage?: React.ReactNode,
 ) =>
   act(() =>
     root.render(
@@ -64,6 +70,7 @@ const show = (
           days,
           viewer: viewer && { ...required(REQUEST.viewer, "v"), ...viewer },
         }}
+        manage={manage}
       />,
     ),
   );
@@ -207,12 +214,12 @@ describe("answering", () => {
     show({});
     await press("Saturday, January 9");
     await press("Save");
-    expect(text()).toContain("We couldn't save your days. Please try again.");
+    expect(text()).toContain("We couldn't save these days. Please try again.");
     expect(button("Save").disabled).toBe(false);
 
     answerAvailabilityRequest.mockReturnValue(new Promise(() => {}));
     await press("Save");
-    expect(text()).not.toContain("We couldn't save your days.");
+    expect(text()).not.toContain("We couldn't save these days.");
     expect(button("Save").disabled).toBe(true);
   });
 });
@@ -240,11 +247,35 @@ describe("changing a saved answer", () => {
   });
 });
 
+const tabs = () =>
+  [...document.querySelectorAll("[role=tab]")].map((tab) => tab.textContent);
+
+it("keeps who can play off the Days tab", () => {
+  show({});
+  expect(tabs()).toEqual(["Days", "Players"]);
+  expect(openRows()).toEqual([]);
+  expect(text()).not.toContain("Who can play");
+});
+
+it.each([
+  ["an asked Player", {}, ["Days", "Players", "Manage"]],
+  ["anyone else", null, ["Players", "Manage"]],
+])("adds a Manage tab for %s who can manage", (_, viewer, expected) => {
+  window.history.replaceState(null, "", "/request?tab=manage");
+  show(viewer, REQUEST.days, <p>Controls</p>);
+  expect(tabs()).toEqual(expected);
+  expect(text()).toContain("Controls");
+});
+
 describe("who can play", () => {
-  it("opens the fullest day, says who entered an answer, and opens one day at a time", async () => {
+  beforeEach(() =>
+    window.history.replaceState(null, "", "/request?tab=players"),
+  );
+
+  it("opens the fullest day, and opens one day at a time", async () => {
     show({ hasAnswered: true });
     expect(openRows()).toEqual(["Sunday, January 102 players"]);
-    expect(names()).toEqual(["Al", "Beventered by Dana"]);
+    expect(names()).toEqual(["Al", "Bev"]);
 
     await act(async () => row("Saturday, January 9").click());
     expect(openRows()).toEqual(["Saturday, January 91 player"]);
@@ -269,6 +300,7 @@ describe("who can play", () => {
   it("says how many have answered", () => {
     show({ hasAnswered: true });
     expect(text()).toContain("2 of 3 players have answered so far");
+    expect(text()).not.toContain("Only Mulligan Mafia's");
   });
 
   it("shows each day's number of players on its tile", () => {
@@ -287,6 +319,7 @@ describe("who can play", () => {
 
   it("lets a Player who isn't asked look but not answer", () => {
     show(null);
+    expect(tabs()).toEqual([]);
     expect(text()).toContain("Who can play in January");
     expect(text()).not.toContain("Your Availability");
     expect(openRows()).toEqual(["Sunday, January 102 players"]);

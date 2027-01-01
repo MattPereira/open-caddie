@@ -4,6 +4,8 @@ import { isWeekendDay } from "@/modules/availability";
 import {
   answerAvailabilityRequest,
   createAvailabilityRequest,
+  recordAvailabilityEmails,
+  setAvailabilityEmailOptOut,
 } from "@/modules/availability/server";
 import type { PointRules } from "@/modules/clubs";
 import {
@@ -91,11 +93,36 @@ const HANDICAP_HUSTLERS_AVAILABILITY: SeededAnswers = {
   bubba: [],
 };
 
+const MULLIGAN_EMAILED: PlayerKey[] = [
+  "panther",
+  "john",
+  "rory",
+  "dustin",
+  "justin",
+  "jack",
+  "phil",
+  "jordan",
+  "jon",
+  "rickie",
+  "adam",
+  "tyson",
+];
+
 async function seedAvailabilityRequest(
   adminId: string,
   ids: PlayerIds,
   club: { handle: string; name: string },
-  { answers, note }: { answers: SeededAnswers; note: string },
+  {
+    answers,
+    emailed,
+    optedOut = [],
+    note,
+  }: {
+    answers: SeededAnswers;
+    emailed: string[];
+    optedOut?: PlayerKey[];
+    note: string;
+  },
 ): Promise<SeededRoute[]> {
   const { id: clubId } = required(
     await getClubByHandle(club.handle),
@@ -109,6 +136,23 @@ async function seedAvailabilityRequest(
     await createAvailabilityRequest(adminId, { clubId, days }, today),
     `${club.handle} Availability Request`,
   );
+  await recordAvailabilityEmails(
+    requestId,
+    emailed.map((playerId) => ({
+      playerId,
+      resendId: `not-sent-seed-${playerId}`,
+    })),
+  );
+  for (const key of optedOut) {
+    ok(
+      await setAvailabilityEmailOptOut(adminId, {
+        clubId,
+        playerId: ids[key],
+        hasOptedOut: true,
+      }),
+      `${key}'s Availability email opt-out`,
+    );
+  }
   for (const [key, picks] of Object.entries(answers)) {
     ok(
       await answerAvailabilityRequest(
@@ -130,7 +174,12 @@ async function seedAvailabilityRequest(
 async function seedClub(
   adminId: string,
   ids: PlayerIds,
-  club: { handle: string; name: string; members: PlayerKey[] },
+  club: {
+    handle: string;
+    name: string;
+    members: PlayerKey[];
+    hasAdminAsMember?: boolean;
+  },
   standings: string,
 ): Promise<SeededRoute[]> {
   const { id: clubId } = ok(
@@ -148,10 +197,17 @@ async function seedClub(
       `${club.handle} member ${key}`,
     );
   }
+  if (club.hasAdminAsMember) {
+    ok(
+      await addClubMember(adminId, { clubId, playerId: adminId }),
+      `${club.handle} member Platform Admin`,
+    );
+  }
+  const memberCount = club.members.length + (club.hasAdminAsMember ? 1 : 0);
   return [
     {
       path: `/clubs/${club.handle}`,
-      shows: `${club.name}: ${club.members.length} Members, ${standings}`,
+      shows: `${club.name}: ${memberCount} Members, ${standings}`,
     },
   ];
 }
@@ -165,7 +221,7 @@ export async function seedMulliganMafia(
   const routes = await seedClub(
     adminId,
     ids,
-    { ...MULLIGAN_MAFIA, members: MULLIGAN_MEMBERS },
+    { ...MULLIGAN_MAFIA, members: MULLIGAN_MEMBERS, hasAdminAsMember: true },
     "Current Season 2 Standings",
   );
   routes.push({
@@ -353,7 +409,9 @@ export async function seedMulliganMafia(
   routes.push(
     ...(await seedAvailabilityRequest(adminId, ids, MULLIGAN_MAFIA, {
       answers: MULLIGAN_AVAILABILITY,
-      note: "John has answered, Tyson too as a past Guest; Panther hasn't; Max isn't asked",
+      emailed: [adminId, ...MULLIGAN_EMAILED.map((key) => ids[key])],
+      optedOut: ["scottie"],
+      note: "John has answered, Tyson too as a past Guest; Panther and Pat, the Platform Admin, haven't; Max isn't asked. A Platform Admin sees Arnold, Collin and Scottie not emailed, Scottie's emails turned off",
     })),
   );
   return routes;
@@ -436,6 +494,7 @@ export async function seedHandicapHustlers(
   routes.push(
     ...(await seedAvailabilityRequest(adminId, ids, HANDICAP_HUSTLERS, {
       answers: HANDICAP_HUSTLERS_AVAILABILITY,
+      emailed: HANDICAP_HUSTLERS_MEMBERS.map((key) => ids[key]),
       note: "Phil has answered; Scottie hasn't answered either Club's, so sees two cards on Home",
     })),
   );

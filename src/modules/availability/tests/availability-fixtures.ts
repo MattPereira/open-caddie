@@ -1,10 +1,12 @@
 import { expect } from "vitest";
 
 import { parseDateOnly } from "@/lib/dates";
+import { required } from "@/lib/required";
 import type { Fixtures } from "@/test/fixtures";
 import {
   answerAvailabilityRequest,
   createAvailabilityRequest,
+  getAvailabilityRequest,
 } from "../server";
 
 export const TODAY = parseDateOnly("2027-01-05");
@@ -51,5 +53,17 @@ export function withAvailabilityFixtures(fixtures: Fixtures) {
     ).toEqual({ ok: true });
   }
 
-  return { answer, clubMember, requestDays };
+  async function viewRequest(
+    clubId: number,
+    requestId: number,
+    viewerId: string | null,
+    today = TODAY,
+  ) {
+    return required(
+      await getAvailabilityRequest(requestId, { clubId, viewerId, today }),
+      "Availability Request",
+    );
+  }
+
+  return { answer, clubMember, requestDays, viewRequest };
 }

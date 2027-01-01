@@ -1,8 +1,10 @@
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
   availabilities,
+  availabilityEmailOptOuts,
+  availabilityEmails,
   availabilityRequestDays,
   availabilityRequests,
 } from "@/db/schema";
@@ -54,16 +56,88 @@ export async function createAvailabilityRequest(
   }
 }
 
+type Answer = { requestId: number; canPlayDays: string[] };
+
 export async function answerAvailabilityRequest(
   playerId: string,
-  { requestId, canPlayDays }: { requestId: number; canPlayDays: string[] },
+  answer: Answer,
+  today: Date,
+): Promise<{ ok: true } | Refused> {
+  return saveAnswer({ ...answer, playerId, enteredBy: playerId }, today);
+}
+
+export async function answerForPlayer(
+  actingPlayerId: string,
+  answer: Answer & { playerId: string },
+  today: Date,
+): Promise<{ ok: true } | Refused> {
+  const admin = await requirePlatformAdmin(
+    actingPlayerId,
+    "Only Platform Admins can answer for another Player.",
+  );
+  if (!admin.ok) return admin;
+  return saveAnswer({ ...answer, enteredBy: actingPlayerId }, today);
+}
+
+export async function setAvailabilityEmailOptOut(
+  actingPlayerId: string,
+  {
+    clubId,
+    playerId,
+    hasOptedOut,
+  }: { clubId: number; playerId: string; hasOptedOut: boolean },
+): Promise<{ ok: true } | Refused> {
+  const admin = await requirePlatformAdmin(
+    actingPlayerId,
+    "Only Platform Admins can change who is emailed about Availability.",
+  );
+  if (!admin.ok) return admin;
+  if (!(await isAsked(clubId, playerId)))
+    return refuse(
+      "Only this Club's Club Members and past Guests are emailed about Availability.",
+    );
+
+  if (hasOptedOut) {
+    await db
+      .insert(availabilityEmailOptOuts)
+      .values({ clubId, playerId })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(availabilityEmailOptOuts)
+      .where(
+        and(
+          eq(availabilityEmailOptOuts.clubId, clubId),
+          eq(availabilityEmailOptOuts.playerId, playerId),
+        ),
+      );
+  }
+  return { ok: true };
+}
+
+/** @internal The seed and tests record sent emails through it. */
+export async function recordAvailabilityEmails(
+  requestId: number,
+  emails: { playerId: string; resendId: string }[],
+): Promise<void> {
+  await db
+    .insert(availabilityEmails)
+    .values(emails.map((email) => ({ requestId, ...email })));
+}
+
+async function saveAnswer(
+  {
+    requestId,
+    playerId,
+    canPlayDays,
+    enteredBy,
+  }: Answer & { playerId: string; enteredBy: string },
   today: Date,
 ): Promise<{ ok: true } | Refused> {
   const request = await findRequest(requestId);
   if (!request) return refuse("Availability Request not found.");
 
-  const asked = await getAskedPlayers(request.clubId);
-  if (!asked.some((player) => player.playerId === playerId))
+  if (!(await isAsked(request.clubId, playerId)))
     return refuse("Only this Club's Club Members and past Guests can answer.");
 
   if (canPlayDays.some((day) => !request.days.includes(day)))
@@ -84,7 +158,7 @@ export async function answerAvailabilityRequest(
         playerId,
         day: parseDateOnly(day),
         canPlay: canPlayDays.includes(day),
-        enteredByPlayerId: playerId,
+        enteredByPlayerId: enteredBy,
       })),
     )
     .onConflictDoUpdate({
@@ -100,6 +174,11 @@ export async function answerAvailabilityRequest(
       },
     });
   return { ok: true };
+}
+
+async function isAsked(clubId: number, playerId: string): Promise<boolean> {
+  const asked = await getAskedPlayers(clubId);
+  return asked.some((player) => player.playerId === playerId);
 }
 
 function refuse(error: string): Refused {

@@ -15,7 +15,7 @@ export {
   remindUnansweredPlayers,
   sendAvailabilityRequest,
   type SendResult,
-} from "./lib/sending";
+} from "./lib/sending-writes";
 export {
   answerAvailabilityRequest,
   answerForPlayer,

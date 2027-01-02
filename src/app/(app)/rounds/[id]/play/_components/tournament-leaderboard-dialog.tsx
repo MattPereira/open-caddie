@@ -18,25 +18,30 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatScore } from "@/components/features/scores/round-scores-card";
-import { toRoundScoreRow, type RoundScoresTableRound } from "@/modules/rounds";
 import { GuestBadge } from "@/components/features/players/guest-badge";
+import { formatPosition } from "@/lib/position";
+import { comparePlayers } from "@/modules/players";
+import { toRoundScoreRow, type RoundScoresTableRound } from "@/modules/rounds";
+import type { StrokeIndexHole } from "@/modules/rounds/server";
+import { formatNetToPar, tournamentLeaderboard } from "@/modules/tournaments";
 
 export type TournamentLeaderboardRound = RoundScoresTableRound & {
+  playerId: string;
   isGuest: boolean;
 };
 
 export function TournamentLeaderboardDialog({
   currentRoundId,
   rounds,
+  holes,
 }: {
   currentRoundId: number;
   rounds?: TournamentLeaderboardRound[];
+  holes: StrokeIndexHole[];
 }) {
   if (!rounds?.length) return null;
 
-  const leaderboardRows = rounds
-    .map(toLeaderboardRow)
-    .sort(compareLeaderboardRows);
+  const leaderboardRows = toLeaderboardRows(rounds, holes);
 
   return (
     <Dialog>
@@ -45,22 +50,25 @@ export function TournamentLeaderboardDialog({
           Scoreboard
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-[calc(100%-1.5rem)] sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Tournament leaderboard</DialogTitle>
           <DialogDescription>
-            Live totals from the scores entered so far.
+            Live Net to Par from the scores entered so far.
           </DialogDescription>
         </DialogHeader>
 
         <div className="overflow-hidden rounded-lg ring-1 ring-border">
-          <Table>
+          <Table className="table-fixed max-sm:[&_td]:px-1 max-sm:[&_th]:px-1">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Player</TableHead>
-                <TableHead className="w-16 text-center">Thru</TableHead>
-                <TableHead className="w-16 text-right">Str</TableHead>
-                <TableHead className="w-16 text-right">Putts</TableHead>
+                <TableHead className="w-10 text-center sm:w-14">Thru</TableHead>
+                <TableHead className="w-13 text-right sm:w-14">
+                  Net<span className="sr-only"> to Par</span>
+                </TableHead>
+                <TableHead className="w-9 text-right sm:w-14">Str</TableHead>
+                <TableHead className="w-12 text-right sm:w-14">Putts</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -73,18 +81,26 @@ export function TournamentLeaderboardDialog({
                       : undefined
                   }
                 >
-                  <TableCell className="max-w-36 font-medium">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="truncate">
-                        {leaderboardRow.playerName}
+                  <TableCell className="font-medium whitespace-normal">
+                    <span className="flex min-w-0 items-center gap-1 sm:gap-2">
+                      <span className="w-6 shrink-0 text-center tabular-nums">
+                        {leaderboardRow.position ?? "—"}
                       </span>
-                      {leaderboardRow.isGuest ? <GuestBadge /> : null}
+                      <span className="flex min-w-0 flex-col items-start gap-x-2 gap-y-1 sm:flex-row sm:items-center">
+                        <span className="max-w-full wrap-break-word">
+                          {leaderboardRow.playerName}
+                        </span>
+                        {leaderboardRow.isGuest ? <GuestBadge /> : null}
+                      </span>
                     </span>
                   </TableCell>
                   <TableCell className="text-center tabular-nums">
-                    {formatScore(leaderboardRow.lastHole)}
+                    {formatScore(leaderboardRow.thru)}
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">
+                    {leaderboardRow.netToPar ?? "—"}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatScore(leaderboardRow.strokes)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -100,63 +116,50 @@ export function TournamentLeaderboardDialog({
   );
 }
 
-type TournamentLeaderboardRow = {
-  roundId: number;
-  playerName: string;
-  isGuest: boolean;
-  lastHole: number | null;
-  strokes: number | null;
-  putts: number | null;
-};
+function toLeaderboardRows(
+  rounds: TournamentLeaderboardRound[],
+  holes: StrokeIndexHole[],
+) {
+  const strokeIndexByHole = new Map(
+    holes.map(({ hole, strokeIndex }) => [hole, strokeIndex]),
+  );
+  const ranked = tournamentLeaderboard(
+    rounds.map((round) => ({
+      ...round,
+      scores: round.scores.map((score) => ({
+        ...score,
+        strokeIndex: strokeIndexByHole.get(score.hole) ?? null,
+      })),
+    })),
+  );
+  const rankedIds = new Set(ranked.map(({ round }) => round.id));
+  const unranked = rounds
+    .filter((round) => !rankedIds.has(round.id))
+    .sort(comparePlayers);
 
-function toLeaderboardRow(
-  round: TournamentLeaderboardRound,
-): TournamentLeaderboardRow {
-  const row = toRoundScoreRow(round);
+  return [
+    ...ranked.map((entry) => ({
+      ...toPlayerTotals(entry.round),
+      position: formatPosition(entry),
+      thru: entry.thru,
+      netToPar: formatNetToPar(entry.netToPar),
+    })),
+    ...unranked.map((round) => ({
+      ...toPlayerTotals(round),
+      position: null,
+      thru: null,
+      netToPar: null,
+    })),
+  ];
+}
 
+function toPlayerTotals(round: TournamentLeaderboardRound) {
+  const { playerName, metrics } = toRoundScoreRow(round);
   return {
     roundId: round.id,
-    playerName: row.playerName,
+    playerName,
     isGuest: round.isGuest,
-    lastHole: getLastScoredHole(round),
-    strokes: row.metrics.strokes.total,
-    putts: row.metrics.putts.total,
+    strokes: metrics.strokes.total,
+    putts: metrics.putts.total,
   };
-}
-
-function getLastScoredHole(round: RoundScoresTableRound) {
-  return round.scores.reduce<number | null>((lastHole, score) => {
-    if (score.strokes == null && score.putts == null) return lastHole;
-    return Math.max(lastHole ?? 0, score.hole);
-  }, null);
-}
-
-function compareLeaderboardRows(
-  a: TournamentLeaderboardRow,
-  b: TournamentLeaderboardRow,
-) {
-  const strokesCompare = compareNullableNumbers(a.strokes, b.strokes);
-  if (strokesCompare !== 0) return strokesCompare;
-
-  const lastHoleCompare = compareNullableNumbersDescending(
-    a.lastHole,
-    b.lastHole,
-  );
-  if (lastHoleCompare !== 0) return lastHoleCompare;
-
-  return a.playerName.localeCompare(b.playerName);
-}
-
-function compareNullableNumbers(a: number | null, b: number | null) {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1;
-  if (b == null) return -1;
-  return a - b;
-}
-
-function compareNullableNumbersDescending(a: number | null, b: number | null) {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1;
-  if (b == null) return -1;
-  return b - a;
 }

@@ -52,7 +52,8 @@ Split an XL issue first: [a spec with the human](spec.md#split-a-spec), anything
 2. A few words in a few files → make the edit yourself, without a subagent, in your own Orca worktree off `origin/main`, never the human's main checkout, and open a PR. If it needs a new test or grows past a few words, hand it to an **Orca worker**.
 3. It needs something [a Remote AFK run can't do](../remote-afk-limits.md) → **Orca worker**. A `**Not Remote AFK:**` line in the issue says so, but its absence proves nothing: check every done-when, and what the docs for that area require of such a change, against the list. When you find a limit the issue doesn't name, add the line.
 4. Size L, or hard at any Size → **Orca worker**, because gaps surface midway and it can ask you, where a Remote AFK run has to guess or stop. Hard means you can't name the files to change and the test that proves it, or the cause is unknown.
-5. Everything else → **Remote AFK**.
+5. The human is in the session, and fewer than 4 Orca workers are running → **Orca worker**, because it finishes sooner than a Remote AFK run and the human is waiting. A running spec's Remote AFK tickets stay Remote AFK.
+6. Everything else → **Remote AFK**: work the human queues before they leave, and whatever is left once 4 workers are running.
 
 ## Start the work
 

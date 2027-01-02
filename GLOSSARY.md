@@ -156,7 +156,7 @@ _Avoid_: Skins (alone)
 A single round's score adjusted for course difficulty. The raw input to a Player Index.
 
 **Player Index**:
-A Player's handicap index within one Club, computed from their Complete Tournament Rounds in that Club.
+A Player's handicap index within one Club: the average of the best 2 Score Differentials from their last 4 Complete Tournament Rounds in that Club. A Player has none until they have 2 such Rounds, so they play their first two Tournament Rounds off scratch.
 _Avoid_: handicap index, GHIN
 
 **Player Index Override**:

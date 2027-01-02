@@ -34,12 +34,15 @@ describe("Home's active Round", () => {
     expect(await activeFor(player.id)).toBeNull();
   });
 
-  it("keeps the date of an unfinished Round from two days ago", async () => {
+  it("is still an unfinished Round from two days ago", async () => {
     const {
+      match,
       players: [{ player }],
     } = await fixtures.match(1, { date: "2026-06-13" });
 
-    expect(await activeFor(player.id)).toMatchObject({ date: "2026-06-13" });
+    expect(await activeFor(player.id)).toMatchObject({
+      event: { kind: "match", id: match.id },
+    });
   });
 
   it("links a Tournament Round to its Tournament and its play page", async () => {
@@ -48,10 +51,7 @@ describe("Home's active Round", () => {
 
     expect(await activeFor(player.id)).toMatchObject({
       event: { kind: "tournament", id: t.tournament.id },
-      href: `/tournaments/${t.tournament.id}`,
       playHref: `/rounds/${round.id}/play`,
-      date: TODAY,
-      courseName: t.course.name,
     });
   });
 
@@ -63,7 +63,6 @@ describe("Home's active Round", () => {
 
     expect(await activeFor(player.id)).toMatchObject({
       event: { kind: "match", id: match.id },
-      href: `/matches/${match.id}`,
     });
   });
 

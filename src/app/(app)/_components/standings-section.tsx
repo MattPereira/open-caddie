@@ -1,23 +1,36 @@
 import type { HomeStandings } from "../_lib/home-standings";
-import { ClubLogo } from "./club-logo";
 import { HomeCard } from "./home-card";
+import { HomeCardHead } from "./home-card-head";
 import { HomeSection } from "./home-section";
 import { RankedRows } from "./ranked-rows";
+import { SeeButton } from "./see-button";
 
 export function StandingsSection({ standings }: { standings: HomeStandings }) {
   const label = `Season ${standings.season} Standings, ${standings.clubName}`;
   return (
-    <HomeSection
-      title="Standings"
-      link={{
-        href: standings.href,
-        text: "See Standings",
-        label: `See Standings, ${label}`,
-      }}
-    >
+    <HomeSection title="Standings">
       <HomeCard
         href={standings.href}
-        hero={<StandingsTableHead standings={standings} />}
+        hero={
+          <HomeCardHead
+            logo={standings.clubLogo}
+            title={standings.clubName}
+            aside={
+              <p aria-hidden className="self-end text-sm text-muted-foreground">
+                Points
+              </p>
+            }
+          >
+            <p>Season {standings.season}</p>
+          </HomeCardHead>
+        }
+        action={
+          <SeeButton
+            href={standings.href}
+            text="See Standings"
+            label={`See Standings, ${label}`}
+          />
+        }
       >
         <RankedRows
           label={label}
@@ -33,24 +46,5 @@ export function StandingsSection({ standings }: { standings: HomeStandings }) {
         />
       </HomeCard>
     </HomeSection>
-  );
-}
-
-function StandingsTableHead({
-  standings: { clubName, clubLogo, season },
-}: {
-  standings: HomeStandings;
-}) {
-  return (
-    <div className="grid grid-cols-[5.25rem_1fr_auto] items-center gap-3 bg-muted/50 p-3">
-      <ClubLogo logo={clubLogo} />
-      <div className="min-w-0">
-        <p className="text-xl font-medium">Season {season}</p>
-        <p className="truncate text-sm text-muted-foreground">{clubName}</p>
-      </div>
-      <p aria-hidden className="self-end text-sm text-muted-foreground">
-        Points
-      </p>
-    </div>
   );
 }

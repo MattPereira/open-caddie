@@ -318,13 +318,14 @@ Full-width course photo at 21:9 (3:1 from `sm`) with 14px corners, under a black
 
 ### Home Cards
 
-The home page is a few headed sections (`HomeSection`): Round in Progress during a live Round (Your Round until a score is in), then Tournament or Match, then one Standings section per Club. A small muted link across from the header opens the whole page. The cards share one shape (`HomeCard`): a top that links to the same page, then rows.
+The home page is a few headed sections (`HomeSection`): Tournament or Match, Round in Progress once a live Round has a score, Availability, and one Standings section per Club. The cards share one shape (`HomeCard`): a top that links to the same page, then rows, then a full-width button.
 
-- **Event hero:** the Course Hero, square-cornered to fit the card, with the Course name and date on it, and the Club's name at top-left for a Tournament.
-- **Standings top:** a table head, not a hero: a light muted fill, with the Club's logo, uncropped, over the position and face columns, the Season with the Club's name under it over the names, and "Points" over the points.
+- **Order:** the Tournament or Match leads when it is today or the Player has a live Round. Otherwise Availability leads, when a Club is asking. Standings come last.
+- **Card top:** every card has the same one (`HomeCardHead`), a light muted fill with the Club's logo, uncropped, over the position and face columns, and a title over the names with muted lines under it. A Tournament's title is its Course, cut to one line, with the Club, then date and status, under it. Availability and Standings are titled by the Club, with the days or the Season under it, with "Points" over the points. A Match has the golf-ball icon and its sides in place of the logo and Club.
+- **Status:** a badge beside the date. In progress is the default (Fairway Green) variant, Completed is secondary, Upcoming and Today are outline.
 - **Rows:** the top three, plus the Player's own highlighted row when they are below it. A Tournament shows Net to Par, with a line under the name for holes played while it is in play, and for the Player's own strokes after. Standings show points. Before anyone has scored, and for a Match, Player faces and a line of detail.
-- **Button:** only for an action, such as Join Tournament. It takes the header link's place.
-- **Live Round:** the Round comes first: the same scores table as an Event's Rounds tab, with the Finish your round button below it.
+- **Button:** every card ends in a `2xl` button. Fairway Green means the Player has something to do: play or finish their Round, join a Tournament. Everything else is secondary: See Tournament, See results, See Standings, and Update my availability.
+- **Live Round:** the Event's card has the green Play round (Finish your round once a score is in) in place of See Tournament; the card's top still links there. The Round's scores table follows in its own section once a score is in.
 
 ### Scorecard Table (signature)
 

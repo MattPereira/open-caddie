@@ -59,6 +59,7 @@ export const getTournamentById = cache(async (tournamentId: number) => {
           clubId: seasons.clubId,
           clubHandle: clubs.handle,
           clubName: clubs.name,
+          clubLogo: clubs.logo,
           date: tournaments.date,
           season: seasons.number,
           seasonId: seasons.id,

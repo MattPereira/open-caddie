@@ -34,7 +34,7 @@ export default async function Home() {
   if (!player) {
     return (
       <PageContent>
-        <NothingToLeadWithCard hasPlayed={false} />
+        <NothingToLeadWithCard hasPlayed={false} headingLevel="h1" />
       </PageContent>
     );
   }
@@ -56,6 +56,17 @@ export default async function Home() {
   ]);
 
   const tables = standings.filter((table) => table !== null);
+  const isEventFirst =
+    activeRound !== null ||
+    headline.event?.date === today ||
+    availabilityRequests.length === 0;
+  const headlineLevel = isEventFirst ? "h1" : "h2";
+  const availability = (
+    <AvailabilitySection
+      requests={availabilityRequests}
+      headingLevel={isEventFirst ? "h2" : "h1"}
+    />
+  );
 
   return (
     <PageContent className={activeRound ? "max-w-5xl" : undefined}>
@@ -64,15 +75,23 @@ export default async function Home() {
         <InstallAppBanner />
       </div>
 
+      {isEventFirst ? null : availability}
+
       {activeRound && headline.event ? (
         <ActiveRoundSections activeRound={activeRound} event={headline.event} />
       ) : headline.event ? (
-        <EventHeadlineCard event={headline.event} today={today} />
+        <EventHeadlineCard
+          event={headline.event}
+          headingLevel={headlineLevel}
+        />
       ) : (
-        <NothingToLeadWithCard hasPlayed={headline.hasPlayed} />
+        <NothingToLeadWithCard
+          hasPlayed={headline.hasPlayed}
+          headingLevel={headlineLevel}
+        />
       )}
 
-      <AvailabilitySection requests={availabilityRequests} />
+      {isEventFirst ? availability : null}
 
       {tables.map((standings) => (
         <StandingsSection key={standings.href} standings={standings} />

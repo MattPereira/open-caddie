@@ -13,6 +13,7 @@ import {
   getAllTournaments,
   getTournamentById,
 } from "@/modules/tournaments/server";
+import { eventStatus, type EventStatus } from "./event-status";
 import { selectHeadline, type EventRef } from "./home-selection";
 import { topRowsAndViewer } from "./top-rows-and-viewer";
 import { summarizeMatch } from "./match-summary";
@@ -36,9 +37,10 @@ export type HomeEvent = {
   kind: EventRef["kind"];
   href: string;
   date: string;
+  status: EventStatus;
   title: string;
+  clubLogo: string | null;
   courseName: string;
-  courseImgUrl: string | null;
   detail: string;
   viewerStrokes: number | null;
   joinableTournamentId: number | null;
@@ -46,14 +48,19 @@ export type HomeEvent = {
   leaders: HomeLeader[];
 };
 
-type Viewer = { playerId: string; today: string };
+type Viewer = { playerId: string; today: string; isPlaying: boolean };
 
 export async function getHomeHeadline({
   playerId,
   today,
   clubIds,
   activeEvent,
-}: Viewer & { clubIds: number[]; activeEvent: EventRef | null }) {
+}: {
+  playerId: string;
+  today: string;
+  clubIds: number[];
+  activeEvent: EventRef | null;
+}) {
   const [tournaments, matches, played] = await Promise.all([
     getAllTournaments(),
     getAllMatches(),
@@ -75,7 +82,13 @@ export async function getHomeHeadline({
 
   const ref = activeEvent ?? selected;
   return {
-    event: ref ? await readEvent(ref, { playerId, today }) : null,
+    event: ref
+      ? await readEvent(ref, {
+          playerId,
+          today,
+          isPlaying: activeEvent !== null,
+        })
+      : null,
     hasPlayed: played.length > 0,
   };
 }
@@ -94,7 +107,7 @@ async function readTournament(
   if (!tournament) return null;
   const shared = sharedFields(tournament, viewer);
   const [winner] = tournamentRankingByStrokes(tournament.rounds);
-  const isOver = shared.date < viewer.today;
+  const isOver = shared.status === "completed";
   const canJoin = await isTournamentJoinable(
     viewer.playerId,
     id,
@@ -116,6 +129,7 @@ async function readTournament(
     kind: "tournament",
     href: `/tournaments/${id}`,
     title: tournament.clubName,
+    clubLogo: tournament.clubLogo,
     joinableTournamentId: canJoin ? id : null,
     leaders: topRowsAndViewer(leaderboard),
     detail:
@@ -145,6 +159,7 @@ async function readMatch(
     kind: "match",
     href: `/matches/${id}`,
     title,
+    clubLogo: null,
     joinableTournamentId: null,
     leaders: [],
     detail: outcome,
@@ -155,9 +170,9 @@ function sharedFields(
   event: {
     date: Date;
     courseName: string;
-    courseImgUrl: string | null;
     rounds: (Parameters<typeof homePlayer>[0] & {
       isComplete: boolean;
+      recordedStrokesCount: number;
       totalStrokes: number;
     })[];
   },
@@ -166,10 +181,16 @@ function sharedFields(
   const viewerRound = event.rounds.find(
     (round) => round.playerId === viewer.playerId,
   );
+  const date = toIsoDate(event.date);
   return {
-    date: toIsoDate(event.date),
+    date,
+    status: eventStatus({
+      date,
+      today: viewer.today,
+      isViewerPlaying: viewer.isPlaying,
+      rounds: event.rounds,
+    }),
     courseName: event.courseName,
-    courseImgUrl: event.courseImgUrl,
     players: event.rounds.map((round) => homePlayer(round, viewer)),
     viewerStrokes: viewerRound?.isComplete ? viewerRound.totalStrokes : null,
   };

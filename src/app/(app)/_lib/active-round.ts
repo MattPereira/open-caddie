@@ -1,4 +1,3 @@
-import { toIsoDate } from "@/lib/dates";
 import { getActiveRoundForPlayer, getRoundById } from "@/modules/rounds/server";
 import type { EventRef } from "./home-selection";
 
@@ -18,11 +17,7 @@ export async function getHomeActiveRound(playerId: string, today: Date) {
 
   return {
     event,
-    href: `/${event.kind === "tournament" ? "tournaments" : "matches"}/${event.id}`,
     playHref: `/rounds/${active.roundId}/play`,
-    date: toIsoDate(active.date),
-    courseName: active.courseName,
-    courseImgUrl: active.courseImgUrl,
     round,
   };
 }

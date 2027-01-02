@@ -3,18 +3,20 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { monthsOf } from "@/modules/availability";
 import type { PlayerAvailabilityRequest } from "@/modules/availability/server";
-import { ClubLogo } from "./club-logo";
 import { HomeCard } from "./home-card";
+import { HomeCardHead } from "./home-card-head";
 import { HomeSection } from "./home-section";
 
 export function AvailabilitySection({
   requests,
+  headingLevel,
 }: {
   requests: PlayerAvailabilityRequest[];
+  headingLevel: "h1" | "h2";
 }) {
   if (requests.length === 0) return null;
   return (
-    <HomeSection title="Your Availability">
+    <HomeSection title="Availability" headingLevel={headingLevel}>
       {requests.map((request) => (
         <AvailabilityRequestCard key={request.id} request={request} />
       ))}
@@ -41,20 +43,16 @@ function AvailabilityRequestCard({
     <HomeCard
       href={href}
       hero={
-        <div className="grid grid-cols-[5.25rem_1fr] items-center gap-3 p-3">
-          <ClubLogo logo={clubLogo} />
-          <div className="min-w-0">
-            <p className="text-xl font-medium">{clubName}</p>
-            <p>
-              {hasAnswered
-                ? `${canPlayText(canPlayCount)} in ${months}`
-                : `Planning a Tournament in ${months}`}
-            </p>
-          </div>
-        </div>
+        <HomeCardHead logo={clubLogo} title={clubName}>
+          <p>
+            {hasAnswered
+              ? `${canPlayText(canPlayCount)} in ${months}`
+              : `Planning a Tournament in ${months}`}
+          </p>
+        </HomeCardHead>
       }
       action={
-        <Button asChild size="2xl">
+        <Button asChild size="2xl" variant="secondary">
           <Link href={href} aria-label={`Update my availability, ${clubName}`}>
             Update my availability
           </Link>

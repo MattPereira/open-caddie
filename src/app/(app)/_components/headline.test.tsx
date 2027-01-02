@@ -17,9 +17,10 @@ const event: HomeEvent = {
   kind: "tournament",
   href: "/tournaments/8",
   date: "2026-12-27",
+  status: "today",
   title: "Mulligan Mafia",
+  clubLogo: null,
   courseName: "TPC Sawgrass",
-  courseImgUrl: null,
   detail: "4 Players",
   viewerStrokes: null,
   joinableTournamentId: null,
@@ -29,11 +30,7 @@ const event: HomeEvent = {
 
 const activeRound = {
   event: { kind: "tournament", id: 8 },
-  href: "/tournaments/8",
   playHref: "/rounds/1/play",
-  date: "2026-12-27",
-  courseName: "TPC Sawgrass",
-  courseImgUrl: null,
   round: { recordedStrokesCount: 0 },
 } as unknown as ActiveRound;
 
@@ -43,67 +40,93 @@ function headings(html: string) {
   );
 }
 
+const startedRound = {
+  ...activeRound,
+  round: { recordedStrokesCount: 1 },
+} as unknown as ActiveRound;
+
+function renderActive(round: ActiveRound) {
+  return renderToStaticMarkup(
+    createElement(ActiveRoundSections, { activeRound: round, event }),
+  );
+}
+
+describe("a live Round on home", () => {
+  it("is played from its Event's card, whose top still links to the Event", () => {
+    const html = renderActive(activeRound);
+
+    expect(html).toMatch(/href="\/rounds\/1\/play">.*Play round</);
+    expect(html).toContain('href="/tournaments/8"');
+    expect(html).not.toContain("See Tournament");
+  });
+
+  it("is finished from there once a score is in", () => {
+    expect(renderActive(startedRound)).toMatch(
+      /href="\/rounds\/1\/play">.*Finish your round</,
+    );
+  });
+});
+
 describe("home heading order", () => {
-  it("leads with the live Round as the h1, the Event after it as an h2", () => {
-    const html = renderToStaticMarkup(
-      createElement(ActiveRoundSections, { activeRound, event }),
-    );
-
-    expect(headings(html)).toEqual(["h1 Your Round", "h2 Tournament"]);
+  it("leads with the Event alone before a score is in", () => {
+    expect(headings(renderActive(activeRound))).toEqual(["h1 Tournament"]);
   });
 
-  it("names the live Round in progress once a score is in", () => {
-    const html = renderToStaticMarkup(
-      createElement(ActiveRoundSections, {
-        activeRound: { ...activeRound, round: { recordedStrokesCount: 1 } },
-        event,
-      } as unknown as Parameters<typeof ActiveRoundSections>[0]),
-    );
-
-    expect(headings(html)).toEqual(["h1 Round in Progress", "h2 Tournament"]);
-  });
-
-  it("links from the live Round's Event to the Event", () => {
-    const html = renderToStaticMarkup(
-      createElement(ActiveRoundSections, { activeRound, event }),
-    );
-
-    expect(html).toMatch(/href="\/tournaments\/8">See Tournament</);
+  it("follows the Event with the scores once one is in", () => {
+    expect(headings(renderActive(startedRound))).toEqual([
+      "h1 Tournament",
+      "h2 Round in Progress",
+    ]);
   });
 
   it("makes the Event the h1 when no Round is live", () => {
     const html = renderToStaticMarkup(
-      createElement(EventHeadlineCard, { event, today: "2026-12-27" }),
+      createElement(EventHeadlineCard, { event, headingLevel: "h1" }),
     );
 
     expect(headings(html)).toEqual(["h1 Tournament"]);
   });
 });
 
-describe("home Event hero", () => {
+describe("home Event card", () => {
   function renderHeadline(headlineEvent: HomeEvent) {
     return renderToStaticMarkup(
       createElement(EventHeadlineCard, {
         event: headlineEvent,
-        today: "2026-12-27",
+        headingLevel: "h2",
       }),
     );
   }
 
-  it("shows a Tournament's Club across from its date", () => {
-    expect(renderHeadline(event)).toMatch(
-      /<p[^>]*>Mulligan Mafia<\/p><p[^>]*>12\/27\/26<\/p>/,
-    );
+  it("heads a Tournament with its Course, then its Club and date", () => {
+    const html = renderHeadline(event);
+
+    expect(html).toMatch(/>TPC Sawgrass<\/span>.*>Mulligan Mafia<\/p>/);
+    expect(html).toContain("12/27/26");
   });
 
-  it("shows no Club on a Match", () => {
+  it("heads a Match with its sides, above how it stands", () => {
     const html = renderHeadline({
       ...event,
       kind: "match",
-      title: "Four-Ball",
+      title: "Woods v Nightly",
+      detail: "All square",
     });
 
-    expect(html).not.toMatch(/Four-Ball<\/p><p[^>]*>12\/27\/26<\/p>/);
-    expect(html).toContain("12/27/26");
+    expect(html.match(/Woods v Nightly/g)).toHaveLength(1);
+    expect(html).toMatch(/>Woods v Nightly<\/p>.*>TPC Sawgrass<\/p>/);
+    expect(html).toContain(">All square</p>");
+  });
+
+  it.each([
+    ["upcoming", "Upcoming", "See Tournament"],
+    ["today", "Today", "See Tournament"],
+    ["inProgress", "In progress", "See Tournament"],
+    ["completed", "Completed", "See results"],
+  ] as const)("marks a Tournament that is %s", (status, label, link) => {
+    const html = renderHeadline({ ...event, status });
+
+    expect(html).toContain(`>${label}</span>`);
+    expect(html).toContain(`>${link}<`);
   });
 });

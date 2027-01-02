@@ -63,12 +63,12 @@ export function TournamentLeaderboardDialog({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Player</TableHead>
-                <TableHead className="w-10 text-center sm:w-16">Thru</TableHead>
-                <TableHead className="w-13 text-right sm:w-16">
+                <TableHead className="w-10 text-center sm:w-14">Thru</TableHead>
+                <TableHead className="w-13 text-right sm:w-14">
                   Net<span className="sr-only"> to Par</span>
                 </TableHead>
-                <TableHead className="w-9 text-right sm:w-16">Str</TableHead>
-                <TableHead className="w-12 text-right sm:w-16">Putts</TableHead>
+                <TableHead className="w-9 text-right sm:w-14">Str</TableHead>
+                <TableHead className="w-12 text-right sm:w-14">Putts</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

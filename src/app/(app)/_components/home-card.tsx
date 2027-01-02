@@ -10,7 +10,7 @@ export function HomeCard({
   href: string;
   hero: ReactNode;
   children?: ReactNode;
-  action?: ReactNode;
+  action: ReactNode;
 }) {
   return (
     <div className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -21,7 +21,7 @@ export function HomeCard({
         {hero}
       </Link>
       {children}
-      {action ? <div className="flex flex-col p-3 sm:p-4">{action}</div> : null}
+      <div className="flex flex-col gap-3 p-3 sm:p-4">{action}</div>
     </div>
   );
 }

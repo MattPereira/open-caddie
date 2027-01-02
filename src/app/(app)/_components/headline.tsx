@@ -1,96 +1,89 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import { GolfBatIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { CourseHero } from "@/components/features/courses/course-hero";
 import { RoundScoresTable } from "@/components/features/scores/round-scores-table";
+import { appPageIcons } from "@/components/layout/app-nav-items";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/dates";
 import { formatNetToPar } from "@/modules/tournaments";
 import type { ActiveRound } from "../_lib/active-round";
 import { JoinTournamentButton } from "@/components/features/tournaments/join-tournament-button";
+import type { EventStatus } from "../_lib/event-status";
 import type { HomeEvent, HomeLeader } from "../_lib/home-events";
 import { HomeCard } from "./home-card";
+import { HomeCardHead } from "./home-card-head";
 import { HomeSection } from "./home-section";
 import { PlayerFace } from "./player-face";
 import { RankedRows } from "./ranked-rows";
+import { SeeButton } from "./see-button";
 
 const FACE_LIMIT = 5;
 
 export function ActiveRoundSections({
-  activeRound,
+  activeRound: { round, playHref },
   event,
 }: {
   activeRound: ActiveRound;
   event: HomeEvent;
 }) {
-  return (
-    <>
-      <YourRound activeRound={activeRound} />
-      <EventCard
-        href={activeRound.href}
-        hero={activeRound}
-        event={event}
-        headingLevel="h2"
-        link={{ href: activeRound.href, text: `See ${eventName(event)}` }}
-      />
-    </>
-  );
-}
-
-function YourRound({
-  activeRound: { round, playHref },
-}: {
-  activeRound: ActiveRound;
-}) {
   const isStarted = round.recordedStrokesCount > 0;
   return (
-    <HomeSection
-      title={isStarted ? "Round in Progress" : "Your Round"}
-      headingLevel="h1"
-    >
+    <>
+      <EventCard
+        event={event}
+        headingLevel="h1"
+        action={
+          <Button asChild size="2xl">
+            <Link href={playHref}>
+              <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
+              {isStarted ? "Finish your round" : "Play round"}
+            </Link>
+          </Button>
+        }
+      />
       {isStarted ? (
-        <RoundScoresTable rounds={[round]} course={round.course} />
+        <HomeSection title="Round in Progress">
+          <RoundScoresTable rounds={[round]} course={round.course} />
+        </HomeSection>
       ) : null}
-      <Button asChild size="2xl" className="w-full">
-        <Link href={playHref}>
-          <HugeiconsIcon icon={GolfBatIcon} data-icon="inline-start" />
-          {isStarted ? "Finish your round" : "Play round"}
-        </Link>
-      </Button>
-    </HomeSection>
+    </>
   );
 }
 
 export function EventHeadlineCard({
   event,
-  today,
+  headingLevel,
 }: {
   event: HomeEvent;
-  today: string;
+  headingLevel: "h1" | "h2";
 }) {
-  const isUpcoming = event.date > today;
   return (
     <EventCard
-      href={event.href}
-      hero={event}
       event={event}
-      headingLevel="h1"
+      headingLevel={headingLevel}
       action={
         event.joinableTournamentId != null ? (
           <JoinTournamentButton
             tournamentId={event.joinableTournamentId}
             size="2xl"
           />
-        ) : null
+        ) : (
+          <SeeEventButton event={event} />
+        )
       }
-      link={
-        event.joinableTournamentId == null
-          ? {
-              href: event.href,
-              text: isUpcoming ? `See ${eventName(event)}` : "See results",
-            }
-          : undefined
+    />
+  );
+}
+
+function SeeEventButton({ event }: { event: HomeEvent }) {
+  return (
+    <SeeButton
+      href={event.href}
+      text={
+        event.status === "completed" ? "See results" : `See ${eventName(event)}`
       }
     />
   );
@@ -100,13 +93,19 @@ function eventName({ kind }: HomeEvent) {
   return kind === "tournament" ? "Tournament" : "Match";
 }
 
-export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
+export function NothingToLeadWithCard({
+  hasPlayed,
+  headingLevel: Heading,
+}: {
+  hasPlayed: boolean;
+  headingLevel: "h1" | "h2";
+}) {
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">
+        <Heading className="text-2xl font-semibold">
           {hasPlayed ? "Ready to play?" : "Play your first Round"}
-        </h1>
+        </Heading>
         <p className="text-muted-foreground">
           {hasPlayed
             ? "Your Tournaments and Matches will show up here."
@@ -120,37 +119,54 @@ export function NothingToLeadWithCard({ hasPlayed }: { hasPlayed: boolean }) {
   );
 }
 
+const statusBadges = {
+  upcoming: { label: "Upcoming", variant: "secondary" },
+  today: { label: "Today", variant: "secondary" },
+  inProgress: { label: "In progress", variant: "default" },
+  completed: { label: "Completed", variant: "secondary" },
+} satisfies Record<
+  EventStatus,
+  { label: string; variant: ComponentProps<typeof Badge>["variant"] }
+>;
+
 function EventCard({
-  href,
-  hero,
   event,
   headingLevel,
-  link,
   action,
 }: {
-  href: string;
-  hero: { courseName: string; courseImgUrl: string | null; date: string };
   event: HomeEvent;
   headingLevel: "h1" | "h2";
-  link?: { href: string; text: string };
-  action?: ReactNode;
+  action: ReactNode;
 }) {
+  const status = statusBadges[event.status];
+  const isTournament = event.kind === "tournament";
+  const subtitle = isTournament ? event.title : event.courseName;
   return (
-    <HomeSection
-      title={eventName(event)}
-      headingLevel={headingLevel}
-      link={link}
-    >
+    <HomeSection title={eventName(event)} headingLevel={headingLevel}>
       <HomeCard
-        href={href}
+        href={event.href}
         hero={
-          <CourseHero
-            courseName={hero.courseName}
-            courseImgUrl={hero.courseImgUrl}
-            date={hero.date}
-            overline={event.kind === "tournament" ? event.title : undefined}
-            className="rounded-none"
-          />
+          <HomeCardHead
+            logo={event.clubLogo}
+            fallbackIcon={
+              event.kind === "match" ? appPageIcons.matches : undefined
+            }
+            title={
+              isTournament ? (
+                <span className="block truncate">{event.courseName}</span>
+              ) : (
+                event.title
+              )
+            }
+          >
+            <p className={event.clubLogo ? "sr-only" : "truncate"}>
+              {subtitle}
+            </p>
+            <p className="mt-1 flex items-center gap-2 tabular-nums">
+              {formatDate(event.date, "shorter")}
+              <Badge variant={status.variant}>{status.label}</Badge>
+            </p>
+          </HomeCardHead>
         }
         action={action}
       >
@@ -171,14 +187,7 @@ function EventField({ event }: { event: HomeEvent }) {
           ))}
         </span>
       ) : null}
-      <div className="min-w-0 flex-1">
-        {event.kind === "match" ? (
-          <p className="font-medium text-balance">{event.title}</p>
-        ) : null}
-        <p className={event.kind === "match" ? "text-sm" : undefined}>
-          {event.detail}
-        </p>
-      </div>
+      <p className="min-w-0 flex-1">{event.detail}</p>
       {event.viewerStrokes != null ? (
         <span className="shrink-0 text-sm tabular-nums">
           shot {event.viewerStrokes}

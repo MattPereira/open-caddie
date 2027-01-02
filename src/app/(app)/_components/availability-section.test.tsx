@@ -15,7 +15,9 @@ const request = {
 };
 
 function render(requests: (typeof request)[]) {
-  return renderToStaticMarkup(createElement(AvailabilitySection, { requests }));
+  return renderToStaticMarkup(
+    createElement(AvailabilitySection, { requests, headingLevel: "h2" }),
+  );
 }
 
 describe("Home's Availability cards", () => {

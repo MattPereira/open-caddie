@@ -362,6 +362,7 @@ export function RoundScoresForm({
               <TournamentLeaderboardDialog
                 currentRoundId={round.id}
                 rounds={live.leaderboardRounds}
+                holes={holes}
               />
             ) : (
               <MatchScoreboardDialog

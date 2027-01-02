@@ -12,16 +12,11 @@ export function StandingsSection({ standings }: { standings: HomeStandings }) {
       <HomeCard
         href={standings.href}
         hero={
-          <HomeCardHead
-            logo={standings.clubLogo}
-            title={standings.clubName}
-            aside={
-              <p aria-hidden className="self-end text-sm text-muted-foreground">
-                Points
-              </p>
-            }
-          >
-            <p>Season {standings.season}</p>
+          <HomeCardHead logo={standings.clubLogo} title={standings.clubName}>
+            <div className="flex justify-between gap-3">
+              <p>Season {standings.season}</p>
+              <p aria-hidden>Points</p>
+            </div>
           </HomeCardHead>
         }
         action={

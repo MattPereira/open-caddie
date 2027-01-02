@@ -8,13 +8,11 @@ export function HomeCardHead({
   logo,
   fallbackIcon = appPageIcons.clubs,
   title,
-  aside,
   children,
 }: {
   logo: string | null;
   fallbackIcon?: IconSvgElement;
   title: ReactNode;
-  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -38,7 +36,6 @@ export function HomeCardHead({
         </p>
         {children}
       </div>
-      {aside}
     </div>
   );
 }

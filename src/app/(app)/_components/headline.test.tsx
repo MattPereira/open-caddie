@@ -105,6 +105,12 @@ describe("home Event card", () => {
     expect(html).toContain("12/27/26");
   });
 
+  it("leaves a Club with a logo to its logo, named for screen readers", () => {
+    const html = renderHeadline({ ...event, clubLogo: "/mafia.png" });
+
+    expect(html).toContain('<p class="sr-only">Mulligan Mafia</p>');
+  });
+
   it("heads a Match with its sides, above how it stands", () => {
     const html = renderHeadline({
       ...event,

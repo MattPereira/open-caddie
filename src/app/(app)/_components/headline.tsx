@@ -120,8 +120,8 @@ export function NothingToLeadWithCard({
 }
 
 const statusBadges = {
-  upcoming: { label: "Upcoming", variant: "outline" },
-  today: { label: "Today", variant: "outline" },
+  upcoming: { label: "Upcoming", variant: "secondary" },
+  today: { label: "Today", variant: "secondary" },
   inProgress: { label: "In progress", variant: "default" },
   completed: { label: "Completed", variant: "secondary" },
 } satisfies Record<
@@ -139,15 +139,8 @@ function EventCard({
   action: ReactNode;
 }) {
   const status = statusBadges[event.status];
-  const [title, subtitle] =
-    event.kind === "tournament"
-      ? [
-          <span key="course" className="block truncate">
-            {event.courseName}
-          </span>,
-          event.title,
-        ]
-      : [event.title, event.courseName];
+  const isTournament = event.kind === "tournament";
+  const subtitle = isTournament ? event.title : event.courseName;
   return (
     <HomeSection title={eventName(event)} headingLevel={headingLevel}>
       <HomeCard
@@ -158,9 +151,17 @@ function EventCard({
             fallbackIcon={
               event.kind === "match" ? appPageIcons.matches : undefined
             }
-            title={title}
+            title={
+              isTournament ? (
+                <span className="block truncate">{event.courseName}</span>
+              ) : (
+                event.title
+              )
+            }
           >
-            <p className="truncate">{subtitle}</p>
+            <p className={event.clubLogo ? "sr-only" : "truncate"}>
+              {subtitle}
+            </p>
             <p className="mt-1 flex items-center gap-2 tabular-nums">
               {formatDate(event.date, "shorter")}
               <Badge variant={status.variant}>{status.label}</Badge>
